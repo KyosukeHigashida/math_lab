@@ -9,12 +9,21 @@
   "productionSpec": "docs/production/2026-12-08/04-holonomy.md",
   "status": "complete",
   "validation": "REPORT.md",
-  "tags": ["曲率", "経路", "不変量"],
-  "prerequisites": ["矢印と角度"],
+  "tags": [
+    "曲率",
+    "経路",
+    "不変量"
+  ],
+  "prerequisites": [
+    "矢印と角度"
+  ],
   "authorReview": {
     "status": "unreviewed"
   },
   "aiValidation": {
-    "status": "unverified"
+    "status": "passed",
+    "date": "2026-12-08",
+    "revision": "fb2a65829c353a724f795fe04849a1cfd1930eaf",
+    "note": "npm test・build、Chromium 1360px/390pxの共通・作品別シナリオに成功。390pxのタッチ入力、キーボード、数式、リセット、独立マウントを確認。著者評価とは別の記録。"
   }
 }
