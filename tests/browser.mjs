@@ -44,6 +44,14 @@ try {
         page.on("console", (msg) => { if (msg.type() === "error") errors.push(msg.text()); });
         page.on("request", (request) => requests.push(request.url()));
         page.on("response", (response) => { if (response.status() >= 400) errors.push(response.url()); });
+        if (width === 1360) {
+          const plain = await browser.newPage({ javaScriptEnabled: false });
+          try {
+            await plain.goto(base);
+            assert.equal(await plain.locator(".work-card:visible").count(), ids.length);
+            assert(await plain.locator(".catalog-controls").isHidden());
+          } finally { await plain.close(); }
+        }
         const fit = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
         await page.goto(base);
         assert.equal(await page.locator(".work-card").count(), ids.length);
@@ -79,13 +87,23 @@ try {
           await page.locator("select[name=tag]").selectOption(tags[0]);
           assert((await page.locator(".work-grid > li:visible").count()) > 0);
           assert(await page.locator(".work-grid > li:visible").evaluateAll((cards, tag) => cards.every(card => JSON.parse(card.dataset.tags).includes(tag)), tags[0]));
-          const visibleBefore = await page.locator(".work-card:visible").count();
+          const matching = page.locator(".work-grid > li:visible").first();
+          const matchingTitle = await matching.locator("h3").textContent();
+          const matchingField = await matching.getAttribute("data-field");
+          await search.fill(matchingTitle);
+          await page.getByRole("link", { name: matchingField, exact: true }).click();
+          assert.equal(await search.inputValue(), matchingTitle);
+          assert.equal(await page.locator("select[name=tag]").inputValue(), tags[0]);
+          assert.equal(await page.locator(".work-card:visible").count(), 1);
           await page.reload();
-          assert.equal(await page.locator(".work-card:visible").count(), visibleBefore);
+          assert.equal(await page.locator(".work-card:visible").count(), 1);
         }
         await page.getByRole("button", { name: "絞り込みを解除" }).click();
-        await page.locator("select[name=status]").selectOption("prototype");
-        assert(await page.locator(".work-grid > li:visible").evaluateAll(cards => cards.every(card => card.dataset.status === "prototype")));
+        for (const status of ["prototype", "in-progress", "complete"]) {
+          const expected = await page.locator(".work-grid > li").evaluateAll((cards, value) => cards.filter(card => card.dataset.status === value).length, status);
+          await page.locator("select[name=status]").selectOption(status);
+          assert.equal(await page.locator(".work-card:visible").count(), expected);
+        }
         await page.getByRole("button", { name: "絞り込みを解除" }).click();
         assert(await fit(), "gallery controls");
         for (const id of ids) {
