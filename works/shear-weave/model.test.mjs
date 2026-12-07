@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {matrix,apply,cell,determinant} from './model.js';
+const close=(a,b)=>assert(Math.abs(a-b)<1e-10);
+test('composition agrees with successive shears and preserves signed cell area',()=>{for(const a of [-1,-.6,0,.37,1])for(const b of [-1,-.2,0,.5,1])for(const order of ['xy','yx']){const m=matrix(a,b,order);close(determinant(m),1);const [x,y]=[.83,-.24],expected=order==='xy'?[x+a*y,y+b*(x+a*y)]:[x+a*(y+b*x),y+b*x];apply(m,[x,y]).forEach((v,i)=>close(v,expected[i]));const c=cell(m);close(c.reduce((s,p,i)=>{const q=c[(i+1)%4];return s+p[0]*q[1]-p[1]*q[0];},0)/2,1);}});
+test('order commutes exactly when one shear is zero; shared tile edges match',()=>{assert.notDeepEqual(matrix(.6,.5,'xy'),matrix(.6,.5,'yx'));assert.deepEqual(matrix(0,.5,'xy'),matrix(0,.5,'yx'));const m=matrix(.6,.5),left=cell(m),right=cell(m,1,0);assert.deepEqual(left[1],right[0]);assert.deepEqual(left[2],right[3]);});

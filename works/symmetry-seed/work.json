@@ -1,0 +1,31 @@
+{
+  "id": "symmetry-seed",
+  "title": "対称性の種",
+  "field": "群論・芸術",
+  "description": "ひとつの種を回転と鏡映で育てる。対称軸で像が重なる瞬間を探す。",
+  "action": "金色の種を動かすか、角度を変えてください。鏡映を切り替えると紋様の増え方が変わります。",
+  "date": "2026-12-08",
+  "tone": "sage",
+  "concepts": [
+    "群作用",
+    "二面体群",
+    "軌道",
+    "安定化部分群"
+  ],
+  "prerequisites": "角度と整数。専門的な予備知識は不要。",
+  "experience": [
+    "形を生成する",
+    "不変量を追跡する"
+  ],
+  "interactions": [
+    "スライダー",
+    "プリセット",
+    "リセット"
+  ],
+  "specification": "REPORT.md",
+  "validation": "REPORT.md",
+  "relatedWorks": [
+    "torus-threads"
+  ],
+  "knownIssues": []
+}

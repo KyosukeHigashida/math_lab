@@ -1,0 +1,31 @@
+{
+  "id": "torus-threads",
+  "title": "トーラスの糸",
+  "field": "位相・芸術",
+  "description": "巻き数から生まれる結び目。一本の糸が、いつ複数の輪になるだろう。",
+  "action": "大回りと小回りの巻き数を一つずつ変え、色ごとに閉じる糸を追ってください。",
+  "date": "2026-12-08",
+  "tone": "blue",
+  "concepts": [
+    "トーラスリンク",
+    "最大公約数",
+    "連結成分",
+    "周期"
+  ],
+  "prerequisites": "角度と整数。専門的な予備知識は不要。",
+  "experience": [
+    "形を生成する",
+    "不変量を追跡する"
+  ],
+  "interactions": [
+    "スライダー",
+    "プリセット",
+    "リセット"
+  ],
+  "specification": "REPORT.md",
+  "validation": "REPORT.md",
+  "relatedWorks": [
+    "symmetry-seed"
+  ],
+  "knownIssues": []
+}
