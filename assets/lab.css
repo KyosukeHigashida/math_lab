@@ -42,7 +42,7 @@ h1, h2, h3 { line-height: 1.28; }
 .work-caption { position: relative; padding: 18px 20px 23px; }
 .field { color: var(--accent); font-weight: 600; font-size: .78rem; letter-spacing: .04em; }
 .work-caption h3 { margin: 6px 20px 8px 0; font: 650 1.14rem/1.5 var(--serif); }
-.work-caption p:last-of-type { color: var(--muted); font-size: .88rem; }
+.work-caption h3 + p { color: var(--muted); font-size: .88rem; }
 .card-arrow { position: absolute; inset: 18px 19px auto auto; color: var(--accent); }
 .ind { max-width: 850px; padding: 28px 0 50px; }
 .back { text-decoration: none; font-size: .88rem; }
@@ -60,3 +60,16 @@ mjx-container[display="true"] { margin: .5em 0 !important; text-align: left !imp
   .work-grid { grid-template-columns: minmax(0, 1fr); }
   .site-header { min-height: 58px; }
 }
+
+/* Catalog discovery: plain controls; work styles remain local. */
+.catalog-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; }
+.catalog-controls label { display: flex; flex: 1 1 160px; flex-direction: column; gap: 4px; font-size: .82rem; min-width: 0; }
+.catalog-controls label:first-child { flex-basis: 280px; }
+.catalog-controls input, .catalog-controls select, .catalog-controls button { font: inherit; min-height: 44px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); background: #fffefa; }
+.catalog-controls button { cursor: pointer; }
+.catalog-count { margin: 12px 0 18px; font-size: .85rem; color: var(--muted); }
+.work-caption .work-tags, .work-caption .work-meta { margin-top: 12px; font-size: .74rem; color: var(--muted); }
+.work-info { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 16px; font-size: .85rem; overflow-wrap: anywhere; }
+.work-info summary { cursor: pointer; }
+.work-info dt { margin-top: 12px; font-weight: 600; }
+.work-info dd { margin-left: 0; }
