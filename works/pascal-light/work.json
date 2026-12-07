@@ -1,0 +1,38 @@
+{
+  "id": "pascal-light",
+  "title": "足し算が彫る三角形",
+  "field": "組合せ論",
+  "description": "隣り合う数を足し、余りだけ残す。局所計算が大きな空白を彫る。",
+  "action": "割る数を変えて、同じ足し算から現れる空白の周期を比べよう。",
+  "concepts": [
+    "パスカルの三角形",
+    "剰余",
+    "Lucasの定理",
+    "自己相似"
+  ],
+  "date": "2026-12-08",
+  "tone": "sage",
+  "prerequisites": [
+    "足し算",
+    "グラフの読み方"
+  ],
+  "experience": "割る数を変えて、同じ足し算から現れる空白の周期を比べよう。",
+  "interactions": [
+    "パラメータ変更",
+    "離散ステップ",
+    "リセット"
+  ],
+  "structures": [
+    "局所から大域",
+    "パラメータによる変化"
+  ],
+  "relatedWorks": [
+    "sand-echo",
+    "parity-ring"
+  ],
+  "specification": "REPORT.md",
+  "validation": "REPORT.md",
+  "knownIssues": [
+    "有限サイズの模型。理論との適用範囲は制作レポートに記載。"
+  ]
+}

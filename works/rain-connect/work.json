@@ -1,0 +1,37 @@
+{
+  "id": "rain-connect",
+  "title": "水路がつながる瞬間",
+  "field": "確率・浸透",
+  "description": "同じ地形を少しずつ開く。一つの穴が、遠くの水をつなぐ。",
+  "action": "開く確率を少しずつ上げ、上から下へ水路がつながる瞬間を探そう。",
+  "concepts": [
+    "サイト・パーコレーション",
+    "単調カップリング",
+    "連結性"
+  ],
+  "date": "2026-12-08",
+  "tone": "blue",
+  "prerequisites": [
+    "足し算",
+    "グラフの読み方"
+  ],
+  "experience": "開く確率を少しずつ上げ、上から下へ水路がつながる瞬間を探そう。",
+  "interactions": [
+    "パラメータ変更",
+    "離散ステップ",
+    "リセット"
+  ],
+  "structures": [
+    "局所から大域",
+    "パラメータによる変化"
+  ],
+  "relatedWorks": [
+    "sand-echo",
+    "parity-ring"
+  ],
+  "specification": "REPORT.md",
+  "validation": "REPORT.md",
+  "knownIssues": [
+    "有限サイズの模型。理論との適用範囲は制作レポートに記載。"
+  ]
+}
