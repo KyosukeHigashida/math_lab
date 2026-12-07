@@ -1,0 +1,20 @@
+{
+  "id": "holonomy-memory",
+  "title": "平行移動の記憶",
+  "field": "微分幾何",
+  "description": "向きを変えずに運んだ矢印は、一周後も同じ向きだろうか。",
+  "action": "道の角を動かし、矢印を一辺ずつ運んでください。",
+  "date": "2026-12-08",
+  "tone": "sage",
+  "productionSpec": "docs/production/2026-12-08/04-holonomy.md",
+  "status": "complete",
+  "validation": "REPORT.md",
+  "tags": ["曲率", "経路", "不変量"],
+  "prerequisites": ["矢印と角度"],
+  "authorReview": {
+    "status": "unreviewed"
+  },
+  "aiValidation": {
+    "status": "unverified"
+  }
+}

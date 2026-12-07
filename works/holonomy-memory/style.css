@@ -1,0 +1,147 @@
+[data-example="holonomy-memory"] {
+  margin-top: 24px;
+  border: 1px solid #d7ded4;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fffefa;
+}
+[data-example="holonomy-memory"] * {
+  box-sizing: border-box;
+}
+[data-example="holonomy-memory"] .toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 14px;
+  border-bottom: 1px solid #d7ded4;
+}
+[data-example="holonomy-memory"] button,
+[data-example="holonomy-memory"] select {
+  font: inherit;
+  font-size: 14px;
+  background: #fffefa;
+  color: #294b42;
+  border: 1px solid #9bad9f;
+  border-radius: 5px;
+  padding: 8px 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+[data-example="holonomy-memory"] button[aria-pressed="true"],
+[data-example="holonomy-memory"] button.active {
+  background: #295b50;
+  color: white;
+}
+[data-example="holonomy-memory"] button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+[data-example="holonomy-memory"] .stage {
+  background: #f3f3e9;
+  padding: 12px;
+}
+[data-example="holonomy-memory"] .stage > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 540px;
+}
+[data-example="holonomy-memory"] .panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 14px;
+}
+[data-example="holonomy-memory"] .panel {
+  border: 1px solid #d7ded4;
+  border-radius: 6px;
+  padding: 14px;
+  min-width: 0;
+}
+[data-example="holonomy-memory"] .panel h3 {
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+[data-example="holonomy-memory"] .note,
+[data-example="holonomy-memory"] .status {
+  padding: 12px 16px;
+  font-size: 14px;
+}
+[data-example="holonomy-memory"] .status {
+  background: #eaf0e7;
+  min-height: 48px;
+}
+[data-example="holonomy-memory"] details {
+  padding: 14px;
+  border-top: 1px solid #d7ded4;
+  font-size: 14px;
+}
+[data-example="holonomy-memory"] summary {
+  cursor: pointer;
+}
+[data-example="holonomy-memory"] .formula {
+  padding: 8px 14px;
+  overflow-x: auto;
+  min-height: 40px;
+}
+[data-example="holonomy-memory"] [role="button"]:focus-visible {
+  outline: none;
+  filter: drop-shadow(0 0 3px #bd702a);
+}
+[data-example="holonomy-memory"] .legend {
+  font-size: 12px;
+  color: #475b50;
+}
+[data-example="holonomy-memory"] .chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+[data-example="holonomy-memory"] input[type="range"] {
+  width: 100%;
+  accent-color: #326b60;
+  min-height: 32px;
+}
+[data-example="holonomy-memory"] label {
+  font-size: 14px;
+}
+[data-example="holonomy-memory"] .grid {
+  display: grid;
+  gap: 6px;
+}
+[data-example="holonomy-memory"] .actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+[data-example="holonomy-memory"] .badge {
+  font: 600 16px system-ui;
+}
+[data-example="holonomy-memory"] .callout {
+  padding: 10px;
+  background: #fff5df;
+  border-left: 3px solid #ae7830;
+}
+@media (max-width: 560px) {
+  [data-example="holonomy-memory"] .panels {
+    grid-template-columns: 1fr;
+    padding: 10px;
+  }
+  [data-example="holonomy-memory"] .toolbar {
+    padding: 10px;
+  }
+  [data-example="holonomy-memory"] .formula {
+    font-size: 14px;
+  }
+  [data-example="holonomy-memory"] .stage {
+    padding: 4px;
+  }
+}
+
+@media (max-width: 560px) {
+  [data-example="holonomy-memory"] svg text {
+    font-size: 22px;
+  }
+}
