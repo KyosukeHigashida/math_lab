@@ -1,0 +1,30 @@
+{
+  "id": "probability-carrier",
+  "title": "確率の運搬屋",
+  "field": "最適輸送",
+  "description": "同じ荷物を同じ場所へ。運び方だけで費用が変わる。",
+  "action": "丸い荷物を四角い届け先へドラッグしてください。",
+  "date": "2026-12-08",
+  "tone": "sage",
+  "productionSpec": "docs/production/2026-12-08/05-optimal-transport.md",
+  "status": "complete",
+  "validation": "REPORT.md",
+  "tags": [
+    "確率",
+    "最適化",
+    "双対性"
+  ],
+  "prerequisites": [
+    "距離と足し算",
+    "正負の数（双対の探索）"
+  ],
+  "authorReview": {
+    "status": "unreviewed"
+  },
+  "aiValidation": {
+    "status": "passed",
+    "date": "2026-12-08",
+    "revision": "dceb27ea82f535bb4283c00f1b6db322d8a8bddd",
+    "note": "npm test・build、Chromium 1360px/390pxの共通・作品別シナリオに成功。390pxのタッチ入力、キーボード、数式、リセット、独立マウントを確認。著者評価とは別の記録。"
+  }
+}
