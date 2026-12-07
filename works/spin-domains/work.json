@@ -1,0 +1,38 @@
+{
+  "id": "spin-domains",
+  "title": "温度と、そろいたい隣人",
+  "field": "統計力学",
+  "description": "隣にそろう力と、逆らう揺らぎ。二つの温度を同じ乱数で比べる。",
+  "action": "低温と高温を同時に進め、同じ初期配置から現れる模様を比べよう。",
+  "concepts": [
+    "イジング模型",
+    "Metropolis法",
+    "磁区",
+    "有限サイズ効果"
+  ],
+  "date": "2026-12-08",
+  "tone": "blue",
+  "prerequisites": [
+    "足し算",
+    "グラフの読み方"
+  ],
+  "experience": "低温と高温を同時に進め、同じ初期配置から現れる模様を比べよう。",
+  "interactions": [
+    "パラメータ変更",
+    "離散ステップ",
+    "リセット"
+  ],
+  "structures": [
+    "局所から大域",
+    "パラメータによる変化"
+  ],
+  "relatedWorks": [
+    "sand-echo",
+    "parity-ring"
+  ],
+  "specification": "REPORT.md",
+  "validation": "REPORT.md",
+  "knownIssues": [
+    "有限サイズの模型。理論との適用範囲は制作レポートに記載。"
+  ]
+}

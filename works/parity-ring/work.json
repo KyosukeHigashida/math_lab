@@ -1,0 +1,38 @@
+{
+  "id": "parity-ring",
+  "title": "つながらない輪",
+  "field": "位相・論理",
+  "description": "隣同士は合うのに、一周すると合わない。二値の貼り合わせを触る。",
+  "action": "点を裏返す。接続の条件を変える。輪を閉じられる境目を探そう。",
+  "date": "2026-12-08",
+  "tone": "blue",
+  "concepts": [
+    "二値制約",
+    "偶奇不変量",
+    "ホロノミー",
+    "貼り合わせの障害"
+  ],
+  "prerequisites": [
+    "足し算",
+    "偶数と奇数"
+  ],
+  "experience": "局所条件と大域的な矛盾を自分で構成する",
+  "interactions": [
+    "ボタン",
+    "キーボード",
+    "リセット"
+  ],
+  "structures": [
+    "局所から大域",
+    "不変量"
+  ],
+  "relatedWorks": [
+    "sand-echo",
+    "hanoi"
+  ],
+  "specification": "REPORT.md",
+  "validation": "REPORT.md",
+  "knownIssues": [
+    "有限の模型のみ。一般の場合は制作レポートを参照。"
+  ]
+}
