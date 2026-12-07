@@ -1,0 +1,29 @@
+{
+  "id": "local-gluing",
+  "title": "局所世界の縫い目",
+  "field": "位相・局所系",
+  "description": "回転盤の色をつなぎ、輪を閉じる。一つの綻びは消せるだろうか。",
+  "action": "回転盤を押して隣との色を合わせてください。辺の札でつなぎ方も変えられます。",
+  "date": "2026-12-08",
+  "tone": "sage",
+  "productionSpec": "docs/production/2026-12-08/01-local-gluing.md",
+  "status": "complete",
+  "validation": "REPORT.md",
+  "tags": [
+    "局所から大域",
+    "ゲージ",
+    "不変量"
+  ],
+  "prerequisites": [
+    "3で割った余り（操作しながら学べる）"
+  ],
+  "authorReview": {
+    "status": "unreviewed"
+  },
+  "aiValidation": {
+    "status": "passed",
+    "date": "2026-12-08",
+    "revision": "5c26976ed6f483bc386e51e17a78335695852ba0",
+    "note": "npm test・build、Chromium 1360px/390pxの共通・作品別シナリオに成功。390pxのタッチ入力、キーボード、数式、リセット、独立マウントを確認。著者評価とは別の記録。"
+  }
+}
