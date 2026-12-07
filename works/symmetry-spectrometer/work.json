@@ -1,0 +1,20 @@
+{
+  "id": "symmetry-spectrometer",
+  "title": "対称性の分光器",
+  "field": "表現論",
+  "description": "描いた絵の中から、異なる応答をする対称性を取り出す。",
+  "action": "格子に色を描き、鏡に映した絵と比べてください。",
+  "date": "2026-12-08",
+  "tone": "sage",
+  "productionSpec": "docs/production/2026-12-08/03-symmetry-spectrometer.md",
+  "status": "complete",
+  "validation": "REPORT.md",
+  "tags": ["群作用", "分解", "再合成"],
+  "prerequisites": ["正負の数"],
+  "authorReview": {
+    "status": "unreviewed"
+  },
+  "aiValidation": {
+    "status": "unverified"
+  }
+}
