@@ -1,9 +1,58 @@
-const filters = [...document.querySelectorAll("[data-filter]")];
-const requested = new URLSearchParams(location.search).get("field") || "";
-const active = filters.find((item) => item.dataset.filter === requested) ?? filters[0];
-for (const item of filters) {
-  if (item === active) item.setAttribute("aria-current", "true");
-  else item.removeAttribute("aria-current");
-}
-for (const card of document.querySelectorAll(".work-grid > [data-field]"))
-  card.hidden = active.dataset.filter !== "" && card.dataset.field !== active.dataset.filter;
+(() => {
+  const filters = [...document.querySelectorAll('[data-filter]')];
+  const cards = [...document.querySelectorAll('.work-grid > [data-field]')];
+  const form = document.querySelector('.catalog-controls');
+  const count = document.querySelector('[data-count]');
+  const empty = document.querySelector('[data-empty]');
+  const normalize = value => value.normalize('NFKC').toLocaleLowerCase();
+  const entries = cards.map(card => ({ card, search: normalize(card.dataset.search), tags: JSON.parse(card.dataset.tags) }));
+  let field = '';
+  function readURL() {
+    const params = new URLSearchParams(location.search);
+    field = params.get('field') || '';
+    if (!filters.some(item => item.dataset.filter === field)) field = '';
+    for (const key of ['q', 'tag', 'status']) {
+      const input = form.elements.namedItem(key);
+      const value = params.get(key) || '';
+      input.value = input.tagName === 'SELECT' && ![...input.options].some(option => option.value === value) ? '' : value;
+    }
+  }
+  function writeURL() {
+    const url = new URL(location.href);
+    for (const [key, value] of [['field', field], ...['q', 'tag', 'status'].map(key => [key, form.elements.namedItem(key).value])]) {
+      if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
+    }
+    history.replaceState(null, '', url);
+  }
+  function apply() {
+    const tokens = normalize(form.elements.namedItem('q').value).trim().split(/\s+/).filter(Boolean);
+    const tag = form.elements.namedItem('tag').value;
+    const status = form.elements.namedItem('status').value;
+    let visible = 0;
+    for (const entry of entries) {
+      entry.card.hidden = Boolean((field && entry.card.dataset.field !== field)
+        || (tag && !entry.tags.includes(tag))
+        || (status && entry.card.dataset.status !== status)
+        || !tokens.every(token => entry.search.includes(token)));
+      if (!entry.card.hidden) visible++;
+    }
+    for (const link of filters) {
+      if (link.dataset.filter === field) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+      // Preserve all other criteria when changing field or opening a field in a new tab.
+      const url = new URL(location.href);
+      if (link.dataset.filter) url.searchParams.set('field', link.dataset.filter); else url.searchParams.delete('field');
+      url.hash = 'works'; link.href = url.href;
+    }
+    count.textContent = `${visible} / ${cards.length} 作品`;
+    empty.hidden = visible !== 0;
+  }
+  form.hidden = false;
+  form.addEventListener('submit', event => event.preventDefault());
+  form.addEventListener('input', () => { writeURL(); apply(); });
+  form.querySelector('[data-clear]').addEventListener('click', () => {
+    field = ''; form.reset(); writeURL(); apply();
+  });
+  window.addEventListener('popstate', () => { readURL(); apply(); });
+  readURL(); apply();
+})();

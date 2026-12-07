@@ -5,8 +5,7 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const worksDir = join(root, "works");
 const output = join(root, "dist");
-const tones = ["sage", "sand", "blue"];
-const textKeys = ["title", "field", "description", "action", "date"];
+import { normalizeWorkMetadata, STATUS, AI, AUTHOR } from "./work-metadata.mjs";
 const requiredFiles = ["model.js", "view.js", "style.css"];
 const byText = (a, b) => a.localeCompare(b, "ja");
 const escape = (value) => value.replace(/[&<>"']/g, (char) =>
@@ -16,17 +15,7 @@ function loadWork({ name: id }) {
   const dir = join(worksDir, id);
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))
     throw Error(`作品ディレクトリ名が不正です: ${id}`);
-  const work = JSON.parse(readFileSync(join(dir, "work.json"), "utf8"));
-  for (const key of textKeys) {
-    if (typeof work?.[key] !== "string" || !work[key].trim())
-      throw Error(`${id}: work.json の ${key} を入力してください`);
-    work[key] = work[key].trim();
-  }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(work.date) ||
-      new Date(work.date + "T00:00:00Z").toJSON()?.slice(0, 10) !== work.date)
-    throw Error(`${id}: date は実在する日付を YYYY-MM-DD 形式で指定してください`);
-  if (work.tone !== undefined && !tones.includes(work.tone))
-    throw Error(`${id}: tone は ${tones.join(", ")} から選んでください`);
+  const work = normalizeWorkMetadata(JSON.parse(readFileSync(join(dir, "work.json"), "utf8")), id);
   for (const file of requiredFiles)
     readFileSync(join(dir, file));
   return {
@@ -60,13 +49,16 @@ function page({ title, description, prefix = "", extraHead = "", content }) {
 
 function card(work) {
   const href = `works/${work.id}/`;
-  return `<li data-field="${escape(work.field)}">
+  const searchable = [work.title, work.description, work.field, ...work.tags, ...work.prerequisites].join(" ");
+  return `<li data-field="${escape(work.field)}" data-status="${work.status}" data-tags="${escape(JSON.stringify(work.tags))}" data-search="${escape(searchable)}">
     <a class="work-card" href="${href}">
       <div class="preview ${work.tone}" aria-hidden="true">${work.preview ? `<img src="${href}preview.png" alt="" width="640" height="400">` : ""}</div>
       <div class="work-caption">
         <p class="field">${escape(work.field)}</p>
         <h3>${escape(work.title)}</h3>
         <p>${escape(work.description)}</p>
+        <p class="work-tags">${work.tags.map(escape).join(" · ")}</p>
+        <p class="work-meta">${STATUS[work.status]} · ${AI[work.aiValidation.status]} · ${AUTHOR[work.authorReview.status]}</p>
         <span class="card-arrow" aria-hidden="true">→</span>
       </div>
     </a>
@@ -76,6 +68,7 @@ function card(work) {
 function gallery(works) {
   const overview = "図を動かしながら、数学の構造を眺める。ひとつずつ触って試せる、インタラクティブの作品集です。";
   const fields = [...new Set(works.map(({ field }) => field))].sort(byText);
+  const tags = [...new Set(works.flatMap(work => work.tags))].sort(byText);
   const filters = fields.map((field) =>
     `<a href="?field=${encodeURIComponent(field)}#works" data-filter="${escape(field)}">${escape(field)}</a>`);
   return page({
@@ -88,10 +81,23 @@ function gallery(works) {
       <h2 id="works-title">作品一覧</h2>
       <nav class="filters" aria-label="数学分野"><a href="./#works" data-filter="" aria-current="true">すべて</a>${filters.join("")}</nav>
     </div>
+    <form class="catalog-controls" role="search" hidden>
+      <label>作品を検索<input type="search" name="q" placeholder="題名・概念・前提知識" autocomplete="off"></label>
+      <label>タグ<select name="tag"><option value="">すべてのタグ</option>${tags.map(tag => `<option value="${escape(tag)}">${escape(tag)}</option>`).join("")}</select></label>
+      <label>制作状況<select name="status"><option value="">すべての状況</option>${Object.entries(STATUS).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label>
+      <button type="button" data-clear>絞り込みを解除</button>
+    </form>
+    <p class="catalog-count" role="status" data-count></p>
+    <p data-empty hidden>条件に合う作品はありません。絞り込みを変えてください。</p>
     <ul class="work-grid">${works.map(card).join("\n")}</ul>
     ${works.length ? "" : "<p>作品の準備中です。</p>"}
   </section></main>`,
   });
+}
+
+function assessmentDetail(record) {
+  return [record.date, record.revision ? `対象コミット ${record.revision}` : "", record.note]
+    .filter(Boolean).map(value => ` / ${escape(value)}`).join("");
 }
 
 function individual(work) {
@@ -104,6 +110,14 @@ function individual(work) {
       <h1>${escape(work.title)}</h1><p>${escape(work.action)}</p></div>
       <div data-example="${work.id}" aria-label="${escape(work.title)}の操作領域"></div>
       <p id="work-error" role="alert" hidden>作品を表示できませんでした。ページを再読み込みしてください。</p>
+      <details class="work-info"><summary>作品情報・検証と評価</summary>
+        <dl><dt>制作状況</dt><dd>${STATUS[work.status]}（著者の承認とは別です）</dd>
+        <dt>タグ</dt><dd>${work.tags.map(escape).join(" · ") || "未記載"}</dd>
+        <dt>前提知識</dt><dd>${work.prerequisites.map(escape).join(" · ") || "未記載"}</dd>
+        <dt>AIによる検証記録</dt><dd>${AI[work.aiValidation.status]}${assessmentDetail(work.aiValidation)}</dd>
+        <dt>著者による鑑賞・評価</dt><dd>${AUTHOR[work.authorReview.status]}${assessmentDetail(work.authorReview)}</dd></dl>
+        <p>記録はwork.jsonに明記されたものです。CI成功や制作完了から著者の評価を推測しません。未記録は未実施の断定ではありません。</p>
+      </details>
       <noscript>作品の操作と数式の表示にはJavaScriptが必要です。</noscript>
       <script type="module">
         import { mount } from "./view.js";

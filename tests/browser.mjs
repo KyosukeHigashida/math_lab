@@ -5,6 +5,7 @@ import { mkdtemp, mkdir, readdir, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import { chromium, firefox } from "playwright";
+import { discoverScenarios, runScenario } from "../scripts/browser-scenarios.mjs";
 
 const temp = await mkdtemp(join(tmpdir(), "math-lab-browser-"));
 const screenshots = process.env.SCREENSHOTS;
@@ -25,6 +26,10 @@ try {
   const base = `http://127.0.0.1:${port}/math_lab/`;
   const ids = (await readdir("dist/works", { withFileTypes: true }))
     .filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+
+  const scenarios = await discoverScenarios(resolve("works"), ids);
+  console.log(`Discovered ${scenarios.size} work scenarios for ${ids.length} works`);
+  for (const id of ids) if (!scenarios.has(id)) console.log(`SKIP ${id}: no browser.scenario.mjs; shared smoke checks still run`);
 
   for (const engine of engines) {
     const browser = await engine.launch(engine === chromium && process.env.CHROMIUM_PATH
@@ -56,6 +61,33 @@ try {
         }
         await page.getByRole("link", { name: "すべて", exact: true }).click();
         assert.equal(await page.locator(".work-card:visible").count(), ids.length);
+        const search = page.getByRole("searchbox", { name: "作品を検索" });
+        await search.fill("__no_matching_work__");
+        assert.equal(await page.locator(".work-card:visible").count(), 0);
+        assert(await page.locator("[data-empty]").isVisible());
+        await page.getByRole("button", { name: "絞り込みを解除" }).click();
+        assert.equal(await page.locator(".work-card:visible").count(), ids.length);
+        const title = await page.locator(".work-card h3").first().textContent();
+        await search.fill(title);
+        assert.equal(await page.locator(".work-card:visible").count(), 1);
+        await page.reload();
+        assert.equal(await search.inputValue(), title);
+        assert.equal(await page.locator(".work-card:visible").count(), 1);
+        await page.getByRole("button", { name: "絞り込みを解除" }).click();
+        const tags = await page.locator("select[name=tag] option").evaluateAll(options => options.map(option => option.value).filter(Boolean));
+        if (tags.length) {
+          await page.locator("select[name=tag]").selectOption(tags[0]);
+          assert((await page.locator(".work-grid > li:visible").count()) > 0);
+          assert(await page.locator(".work-grid > li:visible").evaluateAll((cards, tag) => cards.every(card => JSON.parse(card.dataset.tags).includes(tag)), tags[0]));
+          const visibleBefore = await page.locator(".work-card:visible").count();
+          await page.reload();
+          assert.equal(await page.locator(".work-card:visible").count(), visibleBefore);
+        }
+        await page.getByRole("button", { name: "絞り込みを解除" }).click();
+        await page.locator("select[name=status]").selectOption("prototype");
+        assert(await page.locator(".work-grid > li:visible").evaluateAll(cards => cards.every(card => card.dataset.status === "prototype")));
+        await page.getByRole("button", { name: "絞り込みを解除" }).click();
+        assert(await fit(), "gallery controls");
         for (const id of ids) {
           await page.goto(base);
           requests.length = 0;
@@ -64,21 +96,20 @@ try {
           const work = page.locator(`[data-example="${id}"][data-ready="true"]`);
           await work.waitFor();
           assert(await fit(), id);
-          if (id === "hanoi") {
-            await work.getByRole("button", { name: "円盤3枚" }).press("Enter");
-            await work.locator('[data-node="222"]').press("Enter");
-            await page.waitForFunction(() => document.querySelector("[data-example]").dataset.state === "222");
+          const settle = () => page.waitForFunction(() => [...document.querySelectorAll("[data-tex]")].every(
+            node => node.dataset.mathState === "ready" && node.dataset.renderedTex === node.dataset.tex,
+          ));
+          const perform = async action => {
+            const revision = await work.getAttribute("data-revision");
+            await action();
+            if (revision !== null) await page.waitForFunction(previous => document.querySelector("[data-example]").dataset.revision !== previous, revision);
+            await settle();
+          };
+          if (scenarios.has(id)) {
+            await runScenario(scenarios.get(id), { id, page, work, baseURL: base, workURL: base + `works/${id}/`, width, browserName: engine.name(), assert, settle, perform });
+            console.log(`PASS scenario ${id} ${engine.name()} ${width}px`);
           }
-          if (id === "robot-space") {
-            await work.getByRole("slider", { name: "中心の横位置" }).fill("2");
-            await work.locator("input[data-coordinate=y]").fill("2");
-            await page.waitForSelector('[data-example][data-allowed="false"]');
-          }
-          if (id === "motion-functions") {
-            const slider = work.getByRole("slider", { name: "時刻" });
-            await slider.press("End");
-            await page.waitForSelector('[data-example][data-time="1"]');
-          }
+          assert(await fit(), `${id}: layout after scenario`);
           await page.waitForFunction(() => [...document.querySelectorAll("[data-tex]")].every(
             (node) => node.dataset.mathState === "ready",
           ));
@@ -93,7 +124,7 @@ try {
         }
         assert.deepEqual(errors, []);
         await page.close();
-        console.log(`PASS ${engine.name()} ${width}px: gallery, filters, ${ids.length} independent works, controls and SiteMath`);
+        console.log(`PASS ${engine.name()} ${width}px: gallery, filters, ${ids.length} independent works, ${scenarios.size} scenarios, catalog and SiteMath`);
       }
     } finally {
       await browser.close();
