@@ -9,12 +9,21 @@
   "productionSpec": "docs/production/2026-12-08/02-relator-sculpture.md",
   "status": "complete",
   "validation": "REPORT.md",
-  "tags": ["群", "商写像", "同一視"],
-  "prerequisites": ["文字で道の順番を記録すること"],
+  "tags": [
+    "群",
+    "商写像",
+    "同一視"
+  ],
+  "prerequisites": [
+    "文字で道の順番を記録すること"
+  ],
   "authorReview": {
     "status": "unreviewed"
   },
   "aiValidation": {
-    "status": "unverified"
+    "status": "passed",
+    "date": "2026-12-08",
+    "revision": "82f65d2a4841a77677bf13e583ef714284fb58af",
+    "note": "npm test・build、Chromium 1360px/390pxの共通・作品別シナリオに成功。390pxのタッチ入力、キーボード、数式、リセット、独立マウントを確認。著者評価とは別の記録。"
   }
 }
