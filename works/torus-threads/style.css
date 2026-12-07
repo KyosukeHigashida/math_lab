@@ -1,0 +1,20 @@
+[data-example="torus-threads"] {margin-top:28px; border:1px solid #dedfd6; border-radius:8px; overflow:hidden;}
+[data-example="torus-threads"] .art-stage {background:#f4f3eb;position:relative;}
+[data-example="torus-threads"] .art-stage > svg {display:block;width:100%;height:auto;max-height:580px;}
+[data-example="torus-threads"] .art-controls {padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:16px 24px;}
+[data-example="torus-threads"] label {display:grid;gap:6px;font-size:14px;}
+[data-example="torus-threads"] input[type=range] {width:100%;accent-color:#32624f;min-height:28px;}
+[data-example="torus-threads"] .art-toolbar {display:flex;flex-wrap:wrap;gap:8px;padding:15px 20px;border-bottom:1px solid #dedfd6;align-items:center;}
+[data-example="torus-threads"] button, [data-example="torus-threads"] select {font:inherit; min-height:42px;border:1px solid #b8c5bb;background:#fffefa;border-radius:5px;padding:6px 12px;cursor:pointer;}
+[data-example="torus-threads"] button[aria-pressed=true] {background:#234e48;color:#fffefa;}
+[data-example="torus-threads"] .art-note {padding:0 20px 18px;color:#515b51;font-size:14px;}
+[data-example="torus-threads"] .art-result {padding:14px 20px;border-top:1px solid #dedfd6;background:#f2f5ee;}
+[data-example="torus-threads"] .art-result p {font-size:14px;}
+[data-example="torus-threads"] details {padding:16px 20px;border-top:1px solid #dedfd6;font-size:14px;}
+[data-example="torus-threads"] summary {cursor:pointer;}
+[data-example="torus-threads"] [data-formula] {min-height:42px;}
+[data-example="torus-threads"] .art-legend {position:absolute;bottom:12px;left:20px;font-size:12px;color:#515b51;pointer-events:none;}
+[data-example="torus-threads"] .art-status {min-height:28px;}
+@media(max-width:520px) {[data-example="torus-threads"] .art-controls {grid-template-columns:1fr;padding:16px;} [data-example="torus-threads"] .art-toolbar {padding:12px;} [data-example="torus-threads"] .art-result {padding:12px;} [data-example="torus-threads"] .art-legend {position:static;padding:0 12px 10px;} }
+
+@media(max-width:520px) {[data-example="torus-threads"] .art-result [data-display] {font-size:14px;}}
