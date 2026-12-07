@@ -1,0 +1,140 @@
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const worksDir = join(root, "works");
+const output = join(root, "dist");
+const tones = ["sage", "sand", "blue"];
+const textKeys = ["title", "field", "description", "action", "date"];
+const requiredFiles = ["model.js", "view.js", "style.css"];
+const byText = (a, b) => a.localeCompare(b, "ja");
+const escape = (value) => value.replace(/[&<>"']/g, (char) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
+
+function loadWork({ name: id }) {
+  const dir = join(worksDir, id);
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))
+    throw Error(`作品ディレクトリ名が不正です: ${id}`);
+  const work = JSON.parse(readFileSync(join(dir, "work.json"), "utf8"));
+  for (const key of textKeys) {
+    if (typeof work?.[key] !== "string" || !work[key].trim())
+      throw Error(`${id}: work.json の ${key} を入力してください`);
+    work[key] = work[key].trim();
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(work.date) ||
+      new Date(work.date + "T00:00:00Z").toJSON()?.slice(0, 10) !== work.date)
+    throw Error(`${id}: date は実在する日付を YYYY-MM-DD 形式で指定してください`);
+  if (work.tone !== undefined && !tones.includes(work.tone))
+    throw Error(`${id}: tone は ${tones.join(", ")} から選んでください`);
+  for (const file of requiredFiles)
+    readFileSync(join(dir, file));
+  return {
+    ...work, id, dir, tone: work.tone ?? "sage",
+    preview: existsSync(join(dir, "preview.png")),
+  };
+}
+
+function page({ title, description, prefix = "", extraHead = "", content }) {
+  return `<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="${escape(description)}">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="${prefix}assets/lab.css">
+  ${extraHead}
+  <title>${escape(title)}</title>
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="wordmark" href="${prefix || "./"}"><span aria-hidden="true"></span>math_lab</a>
+    <a href="${prefix || "./"}#works">作品一覧</a>
+  </header>
+  ${content}
+</body>
+</html>
+`;
+}
+
+function card(work) {
+  const href = `works/${work.id}/`;
+  return `<li data-field="${escape(work.field)}">
+    <a class="work-card" href="${href}">
+      <div class="preview ${work.tone}" aria-hidden="true">${work.preview ? `<img src="${href}preview.png" alt="" width="640" height="400">` : ""}</div>
+      <div class="work-caption">
+        <p class="field">${escape(work.field)}</p>
+        <h3>${escape(work.title)}</h3>
+        <p>${escape(work.description)}</p>
+        <span class="card-arrow" aria-hidden="true">→</span>
+      </div>
+    </a>
+  </li>`;
+}
+
+function gallery(works) {
+  const overview = "図を動かしながら、数学の構造を眺める。ひとつずつ触って試せる、インタラクティブの作品集です。";
+  const fields = [...new Set(works.map(({ field }) => field))].sort(byText);
+  const filters = fields.map((field) =>
+    `<a href="?field=${encodeURIComponent(field)}#works" data-filter="${escape(field)}">${escape(field)}</a>`);
+  return page({
+    title: "数学実験室 | math_lab", description: overview,
+    extraHead: '<script src="assets/gallery.js" defer></script>',
+    content: `<main class="wrap">
+  <section class="intro" aria-labelledby="title"><h1 id="title">数学実験室</h1><p>${overview}</p></section>
+  <section id="works" aria-labelledby="works-title">
+    <div class="section-header">
+      <h2 id="works-title">作品一覧</h2>
+      <nav class="filters" aria-label="数学分野"><a href="./#works" data-filter="" aria-current="true">すべて</a>${filters.join("")}</nav>
+    </div>
+    <ul class="work-grid">${works.map(card).join("\n")}</ul>
+    ${works.length ? "" : "<p>作品の準備中です。</p>"}
+  </section></main>`,
+  });
+}
+
+function individual(work) {
+  return page({
+    title: `${work.title} | math_lab`, description: work.description, prefix: "../../",
+    extraHead: '<link rel="stylesheet" href="style.css"><script src="../../assets/math.js" defer></script>',
+    content: `<main class="wrap ind">
+      <a class="back" href="../../#works">← ギャラリーに戻る</a>
+      <div class="work-heading"><p class="field">${escape(work.field)}</p>
+      <h1>${escape(work.title)}</h1><p>${escape(work.action)}</p></div>
+      <div data-example="${work.id}" aria-label="${escape(work.title)}の操作領域"></div>
+      <p id="work-error" role="alert" hidden>作品を表示できませんでした。ページを再読み込みしてください。</p>
+      <noscript>作品の操作と数式の表示にはJavaScriptが必要です。</noscript>
+      <script type="module">
+        import { mount } from "./view.js";
+        mount(document.querySelector("[data-example]")).catch((error) => {
+          document.getElementById("work-error").hidden = false;
+          console.error(error);
+        });
+      </script>
+    </main>`,
+  });
+}
+
+const works = readdirSync(worksDir, { withFileTypes: true }).filter((entry) => entry.isDirectory())
+  .map(loadWork).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+const temp = mkdtempSync(join(root, ".build-"));
+try {
+  cpSync(join(root, "assets"), join(temp, "assets"), { recursive: true });
+  for (const work of works) {
+    const dest = join(temp, "works", work.id);
+    mkdirSync(dest, { recursive: true });
+    for (const file of [...requiredFiles, ...(work.preview ? ["preview.png"] : [])])
+      copyFileSync(join(work.dir, file), join(dest, file));
+    const extra = join(work.dir, "media");
+    if (existsSync(extra)) cpSync(extra, join(dest, "media"), { recursive: true });
+    writeFileSync(join(dest, "index.html"), individual(work));
+  }
+  writeFileSync(join(temp, "index.html"), gallery(works));
+  writeFileSync(join(temp, ".nojekyll"), "");
+  rmSync(output, { recursive: true, force: true });
+  renameSync(temp, output);
+} finally {
+  rmSync(temp, { recursive: true, force: true });
+}
+console.log(`Built ${works.length} works in dist/`);
