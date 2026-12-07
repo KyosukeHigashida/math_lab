@@ -1,0 +1,174 @@
+[data-example="symmetry-spectrometer"] {
+  margin-top: 24px;
+  border: 1px solid #d7ded4;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fffefa;
+}
+[data-example="symmetry-spectrometer"] * {
+  box-sizing: border-box;
+}
+[data-example="symmetry-spectrometer"] .toolbar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 14px;
+  border-bottom: 1px solid #d7ded4;
+}
+[data-example="symmetry-spectrometer"] button,
+[data-example="symmetry-spectrometer"] select {
+  font: inherit;
+  font-size: 14px;
+  background: #fffefa;
+  color: #294b42;
+  border: 1px solid #9bad9f;
+  border-radius: 5px;
+  padding: 8px 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+[data-example="symmetry-spectrometer"] button[aria-pressed="true"],
+[data-example="symmetry-spectrometer"] button.active {
+  background: #295b50;
+  color: white;
+}
+[data-example="symmetry-spectrometer"] button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+[data-example="symmetry-spectrometer"] .stage {
+  background: #f3f3e9;
+  padding: 12px;
+}
+[data-example="symmetry-spectrometer"] .stage > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 540px;
+}
+[data-example="symmetry-spectrometer"] .panels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 14px;
+}
+[data-example="symmetry-spectrometer"] .panel {
+  border: 1px solid #d7ded4;
+  border-radius: 6px;
+  padding: 14px;
+  min-width: 0;
+}
+[data-example="symmetry-spectrometer"] .panel h3 {
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+[data-example="symmetry-spectrometer"] .note,
+[data-example="symmetry-spectrometer"] .status {
+  padding: 12px 16px;
+  font-size: 14px;
+}
+[data-example="symmetry-spectrometer"] .status {
+  background: #eaf0e7;
+  min-height: 48px;
+}
+[data-example="symmetry-spectrometer"] details {
+  padding: 14px;
+  border-top: 1px solid #d7ded4;
+  font-size: 14px;
+}
+[data-example="symmetry-spectrometer"] summary {
+  cursor: pointer;
+}
+[data-example="symmetry-spectrometer"] .formula {
+  padding: 8px 14px;
+  overflow-x: auto;
+  min-height: 40px;
+}
+[data-example="symmetry-spectrometer"] [role="button"]:focus-visible {
+  outline: none;
+  filter: drop-shadow(0 0 3px #bd702a);
+}
+[data-example="symmetry-spectrometer"] .legend {
+  font-size: 12px;
+  color: #475b50;
+}
+[data-example="symmetry-spectrometer"] .chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+[data-example="symmetry-spectrometer"] input[type="range"] {
+  width: 100%;
+  accent-color: #326b60;
+  min-height: 32px;
+}
+[data-example="symmetry-spectrometer"] label {
+  font-size: 14px;
+}
+[data-example="symmetry-spectrometer"] .grid {
+  display: grid;
+  gap: 6px;
+}
+[data-example="symmetry-spectrometer"] .actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+[data-example="symmetry-spectrometer"] .badge {
+  font: 600 16px system-ui;
+}
+[data-example="symmetry-spectrometer"] .callout {
+  padding: 10px;
+  background: #fff5df;
+  border-left: 3px solid #ae7830;
+}
+@media (max-width: 560px) {
+  [data-example="symmetry-spectrometer"] .panels {
+    grid-template-columns: 1fr;
+    padding: 10px;
+  }
+  [data-example="symmetry-spectrometer"] .toolbar {
+    padding: 10px;
+  }
+  [data-example="symmetry-spectrometer"] .formula {
+    font-size: 14px;
+  }
+  [data-example="symmetry-spectrometer"] .stage {
+    padding: 4px;
+  }
+}
+[data-example="symmetry-spectrometer"] .pixels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  max-width: 270px;
+  margin: 10px auto;
+  touch-action: none;
+}
+[data-example="symmetry-spectrometer"] .pixel {
+  aspect-ratio: 1;
+  padding: 2px;
+  border: 1px solid #b6c6bc;
+  border-radius: 3px;
+  min-width: 0;
+  min-height: 44px;
+}
+[data-example="symmetry-spectrometer"] .pixel:disabled {
+  opacity: 1;
+  cursor: default;
+}
+[data-example="symmetry-spectrometer"] .components {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+[data-example="symmetry-spectrometer"] .components .panel {
+  background: #fffefa;
+}
+@media (max-width: 560px) {
+  [data-example="symmetry-spectrometer"] .components {
+    grid-template-columns: 1fr;
+  }
+}

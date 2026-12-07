@@ -1,0 +1,52 @@
+export const group = Array.from({ length: 8 }, (_, i) => ({
+  k: i % 4,
+  s: i >= 4,
+}));
+export const types = ["A1", "A2", "B1", "B2", "E"];
+export function act(v, { k, s }) {
+  const out = Array(9).fill(0);
+  for (let i = 0; i < 9; i++) {
+    let x = (i % 3) - 1,
+      y = 1 - Math.floor(i / 3);
+    if (s) x = -x;
+    for (let j = 0; j < k; j++) [x, y] = [-y, x];
+    out[(1 - y) * 3 + x + 1] = v[i];
+  }
+  return out;
+}
+export function character(type, { k, s }) {
+  if (type === "A1") return 1;
+  if (type === "A2") return s ? -1 : 1;
+  if (type === "B1") return (-1) ** k;
+  if (type === "B2") return (-1) ** k * (s ? -1 : 1);
+  if (type === "E") return s ? 0 : [2, 0, -2, 0][k];
+  throw Error("Unknown type");
+}
+export function project(v, type) {
+  const out = Array(9).fill(0),
+    d = type === "E" ? 2 : 1;
+  for (const g of group) {
+    const w = act(v, g),
+      c = (d * character(type, g)) / 8;
+    w.forEach((x, i) => (out[i] += c * x));
+  }
+  return out;
+}
+export const sum = (vs) =>
+  Array.from({ length: 9 }, (_, i) => vs.reduce((s, v) => s + v[i], 0));
+export const decompose = (v) =>
+  Object.fromEntries(types.map((t) => [t, project(v, t)]));
+export function mirrorParts(v) {
+  const w = act(v, { k: 0, s: true });
+  return {
+    even: v.map((x, i) => (x + w[i]) / 2),
+    odd: v.map((x, i) => (x - w[i]) / 2),
+  };
+}
+export function editComponent(parts, type, index, delta) {
+  const e = Array(9).fill(0);
+  e[index] = delta;
+  const change = project(e, type);
+  return { ...parts, [type]: parts[type].map((x, i) => x + change[i]) };
+}
+export const dot = (v, w) => v.reduce((a, x, i) => a + x * w[i], 0);

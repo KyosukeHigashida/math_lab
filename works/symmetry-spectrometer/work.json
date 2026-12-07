@@ -1,0 +1,29 @@
+{
+  "id": "symmetry-spectrometer",
+  "title": "対称性の分光器",
+  "field": "表現論",
+  "description": "描いた絵の中から、異なる応答をする対称性を取り出す。",
+  "action": "格子に色を描き、鏡に映した絵と比べてください。",
+  "date": "2026-12-08",
+  "tone": "sage",
+  "productionSpec": "docs/production/2026-12-08/03-symmetry-spectrometer.md",
+  "status": "complete",
+  "validation": "REPORT.md",
+  "tags": [
+    "群作用",
+    "分解",
+    "再合成"
+  ],
+  "prerequisites": [
+    "正負の数"
+  ],
+  "authorReview": {
+    "status": "unreviewed"
+  },
+  "aiValidation": {
+    "status": "passed",
+    "date": "2026-12-08",
+    "revision": "04ee621d90540f288b7bcc69060c7c3f44c2e2ec",
+    "note": "npm test・build、Chromium 1360px/390pxの共通・作品別シナリオに成功。390pxのタッチ入力、キーボード、数式、リセット、独立マウントを確認。著者評価とは別の記録。"
+  }
+}
