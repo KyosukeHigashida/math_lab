@@ -1,0 +1,37 @@
+{
+  "id": "sand-echo",
+  "title": "砂の余韻",
+  "field": "離散力学系",
+  "description": "崩れる道順は違っても、砂と回数に同じ痕跡が残る。",
+  "action": "二重枠のマスを押して砂を渡す。別の道順が残した終点と比べよう。",
+  "date": "2026-12-08",
+  "tone": "sand",
+  "concepts": [
+    "アーベル砂山",
+    "安定化",
+    "離散ラプラシアン",
+    "オドメーター"
+  ],
+  "prerequisites": [
+    "足し算・引き算"
+  ],
+  "experience": "局所的な崩壊の順序によらない終点と回数を発見する",
+  "interactions": [
+    "ボタン",
+    "キーボード",
+    "リセット"
+  ],
+  "structures": [
+    "局所から大域",
+    "不変量"
+  ],
+  "relatedWorks": [
+    "parity-ring",
+    "hanoi"
+  ],
+  "specification": "REPORT.md",
+  "validation": "REPORT.md",
+  "knownIssues": [
+    "有限の模型のみ。一般の場合は制作レポートを参照。"
+  ]
+}
