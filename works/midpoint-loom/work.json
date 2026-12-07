@@ -1,0 +1,38 @@
+{
+  "id": "midpoint-loom",
+  "title": "隣へ寄せる織り目",
+  "field": "幾何・力学系",
+  "description": "隣との平均を繰り返すと、形は縮む。動かない一点を探す。",
+  "action": "隣へ寄せる割合を変えて、多角形が残す軌跡を比べよう。",
+  "concepts": [
+    "巡回平均",
+    "重心保存",
+    "収縮",
+    "スペクトル"
+  ],
+  "date": "2026-12-08",
+  "tone": "sage",
+  "prerequisites": [
+    "足し算",
+    "グラフの読み方"
+  ],
+  "experience": "隣へ寄せる割合を変えて、多角形が残す軌跡を比べよう。",
+  "interactions": [
+    "パラメータ変更",
+    "離散ステップ",
+    "リセット"
+  ],
+  "structures": [
+    "局所から大域",
+    "パラメータによる変化"
+  ],
+  "relatedWorks": [
+    "sand-echo",
+    "parity-ring"
+  ],
+  "specification": "REPORT.md",
+  "validation": "REPORT.md",
+  "knownIssues": [
+    "有限サイズの模型。理論との適用範囲は制作レポートに記載。"
+  ]
+}

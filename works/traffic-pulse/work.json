@@ -1,0 +1,38 @@
+{
+  "id": "traffic-pulse",
+  "title": "渋滞は後ろへ歩く",
+  "field": "離散力学系",
+  "description": "車は前へ、渋滞は後ろへ。保存される車と流れの限界。",
+  "action": "一拍進めて、車の動きと渋滞の帯が向かう方向を比べよう。",
+  "concepts": [
+    "ルール184",
+    "保存則",
+    "基本図",
+    "進行波"
+  ],
+  "date": "2026-12-08",
+  "tone": "sage",
+  "prerequisites": [
+    "足し算",
+    "グラフの読み方"
+  ],
+  "experience": "一拍進めて、車の動きと渋滞の帯が向かう方向を比べよう。",
+  "interactions": [
+    "パラメータ変更",
+    "離散ステップ",
+    "リセット"
+  ],
+  "structures": [
+    "局所から大域",
+    "パラメータによる変化"
+  ],
+  "relatedWorks": [
+    "sand-echo",
+    "parity-ring"
+  ],
+  "specification": "REPORT.md",
+  "validation": "REPORT.md",
+  "knownIssues": [
+    "有限サイズの模型。理論との適用範囲は制作レポートに記載。"
+  ]
+}
