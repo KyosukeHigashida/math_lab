@@ -32,3 +32,31 @@ test('brush strokes connect pointer samples and wrap across both periodic edges'
   assert(cells.has(11 * 12));
   assert(!cells.has(3 * 12));
 });
+
+import { nextProposal, decideProposal, applyProposal } from './model.js';
+
+test('previewing proposals preserves the bulk simulation sequence and state', () => {
+  const n = 10;
+  const seed = seedField(n);
+  const full = [[...seed], [...seed]], stepped = [[...seed], [...seed]];
+  const rng = random(52);
+  const temperatures = [0, 4];
+  updateBoth(full, temperatures, random(52), 320, n);
+  for (let i = 0; i < 320; i++) {
+    const proposal = nextProposal(rng, n);
+    if (proposal.index % n < 4) {
+      const before = [...stepped[1]];
+      const outcome = decideProposal(stepped[1], temperatures[1], proposal, n);
+      assert.deepEqual(stepped[1], before);
+      assert.equal(outcome.accepted, proposal.chance < outcome.probability);
+    }
+    applyProposal(stepped, temperatures, proposal, n);
+  }
+  assert.deepEqual(stepped, full);
+});
+
+test('a proposed flip against four matching neighbors costs eight energy units', () => {
+  const n = 10, board = Array(n * n).fill(1), proposal = { index: 0, chance: .1 };
+  assert.deepEqual(decideProposal(board, 0, proposal, n), { change: 8, probability: 0, accepted: false });
+  assert.deepEqual(decideProposal(board, 4, proposal, n), { change: 8, probability: Math.exp(-2), accepted: true });
+});
