@@ -39,9 +39,11 @@ export default async function ({ page, work, assert, browserName, width }) {
   await setLevel('0.62');
   assert.equal(await work.getAttribute('data-result'), 'true');
   assert(Number(await work.getAttribute('data-merge')) > 1);
+  assert(Number(await work.getAttribute('data-witness')) > 0);
   await setLevel('0.54');
   assert.equal(await work.getAttribute('data-result'), 'false');
   assert(Number(await work.getAttribute('data-split')) > 1);
+  assert(Number(await work.getAttribute('data-witness')) > 0);
   assert.match(await work.locator('.rain-status').innerText(), /成分に分裂/);
   await work.locator('[name=edit]').check();
   await work.locator('[data-detail]').click();

@@ -57,7 +57,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
               <li><i class="open"></i>小さな成分</li>
               <li><i class="giant"></i>大きな成分ごとの色</li>
               <li><i class="wet"></i>上端から届く範囲（点）</li>
-              <li><i class="new"></i>新しく開いたマス</li>
+              <li><i class="new"></i>開閉の変化（光点は道の一例）</li>
               <li><i class="boundary"></i>選んだ成分の輪郭</li>
               <li><i class="path"></i>下端への最短経路の一つ</li>
             </ul>
@@ -195,10 +195,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       context.globalAlpha = .7 * (1 - display.mix);
       for (const id of change.oldIds) stroke(previous.groups, id);
       context.fillStyle = change.kind === 'split' ? '#ffdad6' : '#ffda85';
-      context.globalAlpha = 1 - .45 * display.mix;
+      context.globalAlpha = .24 * (1 - display.mix);
       for (const at of change.changes) {
         const x = at % size, y = Math.floor(at / size);
         context.fillRect(x + .24, y + .24, .52, .52);
+      }
+      context.globalAlpha = 1 - .40 * display.mix;
+      for (const at of change.witness) {
+        const x = at % size, y = Math.floor(at / size);
+        context.fillRect(x + .15, y + .15, .7, .7);
       }
       if (display.mix > 0) {
         context.strokeStyle = '#e2fdff';
@@ -355,7 +360,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     } else if (elapsed < opening + merging) {
       const splitting = change.kind === 'split';
       const stage = splitting ? 'splitting' : 'merging';
-      setPhase(stage, splitting ? `閉じた場所で ${change.newIds.length} 成分に分裂する` : `開いた場所で ${change.oldIds.length} 成分が合流する`);
+      setPhase(stage, splitting ? `${change.newIds.length} 成分に分裂 · ${change.witness.length ? '光点は切れた道の一例' : '開閉の変化を比較'}` : `${change.oldIds.length} 成分が合流 · ${change.witness.length ? '光点を通るつながりの一例' : '開閉の変化を比較'}`);
       paint({ stage, distance: -1, trace: 0, mix: (elapsed - opening) / merging });
     } else if (elapsed < opening + merging + searching) {
       setPhase('searching', '上端からつながりを調べる');
@@ -376,7 +381,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     cancelAnimationFrame(frame);
     previous = result;
     result = readTerrain(cause === 'terrain' ? undefined : previous);
-    change = animate ? topologyChange(previous.groups, result.groups) : null;
+    change = animate ? topologyChange(previous.groups, result.groups, size) : null;
     editTransition = cause === 'edit';
     slider.value = level;
     q('output').value = pct(level);
@@ -384,6 +389,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.seed = seed;
     root.dataset.merge = change?.kind === 'merge' ? change.oldIds.length : 0;
     root.dataset.split = change?.kind === 'split' ? change.newIds.length : 0;
+    root.dataset.witness = change?.witness.length ?? 0;
     if (!animate || reduced.matches) return settle();
     running = true;
     paused = false;
