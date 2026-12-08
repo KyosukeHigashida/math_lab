@@ -1,8 +1,8 @@
 import { alignment, canonical, classify, key, specimens, transform } from './model.js';
 
 const SIZE = 112;
-const INK = '#233d38';
-const ACCENT = '#bb4a34';
+const INK = 'var(--specimen-ink,#233d38)';
+const ACCENT = 'var(--specimen-partner,#bb4a34)';
 const LABELS = { fixed: '平行移動', rotation: '＋回転', free: '＋鏡映' };
 const seed = [[0,0], [0,1], [0,2], [1,2]];
 

@@ -53,3 +53,48 @@
 .eo-mirror-pair { fill:none; stroke:#865222; stroke-width:2.6; pointer-events:none; }
 .eo-mirror-pair path { stroke-dasharray:5 5; }
 .eo-mirror-pair rect { stroke-width:3; }
+
+[data-example="even-odd-decomposition"][data-artwork] {
+  --art-handle-hit-radius: 22;
+  --eo-grid-color: #d8e1d9;
+  --eo-axis-color: #859e90;
+  --eo-probe-ink: #536e63;
+  --eo-probe-marker: #173b37;
+  --eo-guide-ink: #b5c7bd;
+  --eo-focus: #885d20;
+}
+.eo .eo-board > svg { touch-action: pan-x pinch-zoom; }
+[data-example="even-odd-decomposition"][data-artwork] .eo .eo-knob { r: var(--art-handle-visual-radius, 9px); opacity: var(--art-handle-idle-opacity, 1); }
+[data-example="even-odd-decomposition"][data-artwork] .eo [data-handle]:is(:hover,:focus-visible,.eo-active,[data-grabbed]) .eo-knob {
+  opacity: var(--art-handle-active-opacity, 1); stroke: var(--eo-focus);
+}
+[data-example="even-odd-decomposition"][data-artwork] .eo [data-handle][data-grabbed] .eo-knob { stroke-width: 4; }
+[data-example="even-odd-decomposition"][data-artwork] .eo .eo-grid { stroke: var(--eo-grid-color); }
+[data-example="even-odd-decomposition"][data-artwork] .eo .eo-axis { stroke: var(--eo-axis-color); }
+[data-example="even-odd-decomposition"][data-artwork] .eo .eo-guide { stroke: var(--eo-guide-ink); }
+[data-example="even-odd-decomposition"][data-artwork] .eo .eo-segment { stroke: var(--eo-probe-ink); }
+[data-example="even-odd-decomposition"][data-artwork] .eo .eo-probe circle { stroke: var(--eo-probe-ink); }
+[data-example="even-odd-decomposition"][data-artwork] .eo [data-moved] circle { fill: var(--eo-probe-marker); stroke: var(--eo-surface); }
+[data-example="even-odd-decomposition"][data-artwork] .eo .eo-mirror-pair { stroke: var(--eo-focus); }
+[data-example="even-odd-decomposition"][data-artwork] .eo .eo-source { stroke-width: var(--art-curve-width, 3px); }
+[data-example="even-odd-decomposition"][data-artwork="original"] .eo .eo-knob { r: 9px; opacity: 1; }
+[data-example="even-odd-decomposition"][data-artwork="original"] .eo .eo-source { stroke-width: 3px; }
+[data-example="even-odd-decomposition"][data-artwork="field-notes"] {
+  --eo-surface: #faf6e9; --eo-rule: #c7c3b1; --eo-grid-color: #dedccc;
+  --eo-axis-color: #8b8875; --eo-source: #205454; --eo-pair: #6b516f;
+  --eo-even: #8d5f17; --eo-odd: #a24331;
+}
+[data-example="even-odd-decomposition"][data-artwork="field-notes"] .eo-board { border-radius: 2px; }
+[data-example="even-odd-decomposition"][data-artwork="blueprint"] {
+  --art-handle-visual-radius: 4.5px;
+  --eo-surface: #142738; --eo-rule: #3d586f; --eo-grid-color: #284257;
+  --eo-axis-color: #6f95ad; --eo-source: #e1f1ef; --eo-pair: #b9a9ec;
+  --eo-even: #f3bf68; --eo-odd: #89cddd; --eo-probe-ink: #c6e2e0;
+  --eo-probe-marker: #fff1c2; --eo-guide-ink: #66899f; --eo-focus: #f3bf68;
+}
+[data-example="even-odd-decomposition"][data-artwork="blueprint"] .eo :is(.eo-stage-name, .eo-index, figcaption p) { color: #e1f1ef; }
+[data-example="even-odd-decomposition"][data-artwork="blueprint"] .eo .eo-knob { fill: var(--eo-surface); }
+[data-example="even-odd-decomposition"][data-artwork="blueprint"] .eo-legend i { background: #142738; height: .48rem; }
+[data-example="even-odd-decomposition"]:is([data-artwork="field-notes"],[data-artwork="blueprint"]) .eo-knob {
+  vector-effect: non-scaling-stroke;
+}
