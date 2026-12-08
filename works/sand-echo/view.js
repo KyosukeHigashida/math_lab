@@ -17,6 +17,7 @@ const OUTFLOW_COLOR = '#ff8b59';
 
 function startingField(side, terrain) {
   if (terrain === 'identity') return expandOctant(IDENTITY, side);
+  if (terrain === 'empty-large') return new Float64Array(side * side);
   const patterned = terrain === 'rings';
   const middle = Math.floor(side / 2);
   return Float64Array.from({ length: side ** 2 }, (_, index) => {
@@ -48,10 +49,24 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <label>投下量 <select data-amount aria-label="投下量"><option value="1">一粒</option><option value="4" selected>四粒</option><option value="32">32粒</option><option value="1024">1024粒</option></select></label>
       <label>刻み <select data-pace aria-label="刻み"><option value="160">ゆっくり</option><option value="75" selected>ふつう</option><option value="24">はやく</option></select></label>
       <label>色 <select data-map aria-label="色"><option value="surface">粒の高さ</option><option value="trace">崩れた回数</option></select></label>
-      <label>地面 <select data-terrain aria-label="地面"><option value="identity">257行の単位元</option><option value="plain-large">257行の平面</option><option value="level">65行の平面</option><option value="rings">65行の輪模様</option></select></label>
+      <label>地面 <select data-terrain aria-label="地面"><option value="identity">257行の単位元</option><option value="plain-large">257行の平面</option><option value="empty-large">257行の空の盤</option><option value="level">65行の平面</option><option value="rings">65行の輪模様</option></select></label>
       <button type="button" data-reset>地面を戻す</button>
     </div>
     <p class="sand-caption">「一気に安定」は途中の波を省略し、同じ合法な崩壊をまとめて計算します。1024粒の投下は一か所ずつ行えます。</p>
+    <section class="sand-overlay">
+      <div>
+        <h2>作った模様を重ねる</h2>
+        <p>空の盤で描いて安定させたら、このページで一枚控えておけます。別の安定した盤に重ねてみましょう。ここでは任意の安定配置を重ね、下の砂山群の実験では再帰配置を重ねます。</p>
+        <div class="sand-controls">
+          <button type="button" data-remember>安定した盤を控える</button>
+          <button type="button" data-overlay disabled>控えた盤を重ねる</button>
+        </div>
+        <p data-overlay-note role="status"></p>
+      </div>
+      <figure><figcaption>控えた盤</figcaption>
+        <canvas data-saved-board width="280" height="280" role="img" aria-label="控えた砂の配置"></canvas>
+      </figure>
+    </section>
     <section class="sand-section">
       <h2>どこから崩すと結果が変わる？</h2>
       <p>左の地面に砂を足し、左上側から崩す順と、右下側から崩す順を比べましょう。</p>
@@ -102,6 +117,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const amount = controls.querySelector('[data-amount]');
   const fast = controls.querySelector('[data-fast]');
   const scale = root.querySelector('[data-scale-caption]');
+  const remember = root.querySelector('[data-remember]');
+  const overlay = root.querySelector('[data-overlay]');
+  const overlayNote = root.querySelector('[data-overlay-note]');
+  const savedView = root.querySelector('[data-saved-board]');
+  const savedContext = savedView.getContext('2d');
   const atlas = document.createElement('canvas');
   const atlasContext = atlas.getContext('2d');
   let pixels;
@@ -120,6 +140,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let counts = new Float64Array(board.length);
   let active = new Set();
   let worker = null;
+  let saved = null;
+  let composition = '';
   let frontier = [];
   let cursor = Math.floor(board.length / 2);
   let timer = 0;
@@ -212,13 +234,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     focusInfo.textContent = `${row + 1}行${col + 1}列 · ${board[cursor]}粒 · 崩壊${counts[cursor]}回`;
   }
 
-  function draw() {
-    const scaleFactor = canvas.width / edge;
-    context.setTransform(scaleFactor, 0, 0, scaleFactor, 0, 0);
-    const trace = map.value === 'trace';
+  function updateAtlas(source, trace) {
     const colors = trace ? tracePalette : surfacePalette;
-    for (let index = 0; index < board.length; index++) {
-      const value = trace ? Math.min(4, Math.floor(Math.log2(1 + counts[index]))) : Math.min(4, board[index]);
+    for (let index = 0; index < source.length; index++) {
+      const value = trace ? Math.min(4, Math.floor(Math.log2(1 + source[index]))) : Math.min(4, source[index]);
       const offset = index * 4;
       const [r, g, b] = colors[value];
       pixels.data[offset] = r;
@@ -227,6 +246,50 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       pixels.data[offset + 3] = 255;
     }
     atlasContext.putImageData(pixels, 0, 0);
+  }
+
+  function markSettled() {
+    if (composition !== 'sum' && composition !== 'settling') return;
+    composition = 'settled';
+    overlayNote.textContent = '重ねた盤が安定しました。この模様も控えて、次の盤と重ねられます。';
+  }
+
+  remember.addEventListener('click', () => {
+    if (active.size || worker) return;
+    saved = { board: board.slice(), side, mass: board.reduce((sum, value) => sum + value, 0) };
+    updateAtlas(saved.board, false);
+    savedContext.imageSmoothingEnabled = false;
+    savedContext.drawImage(atlas, 0, 0, savedView.width, savedView.height);
+    savedView.setAttribute('aria-label', `控えた${side}行の安定配置、合計${saved.mass}粒`);
+    overlayNote.textContent = `${side}行の安定した盤を控えました。同じ大きさの別の盤と重ねられます。`;
+    draw();
+  }, { signal: events.signal });
+
+  overlay.addEventListener('click', () => {
+    if (!saved || saved.side !== side || active.size || worker) return;
+    setPause(true);
+    frontier = [];
+    frontCells.clear();
+    lastDeposit = -1;
+    saved.board.forEach((height, index) => {
+      board[index] += height;
+      if (board[index] >= 4) active.add(index);
+    });
+    totalDrops += saved.mass;
+    stepPending = active.size > 0;
+    composition = 'sum';
+    overlayNote.textContent = stepPending
+      ? '同じ場所の高さを足しました。白金色のマスは四粒以上です。「波を進める」か「一気に安定」で続けられます。'
+      : '同じ場所の高さを足しました。この和はすでに安定しています。';
+    note.textContent = '控えた盤を重ねた直後を表示しています。';
+    draw();
+  }, { signal: events.signal });
+
+  function draw() {
+    const scaleFactor = canvas.width / edge;
+    context.setTransform(scaleFactor, 0, 0, scaleFactor, 0, 0);
+    const trace = map.value === 'trace';
+    updateAtlas(trace ? counts : board, trace);
     context.imageSmoothingEnabled = false;
     context.drawImage(atlas, 0, 0, edge, edge);
     const pen = side === LARGE ? 2.8 : 1;
@@ -274,6 +337,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.wave = String(waves);
     root.dataset.side = String(side);
     root.dataset.fast = worker ? 'running' : 'idle';
+    root.dataset.saved = saved ? String(saved.side) : '';
+    root.dataset.composition = composition;
+    remember.disabled = active.size > 0 || Boolean(worker);
+    overlay.disabled = !saved || saved.side !== side || remember.disabled;
     root.dataset.stable = String(!stepPending);
     root.dataset.drops = String(totalDrops);
     root.dataset.paused = String(paused);
@@ -295,6 +362,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function advance() {
     stopLens();
     if (active.size) {
+      if (composition === 'sum') composition = 'settling';
       frontier = [...active];
       frontCells = active;
       const result = advanceSparseWave(board, side, active, counts);
@@ -305,6 +373,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     stepPending = active.size > 0;
     if (!stepPending) {
+      markSettled();
       note.textContent = totalDrops ? `安定しました。波 ${waves} 回、外へ出た砂 ${escaped} 粒。` : '地面を押すと砂を落とせます。';
     } else if (waves === 1 || paused) {
       note.textContent = '白く縁取ったマスから、上下左右に砂が渡りました。';
@@ -330,6 +399,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     cursor = index;
     lastDeposit = index;
     const quantity = Number(amount.value);
+    composition = '';
     board[index] += quantity;
     totalDrops += quantity;
     if (board[index] >= 4) active.add(index);
@@ -425,6 +495,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     if (!active.size) return;
     setPause(true);
+    if (composition === 'sum') composition = 'settling';
     const job = new Worker(new URL('./media/stabilize-worker.js', import.meta.url), { type: 'module' });
     worker = job;
     fast.textContent = '計算を止める';
@@ -441,6 +512,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       frontCells.clear();
       stepPending = false;
       lastDeposit = -1;
+      markSettled();
       note.textContent = '安定した模様です。さらに砂を足すか、色を崩壊回数に替えて観察できます。';
       draw();
     };
@@ -457,7 +529,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     endWorker();
     clearTimeout(timer);
     timer = 0;
-    side = ['identity', 'plain-large'].includes(terrain.value) ? LARGE : STUDY;
+    side = ['identity', 'plain-large', 'empty-large'].includes(terrain.value) ? LARGE : STUDY;
     edge = side * PITCH;
     atlas.width = side;
     atlas.height = side;
@@ -465,6 +537,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     board = startingField(side, terrain.value);
     counts = new Float64Array(board.length);
     active = new Set();
+    composition = '';
+    overlayNote.textContent = saved ? `${saved.side}行の控えた盤は残っています。` : 'まだ盤を控えていません。';
     scale.textContent = `地面全体 · ${side}行${side}列`;
     frontier = [];
     frontCells = new Set();
@@ -488,6 +562,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.querySelector('[data-reset]').addEventListener('click', reset, { signal: events.signal });
   reduced.addEventListener('change', () => { if (reduced.matches) setPause(true); }, { signal: events.signal });
   document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); }, { signal: events.signal });
+  savedContext.fillStyle = '#eee8d8';
+  savedContext.fillRect(0, 0, savedView.width, savedView.height);
   reset();
   const stopOrder = orderLaboratory(root, events.signal, reduced);
   const stopGroup = groupLaboratory(root, events.signal, reduced);
