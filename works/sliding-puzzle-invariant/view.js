@@ -150,7 +150,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const { phase, order, count, changes, focus = [], hop = false, text = "" } = current;
     state.phase = phase;
     const inExchange = phase === "exchange" || phase === "observed";
-    const readingTime = phase === "ready" || state.readingCurrent ? "移動後・いまの盤から"
+    const readingTime = phase === "ready" || state.readingCurrent ? state.motionTile ? "移動後・いまの盤から" : "いまの盤から"
       : inExchange ? "移動前から移動後へ・途中の列"
       : state.motionTile ? "移動前・一手前の盤から" : "いまの盤から";
     state.element.querySelector('[data-reading-time]').textContent = readingTime;

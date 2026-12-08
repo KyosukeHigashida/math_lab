@@ -303,8 +303,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function chooseDisk(disk) {
-    recent = null;
     if (animation || growth || current.indexOf(current[disk]) !== disk) return false;
+    recent = null;
     pause();
     selected = disk;
     focusSuffix = null;

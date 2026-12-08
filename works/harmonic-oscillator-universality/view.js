@@ -170,15 +170,19 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     svgCards.forEach((svg,i) => {
       const kind = kinds[i], item = data[kind], phi = phaseAt(item,t), p = measure(item,t);
       const object = find('object',svg);
+      let centreX = 120, centreY = 59;
       if (kind === 'spring') {
         const x = 124 + p.position * 2.7;
         object.setAttribute('x', x-14.5);
         d(find('coil',svg), Array.from({length:17},(_,n)=>`${n?'L':'M'}${mix(23,x-14.5,n/16)} ${n===0 || n===16 ? 65 : n%2 ? 58 : 72}`).join(''));
         const edge = 124 + (item.equilibrium+item.amplitude) * 2.7;
         d(find('amplitude',svg),`M${edge} 89v12`);
+        centreX = 124 + item.equilibrium * 2.7;
+        centreY = 65;
       } else if (kind === 'pendulum') {
         const angle = p.position-item.equilibrium;
         const length = 73 + 15*(item.period-2.5);
+        centreY = 19 + length;
         const x = 120+length*Math.sin(angle), y = 19+length*Math.cos(angle);
         xy(object,x,y);
         d(find('string',svg),`M120 19L${x} ${y}`);
@@ -192,6 +196,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
         d(find('projection',svg),`M120 59L${x} ${y}V59`);
         d(find('amplitude',svg),`M${120+r} 52v14`);
       }
+      find('centre',svg).setAttribute('transform', `translate(${centreX - 120} ${centreY - 82})`);
       const x = 207+13*Math.cos(item.phase), y = 26+13*Math.sin(item.phase);
       xy(find('phase-pin',svg),x,y);
       d(find('hand',svg),`M207 26L${x} ${y}`);
