@@ -11,6 +11,20 @@ const byText = (a, b) => a.localeCompare(b, "ja");
 const escape = (value) => value.replace(/[&<>"']/g, (char) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char]);
 
+const tours = [
+  { id: "fibonacci", title: "二つを足すと何が育つ？", tag: "フィボナッチをたどる", works: {
+    "fibonacci-recurrence": "二本の棒を足して次の長さを作る",
+    "fibonacci-square-sum": "辺を足すたびに長方形を育てる",
+    "fibonacci-tilings": "先頭を外して敷き詰めの数を数える",
+  } },
+  { id: "moves", title: "一手でどこまで行ける？", tag: "パズルの一手を比べる", works: {
+    "hanoi": "円盤の一手を配置の地図でたどる",
+    "domino-tiling-space": "ドミノの組み替えを配置の地図でたどる",
+    "sliding-puzzle-invariant": "一手で変わる並びと残る偶奇を追う",
+  } },
+];
+const tourFor = id => tours.find(tour => Object.hasOwn(tour.works, id));
+
 function loadWork({ name: id }) {
   const dir = join(worksDir, id);
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))
@@ -50,9 +64,12 @@ function page({ title, description, prefix = "", extraHead = "", content }) {
 function card(work) {
   const href = `works/${work.id}/`;
   const searchable = [work.title, work.description, work.field, ...work.tags, ...work.prerequisites].join(" ");
-  return `<li data-field="${escape(work.field)}" data-status="${work.status}" data-tags="${escape(JSON.stringify(work.tags))}" data-search="${escape(searchable)}">
+  const tour = tourFor(work.id);
+  const customPreview = existsSync(join(root, "assets", "gallery-previews", work.id + ".jpg"));
+  const previewSource = customPreview ? "assets/gallery-previews/" + work.id + ".jpg" : work.preview ? href + "preview.png" : "";
+  return `<li data-tour="${tour?.id ?? ""}" data-field="${escape(work.field)}" data-status="${work.status}" data-tags="${escape(JSON.stringify(work.tags))}" data-search="${escape(searchable)}">
     <a class="work-card" href="${href}">
-      <div class="preview ${work.tone}" aria-hidden="true">${work.preview ? `<img src="${href}preview.png" alt="" width="640" height="400">` : ""}</div>
+      <div class="preview ${work.tone}" aria-hidden="true">${previewSource ? `<img src="${previewSource}" alt="" width="640" height="400">` : ""}</div>
       <div class="work-caption">
         <h3>${escape(work.title)}</h3>
         <p class="work-question">${escape(work.description)}</p>
@@ -88,6 +105,10 @@ function gallery(works) {
         <p class="catalog-count" role="status" data-count></p>
       </details>
     </div>
+    <nav class="gallery-tours" aria-label="問いから作品をたどる">
+      ${tours.map(tour => `<a data-tour-filter="${tour.id}" href="?series=${tour.id}#works">${tour.title}</a>`).join("")}
+      <a data-tour-filter="" href="./#works" hidden>問いの絞り込みを外す</a>
+    </nav>
     <p data-empty hidden>条件に合う作品はありません。絞り込みを変えてください。</p>
     <ul class="work-grid">${works.map(card).join("\n")}</ul>
     ${works.length ? "" : "<p>作品の準備中です。</p>"}
@@ -100,7 +121,19 @@ function assessmentDetail(record) {
     .filter(Boolean).map(value => ` / ${escape(value)}`).join("");
 }
 
-function individual(work) {
+function relatedWorks(work, works) {
+  const tour = tourFor(work.id);
+  if (!tour) return "";
+  const choices = Object.entries(tour.works).flatMap(([id, action]) => {
+    const next = works.find(item => item.id === id);
+    if (!next || next.id === work.id) return [];
+    return [`<li><a href="../${id}/">${escape(next.title)}</a><span>${escape(action)}</span></li>`];
+  });
+  return choices.length ? `<nav class="related-works" aria-label="${tour.tag}">
+    <h2>${tour.title}</h2><ul>${choices.join("")}</ul></nav>` : "";
+}
+
+function individual(work, works) {
   return page({
     title: `${work.title} | math_lab`, description: work.description, prefix: "../../",
     extraHead: '<link rel="stylesheet" href="style.css"><script src="../../assets/math.js" defer></script>',
@@ -110,6 +143,7 @@ function individual(work) {
       <h1>${escape(work.title)}</h1><p>${escape(work.action)}</p></div>
       <div data-example="${work.id}" aria-label="${escape(work.title)}の操作領域"></div>
       <p id="work-error" role="alert" hidden>作品を表示できませんでした。ページを再読み込みしてください。</p>
+      ${relatedWorks(work, works)}
       <details class="work-info"><summary>作品情報・検証と評価</summary>
         <dl><dt>制作状況</dt><dd>${STATUS[work.status]}（著者の承認とは別です）</dd>
         <dt>タグ</dt><dd>${work.tags.map(escape).join(" · ") || "未記載"}</dd>
@@ -142,7 +176,7 @@ try {
       copyFileSync(join(work.dir, file), join(dest, file));
     const extra = join(work.dir, "media");
     if (existsSync(extra)) cpSync(extra, join(dest, "media"), { recursive: true });
-    writeFileSync(join(dest, "index.html"), individual(work));
+    writeFileSync(join(dest, "index.html"), individual(work, works));
   }
   writeFileSync(join(temp, "index.html"), gallery(works));
   writeFileSync(join(temp, ".nojekyll"), "");

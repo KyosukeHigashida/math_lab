@@ -114,6 +114,24 @@ try {
         }
         await page.getByRole("button", { name: "絞り込みを解除" }).click();
         assert(await fit(), "gallery controls");
+        await page.locator('[data-tour-filter="fibonacci"]').click();
+        assert.equal(await page.locator(".work-card:visible").count(), 3);
+        await page.locator(".catalog-filters summary").click();
+        await search.fill("長方形");
+        await page.reload();
+        assert.equal(await search.inputValue(), "長方形");
+        assert.equal(new URL(page.url()).searchParams.get("series"), "fibonacci");
+        assert.equal(await page.locator(".work-card:visible").count(), 1);
+        await page.locator(".work-card:visible").click();
+        assert.equal(await page.locator(".related-works a").count(), 2);
+        await page.locator('.related-works a[href="../fibonacci-recurrence/"]').click();
+        assert.equal(await page.locator(".related-works a").count(), 2);
+        await page.goto(base);
+        await page.locator('[data-tour-filter="moves"]').click();
+        assert.equal(await page.locator(".work-card:visible").count(), 3);
+        await page.locator('.work-card[href="works/domino-tiling-space/"]').click();
+        await page.locator('.related-works a[href="../hanoi/"]').click();
+        assert(await page.locator('.related-works a[href="../sliding-puzzle-invariant/"]').isVisible());
         for (const id of ids) {
           await page.goto(base);
           requests.length = 0;
