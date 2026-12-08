@@ -36,6 +36,13 @@ export function flip(tiles, corner, rows, columns) {
   ];
 }
 
+function forwardNeighbors(cell, rows, columns) {
+  const result = [];
+  if (cell < (rows - 1) * columns) result.push(cell + columns);
+  if (cell % columns < columns - 1) result.push(cell + 1);
+  return result;
+}
+
 export function enumerate(rows, columns) {
   const current = [], tilings = [];
   const used = Array(rows * columns).fill(false);
@@ -47,8 +54,8 @@ export function enumerate(rows, columns) {
       tilings.push(current.slice());
       return;
     }
-    for (const b of [a + columns, a + 1]) {
-      if (!adjacent(a, b, rows, columns) || used[b]) continue;
+    for (const b of forwardNeighbors(a, rows, columns)) {
+      if (used[b]) continue;
       used[a] = used[b] = true;
       current.push([a, b]);
       visit();
@@ -63,9 +70,7 @@ export function enumerate(rows, columns) {
 export function edges(rows, columns) {
   const result = [];
   for (let a = 0; a < rows * columns; a++) {
-    for (const b of [a + columns, a + 1]) {
-      if (adjacent(a, b, rows, columns)) result.push([a, b]);
-    }
+    for (const b of forwardNeighbors(a, rows, columns)) result.push([a, b]);
   }
   return result;
 }

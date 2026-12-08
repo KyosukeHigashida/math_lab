@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { adjacent, edges, enumerate, flip, key, place, sizes } from './model.js';
 
 test('全列挙を独立した完全マッチングの抽出と照合する', () => {
-  for (const [rows, columns] of [[2, 2], ...sizes]) {
+  for (const [rows, columns] of [[1, 4], [4, 1], [2, 2], ...sizes]) {
     const expected = new Set(), possible = edges(rows, columns);
     const count = rows * columns / 2;
     function choose(from, selected, used) {
