@@ -3,6 +3,7 @@ import { examples, tokens, planInfo, optimum, dual, certificate, distance, trans
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const origin = [72, 382];
 const unit = 76;
+const interaction = { pickupRadius: 20, landingRadius: 24, dockMs: 340, transportMs: 2700 };
 const position = ([x, y]) => [origin[0] + x * unit, origin[1] - y * unit];
 let mountId = 0;
 const colors = ["#f3be7b", "#9ce0c8", "#f9de8e", "#b6c7ff"];
@@ -30,30 +31,31 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     </div>
     <p class="pc-feedback" role="status"></p>
     <section class="pc-lab" aria-label="輸送の比較">
-      <div class="pc-controls pc-run">
-        <button data-play>輸送を再生</button>
+      <div class="pc-controls pc-run" data-control-strip>
+        <button data-control="primary" data-play>輸送を再生</button>
         <label>速さ <select data-speed><option value=".5">ゆっくり</option><option value="1" selected>通常</option><option value="2">速く</option></select></label>
       </div>
       <label class="pc-timeline">輸送の途中 <input type="range" data-time min="0" max="1000" value="1000"></label>
       <p class="pc-frame-caption" data-frame-caption></p>
-      <button data-edit-plan hidden>割当の編集に戻る</button>
+      <button data-control="outline" data-edit-plan hidden>割当の編集に戻る</button>
       <div class="pc-controls pc-compare-options">
         <label><input type="checkbox" data-compare> 最適な計画を比較</label>
         <label><input type="checkbox" data-saved-reference> 保存した計画を比較</label>
         <label data-layout-control hidden>見比べ方 <select data-compare-layout><option value="split">並べる</option><option value="overlay">重ねる</option></select></label>
       </div>
-      <div class="pc-controls pc-memory">
-        <button data-save>計画を保存</button><button data-restore>保存した計画に戻す</button>
-      </div>
+      <details class="pc-storage"><summary>保存と復元</summary>
+      <div class="pc-controls pc-memory" data-control-strip>
+        <button data-control="outline" data-save>計画を保存</button><button data-control="quiet" data-restore>保存した計画に戻す</button>
+      </div></details>
     </section>
     <section class="pc-height-controls" aria-label="高さの実験" hidden>
       <p>丸い先端を上下へ動かし、どの二点で高さの差が距離を超えるか確かめよう。</p>
       <button data-certificate>最適性を示す高さの例</button>
     </section>
-    <div class="pc-controls">
-      <label>題材 <select data-scenario><option value="greedy">直線の配達</option><option value="garden">庭の配達</option></select></label>
-      <label>触る対象 <select data-mode-choice><option value="cargo">荷物と輸送線</option><option value="position">点の位置</option><option value="dual">ポテンシャルの高さ</option></select></label>
-      <button data-reset>リセット</button>
+    <div class="pc-controls" data-control-strip>
+      <label>題材 <select data-control="outline" data-scenario><option value="greedy">直線の配達</option><option value="garden">庭の配達</option></select></label>
+      <label>触る対象 <select data-control="outline" data-mode-choice><option value="cargo">荷物と輸送線</option><option value="position">点の位置</option><option value="dual">ポテンシャルの高さ</option></select></label>
+      <button data-control="quiet" data-reset>リセット</button>
     </div>
     <details><summary>操作の補足</summary><p id="${helpId}">荷物は届け先からも動かせます。出発点に戻すと割当を取り消せます。線を二本選ぶと行先を交換します。キーボードは Tab で荷物・届け先・線を選び、Enter または Space。位置や高さの編集では矢印キーで動かせます。</p></details>
     <details><summary>操作と図の読み方</summary>
@@ -83,6 +85,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let exchanged = [];
 
   function reset() {
+    cancelDrag();
     exchanged = [];
     stopMotion();
     state = structuredClone(examples[scenario]);
@@ -132,7 +135,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     // A line experiment should read as a line. The full canvas remains available
     // for vertical editing and whenever the points have left that line.
     const onLine = mode === "cargo" && state.points.every(([, y]) => Math.abs(y - 2) < 1e-8);
-    svg.setAttribute("viewBox", onLine ? "0 115 606 207" : "0 0 606 444");
+    const xs = positions.map(([x]) => x);
+    const padding = 54;
+    const left = Math.min(...xs) - padding;
+    const width = Math.max(...xs) - left + padding;
+    svg.setAttribute("viewBox", onLine ? `${left} 115 ${Math.max(380, width)} 207` : "0 0 606 444");
     const available = assignment.map((dest, index) => dest === null ? null : index).filter(index => index !== null);
     const choices = available.length === 2 || chosenRoute !== null ? available : [];
     const routes = mode === "dual" ? "" : assignment.map((dest, i) => {
@@ -198,7 +205,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const legendText = transporting ? "○ 破線の輪は比較する計画" : "破線の経路は比較する計画";
     if (referenceKey.textContent !== legendText) referenceKey.textContent = legendText;
     if (motion?.docking) {
-      const t = clamp(progress * 3, 0, 1);
+      const t = 1 - (1 - clamp(progress, 0, 1)) ** 3;
       motionLayer.innerHTML = motion.docking.map(({ i, from }) => {
         const [x, y] = parcelPosition(i);
         return `<circle class="pc-moving" cx="${from[0] + (x-from[0])*t}" cy="${from[1] + (y-from[1])*t}" r="11" fill="${colors[i]}"/>`;
@@ -265,16 +272,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     motion = null;
     delete root.dataset.transportTime;
     motionLayer?.replaceChildren();
+    for (const item of map.querySelectorAll("[data-docking]")) delete item.dataset.docking;
     root.querySelector("[data-play]").textContent = "輸送を再生";
     root.classList.remove("pc-playing");
     root.classList.remove("pc-transporting");
   }
   function tick(now) {
     if (!motion || motion.paused || disposed) return;
-    if (motion.previous !== null) progress += Math.min(now-motion.previous, 60) * velocity / (motion.docking ? 1700 : 2700);
+    if (motion.previous !== null) progress += Math.min(now-motion.previous, 60) / (motion.docking ? interaction.dockMs : interaction.transportMs / velocity);
     motion.previous = now;
     drawMotion();
-    if (motion.docking && progress >= 1/3) { stopMotion(); drawMotion(); return; }
+    if (motion.docking && progress >= 1) { stopMotion(); drawMotion(); return; }
     if (progress >= 1) {
       motion.paused = true;
       playButton.textContent = "最初から再生";
@@ -318,6 +326,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     heightControls.hidden = mode !== "dual";
     root.querySelector("[data-height-key]").hidden = mode !== "dual";
     root.dataset.complete = String(info.complete);
+    root.dataset.mode = mode;
     root.dataset.cost = String(info.cost);
     root.dataset.optimum = String(best.cost);
     root.dataset.dualFeasible = String(value.feasible);
@@ -339,6 +348,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     stopMotion();
     progress = 0;
     motion = { paused: false, previous: null, docking };
+    for (const { i } of docking) map.querySelector(`[data-parcel="${i}"]`).dataset.docking = "true";
     root.classList.add("pc-playing");
     root.querySelector("[data-play]").textContent = "一時停止";
     drawMotion();
@@ -391,13 +401,27 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function canDeliver(index, target) {
     return Boolean(state.demand[target]) && assignment.filter((destination, i) => i !== index && destination === target).length < state.demand[target];
   }
-  function stationAt(index, point) {
-    return stations().map((position, i) => ({ i, d: distance(position,point) }))
-      .filter(({i,d}) => d < 27 && (state.demand[i] || source()[index] === i)).sort((a,b)=>a.d-b.d)[0]?.i;
+  function nearest(points, event, radius, eligible = () => true) {
+    const matrix = svg.getScreenCTM();
+    if (!matrix) return undefined;
+    let closest, bestDistance = radius;
+    points.forEach(([x, y], i) => {
+      if (!eligible(i)) return;
+      const screen = new DOMPoint(x, y).matrixTransform(matrix);
+      const distance = Math.hypot(screen.x - event.clientX, screen.y - event.clientY);
+      if (distance < bestDistance) {
+        closest = i;
+        bestDistance = distance;
+      }
+    });
+    return closest;
   }
-  function drawPrompt(point) {
+  function stationAt(index, event) {
+    return nearest(stations(), event, interaction.landingRadius, i => state.demand[i] || source()[index] === i);
+  }
+  function drawPrompt(point, event) {
     const [x,y] = parcelPosition(drag.index);
-    const station = stationAt(drag.index, point);
+    const station = stationAt(drag.index, event);
     const landing = station === undefined ? "" : (() => {
       const [u,v] = position(state.points[station]);
       const open = station === source()[drag.index] || canDeliver(drag.index, station);
@@ -408,17 +432,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
   svg.addEventListener("pointerdown", event => {
     if (event.button !== 0 || drag) return;
-    const item = event.target.closest("[data-parcel], [data-height], [data-station]");
-    if (!item) return;
-    let index;
-    if (mode === "cargo" && item.dataset.parcel !== undefined) index = Number(item.dataset.parcel);
-    if (mode === "position" && item.dataset.station !== undefined) index = Number(item.dataset.station);
-    if (mode === "dual" && item.dataset.height !== undefined) index = Number(item.dataset.height);
+    // Keep the generous hit areas in screen pixels. Resolve overlap by the
+    // nearest centre so a larger target cannot shadow its neighbour.
+    const index = mode === "cargo"
+      ? nearest(assignment.map((_, i) => parcelPosition(i)), event, interaction.pickupRadius)
+      : nearest(mode === "dual" ? heights.map((_, i) => raised(i)) : stations(), event, interaction.pickupRadius);
     if (index === undefined) return;
     stopMotion();
     const point = coords(event);
     drag = { index, id: event.pointerId, at: point, startHeight: heights[index], moved: false };
-    if (mode === "cargo") drawPrompt(point);
+    if (mode === "cargo") drawPrompt(point, event);
     svg.setPointerCapture(drag.id);
     event.preventDefault();
   }, {signal});
@@ -427,7 +450,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const point = coords(event);
     if (distance(point, drag.at) > 5) drag.moved = true;
     if (!drag.moved) return;
-    if (mode === "cargo") drawPrompt(point);
+    if (mode === "cargo") drawPrompt(point, event);
     else if (mode === "position") {
       setPoint(drag.index, (point[0]-origin[0])/unit, (origin[1]-point[1])/unit);
       draw({renderMath: false});
@@ -449,10 +472,22 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       return;
     }
     const point = coords(event);
-    const destination = stationAt(index, point);
-    if (destination !== undefined) assign(index, state.demand[destination] ? destination : null, point);
+    const destination = stationAt(index, event);
+    if (destination !== undefined && (destination === source()[index] || canDeliver(index, destination))) {
+      assign(index, state.demand[destination] ? destination : null, point);
+    } else {
+      notice = destination === undefined ? "荷物を置ける場所へ運んでください。" : "届け先がいっぱいです。荷物を戻します。";
+      draw();
+      dock([{ i: index, from: point }]);
+    }
   }, {signal});
-  svg.addEventListener("pointercancel", () => { drag = null; prompt.replaceChildren(); }, {signal});
+  function cancelDrag() {
+    if (drag && svg.hasPointerCapture(drag.id)) svg.releasePointerCapture(drag.id);
+    drag = null;
+    prompt.replaceChildren();
+  }
+  svg.addEventListener("pointercancel", cancelDrag, {signal});
+  svg.addEventListener("lostpointercapture", cancelDrag, {signal});
   function setHeight(index, value) {
     const [,y] = position(state.points[index]);
     heights[index] = clamp(value, (y - 406) / 16, (y - 32) / 16);
@@ -495,7 +530,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (e.target === bestToggle && bestToggle.checked) savedToggle.checked = false;
     if (e.target === savedToggle && savedToggle.checked) bestToggle.checked = false;
     if (e.target.hasAttribute("data-scenario")) { scenario = e.target.value; reset(); }
-    if (e.target.hasAttribute("data-mode-choice")) { mode = e.target.value; stopMotion(); }
+    if (e.target.hasAttribute("data-mode-choice")) { cancelDrag(); mode = e.target.value; stopMotion(); }
     draw();
   }, {signal});
   root.addEventListener("click", e => {
@@ -518,7 +553,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }, {signal});
   reduced.addEventListener("change", () => { if (reduced.matches) { stopMotion(); draw(); } }, {signal});
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden || !motion || motion.paused) return;
+    if (!document.hidden) return;
+    cancelDrag();
+    if (!motion || motion.paused) return;
     if (motion.docking) { stopMotion(); draw(); }
     else play();
   }, {signal});

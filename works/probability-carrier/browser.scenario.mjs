@@ -17,5 +17,25 @@ export default async function ({ page, work, settle, width, browserName, assert 
     } finally { await input.detach(); }
     await work.locator("[data-reset]").click();
   }
+  if (width === 1360) {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const parcel = i => work.locator(`[data-parcel="${i}"]`);
+    const station = work.locator('[data-station="2"]');
+    await parcel(1).press("Enter");
+    await station.press("Enter");
+    await work.locator('[data-docking]').waitFor({ state: "detached" });
+    await parcel(0).scrollIntoViewIfNeeded();
+    const box = await parcel(0).boundingBox(), target = await station.boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, {steps: 6});
+    assert.equal(await work.locator(".pc-landing.full").count(), 1);
+    await page.mouse.up();
+    await work.locator('[data-docking]').waitFor({ state: "attached" });
+    assert.equal(await work.getAttribute("data-cost"), "1");
+    await work.locator('[data-reset]').click();
+    assert.equal(await work.locator('[data-docking], .pc-moving').count(), 0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+  }
   await settle();
 }

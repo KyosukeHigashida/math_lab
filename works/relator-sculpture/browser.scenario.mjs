@@ -59,7 +59,12 @@ export default async function ({ page, work, settle, width, browserName, assert 
     await graph.press("A");
     assert.equal(await work.getAttribute("data-window"), anchor);
     await work.getByRole("combobox", {name:"関係式を加える"}).selectOption("abelian");
+    const origin = work.locator('[data-station="0"]');
+    const initial = await origin.getAttribute("cx");
     await work.locator('[data-fold-stage="merge"][aria-current="step"]').waitFor();
+    assert.equal(await graph.getAttribute("viewBox"), "0 0 492 492");
+    assert(Math.abs(Number(await origin.getAttribute("cx")) - Number(initial)) < 1e-8);
+
     await page.waitForSelector('[data-example="relator-sculpture"][data-phase="ready"]');
     await page.emulateMedia({reducedMotion:"reduce"});
     await work.locator("[data-reset]").click();

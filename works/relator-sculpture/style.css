@@ -182,3 +182,27 @@
 }
 
 [data-example="relator-sculpture"] [data-first-pair] { fill:none; stroke:#ffd479; stroke-width:3; stroke-dasharray:5 4; pointer-events:none; }
+
+[data-example="relator-sculpture"] {
+  --rs-stage-size: 650px;
+  --rs-trace-opacity: .72;
+}
+[data-example="relator-sculpture"][data-artwork="direct"] {
+  --rs-stage-size: 570px;
+  --rs-trace-opacity: 0;
+  --art-control-gap: .5rem 1rem;
+}
+[data-example="relator-sculpture"] .rs-stage > svg { width: min(100%, var(--rs-stage-size)); }
+[data-example="relator-sculpture"] .rs-camera { margin-block: 0 .15rem; }
+[data-example="relator-sculpture"] .rs-camera [data-control][aria-pressed="true"] {
+  border-bottom-color: transparent;
+  background: transparent;
+}
+[data-example="relator-sculpture"] .rs-origin-trail {
+  fill: none;
+  stroke-width: 2;
+  opacity: var(--rs-trace-opacity);
+  pointer-events: none;
+}
+[data-example="relator-sculpture"] .rs-origin-trail.route-1,
+[data-example="relator-sculpture"] .cursor.route-1 { stroke-dasharray: 4 3; }
