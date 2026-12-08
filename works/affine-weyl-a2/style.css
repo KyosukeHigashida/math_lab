@@ -4,14 +4,13 @@
 .weyl-origin { fill:#eadbc3; stroke:#ac8e63; stroke-width:2; }
 .weyl-tile { fill:#e3eae0; stroke:#a8b6a6; stroke-width:1.3; }
 .weyl-current,.weyl-first { fill:none; stroke-linejoin:round; stroke-linecap:round; stroke-width:4; }
-.weyl-current { stroke:#477d71; opacity:.84; }
-.weyl-first { stroke:#a57442; stroke-width:7; stroke-dasharray:6 11; }
-.weyl-board [data-mirror] { cursor:pointer; }
+.weyl-current { stroke:#286658; stroke-width:5; }
+.weyl-first { stroke:#9b602f; stroke-width:6; stroke-dasharray:6 11; }
+.weyl-board [data-mirror] { cursor:pointer; outline:none; }
 .weyl-hit { stroke:transparent; stroke-width:36; fill:none; }
 .weyl-edge { stroke-width:7.5; stroke-linecap:round; fill:none; pointer-events:none; }
 .weyl-board [data-mirror] :is(circle,rect) { pointer-events:none; }
 .weyl-board [data-mirror]:is(:hover,:focus-visible) .weyl-edge { stroke-width:12; }
-.weyl-board [data-mirror]:focus-visible { outline:none; }
 .weyl-board [data-mirror]:focus-visible .weyl-edge { stroke-dasharray:12 6; stroke-width:13; }
 .weyl-board [aria-hidden=true] { pointer-events:none; }
 .weyl-studio [data-feedback] { margin:.7rem 0; min-height:2.5em; font-size:.91rem; font-weight:650; }
@@ -26,6 +25,23 @@
 .weyl-studio details { margin-top:.8rem; border-top:1px solid #d5ddcf; padding-block:.7rem; font-size:.86rem; }
 .weyl-studio details p { margin:.65rem 0; }
 .weyl-studio details summary { cursor:pointer; }
+.weyl-board .weyl-witness { fill:none; stroke:#575486; stroke-width:4; stroke-dasharray:2 9; stroke-linecap:round; }
+.weyl-leader { stroke:#445c50; stroke-width:2; opacity:.72; }
+.weyl-start,.weyl-end-a,.weyl-end-b,.weyl-match { stroke:#f5f3e9; stroke-width:2; }
+.weyl-start { fill:#3c4d43; }
+.weyl-end-a { fill:#905626; }
+.weyl-end-b,.weyl-match { fill:#285e52; }
+.weyl-landmark { fill:#fffdf6; font:700 18px system-ui,sans-serif; text-anchor:middle; dominant-baseline:central; }
+.weyl-swatch { display:inline-block; width:1.3rem; margin-inline-end:.45rem; vertical-align:middle; border-top:2px dashed #9b602f; }
+.weyl-shortest { font-size:.85rem; margin-top:.45rem; }
+.weyl-shortest .weyl-swatch { border-top-style:dotted; border-top-color:#575486; }
+.weyl-hint-actions { display:flex; flex-wrap:wrap; gap:.55rem; }
+.weyl-hint-actions button { font:inherit; min-height:44px; border:1px solid #a9b7a7; border-radius:.45rem; padding:.38rem .75rem; background:#fffdf4; color:#30443b; }
+.weyl-toolbar button:disabled { opacity:.6; }
+.weyl-toolbar [data-save]:not([hidden]) { font-weight:650; border-color:#94673d; }
+.weyl-studio[data-moving=true] .weyl-board :is([data-hero],[data-mirrors]) { opacity:.32; }
+.weyl-studio[data-moving=true] .weyl-board [data-mirrors] { pointer-events:none; }
 @media(max-width:500px) {
   .weyl-hit { stroke-width:50; }
+  .weyl-landmark { font-size:22px; }
 }

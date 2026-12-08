@@ -32,6 +32,42 @@ export default async function ({ page, work, assert, settle, width, browserName 
   assert.equal(await work.getAttribute('data-length'),'3');
   assert.equal(await work.getAttribute('data-revisit'),'true');
 
+
+  await work.locator('[data-reset]').click();
+  for(const i of [0,1,0]) await edge(i).press('Enter');
+  const wordA=await work.locator('[data-word]').getAttribute('data-tex');
+  await work.locator('[data-save]').click();
+  assert.equal(await work.getAttribute('data-tile'),initial);
+  assert.equal(await work.getAttribute('data-saved'),'true');
+  assert.equal(await work.getAttribute('data-steps'),'0');
+  for(const i of [1,0,1]) await edge(i).press('Enter');
+  assert.equal(await work.getAttribute('data-tile'),target);
+  assert.equal(await work.getAttribute('data-match'),'true');
+  assert.equal(await work.locator('[data-first-word]').getAttribute('data-tex'),wordA);
+  assert.notEqual(await work.locator('[data-word]').getAttribute('data-tex'),wordA);
+  for(const i of [2,2]) await edge(i).press('Enter');
+  assert.equal(await work.getAttribute('data-match'),'true');
+  assert.equal(await work.getAttribute('data-steps'),'5');
+  assert.equal(await work.getAttribute('data-length'),'3');
+  await work.locator('.weyl-hints summary').click();
+  await work.locator('[data-hint-next]').click();
+  assert.match(await work.locator('[data-hint]').textContent(),/交互に三手/);
+  await work.locator('[data-witness]').click();
+  assert(await work.locator('[data-shortest]').isVisible());
+  assert.equal(await work.locator('[data-paths] .weyl-witness').count(),1);
+  assert.equal(await work.locator('[data-shortest-word]').getAttribute('data-tex'),wordA);
+  await work.locator('[data-undo]').click();
+  assert.equal(await work.getAttribute('data-match'),'false');
+  assert.equal(await work.getAttribute('data-steps'),'4');
+  assert(await work.locator('[data-shortest]').isHidden());
+  await edge(1).press('Enter');
+  assert.equal(await work.getAttribute('data-match'),'false');
+  assert.equal(await work.getAttribute('data-steps'),'5');
+  assert.equal(await work.locator('[data-first-word]').getAttribute('data-tex'),wordA);
+  await work.locator('[data-restart]').click();
+  assert.equal(await work.getAttribute('data-tile'),initial);
+  assert.equal(await work.getAttribute('data-saved'),'true');
+
   await work.locator('[data-reset]').click();
   await page.emulateMedia({reducedMotion:'no-preference'});
   await edge(2).click();
