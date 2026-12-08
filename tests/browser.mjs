@@ -123,9 +123,11 @@ try {
         assert.equal(new URL(page.url()).searchParams.get("series"), "fibonacci");
         assert.equal(await page.locator(".work-card:visible").count(), 1);
         await page.locator(".work-card:visible").click();
-        assert.equal(await page.locator(".related-works a").count(), 2);
+        assert(await page.locator('.related-works a[href="../fibonacci-recurrence/"]').isVisible());
+        assert(await page.locator('.related-works a[href="../fibonacci-tilings/"]').isVisible());
         await page.locator('.related-works a[href="../fibonacci-recurrence/"]').click();
-        assert.equal(await page.locator(".related-works a").count(), 2);
+        assert(await page.locator('.related-works a[href="../fibonacci-square-sum/"]').isVisible());
+        assert(await page.locator('.related-works a[href="../fibonacci-tilings/"]').isVisible());
         await page.goto(base);
         await page.locator('[data-tour-filter="moves"]').click();
         assert.equal(await page.locator(".work-card:visible").count(), 3);
@@ -143,26 +145,8 @@ try {
           const settle = () => page.waitForFunction(() => [...document.querySelectorAll("[data-tex]")].every(
             node => node.dataset.mathState === "ready" && node.dataset.renderedTex === node.dataset.tex,
           ));
-          const introduction = page.locator(".work-introduction");
-          if (await introduction.count()) {
-            const interpretation = page.locator(".work-interpretation");
-            const background = page.locator(".work-background");
-            assert(await interpretation.isVisible(), `${id}: visible interpretation`);
-            assert.equal(await background.getAttribute("open"), null, `${id}: initially closed background`);
-            assert(await page.evaluate(() => {
-              const parts = [".work-introduction", "[data-example]", ".work-interpretation", ".work-background", ".work-info"]
-                .map(selector => document.querySelector(selector));
-              return parts.every((part, i) => i === 0 || Boolean(parts[i - 1].compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING));
-            }), `${id}: order of reading and interaction`);
-            const summary = background.locator("summary");
-            await summary.press("Enter");
-            assert(await background.locator("section").first().isVisible(), `${id}: opened background`);
-            await settle();
-            assert(await fit(), `${id}: no horizontal overflow with background open`);
-            await summary.press("Enter");
-            assert.equal(await background.getAttribute("open"), null, `${id}: background closes again`);
-            await page.evaluate(() => { document.activeElement.blur(); window.scrollTo({ top: 0, behavior: "instant" }); });
-          }
+          const background = page.locator(".work-background");
+          assert.equal(await background.getAttribute("open"), null, `${id}: initially closed background`);
           const perform = async action => {
             const revision = await work.getAttribute("data-revision");
             await action();
@@ -174,6 +158,24 @@ try {
             console.log(`PASS scenario ${id} ${engine.name()} ${width}px`);
           }
           assert(await fit(), `${id}: layout after scenario`);
+          const introduction = page.locator(".work-introduction");
+          assert(await introduction.isVisible(), `${id}: visible introduction`);
+          const interpretation = page.locator(".work-interpretation");
+          assert(await interpretation.isVisible(), `${id}: visible interpretation`);
+          assert.equal(await background.getAttribute("open"), null, `${id}: closed after work scenario`);
+          assert(await page.evaluate(() => {
+            const parts = [".work-introduction", ".work-action", "[data-example]", ".work-interpretation", ".work-background",
+              ...(document.querySelector(".related-works") ? [".related-works"] : []), ".work-info"]
+              .map(selector => document.querySelector(selector));
+            return parts.every((part, i) => i === 0 || Boolean(parts[i - 1].compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING));
+          }), `${id}: order of reading and interaction`);
+          const summary = background.locator("summary");
+          await summary.press("Enter");
+          assert(await background.locator("section").first().isVisible(), `${id}: opened background`);
+          await settle();
+          assert(await fit(), `${id}: no horizontal overflow with background open`);
+          await summary.press("Enter");
+          assert.equal(await background.getAttribute("open"), null, `${id}: background closes again`);
           await page.waitForFunction(() => [...document.querySelectorAll("[data-tex]")].every(
             (node) => node.dataset.mathState === "ready",
           ));

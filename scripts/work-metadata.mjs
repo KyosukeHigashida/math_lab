@@ -24,6 +24,7 @@ export function normalizeWorkMetadata(input, id) {
     ? [...new Set([...list(work.concepts, 'concepts'), ...list(work.structures, 'structures')])]
     : list(work.tags, 'tags');
   work.prerequisites = list(typeof work.prerequisites === 'string' ? (work.prerequisites.trim() ? [work.prerequisites] : []) : work.prerequisites, 'prerequisites');
+  work.relatedWorks = list(work.relatedWorks, 'relatedWorks');
   work.status = work.status ?? 'prototype';
   if (typeof work.status !== 'string' || !Object.hasOwn(STATUS, work.status)) fail('status は prototype / in-progress / complete から選んでください');
   function assessment(value, labels, fallback, key) {
@@ -41,14 +42,14 @@ export function normalizeWorkMetadata(input, id) {
 }
 
 // An empty result means the work has all three parts of the reading experience.
-export const missingReadingFields = work => ['introduction', 'interpretation', 'mathematicalBackground']
+const missingReadingFields = work => ['introduction', 'interpretation', 'mathematicalBackground']
   .filter(key => work[key] === undefined);
 
-export function validateWorkReading(work, id, { allowMissing = false } = {}) {
+export function validateWorkReading(work, id) {
   const missing = missingReadingFields(work);
   const fail = message => { throw Error(`${id}: ${message}`); };
   const text = value => typeof value === 'string' && Boolean(value.trim());
-  if (missing.length && !allowMissing) fail(`鑑賞文章が未記載です (${missing.join(', ')})`);
+  if (missing.length) fail(`鑑賞文章が未記載です (${missing.join(', ')})`);
   if (work.introduction !== undefined && !text(work.introduction))
     fail('introduction は空でない文字列にしてください');
   if (work.interpretation !== undefined && (!Array.isArray(work.interpretation)
@@ -61,5 +62,4 @@ export function validateWorkReading(work, id, { allowMissing = false } = {}) {
       && text(section.heading) && Array.isArray(section.paragraphs) && section.paragraphs.some(text)
       && section.paragraphs.every(validBlock))))
     fail('mathematicalBackground は見出しと段落を持つ節の配列にしてください。数式は {tex} で指定できます');
-  return missing;
 }
