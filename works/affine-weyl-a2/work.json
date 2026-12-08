@@ -1,0 +1,12 @@
+{
+  "title": "三つの鏡で平面を歩く",
+  "field": "代数・幾何",
+  "description": "三角形の辺を越えるたび、同じ模様が反対側に映る。違う道から同じ場所を探す。",
+  "action": "三角形の太い辺を押してください。反対側に映った三角形から、また別の辺を選べます。",
+  "date": "2026-12-08",
+  "tone": "sage",
+  "tags": ["ワイル群", "対称性", "アフィンワイル群", "鏡映", "敷き詰め", "最短経路"],
+  "prerequisites": ["正三角形", "線対称"],
+  "status": "complete",
+  "relatedWorks": ["relator-sculpture", "symmetry-seed", "hanoi"]
+}

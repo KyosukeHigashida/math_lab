@@ -1,0 +1,31 @@
+.weyl-studio { margin-top:1.5rem; color:#293f38; }
+.weyl-board { display:block; width:100%; height:auto; border:1px solid #d4dbcd; border-radius:1rem; }
+.weyl-board [data-grid] { fill:none; stroke:#dce2d3; stroke-width:1.2; }
+.weyl-origin { fill:#eadbc3; stroke:#ac8e63; stroke-width:2; }
+.weyl-tile { fill:#e3eae0; stroke:#a8b6a6; stroke-width:1.3; }
+.weyl-current,.weyl-first { fill:none; stroke-linejoin:round; stroke-linecap:round; stroke-width:4; }
+.weyl-current { stroke:#477d71; opacity:.84; }
+.weyl-first { stroke:#a57442; stroke-width:7; stroke-dasharray:6 11; }
+.weyl-board [data-mirror] { cursor:pointer; }
+.weyl-hit { stroke:transparent; stroke-width:36; fill:none; }
+.weyl-edge { stroke-width:7.5; stroke-linecap:round; fill:none; pointer-events:none; }
+.weyl-board [data-mirror] :is(circle,rect) { pointer-events:none; }
+.weyl-board [data-mirror]:is(:hover,:focus-visible) .weyl-edge { stroke-width:12; }
+.weyl-board [data-mirror]:focus-visible { outline:none; }
+.weyl-board [data-mirror]:focus-visible .weyl-edge { stroke-dasharray:12 6; stroke-width:13; }
+.weyl-board [aria-hidden=true] { pointer-events:none; }
+.weyl-studio [data-feedback] { margin:.7rem 0; min-height:2.5em; font-size:.91rem; font-weight:650; }
+.weyl-toolbar,.weyl-counts { display:flex; flex-wrap:wrap; align-items:center; gap:.55rem 1rem; }
+.weyl-toolbar { border-top:1px solid #d5ddcf; padding-top:.55rem; }
+.weyl-counts { margin-right:auto; font-size:.86rem; }
+.weyl-counts strong { color:#235d50; }
+.weyl-toolbar button { font:inherit; font-size:.85rem; min-height:44px; border:1px solid #a9b7a7; border-radius:.45rem; padding:.38rem .75rem; background:#fffdf4; color:#30443b; }
+.weyl-word,.weyl-compare { margin-top:.55rem; font-size:.85rem; overflow:auto; }
+.weyl-word:not([hidden]),.weyl-compare div { white-space:nowrap; }
+.weyl-compare { background:#f4f0e4; padding:.5rem .65rem; border-radius:.4rem; }
+.weyl-studio details { margin-top:.8rem; border-top:1px solid #d5ddcf; padding-block:.7rem; font-size:.86rem; }
+.weyl-studio details p { margin:.65rem 0; }
+.weyl-studio details summary { cursor:pointer; }
+@media(max-width:500px) {
+  .weyl-hit { stroke-width:50; }
+}
