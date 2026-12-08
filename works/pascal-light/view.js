@@ -276,7 +276,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     block = lucasBlock(selected.row, selected.column, prime, place);
     const { size, rowStart, columnStart, multiplier } = block;
     const residue = data[selected.row][selected.column];
-    const digit = factors[place];
     for (const button of factorButtons) {
       const index = Number(button.dataset.place);
       const factor = factors[index];
@@ -292,11 +291,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     math.render(root.querySelector('[data-factors]')).catch(() => {});
     const asDigits = value => value.toString(prime);
     digitsCoordinate.textContent = `${prime}進法 · 段 ${asDigits(selected.row)} ／ 列 ${asDigits(selected.column)}（左端を0と数える）`;
-    const why = digit.k > digit.n ? 'この桁で列の桁が段の桁を超えます。'
-      : '桁ごとの余りを掛けるとこのマスの色が決まります。';
-    const generated = multiplier === 0 ? '枠内では大きい桁の積がゼロなので、余りがすべてゼロです。'
-      : `枠内では小さい桁の模様を ${multiplier} 倍し、${prime} で割った余りを色にします。`;
-    formula.textContent = `${prime}進法 · ${size}の位。余り ${residue}。${why} ${generated}`;
+    const readout = `${size} の位 · 余り ${residue} ${multiplier ? ` · 模様を ${multiplier} 倍` : " · 区画はすべてゼロ"}`;
+    if (formula.textContent !== readout) formula.textContent = readout;
     motifContext.fillStyle = '#f8f3e7';
     motifContext.fillRect(0, 0, motif.width, motif.height);
     const pitch = Math.min(motif.width / 1.5, motif.height) * 0.93 / size;
@@ -336,11 +332,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     follow();
     reveal();
     const value = data[selected.row][selected.column];
-    const parents = parentCells(selected.row, selected.column);
-    const values = parents.map((parent) => data[parent.row][parent.column]);
-    const source = values.length === 2 ? `親の余り ${values[0]} と ${values[1]} を足します。`
-      : values.length ? `端のマスは、一つの親 ${values[0]} を引き継ぎます。` : 'ここが出発点です。';
-    status.textContent = `${selected.row} 段・左から ${selected.column + 1} 番。余り ${value}。 ${source}`;
+    const edge = selected.row > 0 && (selected.column === 0 || selected.column === selected.row);
+    status.textContent = `${selected.row} 段・左から ${selected.column + 1} 番。余り ${value}。${edge ? "端のマス。" : ""}`;
     selectedCoordinate.textContent = `${Number(control.value)}進法の桁でも同じ場所を読み解けます。`;
     root.dataset.row = String(selected.row);
     root.dataset.column = String(selected.column);
