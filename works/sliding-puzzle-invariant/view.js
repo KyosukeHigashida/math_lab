@@ -10,7 +10,7 @@ const almost = [1, 2, 3, 4, 5, 6, 8, 7, 0];
 function panelMarkup(side) {
   return `<section class="slide-panel" data-panel="${side === "A" ? 0 : 1}" aria-label="盤 ${side}">
     <h2>盤 ${side} <span data-solved hidden>完成</span></h2>
-    <p class="slide-board-time">移動後・いまの盤</p>
+    <p class="slide-board-time">いまの盤</p>
     <div class="slide-board" data-board role="group" aria-label="盤 ${side} のタイル。矢印キーで空白を動かす">
       ${goal.map(() => '<span class="slide-cell" aria-hidden="true"></span>').join("")}
       ${values.map(tile => `<button type="button" class="slide-tile" data-tile="${tile}">${tile}</button>`).join("")}
@@ -18,21 +18,21 @@ function panelMarkup(side) {
     <div class="slide-reading">
       <div class="slide-caption">
         <button type="button" data-unfold>盤を一列に読む</button>
-        <span class="slide-parity" data-parity hidden></span>
+        <button type="button" data-next hidden>次の段階へ</button>
       </div>
       <p class="slide-reading-time" data-reading-time></p>
       <div class="slide-graph">
         <svg class="slide-arcs" viewBox="0 0 320 94" preserveAspectRatio="none" aria-hidden="true"></svg>
-        <div class="slide-stage" aria-hidden="true">
+        <div class="slide-stage" role="img">
           ${[0, ...values].map(tile => `<span data-token="${tile}"><b>${tile || ""}</b></span>`).join("")}
         </div>
         <div class="slide-order" role="group" aria-label="空白を除いた読み順" hidden>
           ${values.map((_, index) => `<button type="button" data-chip="${index}"></button>`).join("")}
         </div>
       </div>
-      <p class="slide-change" data-change role="status"></p>
-      <button type="button" data-next hidden></button>
-      <p class="slide-inspection" data-inspection hidden></p>
+      <div class="slide-key"><span class="slide-parity" data-parity hidden></span></div>
+      <p class="slide-speech" data-change role="status"></p>
+      <p class="slide-speech" data-inspection role="status" hidden></p>
     </div>
   </section>`;
 }
@@ -48,6 +48,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       ${goal.map(tile => `<i aria-hidden="true">${tile || ""}</i>`).join("")}
     </div><span>最初の二盤は 7 と 8 だけが逆。</span></div>
     <div class="slide-pair">${panelMarkup("A")}${panelMarkup("B")}</div>
+    <p class="slide-legend">弧は読み順が逆の組。太い実線は増えた組、破線は消えた組。</p>
     <div class="slide-foot"><button data-reset type="button">二つの盤を初めに戻す</button>
       <span>キー操作は矢印で空白を動かすか、タイルを選んで Enter。</span></div>`;
   const panels = [...root.querySelectorAll("[data-panel]")].map((element, index) => ({
@@ -128,27 +129,29 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         : `${tile} が横へ。読み順は同じで ${after} 組のまま。`;
     }
     const marks = [
-      changes.added.length ? `<span class="slide-add">＋ ${changes.added.map(pairLabel).join("、")}</span>` : "",
-      changes.removed.length ? `<span class="slide-remove">− ${changes.removed.map(pairLabel).join("、")}</span>` : "",
-    ].join(" ");
-    return `<span>${tile} が縦へ。反転 ${before} → ${after} 組、${parity}のまま。</span><span class="slide-mark">${marks}</span>`;
+      changes.added.length ? `増えた組 ${changes.added.map(pairLabel).join("、")}。` : "",
+      changes.removed.length ? `消えた組 ${changes.removed.map(pairLabel).join("、")}。` : "",
+    ].join("");
+    return `${tile} が縦へ。反転 ${before} から ${after} 組、${parity}のまま。${marks}`;
   }
 
   function frame(state, current) {
-    const { phase, order, count, changes, focus = [], hop = false, text = "" } = current;
+    const { phase, order, count, changes, focus = [], hop = false } = current;
     state.phase = phase;
-    const inExchange = phase === "exchange" || phase === "observed";
-    const readingTime = phase === "ready" || state.readingCurrent ? state.motionTile ? "移動後・いまの盤から" : "いまの盤から"
-      : inExchange ? "移動前から移動後へ・途中の列"
-      : state.motionTile ? "移動前・一手前の盤から" : "いまの盤から";
-    state.element.querySelector('[data-reading-time]').textContent = readingTime;
-    state.element.querySelector('.slide-board-time').textContent = state.move ? "移動中の盤" :
-      state.evidence ? "移動後・いまの盤" : "いまの盤";
+    const readingTime = !state.motionTile || state.readingCurrent ? "いまの盤から"
+      : phase === "ready" ? "移動後の盤から"
+      : phase === "exchange" || phase === "observed" ? "移動前 → 移動後"
+      : "移動前の盤から";
+    const caption = state.element.querySelector("[data-reading-time]");
+    if (caption.textContent !== readingTime) caption.textContent = readingTime;
     state.element.dataset.readingPhase = phase;
     state.element.dataset.readingOrder = order.join("");
+    const sequence = order.map(tile => tile || "空白").join("、");
+    const stageLabel = `${readingTime}。読み順 ${sequence}`;
+    if (state.stage.getAttribute("aria-label") !== stageLabel) state.stage.setAttribute("aria-label", stageLabel);
     state.orderRow.hidden = phase !== "ready";
     state.parity.hidden = !count;
-    state.unfold.textContent = state.revealed ? "盤の読み方を再生" : "盤を一列に読む";
+
     state.tokens.forEach((token, tile) => {
       const index = order.indexOf(tile);
       const row = Math.floor(index / 3);
@@ -169,45 +172,35 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     state.inspection.hidden = true;
     if (count) drawReading(state, count, changes);
     else state.plot.replaceChildren();
-    state.message.textContent = text;
-    if (motion.matches && text) {
-      const detail = document.createElement("span");
-      detail.className = "slide-speech";
-      const sequence = order.map(tile => tile || "空白").join("、");
-      detail.textContent = `　読み順 ${sequence}。${count ? state.parity.textContent : ""}`;
-      state.message.append(detail);
-    }
   }
 
   function ready(state) {
     const order = reading(state.board);
     state.revealed = true;
     frame(state, { phase: "ready", order, count: order, changes: state.evidence?.changes });
-    state.message.innerHTML = settledMessage(state);
+    const message = settledMessage(state);
+    if (state.message.textContent !== message) state.message.textContent = message;
   }
 
   function unfold(board, focus = []) {
     return [
-      { phase: "line", order: board, focus, text: "上の行からつなぐ。", label: "一列に並べる", time: 690 },
-      { phase: "omit", order: board, focus, text: "空白を飛ばす。", label: "空白を除く", time: 180, motionOnly: true },
-      { phase: "compact", order: reading(board), count: reading(board), focus, text: "番号だけの列ができた。", label: "空白を除く", time: 420 },
+      { phase: "line", order: board, focus, time: 690 },
+      { phase: "omit", order: board, focus, time: 180, motionOnly: true },
+      { phase: "compact", order: reading(board), count: reading(board), focus, time: 420 },
     ];
   }
 
   function exchangeFrames(trace) {
     const result = [];
-    for (const [index, { withTile, order, changes }] of trace.exchanges.entries()) {
-      const text = `列で ${index + 1} 回目 · ${trace.tile} と ${withTile}`;
+    for (const { withTile, order, changes } of trace.exchanges) {
       const focus = [trace.tile, withTile];
       result.push({
         phase: "exchange", order, focus, hop: true,
-        text, label: `${index + 1} 回目の交換`, time: 430, motionOnly: true,
+        time: 430, motionOnly: true,
       });
-      const sign = changes.added.length ? "＋" : "−";
       result.push({
         phase: "observed", order, count: order, focus, changes,
-        text: `${text}　${sign} ${pairLabel(changes.added[0] ?? changes.removed[0])}`,
-        label: `${index + 1} 回目の交換`, time: 450,
+        time: 450,
       });
     }
     return result;
@@ -232,7 +225,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (motion.matches) {
       while (state.queue[0]?.motionOnly) state.queue.shift();
       state.next.hidden = false;
-      state.next.textContent = state.queue[0]?.label ?? (state.evidence ? "一手の結果を見る" : "読み順を確かめる");
       return;
     }
     state.next.hidden = true;
@@ -255,7 +247,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (state.move) return;
     state.inspect = null;
     state.readingCurrent = true;
-    frame(state, { phase: "grid", order: state.board, text: "盤の上の行から順につなぎます。" });
+    frame(state, { phase: "grid", order: state.board });
     plan(state, unfold(state.board), 100);
     if (motion.matches) advance(state);
   }
@@ -279,7 +271,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const oldOrder = state.revealed ? trace.start : from;
     frame(state, {
       phase: state.revealed ? "compact" : "grid", order: oldOrder,
-      count: state.revealed ? oldOrder : undefined, focus: [trace.tile], text: "タイルが空白へ動きます。",
+      count: state.revealed ? oldOrder : undefined, focus: [trace.tile],
     });
     function land() {
       state.move = null;
@@ -292,10 +284,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       layout(state);
       const exchange = exchangeFrames(trace);
       if (!state.revealed) {
-        frame(state, { phase: "grid", order: from, focus: [trace.tile], text: "一手前の盤を、上の行から読みます。" });
+        frame(state, { phase: "grid", order: from, focus: [trace.tile] });
         plan(state, [...unfold(from, [trace.tile]), ...exchange], 260);
       } else if (exchange.length) {
-        frame(state, { phase: "compact", order: trace.start, count: trace.start, focus: [trace.tile], text: "一手前の列から、動かした番号を追う。" });
+        frame(state, { phase: "compact", order: trace.start, count: trace.start, focus: [trace.tile] });
         plan(state, exchange, 180);
       } else ready(state);
     }
@@ -307,7 +299,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       { left: slotX(source), top: slotY(source) }, { left: slotX(blank), top: slotY(blank) },
     ], {duration: 320, easing: "cubic-bezier(.25, .7, .25, 1)"});
     state.move = { animation };
-    state.element.querySelector('.slide-board-time').textContent = "移動中の盤";
     state.area.setAttribute("aria-busy", "true");
     animation.onfinish = () => { if (state.move?.animation === animation) land(); };
   }
@@ -320,6 +311,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     state.motionTile = null;
     state.inspect = null;
     state.revealed = false;
+    state.message.textContent = "";
     layout(state);
     frame(state, { phase: "grid", order: state.board });
   }
