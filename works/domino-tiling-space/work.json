@@ -1,0 +1,19 @@
+{
+  "id": "domino-tiling-space",
+  "title": "ドミノがつなぐ正方形",
+  "field": "離散数学",
+  "description": "ぴったり敷き詰めたまま、二枚だけ組み替えられる？",
+  "action": "二枚の境にある丸を押してみよう。敷き詰めたまま二枚の向きが変わります。",
+  "date": "2026-12-08",
+  "tone": "blue",
+  "tags": ["ドミノタイリング", "数え上げと識別", "組合せ論", "完全マッチング", "局所から大域"],
+  "status": "complete",
+  "prerequisites": ["マス目と隣り合うマス"],
+  "concepts": ["完全マッチング", "領域の敷き詰め", "局所フリップ"],
+  "experience": "敷き詰めを二枚ずつ組み替え、同じ配置を隣接辺と見比べる",
+  "interactions": ["ドラッグ", "タップ", "キーボード", "列挙"],
+  "relatedWorks": ["mutilated-chessboard", "parity-ring"],
+  "authorReview": {"status":"unreviewed"},
+  "specification": "REPORT.md",
+  "validation": "REPORT.md"
+}
