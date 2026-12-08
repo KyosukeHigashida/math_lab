@@ -7,6 +7,11 @@ import { resolve, join } from "node:path";
 import { chromium, firefox } from "playwright";
 import { discoverScenarios, runScenario } from "../scripts/browser-scenarios.mjs";
 
+process.on('uncaughtExceptionMonitor', error => {
+  const message = error.stack.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+  console.error('::error title=Browser regression details::' + message);
+});
+
 const temp = await mkdtemp(join(tmpdir(), "math-lab-browser-"));
 const screenshots = process.env.SCREENSHOTS;
 const engines = process.env.BROWSER === "firefox" ? [firefox] : [chromium];
