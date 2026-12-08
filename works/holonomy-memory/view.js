@@ -58,6 +58,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       </figure>
     </div>
     <p class="status" role="status"></p>
+    <div class="toolbar">
+      <label>台 <select data-mode><option value="plane">平面</option><option value="sphere">球面</option></select></label>
+      <label>再生速度 <select data-speed><option value="1">標準</option><option value="0.5">ゆっくり</option><option value="2">速い</option></select></label>
+      <button data-pause disabled>一時停止</button><button data-reverse>逆向き</button>
+      <button data-save disabled>この閉路を比較に残す</button><button data-reset>初めに戻す</button>
+    </div>
+    <p class="legend">翡翠色の矢印の根元を線に沿ってドラッグ。金の矢先で初期方向を調整。球の余白は視点だけを回します。キーボードは図にフォーカスして矢印キーで視点を回せます。頂点では矢印キー、運ぶ矢印で Enter（次の辺）または Shift＋Enter（一周）。</p>
+    <details class="holo-results"><summary>一周後の向きと角度を比べる</summary>
     <figure class="holo-return" hidden>
       <figcaption>出発点は同じ。向きは？</figcaption>
       <svg viewBox="0 0 360 122" role="img" aria-label="平面と球面でそれぞれ一周した後の矢印"></svg>
@@ -68,13 +76,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <p>緑の弧は単位球の面積を角度として巻いたもの。金の弧は矢印の帰還差。面積に対応する角が半周を超えると弧が進む向きは違いますが、終点の向きは重なります。</p>
     </div>
     <div class="formula"><p data-result-key hidden></p><div data-result></div></div>
-    <div class="toolbar">
-      <label>台 <select data-mode><option value="plane">平面</option><option value="sphere">球面</option></select></label>
-      <label>再生速度 <select data-speed><option value="1">標準</option><option value="0.5">ゆっくり</option><option value="2">速い</option></select></label>
-      <button data-pause disabled>一時停止</button><button data-reverse>逆向き</button>
-      <button data-save disabled>この閉路を比較に残す</button><button data-reset>初めに戻す</button>
-    </div>
-    <p class="legend">翡翠色の矢印の根元を線に沿ってドラッグ。金の矢先で初期方向を調整。球の余白は視点だけを回します。キーボードは図にフォーカスして矢印キーで視点を回せます。頂点では矢印キー、運ぶ矢印で Enter（次の辺）または Shift＋Enter（一周）。</p>
+    </details>
     `;
   const svg = root.querySelector(".holo-stage svg");
   const tangent = root.querySelector("[data-tangent]");
@@ -295,14 +297,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.step = step;
     root.dataset.mode = mode;
     root.dataset.angle = mode === "sphere" ? holonomy(vertices, v0) : 0;
-    const statusText = drag?.turning ? "視点を回しています。接平面での角度は同じです。"
-      : step === 3 ? (Math.abs(Number(tangent.dataset.difference))<1e-5
-        ? "出発点に帰りました。出発時と帰還時の矢印が同じ向きです。"
-        : "出発点に帰りました。小図の金色の弧が、出発時と帰還時の角度差です。")
-      : running || fraction > 0 ? `${step + 1} 辺目。接平面の小図では、進む向きと矢印の角度が一定です。`
-      : "翡翠色の輪をつかんで、太い辺に沿って運ぶ。";
+    const statusText = step === 3 ? (Math.abs(Number(tangent.dataset.difference)) < 1e-5
+        ? "一周後も、矢印は同じ向きです。"
+        : "一周後の角度差は、小図の金色の弧です。")
+      : "翡翠色の輪を、太い辺に沿って運ぶ。";
     const status = root.querySelector(".status");
-    if (status.textContent !== statusText) status.textContent = statusText;
+    if (!running && !drag && status.textContent !== statusText) status.textContent = statusText;
     root.querySelector("[data-pause]").disabled = !running && fraction === 0;
     root.querySelector("[data-pause]").textContent = running ? "一時停止" : "続きを運ぶ";
     root.querySelector("[data-save]").disabled = step < 3;

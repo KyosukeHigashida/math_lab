@@ -54,6 +54,7 @@ export default async function ({ page, work, settle, width, browserName, assert 
   }
   await work.locator('[data-drag="carry"]').press('Shift+Enter');
   await page.waitForSelector('[data-example][data-step="3"]');
+  await work.locator('.holo-results summary').click();
   assert(await work.locator('.holo-return').isVisible());
   assert.equal(Number(await work.locator('[data-return="plane"]').getAttribute('data-angle')), 0);
   assert(Math.abs(Number(await work.locator('[data-return="sphere"]').getAttribute('data-angle'))-Math.PI/2)<1e-9);

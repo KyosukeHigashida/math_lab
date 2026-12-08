@@ -46,3 +46,9 @@
 .holo-studio .holo-return text { fill: #35594d; font-size: 14px; }
 .holo-studio .holo-before { stroke: #ac721d; stroke-width: 6; stroke-dasharray: 5 3; fill: none; }
 .holo-studio .holo-after { stroke: #1b706c; stroke-width: 2.8; fill: none; }
+
+.holo-studio .status { min-block-size: 2lh; }
+.holo-studio .holo-results { margin-block: .5rem; }
+.holo-studio .holo-results summary { cursor: pointer; }
+.holo-studio .toolbar [data-save] { min-inline-size: 12em; }
+.holo-studio .toolbar [data-pause] { min-inline-size: 6em; }
