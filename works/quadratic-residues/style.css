@@ -19,3 +19,5 @@
 .qr-exhibit :is(button,select) { font: inherit; min-height: 42px; border: 1px solid #a5b7a7; border-radius: .35rem; padding: .35rem .65rem; background: #faf8ef; color: #254937; }
 .qr-exhibit details { margin-top: .85rem; border-top: 1px solid #d5ddd2; padding-top: .65rem; font-size: .9rem; }
 .qr-exhibit details p { margin-block: .6rem; }
+
+[data-example="quadratic-residues"] [data-feedback] { min-block-size: 2lh; }
