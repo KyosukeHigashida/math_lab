@@ -1,8 +1,9 @@
-export default async function ({ page, work, assert }) {
+export default async function ({ page, work, assert, browserName, width }) {
   const vertex = work.locator("[data-node='3']");
   const box = await vertex.boundingBox();
   await page.mouse.click(box.x + box.width/2, box.y + box.height/2);
   assert.equal(await work.getAttribute("data-defects"), "1");
+  assert.match(await work.locator("[data-cause]").innerText(), /隣の辺へ移った/);
   assert.equal(await work.locator("[data-wire='3']").getAttribute("data-bad"), "true");
   const next = await work.locator("[data-node='4']").boundingBox();
   const third = await work.locator("[data-node='5']").boundingBox();
@@ -16,6 +17,21 @@ export default async function ({ page, work, assert }) {
   assert.equal(await work.getAttribute("data-parity"), "0");
   await work.getByRole("button", {name:"初期状態に戻す"}).click();
   assert.equal(await work.getAttribute("data-parity"), "1");
+  const birth = work.locator('[data-node="0"]');
+  if (browserName === "chromium" && width === 390) {
+    await birth.scrollIntoViewIfNeeded();
+    const area = await birth.boundingBox();
+    const input = await page.context().newCDPSession(page);
+    try {
+      await input.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{x:area.x+area.width/2,y:area.y+area.height/2}] });
+      await input.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    } finally { await input.detach(); }
+  } else await birth.press("Enter");
+  assert.equal(await work.getAttribute("data-defects"), "3");
+  assert.match(await work.locator("[data-cause]").innerText(), /両隣に違反/);
+  await birth.press("Enter");
+  assert.equal(await work.getAttribute("data-defects"), "1");
+  assert.match(await work.locator("[data-cause]").innerText(), /出会って消えた/);
   await work.locator('[data-mode]').selectOption('repair');
   assert.equal(await work.getAttribute('data-defects'), '2');
   assert.equal(await work.locator('[data-edge="0"]').getAttribute('aria-disabled'), 'true');

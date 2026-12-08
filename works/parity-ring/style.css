@@ -18,3 +18,10 @@
 .pr-lab select { font: inherit; color: inherit; background: #fffefa; padding: 8px; border: 1px solid #9ba99f; border-radius: 5px; }
 .pr-lab [data-node][data-hint=true] { stroke: #a96a21; stroke-width: 7; }
 .pr-lab [data-edge][aria-disabled=true] { cursor: default; }
+.pr-lab [data-defect-mark] { fill: none; stroke: #b65125; stroke-width: 2.3; opacity: 0; pointer-events: none; }
+.pr-lab [data-defect-mark][data-bad=true] { opacity: 1; }
+.pr-lab [data-figure-count] { fill: #264d44; font-size: 24px; font-weight: 650; pointer-events: none; }
+.pr-lab [data-figure-note] { fill: #3a5a4e; font-size: 13px; pointer-events: none; }
+.pr-lab [data-cause] { color: #673917; font-weight: 650; padding-top: 10px; min-height: 1.8em; }
+.pr-lab [data-outcome] { margin-top: 4px; }
+.pr-lab [data-spark] { stroke: #ffefcf; stroke-width: 2; }
