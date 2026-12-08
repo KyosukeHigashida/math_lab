@@ -11,6 +11,7 @@ const temp = await mkdtemp(join(tmpdir(), "math-lab-browser-"));
 const screenshots = process.env.SCREENSHOTS;
 const engines = process.env.BROWSER === "firefox" ? [firefox] : [chromium];
 const launcher = spawn("python3", ["-u", "-m", "http.server", "0", "--bind", "127.0.0.1", "--directory", temp]);
+let context = "browser setup";
 try {
   await symlink(resolve("dist"), join(temp, "math_lab"), "dir");
   if (screenshots) await mkdir(screenshots, { recursive: true });
@@ -36,6 +37,7 @@ try {
       ? { executablePath: process.env.CHROMIUM_PATH } : {});
     try {
       for (const width of [1360, 390]) {
+        context = `${engine.name()} ${width}px gallery`;
         const page = await browser.newPage({ viewport: { width, height: 960 }, reducedMotion: "reduce" });
         page.setDefaultTimeout(8000);
         const errors = [];
@@ -135,6 +137,7 @@ try {
         await page.locator('.related-works a[href="../hanoi/"]').click();
         assert(await page.locator('.related-works a[href="../sliding-puzzle-invariant/"]').isVisible());
         for (const id of ids) {
+          context = `${engine.name()} ${width}px ${id}`;
           await page.goto(base);
           requests.length = 0;
           await page.locator(`.work-card[href="works/${id}/"]`).click();
@@ -196,6 +199,14 @@ try {
       await browser.close();
     }
   }
+} catch (error) {
+  if (process.env.GITHUB_ACTIONS === "true") {
+    // Keep failure details visible in PR checks even when the Actions log is unavailable.
+    const message = `${context}: ${error.stack ?? error}`.slice(0, 4000)
+      .replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+    console.log(`::error::${message}`);
+  }
+  throw error;
 } finally {
   if (launcher.exitCode === null) {
     const stopped = once(launcher, "exit");
