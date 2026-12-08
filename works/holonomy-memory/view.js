@@ -75,10 +75,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <button data-save disabled>この閉路を比較に残す</button><button data-reset>初めに戻す</button>
     </div>
     <p class="legend">翡翠色の矢印の根元を線に沿ってドラッグ。金の矢先で初期方向を調整。球の余白は視点だけを回します。キーボードは図にフォーカスして矢印キーで視点を回せます。頂点では矢印キー、運ぶ矢印で Enter（次の辺）または Shift＋Enter（一周）。</p>
-    <details><summary>閉路が残す向きの差</summary>
-    <p>球面上では接平面も場所ごとに変わります。同じ辺を進む間、矢印と進行方向のなす角は一定です。頂点で次の辺へ向きを変えると、基準にする進行方向が切り替わります。帰ったところでは、出発時と同じ辺を基準に比較します。曲率が一の単位球では、向きを含む球面積が帰還角に対応します。紫の破線は保存した閉路です。</p>
-    <p data-tex="\\theta\\equiv\\operatorname{Area}_{signed}(\\triangle)\\pmod{2\\pi}"></p>
-    <p>球は単位球。辺は短い大円弧です。頂点の一致・ほぼ対蹠・ほぼ一直線の三角形は編集できません。領域は向き付きの小さい側を用い、角度は一周を同一視します。</p></details>`;
+    `;
   const svg = root.querySelector(".holo-stage svg");
   const tangent = root.querySelector("[data-tangent]");
   const comparison = root.querySelector(".holo-comparison"), guide=root.querySelector("[data-area-guide]");
