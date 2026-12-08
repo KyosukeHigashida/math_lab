@@ -2,12 +2,17 @@ export default async function ({ page, work, assert }) {
   const main = work.getByRole('application', { name: '観察盤のスピン格子' });
   const reference = work.getByRole('application', { name: '比較盤のスピン格子' });
   const snapshot = target => target.evaluate(node => node.toDataURL());
+  const choose = async name => {
+    const radio = work.getByRole('radio', { name, exact: true });
+    await work.locator('.spin-setting label').filter({ has: page.getByRole('radio', { name, exact: true }) }).click();
+    assert(await radio.isChecked());
+  };
   assert.equal(await work.getAttribute('data-mode'), 'one');
   assert.equal(await reference.count(), 0);
   const initial = await snapshot(main);
   const singleWidth = (await main.boundingBox()).width;
 
-  await work.getByRole('radio', { name: '二盤を比較' }).check();
+  await choose('二盤を比較');
   assert.equal(await snapshot(reference), initial);
   assert((await main.boundingBox()).width < singleWidth);
   await work.getByRole('slider', { name: '観察盤の温度' }).fill('3.8');
@@ -15,7 +20,7 @@ export default async function ({ page, work, assert }) {
   assert.equal(await work.getAttribute('data-result'), String(112 ** 2));
   assert.equal(await snapshot(main), await snapshot(reference));
 
-  await work.getByRole('radio', { name: '拡大', exact: true }).check();
+  await choose('拡大');
   assert.equal(await main.getAttribute('width'), String(15 * 24));
   const map = work.getByRole('application', { name: '拡大位置の見取り図' });
   const beforePan = await snapshot(main);
@@ -28,9 +33,9 @@ export default async function ({ page, work, assert }) {
   assert.equal(await work.getAttribute('data-phase'), 'proposal');
   assert.match(await observation.textContent(), /同じ向きの隣/);
   assert.equal(await work.locator('.spin-decision[data-verdict=candidate]:visible').count(), 2);
-  await work.getByRole('radio', { name: '一盤を観察' }).check();
+  await choose('一盤を観察');
   assert.equal(await work.getAttribute('data-candidate'), candidate);
-  await work.getByRole('radio', { name: '二盤を比較' }).check();
+  await choose('二盤を比較');
   assert.equal(await work.getAttribute('data-phase'), 'proposal');
   const beforeResult = Number(await work.getAttribute('data-result'));
   await work.getByRole('button', { name: '結果を見る' }).click();
@@ -41,7 +46,7 @@ export default async function ({ page, work, assert }) {
   assert.equal(await snapshot(main), await snapshot(reference));
   assert.equal(await work.locator('.spin-decision[data-verdict=candidate]:visible').count(), 0);
 
-  await work.getByRole('radio', { name: '一盤を観察' }).check();
+  await choose('一盤を観察');
   await map.press('ArrowLeft');
   const pixels = async () => main.evaluate(canvas => {
     const context = canvas.getContext('2d');
@@ -57,7 +62,7 @@ export default async function ({ page, work, assert }) {
   await main.press('Space');
   assert.equal((await pixels()).filter((pixel, i) => pixel !== painted[i]).length, 1);
 
-  await work.getByRole('radio', { name: '全体', exact: true }).check();
+  await choose('全体');
   assert.equal(await main.getAttribute('width'), '112');
   await work.getByRole('button', { name: '再生' }).click();
   await page.waitForFunction(previous => Number(document.querySelector('[data-example]').dataset.result) > previous, beforeResult + 1);
@@ -83,7 +88,7 @@ export default async function ({ page, work, assert }) {
   await page.mouse.up();
   const pattern = await snapshot(main);
   assert.notEqual(blank, pattern);
-  await work.getByRole('radio', { name: '二盤を比較' }).check();
+  await choose('二盤を比較');
   assert.equal(await snapshot(reference), pattern);
   await work.getByRole('slider', { name: '観察盤の温度' }).fill('0');
   await main.press('.');
