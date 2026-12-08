@@ -14,3 +14,7 @@
 Chromium 1360・390・320pxで配置、動き軽減の段階操作、連打、停止・再開、途中リセット、数式を確認。第8項以降と任意の初期値はこの作品の範囲外。実機、支援技術、著者の鑑賞は未確認。
 
 [初期画面](../../production/ideas/fibonacci-recurrence/evidence/initial-1360.jpg) · [合体した直後](../../production/ideas/fibonacci-recurrence/evidence/action-390.jpg) · [操作動画](../../production/ideas/fibonacci-recurrence/evidence/operation.webm)
+
+## 探索体験の改修
+
+初期の棒の端を引いて長さを変え、同じ足し算で別の列を作る。一方の列を残して、初期値を変えた実験と比較できる。棒が長くなったら5片ごとの目盛りと数値を併用する。検証結果、改修前後の画像と動画、制約は[個別改修記録](../../production/reviews/fibonacci-recurrence/2026-12-08-series-depth-implementation.md)を参照。
