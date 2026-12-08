@@ -50,4 +50,10 @@ export default async function ({ page, work, assert }) {
   assert.equal(await area(), '714');
   await work.locator('[data-reset]').click();
   assert.equal(await area(), '1');
+  const explanation = work.locator('details');
+  await explanation.locator('summary').click();
+  const formula = explanation.locator('mjx-container svg').first();
+  await formula.waitFor({ state: 'visible' });
+  assert.equal(await formula.evaluate(svg => getComputedStyle(svg).display), 'inline');
+  await explanation.locator('summary').click();
 }

@@ -1,7 +1,7 @@
 .fib-square { margin-block-start: 1.4rem; color: #25444a; }
 .fib-square-stage { background: #eee6d4; border: 1px solid #c8c1ad; }
-.fib-square svg { display: block; width: 100%; user-select: none; touch-action: none; }
-.fib-square svg rect { vector-effect: non-scaling-stroke; }
+.fib-square [data-board] { display: block; width: 100%; user-select: none; touch-action: none; }
+.fib-square [data-board] rect { vector-effect: non-scaling-stroke; }
 .fib-square .fib-tile { stroke: #f3e9d5; stroke-width: 1.2px; }
 .fib-square .fib-frame,
 .fib-square .fib-next-frame { fill: none; stroke: #17383b; stroke-width: 2.7px; pointer-events: none; }
@@ -10,8 +10,8 @@
 .fib-square .fib-slot:hover { fill: #cf8f572b; }
 .fib-square .fib-dock { cursor: grab; stroke: #835144; stroke-width: 1.5px; }
 .fib-square [data-dragging=true] .fib-dock { cursor: grabbing; }
-.fib-square svg rect[role=button] { outline: none; }
-.fib-square svg rect[role=button]:focus-visible { stroke-width: 3.8px; stroke: #583928; }
+.fib-square [data-board] rect[role=button] { outline: none; }
+.fib-square [data-board] rect[role=button]:focus-visible { stroke-width: 3.8px; stroke: #583928; }
 .fib-square [data-note] { min-height: 1.7em; margin-block: .7rem .65rem; }
 .fib-square .fib-square-controls { display: flex; flex-wrap: wrap; gap: .6rem; }
 .fib-square button { font: inherit; color: inherit; cursor: pointer; min-height: 44px; border: 1px solid #ada590; background: #f6f0e2; padding: .35rem .75rem; }
