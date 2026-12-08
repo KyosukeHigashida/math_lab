@@ -1,4 +1,4 @@
-import { components, flood, largestMerge, threshold, thresholds } from './model.js';
+import { componentColors, components, flood, largestMerge, threshold, thresholds } from './model.js';
 
 const size = 96;
 const side = 768;
@@ -7,10 +7,12 @@ const initialLevel = .54;
 const localSize = 11;
 let instances = 0;
 const ink = {
-  rock: [27, 38, 54], open: [117, 129, 148], giant: [113, 160, 144],
-  wet: [55, 149, 180], giantWet: [78, 180, 164], front: [159, 236, 233], justOpened: [251, 202, 132], justClosed: [119, 78, 83],
-  parents: [[231, 158, 140], [185, 166, 228], [164, 195, 139], [214, 176, 113]],
+  rock: [24, 33, 48], open: [67, 82, 101],
+  justOpened: [253, 212, 136], justClosed: [155, 95, 105],
+  palette: [[78, 168, 146], [164, 129, 204], [195, 112, 98],
+    [81, 131, 194], [162, 166, 78], [188, 136, 65]],
 };
+const blend = (from, to, fraction) => from.map((value, channel) => Math.round(value + (to[channel] - value) * fraction));
 const pct = value => `${(Number(value) * 100).toFixed(1)}%`;
 const exact = value => `${(value * 100).toFixed(3)}%`;
 const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
@@ -52,10 +54,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
             <summary>図の色</summary>
             <ul>
               <li><i class="rock"></i>閉じたマス</li>
-              <li><i class="open"></i>開いたマス</li>
-              <li><i class="giant"></i>最大の連結成分</li>
-              <li><i class="wet"></i>上端から届く範囲</li>
-              <li><i class="giant-wet"></i>水が届く最大成分</li>
+              <li><i class="open"></i>小さな成分</li>
+              <li><i class="giant"></i>大きな成分ごとの色</li>
+              <li><i class="wet"></i>上端から届く範囲（点）</li>
+              <li><i class="new"></i>新しく開いたマス</li>
               <li><i class="path"></i>下端への最短経路の一つ</li>
             </ul>
           </details>
@@ -75,7 +77,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <summary>水準と臨界確率</summary>
         <p>各マスの高さは地形ごとに固定した一様乱数です。介入をしていないとき、四近傍を伝う水準の実験では、各マスは水準より低いと開きます。</p>
         <div data-tex="U_{ij}<p"></div>
-        <p>開通、成分の合流、上端からの探索、最短経路を順に表示します。探索のアニメーションは最短のマス数をたどる手順で、水が流れる時間の模型ではありません。最大成分は、上端から水が届いたとき黄緑から青緑に変わります。</p>
+        <p>開通、成分の合流、上端からの探索、最短経路を順に表示します。探索のアニメーションは最短のマス数をたどる手順で、水が流れる時間の模型ではありません。大きな成分は水準を変えても、重なりの大きい成分の色を引き継ぎます。ほかの成分と合流すると色がまとまり、水が届いた範囲には明るい点が加わります。</p>
         <p>ヒントの水準はこの有限な地形を上端から下端まで通す値です。無限の正方格子で無限成分が現れる確率の閾値とは別です。手動介入は高さを残したまま開閉を固定し、独立な確率模型の条件を変更します。</p>
       </details>
     </section>`;
@@ -111,25 +113,42 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let lastTime = null;
   let current = { stage: 'settled', distance: Infinity, trace: 0, mix: 1 };
 
-  function readTerrain() {
+  function readTerrain(before) {
     const flow = flood(values, level, size, edits);
-    return { ...flow, groups: components(flow.open, size) };
+    const groups = components(flow.open, size);
+    return { ...flow, groups, colors: componentColors(groups, ink.palette.length, before?.groups, before?.colors) };
+  }
+
+  function groupColor(snapshot, index) {
+    return ink.palette[snapshot.colors[snapshot.groups.labels[index]]] ?? ink.open;
   }
 
   function colorAt(index, display) {
     if (!result.open[index]) return display.stage === 'opening' && previous.open[index] ? ink.justClosed : ink.rock;
-    const id = result.groups.labels[index];
-    if (display.stage === 'opening') return previous.open[index] ? ink.open : ink.justOpened;
-    if (display.stage === 'merging' && merge?.id === id) {
-      const old = previous.groups.labels[index];
-      if (old < 0) return ink.justOpened;
-      return ink.parents[old % ink.parents.length].map((v, i) => Math.round(v + (ink.giant[i] - v) * display.mix));
+    const color = groupColor(result, index);
+    if (display.stage === 'opening') return previous.open[index] ? groupColor(previous, index) : ink.justOpened;
+    if (display.stage === 'merging')
+      return blend(previous.open[index] ? groupColor(previous, index) : ink.justOpened, color, display.mix);
+    return color;
+  }
+
+  function waterAt(index, display) {
+    const depth = result.distance[index];
+    if (depth < 0 || depth > display.distance) return '';
+    if (display.stage === 'searching' && display.distance - depth < 5) return '#f1fdff';
+    return 'rgba(211,250,242,.64)';
+  }
+
+  function paintWater(context, display, block, minX, minY, columns, rows) {
+    if (display.distance < 0) return;
+    for (let y = 0; y < rows; y++) for (let x = 0; x < columns; x++) {
+      const index = (minY + y) * size + minX + x;
+      const color = waterAt(index, display);
+      if (!color) continue;
+      const dot = (color === '#f1fdff' ? .69 : .33) * block;
+      context.fillStyle = color;
+      context.fillRect((x + .5) * block - dot / 2, (y + .5) * block - dot / 2, dot, dot);
     }
-    if (result.distance[index] >= 0 && result.distance[index] <= display.distance) {
-      if (display.stage === 'searching' && display.distance - result.distance[index] < 3) return ink.front;
-      return id === result.groups.largest ? ink.giantWet : ink.wet;
-    }
-    return id === result.groups.largest ? ink.giant : ink.open;
   }
 
   function localBounds() {
@@ -159,6 +178,22 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         local.strokeRect(col * block + 2, row * block + 2, block - 5, block - 5);
       }
     }
+    paintWater(local, display, block, baseX, baseY, localSize, localSize);
+    paintPath(local, display.trace, block, baseX, baseY, 3);
+  }
+
+  function paintPath(context, length, block, baseX = 0, baseY = 0, lineWidth = 3) {
+    if (length < 2) return;
+    context.beginPath();
+    for (let n = 0; n < length; n++) {
+      const index = result.path[result.path.length - 1 - n];
+      const x = (index % size - baseX + .5) * block;
+      const y = (Math.floor(index / size) - baseY + .5) * block;
+      if (n) context.lineTo(x, y); else context.moveTo(x, y);
+    }
+    context.strokeStyle = '#ffe09b';
+    context.lineWidth = lineWidth;
+    context.stroke();
   }
 
   function paint(display) {
@@ -174,18 +209,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     rasterCtx.putImageData(image, 0, 0);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(raster, 0, 0, side, side);
+    paintWater(ctx, display, cell, 0, 0, size, size);
     const point = index => [(index % size + .5) * cell, (Math.floor(index / size) + .5) * cell];
     const scale = side / Math.max(canvas.clientWidth, 1);
-    if (display.trace > 1) {
-      ctx.beginPath();
-      for (let n = 0; n < display.trace; n++) {
-        const [x, y] = point(result.path[result.path.length - 1 - n]);
-        if (n) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-      }
-      ctx.strokeStyle = '#ffe09b';
-      ctx.lineWidth = Math.max(3, 1.6 * scale);
-      ctx.stroke();
-    }
+    paintPath(ctx, display.trace, cell, 0, 0, Math.max(3, 1.6 * scale));
     ctx.fillStyle = '#fff3cf';
     for (const index of edits.keys()) {
       const [x, y] = point(index);
@@ -283,7 +310,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function refresh(cause = 'level', animate = true) {
     cancelAnimationFrame(frame);
     previous = result;
-    result = readTerrain();
+    result = readTerrain(cause === 'terrain' ? undefined : previous);
     merge = animate ? largestMerge(previous.groups, result.groups) : null;
     editTransition = cause === 'edit';
     slider.value = level;
