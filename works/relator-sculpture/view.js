@@ -1,3 +1,4 @@
+import { planFold } from "./media/fold-motion.js";
 import { graphFrom, key, normal, tex, wordTex, equal, inverse, quotientClasses } from "./model.js";
 
 const worlds = {
@@ -87,9 +88,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <defs>${["a", "b"].map(letter => `<marker id="${markerId}-${letter}" orient="auto" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5"><path class="ink-${letter}" d="M0,1 L9,5 L0,9Z"/></marker>`).join("")}</defs>
         <g data-art></g>
       </svg>
-      <div class="rs-camera" aria-label="地図の見方">
-        <button type="button" data-camera="overview">窓の全景</button>
-        <button type="button" data-camera="local">先端に寄る</button>
+      <div class="rs-camera" data-control-strip aria-label="地図の見方">
+        <button type="button" data-control="quiet" data-camera="overview">窓の全景</button>
+        <button type="button" data-control="quiet" data-camera="local">先端に寄る</button>
       </div>
       <div class="rs-routes" aria-label="編集する道">
         <button data-route="0"><span>青緑の道</span><span data-word="0"></span></button>
@@ -98,12 +99,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <div class="rs-walk"><div data-walk aria-label="選んだ道の全経路"></div></div>
     </div>
     <p class="rs-feedback" role="status"></p>
-    <div class="rs-settings">
-      <label>関係式 <select aria-label="関係式を加える"></select></label>
-      <button data-clear>選択中の道を消す</button>
-      <button data-reset>最初に戻る</button>
-      <span class="rs-playback" hidden>
-        <button data-pause>一時停止</button>
+    <div class="rs-settings" data-control-strip>
+      <label>関係式 <select data-control="outline" aria-label="関係式を加える"></select></label>
+      <button data-control="quiet" data-clear>選択中の道を消す</button>
+      <button data-control="quiet" data-reset>最初に戻る</button>
+      <span class="rs-playback" data-control-strip hidden>
+        <button data-control="outline" data-pause>一時停止</button>
         <label>速さ <select data-speed aria-label="同一視の速さ"><option value=".5">ゆっくり</option><option value="1" selected>通常</option><option value="2">速く</option></select></label>
       </span>
     </div>
@@ -192,7 +193,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       return `${selectedHere ? `<circle class="tip-halo route-${i}" cx="${x}" cy="${y}" r="${r + 6}"/>` : ""}<circle class="cursor route-${i}" data-endpoint="${i}" cx="${x}" cy="${y}" r="${r}"><title>${label}の道の先端</title></circle>`;
     };
     const pair = fold?.firstPair?.map(i => displayed[i]);
-    const pairMarks = pair ? `<g data-first-pair aria-hidden="true"><path d="M${pair[0]}L${pair[1]}"/>${pair.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="21"/>`).join("")}</g>` : "";
+    const trailMarks = stage === "merge" && pair ? fold.firstPair.map((index, i) => {
+      const [x, y] = pos[index], [u, v] = displayed[index];
+      return `<g class="rs-origin-trail route-${i}" data-trace="${index}"><circle cx="${x}" cy="${y}" r="12"/><path d="M${x},${y}L${u},${v}"/></g>`;
+    }).join("") : "";
+    const pairMarks = pair && stage !== "merge" ? `<g data-first-pair aria-hidden="true"><path d="M${pair[0]}L${pair[1]}"/>${pair.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="21"/>`).join("")}</g>` : "";
     const rendezvous = fold?.othersShown && stage === "group"
       ? fold.visibleGroups.flatMap(group => group.slice(1).map(i => {
           const [a, b] = displayed[group[0]], [x, y] = displayed[i];
@@ -239,6 +244,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       }).join("")}</g>
       ${examined !== false && examined !== undefined ? `<circle class="examined" cx="${displayed[examined][0]}" cy="${displayed[examined][1]}" r="17"/>` : ""}
       ${words.map((w, i) => endpoint(i, w)).join("")}
+      ${trailMarks}
       ${pairMarks}
       ${fold?.othersShown && stage === "group" ? fold.visibleGroups.flatMap((group, ordinal) => group.map(i => `<text class="class-number" x="${displayed[i][0]}" y="${displayed[i][1] - 13}">${ordinal + 1}</text>`)).join("") : ""}
       ${drag?.point ? `<path class="rubber route-${selected}" d="M${pos[active]}L${drag.point}"/>` : ""}
@@ -281,7 +287,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.phase = fold?.phase ?? "ready";
     root.dataset.activeRoute = String(selected);
     root.dataset.words = words.map(word => word.join("")).join("|");
-    root.querySelectorAll("[data-route]").forEach((b, i) => b.setAttribute("aria-pressed", String(i === selected)));
+    root.querySelectorAll("[data-route]").forEach((b, i) => { b.disabled = Boolean(fold); b.setAttribute("aria-pressed", String(i === selected)); });
     root.querySelectorAll("[data-word]").forEach((node, i) => { node.dataset.tex = wordTex(words[i]); });
     root.querySelectorAll("[data-image]").forEach((node, i) => { node.dataset.tex = `${wordTex(words[i])}\\mapsto ${tex(words[i], map.mode)}`; });
     root.querySelector("[data-relation]").dataset.tex = worlds[map.mode][1];
@@ -322,23 +328,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (disposed || !fold || paused) return;
     fold.elapsed += lastTime === undefined ? 0 : Math.min(now - lastTime, 40) * speed;
     lastTime = now;
-    if (fold.elapsed >= 2850) { endFold(); return; }
-    if (fold.elapsed >= 1900) {
-      const t = (fold.elapsed - 1900) / 950;
-      const eased = t * t * (3 - 2 * t);
-      fold.positions = fold.old.pos.map(([x, y], i) => {
-        const [u, v] = map.pos[fold.targets[i]];
-        return [x + (u - x) * eased, y + (v - y) * eased];
-      });
+    if (fold.elapsed >= fold.plan.end) { endFold(); return; }
+    if (fold.elapsed >= fold.plan.start) {
+      fold.positions = fold.plan.positions(fold.elapsed);
       if (fold.phase !== "merge") {
         fold.phase = "merge";
         draw();
       } else drawArt();
-    } else if (fold.elapsed >= 900 && fold.phase === "group") {
+    } else if (fold.elapsed >= fold.plan.points && fold.phase === "group") {
       fold.phase = "edges";
       draw();
     }
-    if (fold.phase === "group" && !fold.othersShown && fold.elapsed >= 380) {
+    if (fold.phase === "group" && !fold.othersShown && fold.elapsed >= fold.plan.reveal) {
       fold.othersShown = true;
       drawArt();
     }
@@ -365,7 +366,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const [tipA, tipB] = words.map(word => indexOf(old, word));
     const firstPair = tipA !== undefined && tipB !== undefined && tipA !== tipB
       && targets[tipA] === targets[tipB] ? [tipA, tipB] : null;
-    fold = { old, targets, visibleGroups, visibleEdges, firstPair, othersShown: !firstPair || reduced.matches, elapsed: 0, phase: "group" };
+    const plan = planFold(root.dataset.artwork, old.pos, targets.map(index => map.pos[index]), firstPair);
+    fold = { old, targets, visibleGroups, visibleEdges, firstPair, plan, othersShown: !firstPair || reduced.matches, elapsed: 0, phase: "group" };
     draw();
     if (!reduced.matches) frame = requestAnimationFrame(tick);
   }
@@ -382,6 +384,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     draw();
   }
   function choose(i, follow = true) {
+    if (fold) return;
     selected = i;
     cameraMoved = false;
     reviewed = null;

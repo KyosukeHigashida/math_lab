@@ -26,6 +26,7 @@ export async function check(page, r) {
   await parcel(0).press("Enter");
   await station(3).press("Enter");
   assert.equal(await cost(),"6");
+  await r.locator('.pc-storage summary').click();
   await r.locator('[data-save]').click();
   await r.locator('[data-compare]').check();
   await r.locator('[data-time]').fill('500');
