@@ -42,11 +42,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <p class="seed-guide">金の線が元の筆跡。青緑は回転、紫は鏡映後の回転です。金の点を中心や点線に重ねてみよう。菱形は筆跡の末端です。</p>
     <p class="seed-observation" aria-live="polite"></p>
     </div></div>
-    <details><summary>紋様の中の数学</summary>
-      <p>筆跡のどの点にも同じ回転や鏡映を施します。丸印は筆跡の始点です。始点の像が重なっても、筆跡全体が重なるとは限りません。軸上に始点を置き、軸をまたぐ非対称な線を描くとその違いが見えます。</p>
-      <div data-display="true" data-tex="|Gx|\\,|G_x|=|G|"></div>
-      <p>始点を固定する操作が増えると、異なる始点の像の個数は減ります。点と筆跡の対称性を見比べてください。</p>
-    </details>
+
     </section><section data-wallpaper hidden></section>`;
   const svg = root.querySelector('svg');
   const plane = root.querySelector('[data-plane]');

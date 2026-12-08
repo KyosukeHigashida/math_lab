@@ -62,11 +62,7 @@ export function mountWallpaper(section) {
       </figure>
     </div>
     <p class="wallpaper-note" role="status">三角形が一つの基本領域。破線の正方形は、同じ模様を平行移動する単位です。</p>
-    <div class="seed-tools"><button type="button" data-wall-replay>広がりを再生</button><label>速さ <select data-wall-speed><option value=".5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label><button type="button" data-wall-zoom aria-pressed="false">模様を大きく見る</button><button type="button" data-wall-clear>白紙にする</button><button type="button" data-wall-reset>初めの筆跡へ</button></div>
-    <details><summary>壁紙模様の中の数学</summary>
-      <p>正方格子の壁紙群 p4 は、四分の一回転で小正方形を4か所へ移します。p4m はこれに鏡映を加えるため、三角形の像8つで同じ一マスを埋めます。どちらも縦横に整数だけ平行移動し、平面全体を敷き詰めます。群を切り替えても同じ座標の筆跡を保ち、p4m では対角線からはみ出す側を折り返します。</p>
-      <p>基本領域の内部は平面上の位置の代表を一つずつ取り、境界には像が重なる点があります。表示は25マスの窓ですが、平行移動の軌道は無限です。消す操作は触れた線一本とそのすべての像を取り除きます。</p>
-    </details>`;
+    <div class="seed-tools"><button type="button" data-wall-replay>広がりを再生</button><label>速さ <select data-wall-speed><option value=".5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label><button type="button" data-wall-zoom aria-pressed="false">模様を大きく見る</button><button type="button" data-wall-clear>白紙にする</button><button type="button" data-wall-reset>初めの筆跡へ</button></div>`;
   const editor = section.querySelector('[data-wall-editor]');
   const unit = section.querySelector('[data-wall-unit]');
   const copies = section.querySelector('[data-wall-copies]');
