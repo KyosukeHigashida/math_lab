@@ -29,7 +29,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const events = new AbortController();
   const { signal } = events;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  root.innerHTML = `<section class="ss-workbench">
+  root.innerHTML = `<p class="ss-first">大きな絵をなぞると、直前の一筆で変わった場所が三つの絵に縁取られます。</p><section class="ss-workbench">
     <section class="ss-board">
       <div class="ss-heading"><h2 data-heading>原画</h2><label>筆 <select data-brush>
         <option value="1">青緑・正</option><option value="-1">赤茶・負</option><option value="0">消しゴム</option>
@@ -83,6 +83,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   dragGhost.hidden = true;
   root.append(dragGhost);
   let frame = 0, disposed = false, brushCursor = null;
+  let latestStroke = null;
   const transitions = new Map();
 
   function atTime(change, now) {
@@ -104,13 +105,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     rasterContext.putImageData(pixels, 0, 0);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(raster, 0, 0, canvas.width, canvas.height);
-    if (canvas.width >= 300 && changes && changes.size < 160) for (const [i, change] of changes) {
-      if (now < change.begin || now >= change.end) continue;
-      const x = i % size * step, y = Math.floor(i / size) * step;
-      ctx.strokeStyle = `rgba(136,78,28,${.65 * (change.end - now) / (change.end - change.begin)})`;
-      ctx.lineWidth = Math.max(.7, step * .07);
-      ctx.strokeRect(x + 1, y + 1, step - 2, step - 2);
-    }
+    if (canvas.width >= 300) outlineStroke(canvas, ctx, values, type, step);
     if (focus !== -1) {
       const x = focus % size * step, y = Math.floor(focus / size) * step;
       ctx.strokeStyle = '#fffefa'; ctx.lineWidth = Math.max(1.5, step * .2);
@@ -118,6 +113,35 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       ctx.strokeStyle = '#162e2b'; ctx.lineWidth = Math.max(1, step * .07);
       ctx.strokeRect(x + 1, y + 1, step - 2, step - 2);
     }
+  }
+
+  function outlineStroke(canvas, ctx, values, type, step) {
+    const before = latestStroke?.[type];
+    const changed = before && values.map((value, i) => Math.abs(value - before[i]) > 1e-9);
+    let marked = 0;
+    if (changed) {
+      const edge = (x, y, xx, yy) => {
+        ctx.moveTo(x * step, y * step);
+        ctx.lineTo(xx * step, yy * step);
+      };
+      ctx.beginPath();
+      changed.forEach((cell, i) => {
+        if (!cell) return;
+        marked++;
+        const x = i % size, y = Math.floor(i / size);
+        if (!y || !changed[i - size]) edge(x, y, x + 1, y);
+        if (y === size - 1 || !changed[i + size]) edge(x, y + 1, x + 1, y + 1);
+        if (!x || !changed[i - 1]) edge(x, y, x, y + 1);
+        if (x === size - 1 || !changed[i + 1]) edge(x + 1, y, x + 1, y + 1);
+      });
+      ctx.strokeStyle = '#293d37';
+      ctx.lineWidth = canvas.width * .012;
+      ctx.stroke();
+      ctx.strokeStyle = '#ffe4a4';
+      ctx.lineWidth = canvas.width * .005;
+      ctx.stroke();
+    }
+    canvas.dataset.strokeCells = String(marked);
   }
 
   const readLayer = type => type === 'source' ? source : parts[type];
@@ -171,6 +195,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function changeGain(type, value, announce = true) {
     const old = snapshot();
+    latestStroke = null;
     selectedType = type;
     gains = { ...gains, [type]: value };
     refresh(announce ? value === 0 ? 'この成分を重ね合わせから外しました。原画と成分はそのままです。'
@@ -220,12 +245,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     pointer = null; previous = null; stroke = null;
     const state = undoStack.pop();
     if (!state) return;
+    latestStroke = null;
     stop();
     ({ source, parts } = state);
     undo.disabled = undoStack.length === 0;
     refresh('一筆戻しました。');
   }
   function startStroke() {
+    latestStroke = snapshot();
     return {
       base: readLayer(layer), applied: new Map(), saved: false,
       brush: Number(root.querySelector('[data-brush]').value), width: Number(root.querySelector('[data-width]').value),
@@ -378,6 +405,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       refresh(`${labels[type]}を表示しています。`);
     } else if (button.matches('[data-reset],[data-clear],[data-rotate],[data-mirror]')) {
       stop();
+      latestStroke = null;
       if (!button.hasAttribute('data-reset')) saveStroke();
       if (button.matches('[data-rotate],[data-mirror]')) source = act(source, { k: button.hasAttribute('data-rotate') ? 1 : 0, s: button.hasAttribute('data-mirror') });
       else if (button.hasAttribute('data-clear')) source = Array(count).fill(0);

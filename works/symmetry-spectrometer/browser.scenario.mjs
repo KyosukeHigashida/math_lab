@@ -1,6 +1,28 @@
 import { check } from './browser-check.mjs';
 
 export default async function ({ page, work, assert, width, browserName }) {
+  const board = work.locator('[data-board]');
+  await board.scrollIntoViewIfNeeded();
+  const box = await board.boundingBox();
+  await page.mouse.move(box.x + box.width * .24, box.y + box.height * .40);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * .66, box.y + box.height * .43, {steps:6});
+  await page.mouse.up();
+  const marks = () => work.locator('canvas[data-stroke-cells]').evaluateAll(panels =>
+    panels.map(panel => Number(panel.dataset.strokeCells)));
+  const drawn = await marks();
+  assert.equal(drawn.length, 3);
+  assert(drawn.every(count => count > 0));
+  await work.locator('[data-layer=B2]').click();
+  assert((await marks()).every(count => count > 0));
+  await work.locator('[data-width]').selectOption('1');
+  await board.press('ArrowRight');
+  await board.press('Enter');
+  const next = await marks();
+  assert(next.every(count => count > 0));
+  assert(next[1] < drawn[0], 'original now shows only the second, much shorter stroke');
+  await work.locator('[data-reset]').click();
+  assert.deepEqual(await marks(), [0, 0, 0]);
   if (browserName === 'chromium' && width === 390) {
     const input = await page.context().newCDPSession(page);
     const board = work.locator('[data-board]');
@@ -35,8 +57,15 @@ export default async function ({ page, work, assert, width, browserName }) {
   }
   await check(page, work);
   await work.locator('[data-layer=A2]').click();
+  const motionChange = await page.evaluateHandle(() => {
+    const preference = matchMedia('(prefers-reduced-motion: reduce)');
+    return { notified: new Promise(resolve => {
+      preference.addEventListener('change', () => resolve(preference.matches), {once:true});
+    }) };
+  });
   await page.emulateMedia({reducedMotion:'no-preference'});
-  const board = work.locator('[data-board]');
+  assert.equal(await motionChange.evaluate(({notified}) => notified), false);
+  await motionChange.dispose();
   await board.click({position:{x:31,y:72}});
   assert.equal(await work.getAttribute('data-animating'), 'true');
   await page.emulateMedia({reducedMotion:'reduce'});
