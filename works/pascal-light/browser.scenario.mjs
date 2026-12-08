@@ -21,4 +21,17 @@ export default async function ({ page, work, assert }) {
   assert.equal(await work.getAttribute('data-row'), '128');
   assert.equal(await work.getAttribute('data-nonzero'), '2');
   assert.equal(await work.getAttribute('data-trace-depth'), '5');
+  const gap = work.locator('[data-place="6"]');
+  await gap.press('Enter');
+  assert.equal(await work.getAttribute('data-digit-weight'), '64');
+  assert.equal(await work.getAttribute('data-digit-multiplier'), '0');
+  assert.match(await work.locator('[data-digit-remainder]').textContent(), /すべてゼロ/);
+  await lens.press('Home');
+  assert.equal(await work.getAttribute('data-digit-multiplier'), '1');
+  assert.match(await work.locator('[data-digit-remainder]').textContent(), /1 倍/);
+  await work.getByRole('combobox', { name: '割る数' }).selectOption('3');
+  assert.equal(await work.getAttribute('data-digit-weight'), '81');
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-place]:not([hidden]) [data-factor]')].every(
+    node => node.dataset.mathState === 'ready' && node.dataset.renderedTex === node.dataset.tex,
+  ));
 }

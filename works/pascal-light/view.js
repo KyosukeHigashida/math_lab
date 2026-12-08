@@ -1,4 +1,4 @@
-import { rows, parentCells, ancestryLayers, lucasNonzero } from './model.js';
+import { rows, parentCells, ancestryLayers, lucasNonzero, lucasFactors, lucasBlock } from './model.js';
 
 const ROWS = 256;
 const PALETTE = ['#eee6d5', '#30666a', '#b35939', '#6f5085', '#bf902c'];
@@ -32,10 +32,23 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <label>割る数 <select data-mod aria-label="割る数"><option>2</option><option>3</option><option>5</option></select></label>
       <button type="button" data-reset>初めの模様</button>
     </div>
-    <details><summary>親の和から模様ができる理由</summary>
+    <section class="pascal-lucas">
+      <div>
+        <h2>桁を変えると、模様のどこが変わる？</h2>
+        <p>選んだマスの段番号と列番号（左端は0）を、割る数の進法に分けます。桁を押すと、その桁より下で繰り返す模様が見えます。</p>
+        <div data-factors aria-label="段番号と列番号の桁">
+          ${Array.from({ length: 8 }, (_, i) => `<button type="button" data-place="${7-i}" hidden><span data-factor></span></button>`).join('')}
+        </div>
+        <p data-digit-remainder role="status"></p>
+      </div>
+      <figure class="pascal-motif"><figcaption>枠の中の模様</figcaption><canvas width="400" height="360" data-motif role="img" aria-label="選んだ進法の桁が決める模様"></canvas></figure>
+    </section>
+    <details><summary>親の和と進法で生まれる模様</summary>
       <p>一つのマスを押すと、値を作った一段上の親まで線が伸びます。その親にも親がいるので、線がさらに分かれます。薄い生成り色は余りがゼロのマスです。色は余りの値を示します。端からはみ出す親はゼロとして扱います。</p>
       <p>矢印キーでマスを選び、Enterで親をたどり直せます。HomeとEndは同じ段の両端へ移ります。上の段へ進むときは同じ列を優先して選びます。</p>
       <p data-display="true" data-tex="a_{n,k}\\equiv a_{n-1,k-1}+a_{n-1,k}\\pmod{p}"></p>
+      <p>割る数が素数のとき、Lucasの定理で段と列の対応する桁ごとの二項係数を掛けると、マスの余りになります。列の桁が段の桁を超えると、その因子はゼロになります。大きい桁を固定し、小さい桁だけ動かすと、同じ小さな三角形が拡大した区画に繰り返されます。</p>
+      <p data-display="true" data-tex="\\binom{n}{k}\\equiv \\prod_i \\binom{n_i}{k_i}\\pmod{p}"></p>
       <p>段の番号が割る素数のべきになると、両端を除いて余りはゼロになります。割る数を変えて、どこで大きな空白が始まるか比べられます。</p>
     </details>`;
   await math.ready;
@@ -44,6 +57,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const lens = root.querySelector('[data-lens]');
   const control = root.querySelector('[data-mod]');
   const status = root.querySelector('[data-remainder]');
+  const factorButtons = [...root.querySelectorAll('[data-place]')];
+  const formula = root.querySelector('[data-digit-remainder]');
+  const motif = root.querySelector('[data-motif]');
+  const motifContext = motif.getContext('2d');
   const overviewContext = overview.getContext('2d');
   const lensContext = lens.getContext('2d');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -54,6 +71,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let layers = ancestryLayers(selected.row, selected.column, 5);
   let visible = layers.length;
   let timer = 0;
+  let place = 4;
+  let block;
 
   const overviewPoint = (row, column) => [
     WIDTH / 2 + STEP * centered(row, column),
@@ -85,6 +104,33 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     overviewContext.resetTransform();
     overviewContext.drawImage(background, 0, 0);
     overviewContext.setTransform(2, 0, 0, 2, 0, 0);
+    if (block) {
+      const paint = overviewContext;
+      const { rowStart, columnStart, size } = block;
+      const corners = [
+        overviewPoint(rowStart, columnStart),
+        overviewPoint(rowStart, columnStart + size),
+        overviewPoint(rowStart + size, columnStart + size),
+        overviewPoint(rowStart + size, columnStart),
+      ];
+      paint.save();
+      paint.beginPath();
+      paint.moveTo(...overviewPoint(0, 0));
+      paint.lineTo(...overviewPoint(ROWS, 0));
+      paint.lineTo(...overviewPoint(ROWS, ROWS));
+      paint.closePath();
+      paint.clip();
+      paint.beginPath();
+      paint.moveTo(...corners[0]);
+      for (const corner of corners.slice(1)) paint.lineTo(...corner);
+      paint.closePath();
+      paint.lineWidth = 1.5;
+      paint.strokeStyle = '#763d73';
+      paint.fillStyle = '#763d7318';
+      paint.fill();
+      paint.stroke();
+      paint.restore();
+    }
     const [x, y] = overviewPoint(selected.row, selected.column);
     overviewContext.strokeStyle = '#fbf8f0';
     overviewContext.lineWidth = 5;
@@ -148,10 +194,54 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     step();
   }
 
+  function drawDigits() {
+    const prime = Number(control.value);
+    const factors = lucasFactors(selected.row, selected.column, prime);
+    place = Math.min(place, factors.length - 1);
+    block = lucasBlock(selected.row, selected.column, prime, place);
+    const { size, rowStart, columnStart, multiplier } = block;
+    const residue = data[selected.row][selected.column];
+    const digit = factors[place];
+    for (const button of factorButtons) {
+      const index = Number(button.dataset.place);
+      const factor = factors[index];
+      button.hidden = !factor;
+      if (!factor) continue;
+      button.setAttribute('aria-pressed', String(index === place));
+      button.setAttribute('aria-label', `${factor.weight}の位。段の桁${factor.n}、列の桁${factor.k}、余り${factor.value}`);
+      button.dataset.zero = String(factor.value === 0);
+      button.querySelector('[data-factor]').dataset.tex =
+        String.raw`\binom{${factor.n}}{${factor.k}}\!\to\!${factor.value}`;
+    }
+    math.render(root.querySelector('[data-factors]')).catch(() => {});
+    const why = digit.k > digit.n ? 'この桁で列の桁が段の桁を超えます。'
+      : '桁ごとの余りを掛けるとこのマスの色が決まります。';
+    const generated = multiplier === 0 ? '枠内では大きい桁の積がゼロなので、余りがすべてゼロです。'
+      : `枠内では小さい桁の模様を ${multiplier} 倍し、${prime} で割った余りを色にします。`;
+    formula.textContent = `${prime}進法 · ${size}の位。余り ${residue}。${why} ${generated}`;
+    motifContext.fillStyle = '#f8f3e7';
+    motifContext.fillRect(0, 0, motif.width, motif.height);
+    const pitch = Math.floor(Math.min(motif.width, motif.height) * 0.84 / size);
+    const left = (motif.width - size * pitch) / 2;
+    const top = (motif.height - size * pitch) / 2;
+    const small = rows(size, prime);
+    for (let n = 0; n < size && n + rowStart < ROWS; n++) {
+      for (let k = 0; k < size && k + columnStart <= n + rowStart; k++) {
+        const value = (small[n][k] ?? 0) * multiplier % prime;
+        motifContext.fillStyle = PALETTE[value];
+        motifContext.fillRect(left + k * pitch, top + n * pitch, pitch, pitch);
+      }
+    }
+    root.dataset.digitWeight = String(size);
+    root.dataset.digitMultiplier = String(multiplier);
+    root.dataset.digitFactors = factors.map(factor => factor.value).join(',');
+  }
+
   function select(row, column) {
     const knownRow = Math.max(0, Math.min(ROWS - 1, row));
     selected = { row: knownRow, column: Math.max(0, Math.min(knownRow, column)) };
     layers = ancestryLayers(selected.row, selected.column, 5);
+    drawDigits();
     drawOverview();
     reveal();
     const value = data[selected.row][selected.column];
@@ -207,6 +297,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }, { signal: events.signal });
   root.querySelector('[data-reset]').addEventListener('click', () => {
     control.value = '2';
+    place = 4;
     data = rows(ROWS, 2);
     cacheOverview();
     select(128, 64);
@@ -217,6 +308,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     clearTimeout(timer);
     visible = layers.length;
     drawLens();
+  }, { signal: events.signal });
+  for (const button of factorButtons) button.addEventListener('click', () => {
+    place = Number(button.dataset.place);
+    drawDigits();
+    drawOverview();
   }, { signal: events.signal });
   cacheOverview();
   select(128, 64);

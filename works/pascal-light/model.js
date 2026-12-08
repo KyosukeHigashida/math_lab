@@ -27,3 +27,28 @@ export function ancestryLayers(row, column, depth) {
   }
   return layers;
 }
+
+// Lucas's theorem applies because the requested base is prime.
+export function lucasFactors(row, column, prime) {
+  const small = rows(prime, prime);
+  const factors = [];
+  let weight = 1;
+  do {
+    const n = row % prime;
+    const k = column % prime;
+    factors.push({ n, k, weight, value: small[n][k] ?? 0 });
+    row = Math.floor(row / prime);
+    column = Math.floor(column / prime);
+    weight *= prime;
+  } while (row || column);
+  return factors;
+}
+
+export function lucasBlock(row, column, prime, place) {
+  const factors = lucasFactors(row, column, prime);
+  const size = factors[place].weight;
+  const rowStart = Math.floor(row / size) * size;
+  const columnStart = Math.floor(column / size) * size;
+  const multiplier = factors.slice(place).reduce((product, factor) => product * factor.value % prime, 1);
+  return { size, rowStart, columnStart, multiplier };
+}
