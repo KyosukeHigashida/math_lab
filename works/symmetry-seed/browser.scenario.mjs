@@ -1,4 +1,4 @@
-export default async function ({ page, work, assert }) {
+export default async function ({ page, work, assert, workURL }) {
   const disk = work.getByRole('application');
   const source = work.locator('[data-source]');
   const old = await source.getAttribute('d');
@@ -80,4 +80,27 @@ export default async function ({ page, work, assert }) {
   await work.getByRole('button', { name: '初めの筆跡へ' }).click();
   await work.getByRole('button', { name: '円盤の模様' }).click();
   assert.equal(await source.getAttribute('d'), old);
+
+  await page.goto(workURL + 'compare/');
+  const stage = page.locator('[data-example][data-ready=true]');
+  await stage.waitFor();
+  const painter = stage.getByRole('application');
+  await painter.press('ArrowRight');
+  await stage.getByRole('slider', { name: '回転の分割数' }).fill('14');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await stage.getByRole('button', { name: '順に映す' }).click();
+  await page.waitForFunction(() => Number(document.querySelector('[data-example]').dataset.reveal) > .1);
+  await stage.getByRole('button', { name: '一時停止' }).click();
+  const state = await stage.evaluate(node => [node.dataset.reveal, node.dataset.orbit, node.querySelector('[data-source]').getAttribute('d')]);
+  const swatch = stage.locator('.seed-disk');
+  const currentFill = await swatch.evaluate(node => getComputedStyle(node).fill);
+  await page.getByRole('combobox', { name: '表現', exact: true }).selectOption('afterglow');
+  assert.notEqual(await swatch.evaluate(node => getComputedStyle(node).fill), currentFill);
+  assert.deepEqual(await stage.evaluate(node => [node.dataset.reveal, node.dataset.orbit, node.querySelector('[data-source]').getAttribute('d')]), state);
+  await page.getByRole('button', { name: '公開版に戻す' }).click();
+  assert.equal(await swatch.evaluate(node => getComputedStyle(node).fill), currentFill);
+  assert.deepEqual(await stage.evaluate(node => [node.dataset.reveal, node.dataset.orbit, node.querySelector('[data-source]').getAttribute('d')]), state);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto(workURL);
+  await work.waitFor();
 }

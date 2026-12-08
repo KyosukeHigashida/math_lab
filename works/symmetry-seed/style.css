@@ -79,3 +79,41 @@
 @media (max-width: 710px) {
   [data-example="symmetry-seed"] .seed-disk-layout { grid-template-columns:minmax(0,1fr); gap:.35rem; }
 }
+
+[data-example="symmetry-seed"][data-artwork] {
+  --seed-floor: #f5efdf;
+  --seed-frame: #809389;
+  --seed-axis: #8b9785;
+  --seed-original: #9a5d21;
+  --seed-turn: #216c62;
+  --seed-mirror: #6f5379;
+  --seed-tip-fill: #fff8df;
+  --seed-tip-original: #b57616;
+  --seed-tip-turn: #197e79;
+  --seed-tip-mirror: #7859a3;
+}
+[data-example="symmetry-seed"][data-artwork="copper-print"] {
+  --seed-floor: #f4e8cf; --seed-frame: #a07951; --seed-axis: #a58b70;
+  --seed-original: #8d431e; --seed-turn: #2a5f58; --seed-mirror: #713f65;
+}
+[data-example="symmetry-seed"][data-artwork="afterglow"] {
+  --seed-floor: #14282b; --seed-frame: #587b76; --seed-axis: #4a6665;
+  --seed-original: #ffd088; --seed-turn: #96d6bf; --seed-mirror: #dcb1e8;
+  --seed-tip-fill: #203e40; --seed-tip-original: #ffd088;
+  --seed-tip-turn: #96d6bf; --seed-tip-mirror: #dcb1e8;
+}
+[data-example="symmetry-seed"][data-artwork] .seed-disk { fill: var(--seed-floor); stroke: var(--seed-frame); }
+[data-example="symmetry-seed"][data-artwork] [data-axes] { stroke: var(--seed-axis); }
+[data-example="symmetry-seed"][data-artwork] .seed-source { stroke: var(--seed-original); }
+[data-example="symmetry-seed"][data-artwork] .seed-rotation { stroke: var(--seed-turn); }
+[data-example="symmetry-seed"][data-artwork] .seed-reflection { stroke: var(--seed-mirror); }
+[data-example="symmetry-seed"][data-artwork] [data-stroke-tips] { fill: var(--seed-tip-fill); }
+[data-example="symmetry-seed"][data-artwork] .seed-tip-original { stroke: var(--seed-tip-original); }
+[data-example="symmetry-seed"][data-artwork] .seed-tip-rotation { stroke: var(--seed-tip-turn); }
+[data-example="symmetry-seed"][data-artwork] .seed-tip-reflection { stroke: var(--seed-tip-mirror); }
+[data-example="symmetry-seed"]:is([data-artwork="copper-print"],[data-artwork="afterglow"]) [data-clones] path {
+  stroke-width: var(--art-curve-width);
+  opacity: var(--art-curve-opacity);
+}
+[data-example="symmetry-seed"][data-artwork="afterglow"] :is(.seed-image,.seed-origin) { fill: #d0e4dc; }
+[data-example="symmetry-seed"][data-artwork="afterglow"] .seed-cursor { stroke: #e4fff0; }
