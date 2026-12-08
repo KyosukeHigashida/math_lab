@@ -65,6 +65,7 @@ export default async function ({ page, work, assert, browserName, width }) {
   assert.deepEqual((await edges()).filter(edge => !initial.includes(edge)), ['0-1','4-5']);
   await work.getByRole('button', { name:'隣接辺を見る' }).click();
   assert.equal(await board.getAttribute('data-matching'), 'true');
+  assert.equal(await board.locator('[data-recent]').count(),2);
   await firstFlip.press('Enter');
   assert.deepEqual(await edges(), initial);
   assert.equal(await board.getAttribute('data-matching'), 'true');

@@ -13,11 +13,11 @@ const mapPositions = {
 };
 const edgeKey = (from, to) => from < to ? `${from}-${to}` : `${to}-${from}`;
 
-function pairShape([a, b], columns, index = 0) {
+function pairShape([a, b], columns, index = 0, recent = false) {
   const [x, y] = position(a, columns), [x1, y1] = center(a, columns), [x2, y2] = center(b, columns);
   const horizontal = b - a === 1;
   const width = (horizontal ? 2 : 1) * STEP - 10, height = (horizontal ? 1 : 2) * STEP - 10;
-  return `<g class="dt-pair" data-pair="${a}-${b}" data-direction="${horizontal ? 'horizontal' : 'vertical'}" style="--dt-delay:${index * 36}ms">
+  return `<g class="dt-pair" data-pair="${a}-${b}" ${recent ? "data-recent" : ""} data-direction="${horizontal ? 'horizontal' : 'vertical'}" style="--dt-delay:${index * 36}ms">
     <rect class="dt-casing" x="${x + 5}" y="${y + 5}" width="${width}" height="${height}" rx="11"/>
     <line class="dt-connection" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>
     <circle class="dt-end" cx="${x1}" cy="${y1}" r="10"/>
@@ -93,6 +93,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const map = q('.dt-space'), vertices = q('[data-vertices]');
   const moving = q('[data-moving]'), follow = q('[data-follow]');
   let cells = [];
+  let recentPairs = new Set(), recentTimer = 0;
 
   function stopRoute() {
     clearTimeout(routeTimer);
@@ -101,6 +102,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function clearWalk() {
+    clearTimeout(recentTimer);
+    recentPairs.clear();
     stopRoute();
     goal = null;
     lastStep = null;
@@ -188,7 +191,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.tiles = tiles.length;
     root.dataset.index = index === undefined ? '' : index + 1;
     root.dataset.complete = full;
-    tilesLayer.innerHTML = tiles.map((pair, i) => excluded.has(stamp(pair)) ? '' : pairShape(pair, columns, i)).join('');
+    tilesLayer.innerHTML = tiles.map((pair, i) => excluded.has(stamp(pair)) ? '' : pairShape(pair, columns, i, recentPairs.has(stamp(pair)))).join('');
     const occupied = new Set(tiles.flat());
     cells.forEach((cell, i) => {
       cell.setAttribute('aria-label', `${Math.floor(i / columns) + 1} 行 ${i % columns + 1} 列、${occupied.has(i) ? 'ドミノあり' : '空き'}`);
@@ -290,6 +293,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     selected = null;
     const changed = replacement.map(stamp);
+    clearTimeout(recentTimer);
+    recentPairs = new Set(changed);
+    recentTimer = setTimeout(() => {
+      recentPairs.clear();
+      lastStep = null;
+      tilesLayer.querySelectorAll('[data-recent]').forEach(item => item.removeAttribute('data-recent'));
+      drawMap(currentIndex());
+    }, 1250);
     const animate = !motion.matches;
     render(message, new Set(animate ? changed : []));
     if (focus) knots.querySelector(`[data-flip="${corner}"]`)?.focus({ preventScroll: true });
@@ -298,7 +309,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const [x, y] = position(corner, columns);
     layer.innerHTML = `<rect class="dt-shift-square" x="${x + 2}" y="${y + 2}" width="196" height="196" rx="12"/>
       <g>${old.map(pair => pairShape(pair, columns)).join('')}</g>
-      <g>${replacement.map(pair => pairShape(pair, columns)).join('')}</g>`;
+      <g>${replacement.map(pair => pairShape(pair, columns, 0, true)).join('')}</g>`;
     const [, retiring, appearing] = layer.children;
     const from = retiring.animate([{ opacity: 1 }, { opacity: 0, offset: .44 }, { opacity: 0 }], 355);
     const to = appearing.animate([{ opacity: 0 }, { opacity: 0, offset: .48 }, { opacity: 1 }], 355);
@@ -307,7 +318,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     to.onfinish = () => {
       if (transition !== ongoing) return;
       cleanTransition();
-      tilesLayer.innerHTML = tiles.map((pair, i) => pairShape(pair, columns, i)).join('');
+      tilesLayer.innerHTML = tiles.map((pair, i) => pairShape(pair, columns, i, recentPairs.has(stamp(pair)))).join('');
     };
   }
 

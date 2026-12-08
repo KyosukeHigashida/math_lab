@@ -10,6 +10,7 @@ const almost = [1, 2, 3, 4, 5, 6, 8, 7, 0];
 function panelMarkup(side) {
   return `<section class="slide-panel" data-panel="${side === "A" ? 0 : 1}" aria-label="盤 ${side}">
     <h2>盤 ${side} <span data-solved hidden>完成</span></h2>
+    <p class="slide-board-time">移動後・いまの盤</p>
     <div class="slide-board" data-board role="group" aria-label="盤 ${side} のタイル。矢印キーで空白を動かす">
       ${goal.map(() => '<span class="slide-cell" aria-hidden="true"></span>').join("")}
       ${values.map(tile => `<button type="button" class="slide-tile" data-tile="${tile}">${tile}</button>`).join("")}
@@ -19,6 +20,7 @@ function panelMarkup(side) {
         <button type="button" data-unfold>盤を一列に読む</button>
         <span class="slide-parity" data-parity hidden></span>
       </div>
+      <p class="slide-reading-time" data-reading-time></p>
       <div class="slide-graph">
         <svg class="slide-arcs" viewBox="0 0 320 94" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="slide-stage" aria-hidden="true">
@@ -147,6 +149,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function frame(state, current) {
     const { phase, order, count, changes, focus = [], hop = false, text = "" } = current;
     state.phase = phase;
+    const inExchange = phase === "exchange" || phase === "observed";
+    const readingTime = phase === "ready" || state.readingCurrent ? state.motionTile ? "移動後・いまの盤から" : "いまの盤から"
+      : inExchange ? "移動前から移動後へ・途中の列"
+      : state.motionTile ? "移動前・一手前の盤から" : "いまの盤から";
+    state.element.querySelector('[data-reading-time]').textContent = readingTime;
+    state.element.querySelector('.slide-board-time').textContent = state.move ? "移動中の盤" :
+      state.evidence ? "移動後・いまの盤" : "いまの盤";
     state.element.dataset.readingPhase = phase;
     state.element.dataset.readingOrder = order.join("");
     state.orderRow.hidden = phase !== "ready";
@@ -162,9 +171,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       }
       token.dataset.gone = String(index === -1 || (tile === 0 && phase === "omit"));
       token.dataset.focus = String(focus.includes(tile));
+      token.dataset.moved = String(tile === state.motionTile);
       token.dataset.hop = String(hop && tile === focus[0]);
     });
-    for (const tile of state.tiles) tile.dataset.linked = String(focus.includes(Number(tile.dataset.tile)));
+    for (const tile of state.tiles) {
+      tile.dataset.linked = String(focus.includes(Number(tile.dataset.tile)));
+      tile.dataset.moved = String(Number(tile.dataset.tile) === state.motionTile);
+    }
     state.inspection.hidden = true;
     if (count) drawReading(state, count, changes);
     else state.plot.replaceChildren();
@@ -253,6 +266,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function startUnfold(state) {
     if (state.move) return;
     state.inspect = null;
+    state.readingCurrent = true;
     frame(state, { phase: "grid", order: state.board, text: "盤の上の行から順につなぎます。" });
     plan(state, unfold(state.board), 100);
     if (motion.matches) advance(state);
@@ -272,6 +286,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const button = state.tiles[trace.tile - 1];
     discardReading(state);
     state.inspect = null;
+    state.motionTile = trace.tile;
+    state.readingCurrent = false;
     const oldOrder = state.revealed ? trace.start : from;
     frame(state, {
       phase: state.revealed ? "compact" : "grid", order: oldOrder,
@@ -303,6 +319,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       { left: slotX(source), top: slotY(source) }, { left: slotX(blank), top: slotY(blank) },
     ], {duration: 320, easing: "cubic-bezier(.25, .7, .25, 1)"});
     state.move = { animation };
+    state.element.querySelector('.slide-board-time').textContent = "移動中の盤";
     state.area.setAttribute("aria-busy", "true");
     animation.onfinish = () => { if (state.move?.animation === animation) land(); };
   }
@@ -311,6 +328,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     cancel(state);
     state.board = [...examples[state.index]];
     state.evidence = null;
+    state.readingCurrent = true;
+    state.motionTile = null;
     state.inspect = null;
     state.revealed = false;
     layout(state);

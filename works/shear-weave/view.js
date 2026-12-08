@@ -15,6 +15,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const patternId = `shear-threads-${++nextPattern}`;
   root.innerHTML = `
     <div class="shear-design-control"><button type="button" data-studio aria-pressed="false">一マスの図柄を描く</button></div>
+    <div class="shear-tools"><button type="button" data-replay>順に見る</button><label>速さ <select data-speed><option value=".5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label><label class="shear-overlay"><input type="checkbox" data-overlay> 比較の織り目を重ねる</label><button type="button" data-reset>初期状態へ</button></div>
     <div class="shear-surfaces">
     <figure class="shear-source" hidden><figcaption>布の一マスになる図柄</figcaption>
       <svg viewBox="0 0 100 100" tabindex="0" role="application" aria-label="図柄の一マス。矢印で位置、スペースで描き始め、Enterで筆を離します。" data-source-studio>
@@ -40,13 +41,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <rect data-comparison x="-512" y="-512" width="1024" height="1024" fill="url(#${patternId}-compare)" style="display:none"/>
         <polygon data-other class="shear-other"/>
         <polygon data-unit class="shear-unit"/>
-        <path data-link class="shear-link"/>
+        <path data-link class="shear-link"/><g data-anchor-pair pointer-events="none"><circle data-anchor="current" r=".065"/><rect data-anchor="reference" width=".14" height=".14"/></g>
         <path data-guide class="shear-guide"/>
         <g data-handle tabindex="0" role="slider" aria-label="選んだずれを調整" aria-valuemin="-1" aria-valuemax="1"><circle class="shear-hit" r=".24"/><circle r=".12" class="shear-grip"/><path data-grip/></g>
       </g>
     </svg></div>
     <div class="shear-reading">
-      <div><p class="shear-observation" aria-live="polite"></p><label class="shear-overlay"><input type="checkbox" data-overlay> 比較の織り目を重ねる</label></div>
+      <div><p class="shear-observation" aria-live="polite"></p></div>
       <figure class="shear-section"><svg viewBox="0 0 180 106" role="img" aria-label="せん断する前後で線の長さが同じ断面図">
         <g transform="translate(74 68) scale(32 -32)">
           <polygon class="shear-section-base" points="0,0 1,0 1,1 0,1"/>
@@ -59,7 +60,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <button type="button" data-add="x">横ずれを足す</button><button type="button" data-add="y">縦ずれを足す</button>
       <button type="button" data-remove>選んだずれを外す</button><button type="button" data-pin>今の織り目を基準にする</button>
     </div>
-    <div class="shear-tools"><button type="button" data-replay>順に見る</button><label>速さ <select data-speed><option value=".5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label><button type="button" data-reset>初期状態へ</button></div>
+
     <p class="shear-key">小さな図をつまんで手順を入れ替えられます。選んだ手は織り目の持ち手で調整できます。</p>
     <details><summary>織り目の中の数学</summary>
       <p>横ずれは高さに比例し、縦ずれは横位置に比例します。二番目のずれは、一番目で変更された座標を使います。どの手も面積を保ちます。同じ向きのずれを続けると量が足し合わさりますが、横と縦は一般に順序を交換できません。</p>
@@ -124,6 +125,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.querySelector('[data-unit]').setAttribute('points', polygon(cell(current)));
     root.querySelector('[data-other]').setAttribute('points', polygon(cell(other)));
     root.querySelector('[data-link]').setAttribute('d', `M${apply(other, [1, 1]).join(' ')}L${apply(current, [1, 1]).join(' ')}`);
+    const pair = root.querySelector('[data-anchor-pair]');
+    pair.style.display = overlay.checked ? '' : 'none';
+    const [cx, cy] = apply(current, [1, 1]), [rxCorner, ryCorner] = apply(other, [1, 1]);
+    pair.querySelector('circle').setAttribute('transform', 'translate(' + cx + ' ' + cy + ')');
+    pair.querySelector('rect').setAttribute('transform', 'translate(' + rxCorner + ' ' + ryCorner + ') translate(-.07 -.07)');
     const active = progress >= operations.length;
     const stepIndex = active ? selected : Math.floor(progress);
     const operation = operations[stepIndex];
@@ -159,9 +165,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const oldFocus = document.activeElement?.dataset.tile;
     strip.innerHTML = operations.map(({ axis, amount }, i) => `
       ${i === 0 ? '' : '<span aria-hidden="true">→</span>'}
-      <svg data-tile="${i}" viewBox="0 0 125 77" tabindex="0" role="button" aria-pressed="${selected === i}" aria-label="${i + 1}手目の${labels[axis]}。Enterで選択、矢印キーで移動">
-        <g transform="translate(55 51) scale(20 -20)"><polygon class="shear-tile-source" points="0,0 1,0 1,1 0,1"/>
-          <polygon class="shear-tile-shape" points="${polygon(cell(composeShears([{ axis, amount }])))}"/></g><text x="62.5" y="68">${labels[axis]}</text>
+      <svg data-tile="${i}" viewBox="0 0 125 46" tabindex="0" role="button" aria-pressed="${selected === i}" aria-label="${i + 1}手目の${labels[axis]}。Enterで選択、矢印キーで移動">
+        <g transform="translate(21 34) scale(17 -17)"><polygon class="shear-tile-source" points="0,0 1,0 1,1 0,1"/>
+          <polygon class="shear-tile-shape" points="${polygon(cell(composeShears([{ axis, amount }])))}"/></g><text x="89" y="27">${labels[axis]}</text>
       </svg>`).join('');
     if (oldFocus !== undefined) strip.querySelector(`[data-tile="${Math.min(operations.length - 1, Number(oldFocus))}"]`)?.focus({ preventScroll: true });
     root.querySelector('[data-remove]').disabled = operations.length <= 1;

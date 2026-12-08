@@ -92,3 +92,9 @@
 .hanoi-example .hanoi-graph [data-adjacent=true]:hover .hanoi-adjacent-mark,
 .hanoi-example .hanoi-graph [data-adjacent=true]:focus-visible .hanoi-adjacent-mark { stroke: #1b4436; stroke-width: 3; }
 .hanoi-example .hanoi-graph [data-growing-copy] { pointer-events: none; }
+
+.hanoi-example .hanoi-first { font-size: .86rem; margin: .45rem 0; }
+.hanoi-example .hanoi-peg-symbol { font-size: 20px; font-weight: 750; fill: #514019; paint-order: stroke; stroke: #fff8df; stroke-width: 3; pointer-events: none; }
+.hanoi-example .hanoi-peg:not([data-legal=true]):not([data-move-mark="元"]):not([data-move-mark="先"]) .hanoi-peg-symbol { display: none; }
+.hanoi-example .hanoi-peg[data-move-mark="元"] .hanoi-peg-symbol { fill: #705c52; }
+.hanoi-example .hanoi-endpoint { pointer-events: none; text-anchor: middle; fill: #654919; paint-order: stroke; stroke: #fffefa; stroke-width: 3; font-weight: 700; font-size: 15px; }

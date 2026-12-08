@@ -25,18 +25,21 @@ function boardPosition(state, disk) {
 }
 const changed = (start, end) => start.findIndex((peg, disk) => peg !== end[disk]);
 
+const pegMarks = ['○', '△', '□'];
+
 export async function mount(root, { math = window.SiteMath } = {}) {
   await math.ready;
   const events = new AbortController(), signal = events.signal;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let n = 3, current = [0, 0, 0], origin = current, selected = null, goal = null;
+  let recent = null;
   let growth = null, growthFrame = null;
   let depth = 0, inspected = null, focusSuffix = null, walked = [current], drag = null, animation = null, frame = null, playing = false, speed = 1;
   root.classList.add('hanoi-example');
-  root.innerHTML = `<div class="hanoi-field">
+  root.innerHTML = `    <p class="hanoi-first">一番上の円盤をつかむと、置ける棒と地図の候補に同じ印が出ます。</p><div class="hanoi-field">
     <div class="hanoi-physical"><svg class="hanoi-board" viewBox="0 0 500 190" aria-label="円盤を移動する盤">
       <rect width="500" height="190" rx="16" class="hanoi-ground"/>
-      ${pegs.map((x, i) => `<g class="hanoi-peg" data-peg="${i}" tabindex="0" role="button" aria-label="${names[i]}の棒"><rect x="${x - 64}" y="23" width="128" height="148" rx="14"/><path d="M${x - 55} 166h110M${x} 48v118"/><text x="${x}" y="184">${names[i]}</text></g>`).join('')}
+      ${pegs.map((x, i) => `<g class="hanoi-peg" data-peg="${i}" tabindex="0" role="button" aria-label="${names[i]}の棒"><rect x="${x - 64}" y="23" width="128" height="148" rx="14"/><path d="M${x - 55} 166h110M${x} 48v118"/><text x="${x}" y="184">${names[i]}</text><text class="hanoi-peg-symbol" x="${x - 45}" y="44">${pegMarks[i]}</text></g>`).join('')}
       <g data-disks-layer></g><g data-inspected-disks aria-hidden="true"></g><rect data-ghost height="20" rx="9" pointer-events="none"/>
     </svg><div class="hanoi-board-note"><p data-pivot-caption></p><p data-inspect-caption hidden></p></div></div>
     <div class="hanoi-atlas">
@@ -156,6 +159,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
           ${initial ? '<rect class="hanoi-start-mark" x="-8" y="-8" width="16" height="16"/>' : ''}
           ${destination ? '<path class="hanoi-goal-mark" d="M0 -15 L15 0 L0 15 L-15 0 Z"/>' : ''}
           ${adjacent.has(id) && selected === null && !playing ? `<circle class="hanoi-adjacent-mark" r="${nodeRadius+3}"/>` : ""}
+          ${legalKeys.has(id) ? `<text class="hanoi-peg-symbol hanoi-node-symbol" x="13" y="-9">${pegMarks[s[selected]]}</text>` : ''}
+          ${recent && (id === key(recent.from) || id === key(recent.to))
+            ? `<text class="hanoi-endpoint" x="0" y="23">${id === key(recent.from) ? '元' : '先'}</text>` : ''}
           ${here ? '<circle class="hanoi-now-mark" r="11"/>' : ''}
         </g>`;
       }).join('')}
@@ -177,7 +183,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const destinations = selected === null ? [] : moves(current)
       .filter(next => changed(current,next) === selected).map(next => next[selected]);
     for (const peg of board.querySelectorAll('[data-peg]')) {
-      peg.dataset.legal = String(destinations.includes(Number(peg.dataset.peg)));
+      const index = Number(peg.dataset.peg);
+      peg.dataset.legal = String(destinations.includes(index));
+      peg.dataset.moveMark = recent && index === recent.from[recent.disk] ? '元'
+        : recent && index === recent.to[recent.disk] ? '先' : '';
+      peg.querySelector('.hanoi-peg-symbol').textContent = peg.dataset.moveMark || pegMarks[index];
     }
     for (const disk of layers.children) disk.dataset.selected = String(Number(disk.dataset.disk) === selected);
   }
@@ -227,7 +237,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function animate(next) {
     const disk = changed(current,next);
+    recent = {from:current, to:next, disk};
     selected = disk;
+    drawSelection();
     focusSuffix = null;
     inspected = null;
     const [startX,startY] = boardPosition(current,disk);
@@ -292,6 +304,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function chooseDisk(disk) {
     if (animation || growth || current.indexOf(current[disk]) !== disk) return false;
+    recent = null;
     pause();
     selected = disk;
     focusSuffix = null;
@@ -419,6 +432,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     pause(); animation = null; drag = null; hideGhost();
     n = count; root.querySelector('[data-count]').value = String(n); depth = 0; focusSuffix = null; inspected = null;
     current = Array(n).fill(0);
+    recent = null;
     origin = current; walked = [current]; selected = null; goal = null; route = [];
     status.textContent = '円盤を動かすと、グラフに足跡が残ります。';
     draw();

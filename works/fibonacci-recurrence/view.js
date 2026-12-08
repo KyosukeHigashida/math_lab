@@ -41,9 +41,9 @@ export async function mount(root, {math = window.SiteMath} = {}) {
       <g data-rod="0" tabindex="0" role="button"><rect x="38" y="56" height="58" rx="9"/></g>
       <g data-rod="1" tabindex="0" role="button"><rect x="329" y="56" height="58" rx="9"/></g>
       ${[0,1].map(index=>`<g data-seed="${index}" role="slider" tabindex="0" aria-label="${index ? '右' : '左'}の初めの長さ" aria-valuemin="${seedMin}" aria-valuemax="${seedMax}">
-        <rect class="fr-grip-hit" x="-9" y="-9" width="55" height="52" rx="9"/>
-        <rect class="fr-grip" x="-4" y="1" width="12" height="32" rx="4"/>
-        <path class="fr-grip-ticks" d="M0 10v14m4 -14v14"/>
+        <rect class="fr-grip-hit" x="0" y="-9" width="46" height="52" rx="9"/>
+        <rect class="fr-grip" x="1" y="1" width="19" height="32" rx="4"/>
+        <path class="fr-grip-ticks" d="M4 17h12m-9 -4-4 4 4 4m6 -8 4 4-4 4"/>
       </g>`).join('')}
       <g data-counts aria-hidden="true"></g>
       <g data-next hidden tabindex="0" role="button" aria-label="次の二本に移す"><rect x="32" y="190" width="577" height="50" rx="8"/><text x="598" y="233" text-anchor="end">次の二本へ →</text></g>
@@ -103,9 +103,9 @@ export async function mount(root, {math = window.SiteMath} = {}) {
       grip.setAttribute('transform',`translate(${sourceX[index]+state.pair[index]*unit} ${sourceY})`);
     }
     counts.innerHTML = waiting ? state.pair.map((count,index)=>
-      `<text class="fr-rod-count" x="${sourceX[index]+count*unit+(editable?26:12)}" y="${sourceY+25}">${count}</text>`).join('') : '';
+      `<text class="fr-rod-count" x="${sourceX[index]+count*unit+(editable?36:12)}" y="${sourceY+25}">${count}</text>`).join('') : '';
     for (const [index,node] of sources.entries()) {
-      node.querySelector('rect').setAttribute('width', Math.max(58,state.pair[index]*unit+38));
+      node.querySelector('rect').setAttribute('width', Math.max(32,state.pair[index]*unit+5));
       node.setAttribute('tabindex',waiting && phase === 'ready' ? '0' : '-1');
       node.setAttribute('aria-disabled',String(phase !== 'ready'));
       node.setAttribute('aria-label',`${index ? 'いま' : '一つ前'}の棒、${state.pair[index]}片。Enterで合わせる。`);

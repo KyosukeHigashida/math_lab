@@ -63,6 +63,10 @@ export default async function ({ page, work, assert, width, browserName, settle 
   for (const n of [0,1,2,3,4]) {
     await get(`stage="${n}"`).click();
     assert.equal(await read(work,'level'),n.toFixed(4));
+    assert.equal(await read(work,'study-focus'), ['record','centre','amplitude','period','phase'][n]);
+    const cards = await work.locator('.osc-cards').boundingBox();
+    const chart = await get('record').boundingBox();
+    assert(cards.y >= 0 && chart.y + chart.height <= await page.evaluate(() => innerHeight) + 1);
     stages.push(await curve('pendulum'));
   }
   assert.equal(new Set(stages).size,5);

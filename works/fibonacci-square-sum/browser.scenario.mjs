@@ -45,6 +45,8 @@ export default async function ({ page, work, assert, width, browserName }) {
     await page.mouse.move(a.x,a.y);
     await page.mouse.down();
     await page.mouse.move(b.x,b.y,{steps:7});
+    assert.equal(await work.getAttribute("data-fit-side"), "left");
+    assert.equal(await work.locator(".fib-fit-outline").count(),1);
     await page.mouse.up();
   }
   await wait(2);

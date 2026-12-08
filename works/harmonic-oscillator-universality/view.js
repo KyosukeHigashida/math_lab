@@ -25,6 +25,7 @@ function card(kind, i) {
     <svg viewBox="0 0 240 121" aria-label="${names[i]}の振幅と開始角" role="group" data-kind="${kind}">
       ${mechanics[i]}
       <path data-amplitude class="guide" />
+      <path data-centre class="osc-centre" d="M120 77l5 5-5 5-5-5z"/>
       <circle data-pivot cx="207" cy="26" r="13" class="rail" />
       <path data-hand class="mechanism"/>
       <circle data-phase-pin r="8"/>
@@ -34,7 +35,9 @@ function card(kind, i) {
 }
 
 const layout = `
+  <p class="osc-first">ばねを引き、同じ色の波がどう変わるか見てみよう。</p>
   <div class="osc-cards">${kinds.map(card).join('')}</div>
+  <nav class="osc-stages" aria-label="波形をそろえる段階">${phases.map((p,i)=>`<button data-stage="${i}">${p}</button>`).join('')}</nav>
   <figure class="osc-record">
     <figcaption class="osc-record-title"><strong>三つの運動の記録</strong><span data-stage-label></span></figcaption>
     <svg data-record viewBox="0 0 640 258" role="img" aria-label="実時間の波形を、中心・振幅・周期・位相の順に変換して重ねる図">
@@ -46,7 +49,6 @@ const layout = `
     <div class="osc-legend"><span class="spring">● ばね</span><span class="pendulum">◆ 振り子</span><span class="circle">▲ 回転の影</span><span data-unit></span></div>
   </figure>
   <div class="osc-transport"><button data-play>記録を再生</button><input data-time type="range" min="0" max="8" step=".01" value="0" aria-label="記録の時刻"><output data-seconds>0.00 秒</output><button data-reset>リセット</button></div>
-  <nav class="osc-stages" aria-label="波形をそろえる段階">${phases.map((p,i)=>`<button data-stage="${i}">${p}</button>`).join('')}</nav>
   <p data-stage-note role="status"></p>
   <details data-compare>
     <summary>大きく振れる振り子と比べる</summary>
@@ -168,15 +170,19 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     svgCards.forEach((svg,i) => {
       const kind = kinds[i], item = data[kind], phi = phaseAt(item,t), p = measure(item,t);
       const object = find('object',svg);
+      let centreX = 120, centreY = 59;
       if (kind === 'spring') {
         const x = 124 + p.position * 2.7;
         object.setAttribute('x', x-14.5);
         d(find('coil',svg), Array.from({length:17},(_,n)=>`${n?'L':'M'}${mix(23,x-14.5,n/16)} ${n===0 || n===16 ? 65 : n%2 ? 58 : 72}`).join(''));
         const edge = 124 + (item.equilibrium+item.amplitude) * 2.7;
         d(find('amplitude',svg),`M${edge} 89v12`);
+        centreX = 124 + item.equilibrium * 2.7;
+        centreY = 65;
       } else if (kind === 'pendulum') {
         const angle = p.position-item.equilibrium;
         const length = 73 + 15*(item.period-2.5);
+        centreY = 19 + length;
         const x = 120+length*Math.sin(angle), y = 19+length*Math.cos(angle);
         xy(object,x,y);
         d(find('string',svg),`M120 19L${x} ${y}`);
@@ -190,6 +196,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
         d(find('projection',svg),`M120 59L${x} ${y}V59`);
         d(find('amplitude',svg),`M${120+r} 52v14`);
       }
+      find('centre',svg).setAttribute('transform', `translate(${centreX - 120} ${centreY - 82})`);
       const x = 207+13*Math.cos(item.phase), y = 26+13*Math.sin(item.phase);
       xy(find('phase-pin',svg),x,y);
       d(find('hand',svg),`M207 26L${x} ${y}`);
@@ -209,6 +216,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     find('stage-note').textContent = desc[display];
     find('unit').textContent = display<3 ? '横軸：秒' : display===3 ? '横軸：それぞれの周回数' : '横軸：右端の山からの周回数';
     root.dataset.stage = goal;
+    root.dataset.studyFocus = ['record','centre','amplitude','period','phase'][display];
   }
 
   function drawNonlinear() {
@@ -444,7 +452,15 @@ export async function mount(root, {math = window.SiteMath} = {}) {
   on(find('time'),'input',()=>{pause();t=Number(find('time').value);updateCards();});
   on(find('reset'),'click',reset);
   on(reduced,'change',()=>{if(reduced.matches && transition)go(goal);});
-  for(const [i,button] of stageButtons.entries())on(button,'click',()=>go(i));
+  for (const [i, button] of stageButtons.entries()) on(button, 'click', () => {
+    go(i);
+    const cards = root.querySelector('.osc-cards');
+    const {top} = cards.getBoundingClientRect();
+    const {bottom} = find('record').getBoundingClientRect();
+    if ((top < 0 || bottom > innerHeight) && bottom - top < innerHeight - 16) {
+      cards.scrollIntoView({block:'start', behavior:'instant'});
+    }
+  });
   on(find('shared-play'),'click',()=>{
     sharedPlaying=!sharedPlaying;
     find('shared-play').textContent=sharedPlaying?'共通の動きを一時停止':'共通の動きを再生';

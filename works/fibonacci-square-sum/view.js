@@ -1,12 +1,12 @@
 import { MAX_TILES, SIDES, initial, candidateSizes, eligibleSides, sideLength, squareAlong, surround, attachSquare } from './model.js';
 
-const WIDTH = 720, HEIGHT = 506;
+const WIDTH = 720, HEIGHT = 453;
 const COLORS = ['#193f43', '#bd583f', '#d69a4d', '#568178', '#8d6048', '#afbc97', '#b65e50', '#50706f'];
 const SIDE_NAMES = ['右','下','左','上'];
 const ARROWS = ['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'];
 const translations = [[1,0],[0,1],[-1,0],[0,-1]];
 const rack = [230,360,490];
-const rackY = 442;
+const rackY = 390;
 const mix = (a,b,t) => a+(b-a)*t;
 const center = ({x,y,size}) => [x+size/2,y+size/2];
 
@@ -14,8 +14,8 @@ function fit(state) {
   const rectangle = state.rectangle;
   const size = Math.max(rectangle.width,rectangle.height);
   const bounds = eligibleSides(state).reduce((box,side) => surround(box,squareAlong(rectangle,side,size)),rectangle);
-  const scale = Math.min(592/bounds.width,302/bounds.height);
-  return {scale,left: WIDTH/2-(bounds.x+bounds.width/2)*scale,top:184-(bounds.y+bounds.height/2)*scale};
+  const scale = Math.min(592/bounds.width,252/bounds.height);
+  return {scale,left: WIDTH/2-(bounds.x+bounds.width/2)*scale,top:159-(bounds.y+bounds.height/2)*scale};
 }
 const rect = ({x,y,width,height}, name, attrs = '') =>
   `<rect x="${x}" y="${y}" width="${width}" height="${height}" class="${name}" ${attrs}/>`;
@@ -115,8 +115,8 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     if (phase === 'ready' && available.length) {
       const sizes = candidateSizes(current), unit = 62/Math.max(...sizes);
       const correct = Math.max(rectangle.width,rectangle.height);
-      dock.innerHTML = `<path d="M49 385H671" stroke="#c1b299"/>
-        <text x="49" y="414">手元の正方形</text>` + sizes.map((size,index)=>{
+      dock.innerHTML = `<path d="M49 335H671" stroke="#c1b299"/>
+        <text x="49" y="362">手元の正方形</text>` + sizes.map((size,index)=>{
         const width=size*unit;
         return `<g role="button" tabindex="0" data-candidate="${size}" aria-label="一辺${size}の正方形"
             aria-pressed="${selected===size}" transform="translate(${rack[index]} ${rackY})">
@@ -134,6 +134,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     generation++;
     cancelAnimationFrame(frame);
     drag = null;
+    root.dataset.fitSide = '';
     suppressClick = false;
   }
   function notify() {
@@ -240,28 +241,44 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     board.setPointerCapture(event.pointerId);
     event.preventDefault();
   },listen);
-  board.addEventListener('pointermove', event=>{
+  function attachmentAt(x,y,value) {
+    const rectangle = state().rectangle;
+    const nearest = SIDES.map(side => {
+      const [sx,sy] = center(squareAlong(rectangle,side,value));
+      return {side,distance:Math.hypot(x-sx,y-sy)};
+    }).sort((a,b) => a.distance-b.distance)[0];
+    return nearest.distance < Math.max(.68*value,20/camera.scale) ? nearest.side : null;
+  }
+  board.addEventListener('pointermove',  event=>{
     if (drag?.id!==event.pointerId) return;
     const [x,y] = local(event);
     drag.moved ||= Math.hypot(x-drag.start[0],y-drag.start[1])*camera.scale>6;
-    if (drag.moved) floating(x-drag.value/2,y-drag.value/2,drag.value,COLORS[history.length]);
+    if (!drag.moved) return;
+    const side = attachmentAt(x,y,drag.value);
+    const proposed = side && attachSquare(state(),side,drag.value);
+    if (proposed) {
+      const layer = q('[data-moving]');
+      layer.innerHTML = tile(proposed.squares.at(-1),'fib-fit-tile',COLORS[history.length]) +
+        rect(proposed.rectangle,'fib-fit-outline') +
+        '<path class="fib-fit-edge" d="' + goingAlong(state().rectangle,side) + '"/>';
+    } else {
+      floating(x-drag.value/2,y-drag.value/2,drag.value,COLORS[history.length]);
+    }
+    root.dataset.fitSide = proposed ? side : '';
   },listen);
   function release(event,valid) {
     if(drag?.id!==event.pointerId)return;
     const {value,moved}=drag;
     drag=null;
     q('[data-moving]').replaceChildren();
+    root.dataset.fitSide = '';
     if (!valid) return;
     const [x,y] = local(event);
     suppressClick=true;
     choose(value);
     if(!moved)return;
-    const r=state().rectangle;
-    const distances=SIDES.map(side=>{
-      const [sx,sy]=center(squareAlong(r,side,value));
-      return {side,distance:Math.hypot(x-sx,y-sy)};
-    }).sort((a,b)=>a.distance-b.distance);
-    if(distances[0].distance < Math.max(.68*value,20/camera.scale)) attempt(distances[0].side,[x,y]);
+    const side = attachmentAt(x,y,value);
+    if (side) attempt(side,[x,y]);
     else note.textContent='外枠の辺まで運ぶか、辺を押して試そう。';
   }
   board.addEventListener('pointerup',event=>release(event,true),listen);

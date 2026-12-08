@@ -10,7 +10,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return [180 + 137 * Math.cos(angle), 180 + 137 * Math.sin(angle)];
   });
   let state = initial(), gesture;
-  let pulses = [];
+  let pulses = [], marks = [], changedBy = "";
   let guess = "";
   let attempts = [];
   let narration = "";
@@ -28,7 +28,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }).join("") + points.map(([x,y],i)=>'<circle data-node="'+i+'" cx="'+x+'" cy="'+y+'" r="16" tabindex="0" role="button"/>').join("") +
     '<text data-figure-count x="180" y="170" text-anchor="middle"></text>' +
     '<text data-figure-note x="180" y="199" text-anchor="middle"></text><g data-history aria-hidden="true"></g>' +
-    '<circle data-spark="0" r="7" opacity="0"/><circle data-spark="1" r="7" opacity="0"/></svg>' +
+    '<g data-pair-changes aria-hidden="true"></g><circle data-spark="0" r="7" opacity="0"/><circle data-spark="1" r="7" opacity="0"/></svg>' +
     '<p data-cause aria-live="polite"></p>' +
     '<p data-outcome role="status"></p><div class="pr-controls">' +
     '<label>実験 <select data-mode><option value="free">自由に編集</option><option value="repair">最短で二色に塗る</option></select></label>' +
@@ -42,6 +42,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const bad=defects(state), count=bad.filter(Boolean).length;
     root.dataset.parity=String(parity(state.edges));
     root.dataset.defects=String(count);
+    get("[data-pair-changes]").innerHTML = marks.map(({edge,added}) => {
+      const [x,y] = middle(edge), px = x + (180-x) * .24, py = y + (180-y) * .24;
+      const shape = changedBy === "node" ? '<circle r="10"/>' : '<rect x="-9" y="-9" width="18" height="18" rx="1"/>';
+      return '<g class="pr-change" data-edge-change="'+(added?'added':'removed')+'" data-changed-edge="'+edge+'" transform="translate('+px+' '+py+')">'+shape+
+        '<text text-anchor="middle" y="5">'+(added?'＋':'−')+'</text></g>';
+    }).join("");
+    root.dataset.changedBy = changedBy;
     state.bits.forEach((value,i)=>{
       const node=get('[data-node="'+i+'"]');
       node.dataset.bit=String(value);
@@ -97,6 +104,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (searching && !node.hasAttribute("data-node")) return;
     hint = null;
     stopPulses();
+    const beforeMove = defects(state);
+    changedBy = node.hasAttribute("data-node") ? "node" : "condition";
     if (node.hasAttribute("data-node")) {
       const i = Number(node.dataset.node), previous = (i + 5) % 6;
       const before = defects(state);
@@ -120,6 +129,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       state = toggleEdge(state, Number(node.dataset.edge));
       narration = "辺の条件を変えたので、輪全体の偶奇も変わった。";
     }
+    marks = defects(state).flatMap((value,edge) => value === beforeMove[edge] ? [] : [{edge,added:value}]);
     if (searching) narration += attempts.at(-1).improvement ? ' 解に一手近づいた。' : ' 解から一手遠ざかった。';
     draw();
   }
@@ -150,6 +160,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function reset() {
     stopPulses();
     narration = "";
+    marks = []; changedBy = "";
     state = searching ? puzzle(index) : initial();
     target = minimumRepair(state)?.cost ?? 0;
     hint = null;
@@ -171,6 +182,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     turns--;
     hint = null;
     stopPulses();
+    marks = []; changedBy = "";
     narration = "一手戻した。別の点を試せます。";
     draw();
   }, {signal});

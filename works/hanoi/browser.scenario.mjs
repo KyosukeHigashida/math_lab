@@ -11,6 +11,8 @@ export default async function ({ page, work, assert }) {
   await page.mouse.up();
   await page.waitForSelector('[data-example][data-state="100"]');
   assert.equal(await work.getAttribute('data-moves'),'1');
+  assert.match(await work.locator('[data-node="000"] .hanoi-endpoint').textContent(), /元/);
+  assert.match(await target.locator('.hanoi-peg-symbol').textContent(), /先/);
   await middle.press('Enter');
   assert.equal(await target.getAttribute('data-legal'),'false');
   await target.press('Enter');

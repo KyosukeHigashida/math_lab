@@ -162,3 +162,7 @@
   .mc-lab .mc-record { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .15rem .75rem; }
   .mc-lab .mc-record .mc-disclosure, .mc-lab .mc-record .mc-balance { grid-column: 1 / -1; justify-self: start; }
 }
+
+.mc-ink :is(.mc-counted,.mc-just-covered) { fill: #fff7db; stroke: #29453a; stroke-width: 2; }
+.mc-ink :is(.mc-counted,.mc-just-covered).c1 { fill: #29453a; stroke: #fff7db; }
+.mc-ink .mc-just-covered { stroke-width: 3; stroke-dasharray: 5 3; }
