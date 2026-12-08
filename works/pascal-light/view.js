@@ -258,7 +258,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function point(event, canvas, width, height) {
     const bounds = canvas.getBoundingClientRect();
-    return [(event.clientX - bounds.left) * width / bounds.width, (event.clientY - bounds.top) * height / bounds.height];
+    const style = getComputedStyle(canvas);
+    const left = parseFloat(style.borderLeftWidth);
+    const right = parseFloat(style.borderRightWidth);
+    const top = parseFloat(style.borderTopWidth);
+    const bottom = parseFloat(style.borderBottomWidth);
+    return [
+      (event.clientX - bounds.left - left) * width / (bounds.width - left - right),
+      (event.clientY - bounds.top - top) * height / (bounds.height - top - bottom),
+    ];
   }
 
   function choose(row, x) {
