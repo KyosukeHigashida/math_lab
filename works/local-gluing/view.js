@@ -41,14 +41,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <button data-reset type="button">初めに戻す</button>
     </div>
     <p class="glue-help">盤を押して色を回し、点線を押してつなぎます。縫い目を選び、色片を中央の重なりへ運びます。拡大図で別の色の対応にも変えられます。盤から隣の盤へなぞると、対応のずれを持ち運びます。キーボードは Enter で選択、盤の Shift＋Enter で経路に追加、拡大図の矢印キーで色を移動し、Enterで送り元・送り先を選びます。</p>
-    <details><summary>閉路のずれと、貼り合わせの条件</summary>
-      <p>盤が局所領域で、選んだ帯の中央の二つの布が重なる位置が二領域の重なりです。色片をそこに貼ると、送り元と送り先の現在色が対応するように遷移だけを決めます。線の交差は三重交差を表しません。この模型ではグラフの辺に沿う三色の対応だけを指定しています。</p>
-      <p data-tex="x_v-x_u=t_{uv}\\pmod 3"></p>
-      <p>歩いて戻ったときのずれが残るなら、盤をいくら回しても全ての縫い目を同時には合わせられません。独立な閉路をすべて調べる必要があります。ゲージ操作では縫い目と盤の座標を一緒に変更し、ずれの位置と閉路での合計を保ちます。</p>
-      <p data-tex="x'_v=x_v+a_v,\\quad t'_{uv}=t_{uv}+a_v-a_u"></p>
-      <p>各連結成分で一枚の盤を金に固定し、木に沿って色を決めます。木の縫い目を一つずつ合わせても、輪を閉じる辺に不整合が残ることがあります。その辺と木の経路を一周したずれが障害の証拠です。一般の層での貼り合わせには、開集合の被覆上で各重なりへの制限が一致することに加え、局所データから全体の切断が存在し一意に定まるという公理が必要です。ここで扱うのは有限グラフ上の局所系です。</p>
-      <p data-solutions></p>
-    </details>`;
+    <details><summary>現在の配置の内訳</summary><p data-solutions></p></details>`;
   const svg = root.querySelector('.glue-graph');
   const seam = root.querySelector('.seam-graphic');
   const seamPanel = root.querySelector('.glue-seam');
