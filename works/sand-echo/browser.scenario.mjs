@@ -18,7 +18,9 @@ export default async function ({ page, work, assert }) {
   await work.getByRole('button', { name: '安定した盤を控える' }).click();
   assert.equal(await work.getAttribute('data-saved'), '257');
   await work.getByRole('combobox', { name: '地面', exact: true }).selectOption('identity');
+  await work.getByRole('combobox', { name: '色', exact: true }).selectOption('trace');
   await work.getByRole('button', { name: '控えた盤を重ねる' }).click();
+  assert.equal(await work.getByRole('combobox', { name: '色', exact: true }).inputValue(), 'surface');
   assert.equal(await work.getAttribute('data-composition'), 'sum');
   assert.equal(await work.getAttribute('data-paused'), 'true');
   assert.equal(await work.getAttribute('data-stable'), 'false');

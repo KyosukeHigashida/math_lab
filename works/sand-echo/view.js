@@ -268,6 +268,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   overlay.addEventListener('click', () => {
     if (!saved || saved.side !== side || active.size || worker) return;
     setPause(true);
+    map.value = 'surface';
     frontier = [];
     frontCells.clear();
     lastDeposit = -1;
