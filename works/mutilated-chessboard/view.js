@@ -69,11 +69,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <details><summary>操作とキーボード</summary>
       <p>矢印キーでマスを選び、Enter で隣り合う二つのマスを順に押すとドミノを置けます。置いたドミノの片端を押すと、そこを軸に直角に回せる位置が現れます。端をもう一度押すか Delete キーを押すと、ドミノを外します。軸から行き先へなぞって回すこともできます。「マスの切り取り」を選ぶと、空きマスを押して切り取り、もう一度押して戻せます。Esc で選択を解除します。</p>
     </details>
-    <details><summary>白黒の差から何が分かる？</summary>
-      <p>ドミノは辺を共有する二マスだけを覆います。どちら向きでも白と黒を一マスずつ取り除くので、残りの白マス数と黒マス数の差は変わりません。敷き詰めた最後には両方がゼロです。始めの差がゼロでない盤では、どんな順序で置いてもそこへ到達できません。</p>
-      <p data-tex="(W-1)-(B-1)=W-B" data-display="true"></p>
-      <p>白黒が同数の盤でも、置けるとは限りません。「穴のある盤」では左上のマスが孤立しています。隣へつながる場所を切ったり戻したりすると、盤の形も条件になることが分かります。</p>
-    </details>`;
+    `;
   const q = selector => root.querySelector(selector);
   const svg = q('.mc-board'), stage = q('.mc-stage'), announce = q('[data-next]');
   const cutMode = q('[data-cut]'), sizeChoice = q('[data-size]');
