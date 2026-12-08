@@ -1,5 +1,5 @@
 .motion-workbench { margin-top: 26px; padding: 14px 0 20px; color: #213530; }
-.motion-workbench svg { width: 100%; display: block; background: #f5f4ec; border-radius: 12px; }
+.motion-workbench > svg { width: 100%; display: block; background: #f5f4ec; border-radius: 12px; }
 .motion-workbench svg text { font: 21px system-ui, sans-serif; fill: #25413c; }
 .motion-workbench .mf-axis { fill: none; stroke: #82938c; stroke-width: 1.5; }
 .motion-workbench .mf-guide { fill: none; stroke: #d6ddd4; }

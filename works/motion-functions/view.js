@@ -40,7 +40,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <p data-tex="v_i=(x_{i+1}-x_i)/\Delta t,\qquad x_{i+1}=x_i+v_i\Delta t" data-display="true"></p>
     </details>
   `;
-  const svg = root.querySelector("svg");
+  const svg = root.querySelector(":scope > svg");
   const ns = svg.namespaceURI;
   const query = selector => root.querySelector(selector);
   const make = (tag, attributes, target) => {
@@ -82,7 +82,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     });
     segmentVelocities(positions).forEach((value, i) => {
       const y = velY(value);
-      bars[i].setAttribute("y", Math.min(y, 352));
+      bars[i].setAttribute("y", Math.abs(y - 355) < 6 ? 352 : Math.min(y, 355));
       bars[i].setAttribute("height", Math.max(6, Math.abs(355 - y)));
       bars[i].setAttribute("aria-valuenow", value.toFixed(2));
       const suffix = positions.slice(i + 1);
