@@ -18,6 +18,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   <p data-seam-note role="status"></p>
   <div class="tt-conditions"><button data-play>描き直す</button><button data-next-seam>次の継ぎ目</button><label>描画速度 <select data-speed><option value="1">標準</option><option value="0.5">ゆっくり</option><option value="0">動きなし</option></select></label><button data-reset>リセット</button></div>
   `;
+  const presentation = getComputedStyle(root);
+  const threadWidth = Number(presentation.getPropertyValue('--tt-thread-active-width')) || 4.2;
+  const shade = Number(presentation.getPropertyValue('--tt-surface-light-range')) || 31;
+  const surfaceTone = presentation.getPropertyValue('--tt-surface-shadow').trim();
+  const shadow = surfaceTone ? surfaceTone.split(/\s+/).map(Number) : [207, 222, 211];
   const torus = root.querySelector('[data-torus]'), cover = root.querySelector('[data-cover]'), flat = root.querySelector('[data-flat]');
   const status = root.querySelector('[data-status]'), seamNote = root.querySelector('[data-seam-note]'), play = root.querySelector('[data-play]'), speed = root.querySelector('[data-speed]');
   const cameras = { tilt: .62, yaw: .35 };
@@ -117,8 +122,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const active=selected<0||selected===k;
       const ink=active?colors[k]:'#a6b3aa';
       if(t>phase){ line(ctx,[a.x,a.y],[b.x,b.y],'#d7dcd0',1);continue; }
-      line(ctx,[a.x,a.y],[b.x,b.y],'#f7f6ec',active?7:4.5);
-      line(ctx,[a.x,a.y],[b.x,b.y],ink,active?4.2:2.2);
+      line(ctx,[a.x,a.y],[b.x,b.y],'#f7f6ec',active?threadWidth + 2.8:4.5);
+      line(ctx,[a.x,a.y],[b.x,b.y],ink,active?threadWidth:2.2);
     }
     if(inspection!==null || (phase>0&&phase<1)){
       const t=inspection??phase, k=selected>=0?selected:0;
@@ -187,10 +192,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const image=context.createImageData(backdrop.width,backdrop.height);
       for(let i=0;i<surface.depth.length;i++){
         if(!Number.isFinite(surface.depth[i]))continue;
-        const glow=surface.light[i]*31;
-        image.data[i*4]=207+glow;
-        image.data[i*4+1]=222+glow;
-        image.data[i*4+2]=211+glow;
+        const glow=surface.light[i]*shade;
+        image.data[i*4]=shadow[0]+glow;
+        image.data[i*4+1]=shadow[1]+glow;
+        image.data[i*4+2]=shadow[2]+glow;
         image.data[i*4+3]=255;
       }
       context.putImageData(image,0,0);
