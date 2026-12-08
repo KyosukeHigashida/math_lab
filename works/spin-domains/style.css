@@ -55,3 +55,15 @@
 .spin-domains .spin-neighborhood [data-neighbor=right] { grid-area: 2 / 3; }
 .spin-domains .spin-neighborhood [data-neighbor=down] { grid-area: 3 / 2; }
 @media (max-width: 390px) { .spin-domains .spin-setting label { padding-inline: .22rem; } }
+.spin-domains[data-mode=one] { max-width: 730px; }
+.spin-domains .spin-primary { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .65rem; margin-bottom: .6rem; }
+.spin-domains .spin-primary label { display: flex; align-items: center; gap: .33rem; font-size: .84rem; }
+.spin-domains .spin-primary [data-act=play] { min-width: 6.2em; }
+.spin-domains .spin-primary [data-plain] { margin-left: auto; }
+.spin-domains .spin-setting { margin-bottom: .7rem; }
+.spin-domains .spin-field-head label { color: #244c42; font-weight: 600; }
+@media (max-width: 500px) {
+  .spin-domains .spin-primary { gap: .35rem .42rem; }
+  .spin-domains .spin-primary button, .spin-domains .spin-primary select { padding-inline: .42rem; font-size: .82rem; }
+  .spin-domains .spin-primary [data-plain] { margin-left: 0; }
+}

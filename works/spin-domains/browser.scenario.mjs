@@ -68,4 +68,25 @@ export default async function ({ page, work, assert }) {
   await work.getByRole('button', { name: '初期状態へ' }).click();
   assert.equal(await work.getAttribute('data-result'), '0');
   assert.equal(await snapshot(main), initial);
+  await work.getByRole('button', { name: '無地から描く' }).click();
+  assert.equal(await work.getAttribute('data-playing'), 'false');
+  const blank = await snapshot(main);
+  await main.scrollIntoViewIfNeeded();
+  const board = await main.boundingBox();
+  await page.mouse.move(board.x + .3 * board.width, board.y + .32 * board.height);
+  await page.mouse.down();
+  await page.mouse.move(board.x + .7 * board.width, board.y + .32 * board.height, { steps: 6 });
+  await page.mouse.up();
+  await page.mouse.move(board.x + .5 * board.width, board.y + .3 * board.height);
+  await page.mouse.down();
+  await page.mouse.move(board.x + .5 * board.width, board.y + .7 * board.height, { steps: 6 });
+  await page.mouse.up();
+  const pattern = await snapshot(main);
+  assert.notEqual(blank, pattern);
+  await work.getByRole('radio', { name: '二盤を比較' }).check();
+  assert.equal(await snapshot(reference), pattern);
+  await work.getByRole('slider', { name: '観察盤の温度' }).fill('0');
+  await main.press('.');
+  assert.notEqual(await snapshot(main), await snapshot(reference));
+  await work.getByRole('button', { name: '初期状態へ' }).click();
 }

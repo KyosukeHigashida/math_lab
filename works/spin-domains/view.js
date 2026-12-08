@@ -39,6 +39,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.classList.add('spin-domains');
   const controlsId = `spin-${++mountNumber}`;
   root.innerHTML = `
+    <div class="spin-primary" role="group" aria-label="鑑賞と描画">
+      <button type="button" data-act="play">再生</button><label>筆の色 <select data-brush-color><option value="auto">触れた点の逆</option><option value="1">濃緑</option><option value="-1">砂色</option></select></label><label>太さ <select data-brush-width><option value="2">細</option><option value="4" selected>中</option><option value="7">太</option></select></label><button type="button" data-plain>無地から描く</button>
+    </div>
     <div class="spin-setting">
       <fieldset><legend>盤の表示</legend><label><input name="${controlsId}-mode" type="radio" value="one" checked>一盤を観察</label><label><input name="${controlsId}-mode" type="radio" value="pair">二盤を比較</label></fieldset>
       <fieldset><legend>見る範囲</legend><label><input name="${controlsId}-scale" type="radio" value="whole" checked>全体</label><label><input name="${controlsId}-scale" type="radio" value="lens">拡大</label></fieldset>
@@ -49,8 +52,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     </section>
     <div class="spin-fields">${field(0)}${field(1)}</div>
     <p class="spin-observation" role="status"></p>
-    <div class="spin-transport" role="group" aria-label="時間発展の操作">
-      <button type="button" data-act="play">再生</button>
+    <div class="spin-transport" role="group" aria-label="時間発展の設定">
       <button type="button" data-act="step">一掃進める</button>
       <label>速さ <select name="speed"><option value="0.5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label>
       <button type="button" data-act="reset">初期状態へ</button>
@@ -81,6 +83,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const play = root.querySelector('[data-act=play]');
   const step = root.querySelector('[data-act=step]');
   const speed = root.querySelector('[name=speed]');
+  const brushColor = root.querySelector('[data-brush-color]');
+  const brushWidth = root.querySelector('[data-brush-width]');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let boards, rng, proposals, temperatures, point, center, pending, inspection;
   let compare = false, zoomed = false, stroke = null, playing = false, frame = 0, lastStep = 0;
@@ -218,8 +222,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function tick(now) {
     if (!playing) return;
     const rate = Number(speed.value);
-    if (!lastStep || now - lastStep >= (zoomed ? 680 / rate : 48)) {
-      if (zoomed) inspect(); else advance(Math.round(N * N * .3 * rate));
+    if (!lastStep || now - lastStep >= (zoomed ? 680 / rate : 62)) {
+      if (zoomed) inspect(); else advance(Math.round(N * N * .14 * rate));
       lastStep = now;
       draw();
     }
@@ -233,12 +237,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     cancelAnimationFrame(frame);
     if (playing) { lastStep = performance.now(); frame = requestAnimationFrame(tick); }
   }
-  function reset() {
+  function prepare(seed) {
     playback(false);
     stroke = point = pending = inspection = null;
-    const seed = seedField();
     boards = [[...seed], [...seed]];
-    rng = random(); proposals = 0; temperatures = [...defaults];
+    rng = random(); proposals = 0;
+  }
+  function reset() {
+    prepare(seedField());
+    temperatures = [...defaults];
+    brushColor.value = 'auto'; brushWidth.value = '4';
     center = { ...initialLens };
     speed.value = '1';
     for (const [i, f] of figures.entries()) {
@@ -251,9 +259,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const clamp = value => Math.max(0, Math.min(size - 1, Math.floor(value * size)));
     return { x: clamp((event.clientX - bounds.left) / bounds.width), y: clamp((event.clientY - bounds.top) / bounds.height) };
   }
+  function chosenSpin(previous) { return brushColor.value === 'auto' ? -previous : Number(brushColor.value); }
   function edit(from, to, spin) {
     const size = zoomed ? lensSize : N;
-    for (const i of brushCells(from, to, zoomed ? 0 : 4, size)) {
+    for (const i of brushCells(from, to, zoomed ? 0 : Number(brushWidth.value), size)) {
       const cell = zoomed ? fromLens(i % size, Math.floor(i / size)) : { x: i % size, y: Math.floor(i / size) };
       const index = cell.y * N + cell.x;
       boards[0][index] = spin;
@@ -276,7 +285,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       f.canvas.focus({ preventScroll: true });
       const start = coordinates(event, f.canvas, zoomed ? lensSize : N);
       const boardCell = zoomed ? fromLens(start.x, start.y) : start;
-      const spin = -boards[i][boardCell.y * N + boardCell.x];
+      const spin = chosenSpin(boards[i][boardCell.y * N + boardCell.x]);
       stroke = { id: event.pointerId, start, spin, resume: playing };
       playback(false); f.canvas.setPointerCapture(event.pointerId);
       edit(start, start, spin);
@@ -300,7 +309,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       point = zoomed ? (point && inLens(point.y * N + point.x) ? point : { ...center }) : point ?? { ...center };
       if (event.key === ' ' || event.key === 'Enter') {
         const current = zoomed ? inLens(point.y * N + point.x) : point;
-        edit(current, current, -boards[i][point.y * N + point.x]);
+        edit(current, current, chosenSpin(boards[i][point.y * N + point.x]));
         return;
       }
       const [dx, dy] = cursorKeys[event.key];
@@ -340,6 +349,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }, listen));
 
   play.addEventListener('click', () => playback(!playing), listen);
+  root.querySelector('[data-plain]').addEventListener('click', () => {
+    prepare(Array(N * N).fill(-1));
+    brushColor.value = '1';
+    report('砂色の無地にしました。濃緑で文字や模様を描き、再生して輪郭の変化を見てみよう。');
+    draw();
+  }, listen);
   step.addEventListener('click', stepOnce, listen);
   root.querySelector('[data-act=reset]').addEventListener('click', reset, listen);
   document.addEventListener('visibilitychange', () => {
@@ -350,6 +365,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }, listen);
   reset();
   await math.render(root);
+  if (!motion.matches) playback(true);
   root.dataset.ready = 'true';
   return { destroy() { playback(false); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
 }
