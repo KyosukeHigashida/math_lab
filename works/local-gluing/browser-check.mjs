@@ -1,40 +1,25 @@
-import assert from "node:assert/strict";
-export async function check(page, r) {
-  await r.locator('[data-node="1"]').press("Enter");
-  assert.equal(await r.getAttribute("data-defects"), "2");
-  await r.locator('[data-node="2"]').click();
-  await r.locator('[data-node="2"]').click();
-  await r.locator('[data-node="3"]').click();
-  await r.locator('[data-node="3"]').click();
-  await r.locator('[data-node="3"]').click();
-  assert.equal(await r.getAttribute("data-defects"), "0");
-  await r.locator("[data-close]").click();
-  assert.equal(await r.getAttribute("data-solutions"), "0");
-  await r.locator('[data-predict="0"]').click();
-  for (let i = 0; i < 3; i++) await r.locator("[data-measure]").click();
-  assert.match(await r.locator("[data-walk]").innerText(), /予想/);
-  const cycleSum = await r
-    .locator("[data-walk] [data-tex]")
-    .getAttribute("data-tex");
-  const before = await r.getAttribute("data-defects");
-  await r.locator("[data-gauge]").click();
-  await r.locator('[data-node="0"]').press("Enter");
-  assert.equal(await r.getAttribute("data-defects"), before);
-  assert.equal(
-    (await r.locator("[data-walk] [data-tex]").getAttribute("data-tex")).split(
-      "\\equiv",
-    )[1],
-    cycleSum.split("\\equiv")[1],
-  );
-  assert.equal(await r.getAttribute("data-solutions"), "0");
-  await r.locator('[data-preset="triangle"]').click();
-  assert.equal(await r.getAttribute("data-solutions"), "3");
-  await r.locator('[data-edge="2"]').click();
-  await r.locator('[data-edge="2"]').click();
-  assert.equal(await r.getAttribute("data-solutions"), "0");
-  await r.locator('[data-preset="disconnected"]').click();
-  assert.equal(await r.getAttribute("data-solutions"), "9");
-  await r.locator('[data-preset="double"]').click();
-  assert.equal(await r.locator("[data-cycle] option").count(), 2);
-  await r.locator("[data-reset]").click();
+import assert from 'node:assert/strict';
+
+export async function check(page, root) {
+  const node = n => root.locator(`[data-node="${n}"]`);
+  await node(1).press('Enter');
+  assert.equal(await root.getAttribute('data-defects'), '2');
+  for (const index of [2, 2]) await node(index).press('Enter');
+  assert.equal(await root.getAttribute('data-defects'), '0');
+  await root.locator('[data-pair="0,2"]').press('Enter');
+  assert.equal(await root.getAttribute('data-solutions'), '0');
+  for (const index of [0, 1, 2, 0]) await node(index).press('Shift+Enter');
+  await page.waitForFunction(() => document.querySelector('.glue-route').textContent.includes('2 目盛りのずれ'));
+  await root.locator('[data-gauge]').check();
+  const before = await root.getAttribute('data-defects');
+  await node(0).press('Enter');
+  assert.equal(await root.getAttribute('data-defects'), before);
+  for (const index of [0, 1, 2, 0]) await node(index).press('Shift+Enter');
+  await page.waitForFunction(() => document.querySelector('.glue-route').textContent.includes('2 目盛りのずれ'));
+  await root.locator('[data-preset]').selectOption('triangle');
+  assert.equal(await root.getAttribute('data-solutions'), '3');
+  await root.locator('[data-remove]').check();
+  await root.locator('[data-pair="0,2"]').press('Enter');
+  assert.equal(await root.locator('[data-pair="0,2"]').getAttribute('data-edge'), 'missing');
+  await root.locator('[data-reset]').click();
 }

@@ -123,3 +123,19 @@ export function enumerate(n, edges) {
   }
   return count;
 }
+
+// Compose the oriented transitions along a traced route. A disconnected
+// jump is rejected, and traversing an edge backwards subtracts its value.
+export function trace(edges, vertices) {
+  const steps = [];
+  let total = 0;
+  for (let i = 1; i < vertices.length; i++) {
+    const from = vertices[i - 1];
+    const to = vertices[i];
+    const edge = edges.find(([u, v]) => (u === from && v === to) || (u === to && v === from));
+    if (!edge) return null;
+    total = mod(total + (edge[0] === from ? edge[2] : -edge[2]));
+    steps.push({ from, to, total });
+  }
+  return { steps, total, closed: steps.length >= 3 && vertices[0] === vertices.at(-1) };
+}

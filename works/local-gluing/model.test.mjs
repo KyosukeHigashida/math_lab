@@ -43,3 +43,16 @@ test("gauge preserves every defect and cycle sum, but ordinary turns need not", 
   assert.equal(analyze(s.n, s.edges).solutions, 0);
   assert.equal(analyze(4, []).solutions, 81);
 });
+
+test('なぞった閉路は向きを反転すると逆元、座標変更で合計不変', async () => {
+  const { trace } = await import('./model.js');
+  const state = initial('triangle');
+  state.edges[2][2] = 0;
+  const forward = trace(state.edges, [0, 1, 2, 0]);
+  const reverse = trace(state.edges, [0, 2, 1, 0]);
+  assert.equal(forward.closed, true);
+  assert.equal(forward.total, 2);
+  assert.equal(reverse.total, 1);
+  assert.equal(trace(turn(state, 1, true).edges, [0, 1, 2, 0]).total, forward.total);
+  assert.equal(trace([[0, 1, 2]], [0, 2]), null);
+});
