@@ -26,7 +26,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <figure><figcaption>自分の計画 <span>途中費用 <span data-own-cost></span></span></figcaption><svg role="img" aria-label="自分の計画の途中の分布"><g data-own-atoms></g></svg></figure>
         <figure><figcaption><span data-reference-title>最適な計画</span> <span>途中費用 <span data-reference-cost></span></span></figcaption><svg role="img" aria-label="比較計画の途中の分布"><g data-reference-atoms></g></svg></figure>
       </div>
-      <div class="pc-legend"><span class="origin-key" data-origin-key>● 出発</span><span class="dest-key" data-dest-key>■ 到着</span><span data-reference-key hidden>○ 破線の輪は比較する計画</span><span data-mass-key hidden></span><span data-height-key hidden>破線は高さの制約を超えた点の組</span></div>
+      <div class="pc-legend"><span class="origin-key">● 出発</span><span class="dest-key">■ 到着</span><span data-reference-key hidden></span><span data-mass-key hidden></span><span data-height-key hidden>破線は高さの制約を超えた点の組</span></div>
     </div>
     <p class="pc-feedback" role="status"></p>
     <section class="pc-lab" aria-label="輸送の比較">
@@ -192,6 +192,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     layoutControl.hidden = mode === "dual" || !compared;
     massKey.hidden = !transporting;
     referenceKey.hidden = mode === "dual" || !compared || Boolean(split);
+    const legendText = transporting ? "○ 破線の輪は比較する計画" : "破線の経路は比較する計画";
+    if (referenceKey.textContent !== legendText) referenceKey.textContent = legendText;
     if (motion?.docking) {
       const t = clamp(progress * 3, 0, 1);
       motionLayer.innerHTML = motion.docking.map(({ i, from }) => {
