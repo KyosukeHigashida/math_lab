@@ -113,7 +113,9 @@ export default async function ({ page, work, assert, settle }) {
   assert(await parity(left).isHidden());
   assert.equal(await board(right).getAttribute('aria-busy'), 'false');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await work.locator('details summary').click();
+  const background = page.locator('.work-background');
+  await background.locator('summary').click();
   await settle();
-  assert(await work.locator('[data-display][data-math-state="ready"]').isVisible());
+  assert(await background.locator('[data-tex][data-math-state="ready"]').isVisible());
+  await background.locator('summary').click();
 }
