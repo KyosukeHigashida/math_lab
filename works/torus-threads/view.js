@@ -1,4 +1,4 @@
-import { winding, segments, project, point, flatThread, TAU } from './model.js';
+import { winding, segments, project, point, flatThread, threadSeams, TAU } from './model.js';
 
 const colors = ['#176b63', '#a4492d', '#6f5094', '#8c6317', '#2b648f', '#9f426c', '#547230', '#626778'];
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -10,18 +10,21 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   root.innerHTML = `<div class="tt-figure">
     <figure class="tt-shape"><canvas data-torus width="1200" height="880" tabindex="0" aria-label="トーラス。ドラッグ、または矢印で角度を変えます。糸を押すか Enter で追う糸を選びます"></canvas><figcaption>トーラス上の糸</figcaption></figure>
-    <div class="tt-plan"><figure><canvas data-cover width="320" height="320" tabindex="0" aria-label="糸の終点をドラッグ、または矢印で一目盛ずつ動かします"></canvas><figcaption>糸の終点をつかむ</figcaption></figure>
-    <figure><canvas data-flat width="320" height="320" aria-label="向かい合う辺を貼り合わせる一枚の正方形" role="img"></canvas><figcaption>向かいの辺へ続く糸</figcaption></figure></div>
+    <div class="tt-plan"><figure><canvas data-flat width="320" height="320" tabindex="0" aria-label="貼り合わせる正方形。糸をなぞる。矢印で位置を動かし、Enterで次の継ぎ目へ進みます"></canvas><figcaption>正方形の糸をなぞる</figcaption></figure>
+    <figure><canvas data-cover width="320" height="320" tabindex="0" aria-label="糸の終点をドラッグ、または矢印で一目盛ずつ動かします"></canvas><figcaption>終点を動かして巻き数を変える</figcaption></figure></div>
   </div>
-  <p class="tt-hint">小さな格子の丸を動かすと、同じ糸が正方形とトーラスに描かれます。立体をドラッグすると見方だけが変わります。</p>
+  <p class="tt-hint">正方形の糸をなぞると、同じ点が立体の糸を進みます。橙の輪は出る側、白抜きの輪は入る側です。</p>
   <p data-status role="status"></p>
-  <div class="tt-conditions"><button data-play>描き直す</button><label>描画速度 <select data-speed><option value="1">標準</option><option value="0.5">ゆっくり</option><option value="0">動きなし</option></select></label><button data-reset>リセット</button></div>
+  <p data-seam-note role="status"></p>
+  <div class="tt-conditions"><button data-play>描き直す</button><button data-next-seam>次の継ぎ目</button><label>描画速度 <select data-speed><option value="1">標準</option><option value="0.5">ゆっくり</option><option value="0">動きなし</option></select></label><button data-reset>リセット</button></div>
   <details><summary>数学のしくみ</summary><p>格子上の終点は、横と縦に何周する条件を選びます。正方形の右から出た糸は左へ、上から出た糸は下へつながります。二つの図の点は同じ時刻の同じ場所です。</p><p data-tex="d=\\gcd(p,q),\\quad (u,v)=\\left(\\frac p d t,\\frac q d t+\\frac{2\\pi k}{p}\\right)"></p><p>新しい終点を選んだ場合は、別の巻き数で糸を描き直します。結び目を切らずに形を変える操作とは異なります。線の奥行きは描画順に反映します。</p></details>`;
   const torus = root.querySelector('[data-torus]'), cover = root.querySelector('[data-cover]'), flat = root.querySelector('[data-flat]');
-  const status = root.querySelector('[data-status]'), play = root.querySelector('[data-play]'), speed = root.querySelector('[data-speed]');
+  const status = root.querySelector('[data-status]'), seamNote = root.querySelector('[data-seam-note]'), play = root.querySelector('[data-play]'), speed = root.querySelector('[data-speed]');
   const cameras = { tilt: .62, yaw: .35 };
   let p = 2, q = 3, selected = -1, phase = 1, raf = 0, running = false;
-  let coverPointer = null, cameraDrag = null, geometry = [], layers = [], disposed = false;
+  let coverPointer = null, cameraDrag = null, geometry = [], layers = [], seams = [], disposed = false;
+  let inspection = null, flatDrag = null;
+  const flatAt = ([x,y]) => [18+x*124,142-y*124];
 
   function base(canvas, scale = 2) {
     const ctx = canvas.getContext('2d');
@@ -47,7 +50,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     dot(ctx,...origin,'#205e56',2.5); dot(ctx,...end,'#e1ac54',6); dot(ctx,...end,'#205e56',2.5);
   }
   function renderFlat() {
-    const ctx = base(flat), at = ([x,y]) => [18+x*124,142-y*124];
+    const ctx = base(flat), at = flatAt;
     ctx.strokeStyle='#9fb1a7'; ctx.lineWidth=1.5; ctx.setLineDash([2,3]); ctx.strokeRect(18,18,124,124); ctx.setLineDash([]);
     line(ctx,[71,18],[89,18],'#508984',3); line(ctx,[71,142],[89,142],'#508984',3);
     line(ctx,[18,71],[18,89],'#a26842',3); line(ctx,[142,71],[142,89],'#a26842',3);
@@ -59,10 +62,31 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         const weight = Math.min(1,(phase-piece.start)/(piece.end-piece.start));
         const end = piece.a.map((value,i)=>value+(piece.b[i]-value)*weight);
         line(ctx,at(piece.a),at(end),colors[k],2);
-        if(weight<1) dot(ctx,...at(end),colors[k],3.5);
+
       }
     });
     ctx.globalAlpha=1;
+    if (inspection!==null || (phase>0&&phase<1)) {
+      const k=selected>=0?selected:0,t=inspection??phase;
+      const piece=layers[k].find(part=>t<part.end-1e-10) ?? layers[k].at(-1);
+      const fraction=clamp((t-piece.start)/(piece.end-piece.start),0,1);
+      const position=piece.a.map((begin,i)=>begin+(piece.b[i]-begin)*fraction);
+      dot(ctx,...at(position),'#fffefa',5);
+      dot(ctx,...at(position),colors[k],3);
+      const seam=shownSeam(k,t);
+      if (seam) {
+        for (const [side,point] of [['exit',seam.from],['entry',seam.to]]) {
+          const [x,y]=at(point);
+          ctx.beginPath();ctx.arc(x,y,5.4,0,TAU);
+          ctx.fillStyle=side==='exit'?'#e3a65b':'#fffefa';ctx.fill();
+          ctx.strokeStyle='#a35623';ctx.lineWidth=2;ctx.stroke();
+        }
+      }
+    }
+  }
+  function shownSeam(k,t) {
+    return seams[k].find(seam=>Math.abs(seam.phase-t)<.018)
+      ?? seams[k].findLast(seam=>seam.phase<t);
   }
   function renderTorus() {
     const ctx=base(torus), { tilt, yaw }=cameras;
@@ -82,15 +106,36 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       line(ctx,[a.x,a.y],[b.x,b.y],'#f7f6ec',6);
       line(ctx,[a.x,a.y],[b.x,b.y],ink,3.5);
     }
-    if(phase>0&&phase<1){
-      const tips=layers.map((_,k)=>({k,...project(point(p,q,k,TAU*phase),tilt,yaw)})).sort((a,b)=>a.depth-b.depth);
+    if(inspection!==null || (phase>0&&phase<1)){
+      const t=inspection??phase, k=selected>=0?selected:0;
+      const seam=shownSeam(k,t);
+      if (seam) {
+        const marker=project(point(p,q,k,TAU*seam.phase),tilt,yaw);
+        dot(ctx,marker.x,marker.y,'#a35623',7);
+        dot(ctx,marker.x,marker.y,'#fffefa',4.6);
+      }
+      const tips=layers.map((_,k)=>({k,...project(point(p,q,k,TAU*t),tilt,yaw)})).sort((a,b)=>a.depth-b.depth);
       for(const {k,x,y} of tips)if(selected<0||selected===k){dot(ctx,x,y,'#fffdf2',6);dot(ctx,x,y,colors[k],4);}
     }
   }
-  function draw(){if(!disposed){renderCover();renderFlat();renderTorus();root.dataset.phase=phase.toFixed(4);}}
+  function draw(){
+    if (disposed) return;
+    renderCover();renderFlat();renderTorus();
+    root.dataset.phase=phase.toFixed(4);
+    const k=selected>=0?selected:0, t=inspection??phase;
+    root.dataset.inspection=inspection===null?'':inspection.toFixed(6);
+    const observing=inspection!==null || (phase>0&&phase<1);
+    const seam=observing?shownSeam(k,t):null;
+    root.dataset.seam=seam?.axes.join('・')??'';
+    let message='糸をなぞるか「次の継ぎ目」を押すと、貼り合わせを追えます。';
+    if (seam) message=`糸 ${k+1} · ${seam.axes.join('・')}の辺を通過。立体上では橙の輪が一つだけあります。`;
+    else if (observing) message=`糸 ${k+1} · 正方形と立体の点が、同じ位置を示します。`;
+    if (seamNote.textContent!==message) seamNote.textContent=message;
+  }
   function paused(){running=false;cancelAnimationFrame(raf);play.textContent=phase>=1?'描き直す':'続きを描く';root.dataset.playing='false';}
   function start(reset=false){
     paused();
+    inspection=null;
     if(motion.matches||Number(speed.value)===0){phase=1;draw();return;}
     if(reset||phase>=1)phase=0;
     running=true;play.textContent='一時停止';root.dataset.playing='true';
@@ -105,9 +150,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
   function camera(){geometry=segments(p,q,cameras.tilt,selected,cameras.yaw);draw();}
   function setWindings(nextP,nextQ,replay=true){
-    p=nextP;q=nextQ;selected=-1;
+    p=nextP;q=nextQ;selected=-1;inspection=null;
     const w=winding(p,q);
     layers=Array.from({length:w.count},(_,k)=>flatThread(p,q,k));
+    seams=layers.map(threadSeams);
     root.dataset.selected='-1';root.dataset.components=String(w.count);root.dataset.windings=`${p},${q}`;
     status.textContent=`終点は横 ${p}・縦 ${q}。閉じる糸は ${w.count} 本。一本ずつ横 ${w.longitude} 周、縦 ${w.meridian} 周します。`;
     camera();
@@ -126,6 +172,58 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   cover.addEventListener('keydown',event=>{
     const d=directions[event.key];if(!d)return;event.preventDefault();setWindings(clamp(p+d[0],1,8),clamp(q+d[1],1,8));
   },{signal});
+  function inspect(t,k){
+    paused();
+    phase=1;
+    inspection=clamp(t,0,1);
+    if(selected!==k) select(k);
+    else draw();
+  }
+  function inspectFlat(event){
+    const box=flat.getBoundingClientRect();
+    const x=(event.clientX-box.left)*160/box.width,y=(event.clientY-box.top)*160/box.height;
+    let closest={distance:14,k:-1,t:0};
+    layers.forEach((pieces,k)=>{
+      for(const piece of pieces){
+        const [ax,ay]=flatAt(piece.a), [bx,by]=flatAt(piece.b);
+        const dx=bx-ax,dy=by-ay;
+        const u=clamp(((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy),0,1);
+        const distance=Math.hypot(x-ax-u*dx,y-ay-u*dy);
+        if(distance<closest.distance) closest={distance,k,t:piece.start+u*(piece.end-piece.start)};
+      }
+    });
+    if(closest.k>=0) inspect(closest.t,closest.k);
+  }
+  function nextSeam(){
+    const k=selected>=0?selected:0;
+    const next=seams[k].find(seam=>seam.phase>(inspection??0)+1e-6) ?? seams[k][0];
+    if(next) inspect(next.phase,k);
+  }
+  flat.addEventListener('pointerdown',event=>{
+    if(event.button!==0||flatDrag!==null)return;
+    flatDrag=event.pointerId;
+    flat.setPointerCapture(flatDrag);
+    inspectFlat(event);
+  },{signal});
+  flat.addEventListener('pointermove',event=>{
+    if(event.pointerId===flatDrag) inspectFlat(event);
+  },{signal});
+  for(const type of ['pointerup','pointercancel','lostpointercapture']){
+    flat.addEventListener(type,event=>{if(event.pointerId===flatDrag)flatDrag=null;},{signal});
+  }
+  flat.addEventListener('keydown',event=>{
+    const k=selected>=0?selected:0;
+    if(event.key==='Enter'||event.key===' '){nextSeam();}
+    else if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+      const t=(inspection??0)+(event.key==='ArrowLeft'?-.025:.025);
+      inspect(t<0?t+1:t>1?t-1:t,k);
+    }else if(event.key==='ArrowUp'||event.key==='ArrowDown'){
+      const offset=event.key==='ArrowUp'?1:layers.length-1;
+      inspect(inspection??0,(k+offset)%layers.length);
+    }else return;
+    event.preventDefault();
+  },{signal});
+  root.querySelector('[data-next-seam]').addEventListener('click',nextSeam,{signal});
   function select(k){selected=k;root.dataset.selected=String(selected);status.textContent=k<0?'すべての糸を表示しています。':`糸 ${k+1} を二つの図で追っています。`;draw();}
   torus.addEventListener('pointerdown',event=>{
     if(event.button!==0||cameraDrag)return;
@@ -144,9 +242,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const box=torus.getBoundingClientRect(),x=((event.clientX-box.left)*600/box.width-300)/.82+300,y=((event.clientY-box.top)*440/box.height-220)/.82+250;
     const nearest=geometry.reduceRight((best, segment)=>{
       const distance=Math.hypot(x-segment.a.x,y-segment.a.y);
-      return distance<best.distance-.3?{distance,k:segment.k}:best;
+      return distance<best.distance-.3?{distance,k:segment.k,t:segment.phase}:best;
     },{distance:10,k:-1});
-    select(nearest.k===selected?-1:nearest.k);
+    if(nearest.k>=0)inspect(nearest.t,nearest.k);
+    else {inspection=null;select(-1);}
   },{signal});
   for(const type of ['pointercancel','lostpointercapture'])torus.addEventListener(type,event=>{if(cameraDrag?.id===event.pointerId)cameraDrag=null;},{signal});
   torus.addEventListener('keydown',event=>{

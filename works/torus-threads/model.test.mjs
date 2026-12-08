@@ -23,3 +23,23 @@ test('flat square pieces preserve winding and connect on the identified boundari
     }
   }
 });
+
+
+test('Seam representatives identify the same point on the torus',async()=>{
+  const {threadSeams,flatThread,point,TAU}=await import('./model.js');
+  const surface=([u,v])=>[(2+.72*Math.cos(v*TAU))*Math.cos(u*TAU),
+    (2+.72*Math.cos(v*TAU))*Math.sin(u*TAU), .72*Math.sin(v*TAU)];
+  for(let p=1;p<=8;p++) for(let q=1;q<=8;q++){
+    for(let k=0;k<winding(p,q).count;k++){
+      const seams=threadSeams(flatThread(p,q,k));
+      assert(seams.length>0);
+      for(const {phase,from,to,axes} of seams){
+        assert(axes.length>0);
+        const {x,y,z}=point(p,q,k,TAU*phase);
+        for(const endpoint of [from,to]){
+          assert(surface(endpoint).every((value,i)=>Math.abs(value-[x,y,z][i])<1e-10));
+        }
+      }
+    }
+  }
+});

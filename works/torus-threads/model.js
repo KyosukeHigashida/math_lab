@@ -45,3 +45,13 @@ export function flatThread(p, q, k) {
     return [{ start, end, a: at(start), b: at(end) }];
   });
 }
+
+// Identify each change of tile, including the closing point at t = 1.
+export function threadSeams(pieces) {
+  return pieces.flatMap((piece, i) => {
+    const to = pieces[(i + 1) % pieces.length].a;
+    const from = piece.b;
+    const axes = ['左右', '上下'].filter((_, axis) => Math.abs(from[axis] - to[axis])>.5);
+    return axes.length ? [{ phase: piece.end, from, to, axes }] : [];
+  });
+}
