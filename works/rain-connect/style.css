@@ -1,61 +1,45 @@
-.rain-connect {
-  margin-top: 20px;
-  color: #254750;
+.rain-connect { margin-top: 20px; color: #263749; }
+.rain-connect figure { margin: 0; }
+.rain-lab { max-width: 940px; margin: 0 auto; }
+.rain-water { display: grid; grid-template-columns: auto minmax(0, 1fr) 5ch auto; align-items: center; gap: 12px; }
+.rain-water label, .rain-water output { font-weight: 650; }
+.rain-water output { text-align: end; font-variant-numeric: tabular-nums; }
+.rain-water input { width: 100%; min-height: 44px; accent-color: #287b8a; }
+.rain-status { margin: 4px 0 10px; min-height: 1.8em; font-weight: 650; font-size: .95rem; }
+.rain-pair { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 18px; align-items: start; }
+.rain-map figcaption, .rain-outlet, .rain-side figcaption { color: #465d6c; font-size: .77rem; letter-spacing: .035em; }
+.rain-connect [data-map] {
+  display: block; width: 100%; height: auto; background: #1b2636;
+  border-block: 3px solid #45888d; cursor: crosshair;
 }
-.rain-connect .rain-map {
-  max-width: min(100%, 72svh);
-  margin: 0 auto;
-}
-.rain-connect figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 12px;
-  color: #46636a;
-  font-size: .77rem;
-  letter-spacing: .02em;
-}
-.rain-connect canvas {
-  display: block;
-  width: 100%;
-  height: auto;
-  background: #1b2a3a;
-  border-block: 3px solid #45888d;
-  cursor: crosshair;
-  touch-action: none;
-}
-.rain-connect canvas:focus-visible {
-  outline: 3px solid #2a787a;
-  outline-offset: 3px;
-}
-.rain-connect .rain-outlet {
-  color: #46636a;
-  font-size: .77rem;
-}
-.rain-connect .rain-status {
-  margin: 12px 0;
-  font-size: 1rem;
-  font-weight: 600;
-}
-.rain-connect .rain-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  align-items: center;
-}
-.rain-connect button, .rain-connect select {
-  font: inherit;
-  font-size: .8rem;
-  color: inherit;
-  background: #fafbf8;
-  border: 1px solid #a8bdbe;
-  border-radius: 4px;
-  min-height: 44px;
-  padding: 7px 10px;
-}
-.rain-connect button:disabled { opacity: .55; }
+.rain-connect [data-map]:focus-visible { outline: 3px solid #287b8a; outline-offset: 3px; }
+.rain-connect [data-detail] { display: block; width: 100%; height: auto; cursor: crosshair; }
+.rain-inspect, .rain-edits { font-size: .8rem; margin-top: 7px; line-height: 1.5; }
+.rain-edit { display: flex; gap: 5px; align-items: center; font-size: .8rem; min-height: 44px; }
+.rain-edit input { accent-color: #287b8a; }
+.rain-side button { margin-top: 5px; }
+.rain-legend { margin-top: 13px; font-size: .75rem; }
+.rain-legend ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.rain-legend li { display: flex; gap: 6px; align-items: center; }
+.rain-legend i { display: block; width: 11px; height: 11px; background: #1b2636; }
+.rain-legend .open { background: #758194; }
+.rain-legend .giant { background: #71a090; }
+.rain-legend .wet { background: #3795b4; }
+.rain-legend .giant-wet { background: #4eb4a4; }
+.rain-legend .path { background: #ffdf98; border: 1px solid #ad8034; }
+.rain-controls { display: flex; flex-wrap: wrap; gap: 7px 13px; align-items: center; margin-top: 14px; }
+.rain-connect button, .rain-connect select { font: inherit; font-size: .82rem; min-height: 44px; color: inherit; background: #fafbf8; border: 1px solid #9aafbb; border-radius: 4px; padding: 5px 9px; }
 .rain-connect button:not(:disabled), .rain-connect summary { cursor: pointer; }
-.rain-connect label, .rain-connect .rain-keys, .rain-connect details { font-size: .85rem; }
-.rain-connect .rain-keys { margin: 12px 0; }
-.rain-connect details { margin-top: 16px; }
-.rain-connect details p { margin-block: 8px; }
+.rain-connect button:disabled { opacity: .55; }
+.rain-controls label, .rain-hints, .rain-math { font-size: .84rem; }
+.rain-connect details { margin-top: 12px; }
+.rain-connect details p, .rain-connect details button { margin-block: 7px; }
+@media (max-width: 640px) {
+  .rain-water { gap: 7px; }
+  .rain-pair { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .rain-side { display: grid; grid-template-columns: minmax(83px, 29%) minmax(0, 1fr); gap: 0 12px; align-items: start; }
+  .rain-side figure { grid-row: span 4; }
+  .rain-inspect, .rain-edits, .rain-edit, .rain-side button { grid-column: 2; }
+  .rain-legend { grid-column: 1 / -1; }
+  .rain-legend ul { display: flex; flex-wrap: wrap; gap: 0 9px; }
+}

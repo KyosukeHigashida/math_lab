@@ -56,7 +56,8 @@ export function turn(s, v, gauge = false) {
 export function analyze(n, edges) {
   const values = Array(n).fill(null),
     tree = [],
-    chords = [];
+    chords = [],
+    assignments = [];
   let components = 0,
     valid = true;
   const adj = Array.from({ length: n }, () => []);
@@ -69,6 +70,7 @@ export function analyze(n, edges) {
     if (values[root] === null) {
       components++;
       values[root] = 0;
+      assignments.push({ vertex: root, value: 0, edge: null });
       const queue = [root];
       for (const u of queue)
         for (const [v, t, i] of adj[u]) {
@@ -77,6 +79,7 @@ export function analyze(n, edges) {
           if (values[v] === null) {
             values[v] = mod(values[u] + t);
             tree.push(i);
+            assignments.push({ vertex: v, value: values[v], edge: i });
             queue.push(v);
           } else {
             chords.push(i);
@@ -99,6 +102,7 @@ export function analyze(n, edges) {
     const steps = [...path(u, v, new Set([u])), { edge: i, sign: -1 }];
     return {
       steps,
+      chord: i,
       sum: mod(steps.reduce((a, s) => a + s.sign * edges[s.edge][2], 0)),
     };
   });
@@ -107,6 +111,7 @@ export function analyze(n, edges) {
     valid,
     solutions: valid ? 3 ** components : 0,
     values,
+    assignments,
     cycles,
   };
 }

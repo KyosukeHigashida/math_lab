@@ -51,3 +51,11 @@ export function editComponent(parts, type, index, delta) {
   return { ...parts, [type]: parts[type].map((x, i) => x + change[i]) };
 }
 export const dot = (v, w) => v.reduce((a, x, i) => a + x * w[i], 0);
+
+// Gain changes the observed mixture while keeping every projected layer intact.
+export function recompose(parts, gains) {
+  const size = parts.A1.length;
+  return Array.from({ length: size }, (_, i) =>
+    types.reduce((value, type) => value + parts[type][i] * (gains[type] ?? 1), 0)
+  );
+}

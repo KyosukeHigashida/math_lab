@@ -103,3 +103,25 @@ export function findRoute(start, goal, r, barriers = obstacles, spacing = .2) {
   }
   return {path:[],scanned};
 }
+
+// The witness pairs a nearest point of a physical obstacle with the
+// clearance of a circle of radius r centered at the given coordinates.
+export function clearanceWitness({ x, y, r }, barriers = obstacles) {
+  const candidates = [
+    { x: 0, y, boundary: '左の壁' },
+    { x: room.width, y, boundary: '右の壁' },
+    { x, y: 0, boundary: '下の壁' },
+    { x, y: room.height, boundary: '上の壁' },
+    ...barriers.map((rect) => ({
+      x: Math.min(rect.x + rect.width, Math.max(rect.x, x)),
+      y: Math.min(rect.y + rect.height, Math.max(rect.y, y)),
+      boundary: '障害物',
+    })),
+  ];
+  let nearest = null;
+  for (const point of candidates) {
+    const distance = Math.hypot(point.x - x, point.y - y);
+    if (!nearest || distance < nearest.distance) nearest = { point, distance };
+  }
+  return { ...nearest, margin: nearest.distance - r };
+}

@@ -11,3 +11,27 @@ export function step(row){
 }
 export const density=row=>row.reduce((a,b)=>a+b,0)/row.length;
 export const limitingFlow=rho=>Math.min(rho,1-rho);
+
+// Material position, unlike the position of a cluster tail.
+export function carDestination(row, from) {
+  if (!row[from]) return null;
+  const next = (from + 1) % row.length;
+  return row[next] ? from : next;
+}
+
+export function jamTails(row) {
+  const n = row.length;
+  return row.flatMap((car, index) => car && !row[(index + n - 1) % n] && row[(index + 1) % n] ? [index] : []);
+}
+
+// History is newest first; one genuine predecessor must exist for every
+// car in every earlier row of this unedited, synchronous trajectory.
+export function carTrail(history, current) {
+  const trail = [current];
+  for (const row of history.slice(1)) {
+    const now = trail.at(-1);
+    const previous = (now + row.length - 1) % row.length;
+    trail.push(carDestination(row, previous) === now ? previous : now);
+  }
+  return trail;
+}

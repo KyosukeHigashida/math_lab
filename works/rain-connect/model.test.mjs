@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {thresholds,flood,threshold} from './model.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {thresholds,flood,threshold,components,largestMerge} from './model.js';
 test('水路：端点、直交接続、単調性、境目の左右',()=>{
  assert.equal(flood([.1,.9,.9,.1],.5,2).spans,false,'斜めには流れない');
  assert.equal(flood([.1,.9,.1,.9],.5,2).spans,true);
@@ -22,4 +22,24 @@ test('96×96の地形で最後の一マスを開くと下端に最短経路が�
  for (let i = 0; i < after.path.length; i++) {
   assert.equal(after.distance[after.path[i]], after.path.length - i - 1);
  }
+});
+
+test('開いた二成分が一マスの開通によって合流する', () => {
+ const before = components([true, false, true, false, false, false, false, false, true], 3);
+ const after = components([true, true, true, false, false, false, false, false, true], 3);
+ assert.deepEqual(before.sizes, [1, 1, 1]);
+ assert.deepEqual(after.sizes, [3, 1]);
+ assert.equal(after.largest, 0);
+ assert.deepEqual(largestMerge(before, after), { id: 0, parents: new Set([0, 1]) });
+ assert.equal(largestMerge(after, before), null);
+});
+
+test('固定された開閉は水準を変更しても有効で地形の値を変えない', () => {
+ const values = [.2, .8, .2, .8];
+ const edits = new Map([[2, false], [3, true]]);
+ assert.equal(flood(values, .5, 2).spans, true);
+ assert.equal(flood(values, .5, 2, edits).spans, false);
+ assert.deepEqual(flood(values, 0, 2, edits).open, [false, false, false, true]);
+ assert.deepEqual(flood(values, 1, 2, edits).open, [true, true, false, true]);
+ assert.deepEqual(values, [.2, .8, .2, .8]);
 });

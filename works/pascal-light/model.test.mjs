@@ -17,3 +17,21 @@ test('ancestor layers retain shared-parent edges, clip the sides, and reach row 
     assert.ok(model[parent.row][parent.column] >= 0);
   }
 });
+
+test('Lucas digit factors match Pascal residues across all 256 displayed rows', async () => {
+  const { lucasFactors, lucasBlock } = await import('./model.js');
+  for (const prime of [2, 3, 5]) {
+    const data = rows(256, prime);
+    for (let n = 0; n < data.length; n++) {
+      for (let k = 0; k <= n; k++) {
+        const factors = lucasFactors(n, k, prime);
+        assert.equal(factors.reduce((product, factor) => product * factor.value % prime, 1), data[n][k]);
+        for (let place = 0; place < factors.length; place++) {
+          const block = lucasBlock(n, k, prime, place);
+          const motif = data[n - block.rowStart][k - block.columnStart] ?? 0;
+          assert.equal(block.multiplier * motif % prime, data[n][k]);
+        }
+      }
+    }
+  }
+});

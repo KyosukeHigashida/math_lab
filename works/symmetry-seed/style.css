@@ -24,3 +24,27 @@
 [data-example="symmetry-seed"] details { border-top: 1px solid #c7d1c6; padding-block: .8rem; }
 [data-example="symmetry-seed"] summary { cursor: pointer; }
 [data-example="symmetry-seed"] :focus-visible { outline: 2px solid #a2541c; outline-offset: 2px; }
+
+[data-example="symmetry-seed"] .seed-mode { display: flex; gap: .45rem; margin-bottom: .85rem; }
+[data-example="symmetry-seed"] .seed-mode button { color: inherit; font: inherit; min-height: 44px; padding: .28rem .7rem; border: 1px solid #96a99d; border-radius: 4px; background: #fbfaf6; cursor: pointer; }
+[data-example="symmetry-seed"] .seed-mode button[aria-pressed=true] { background: #244c42; color: #fffdf0; border-color: #244c42; }
+[data-example="symmetry-seed"] .wallpaper-instruction, [data-example="symmetry-seed"] .wallpaper-note { margin-block: .65rem; }
+[data-example="symmetry-seed"] .wallpaper-grid { display: grid; grid-template-columns: minmax(0, .46fr) minmax(0, 1fr); gap: clamp(12px, 3vw, 30px); align-items: start; }
+[data-example="symmetry-seed"] .wallpaper-grid figure { margin: 0; min-width: 0; }
+[data-example="symmetry-seed"] .wallpaper-grid figcaption { color: #43564d; font-size: .8rem; margin-bottom: .4rem; }
+[data-example="symmetry-seed"] .wallpaper-grid svg { display: block; width: 100%; height: auto; border: 1px solid #809389; }
+[data-example="symmetry-seed"] [data-wall-editor] { cursor: crosshair; touch-action: none; background: #faf5e8; }
+[data-example="symmetry-seed"] .wallpaper-region { fill: #f2deb2; stroke: #95713a; stroke-width: 1.6; }
+[data-example="symmetry-seed"] .wallpaper-ink { fill: none; stroke: #725125; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+[data-example="symmetry-seed"] .wallpaper-cursor { fill: #fbf2d3; stroke: #3e2d17; stroke-width: 1.4; visibility: hidden; }
+[data-example="symmetry-seed"] [data-wall-editor]:focus-visible .wallpaper-cursor { visibility: visible; }
+[data-example="symmetry-seed"] .wallpaper-background { fill: #164640; }
+[data-example="symmetry-seed"] [data-wall-unit] polyline { fill: none; stroke-width: .024; stroke-linecap: round; stroke-linejoin: round; }
+[data-example="symmetry-seed"] .wallpaper-turn { stroke: #f0c879; }
+[data-example="symmetry-seed"] .wallpaper-mirror { stroke: #b5d4ba; }
+[data-example="symmetry-seed"] .wallpaper-square { fill: none; stroke: #f0dfb8; stroke-width: .014; stroke-dasharray: .045 .03; }
+[data-example="symmetry-seed"] .wallpaper-region-result { fill: #f0c879; fill-opacity: .15; stroke: #f0c879; stroke-width: .012; }
+@media (max-width: 580px) {
+  [data-example="symmetry-seed"] .wallpaper-grid { grid-template-columns: minmax(0, 1fr); }
+  [data-example="symmetry-seed"] [data-wall-editor] { max-width: min(70%, 230px); }
+}

@@ -57,3 +57,25 @@
 [data-example="probability-carrier"] select { min-height: 42px; padding: 4px 9px; font: inherit; border: 1px solid #8a9b8f; border-radius: 7px; color: inherit; background: transparent; }
 [data-example="probability-carrier"] button:not(:disabled) { cursor: pointer; }
 [data-example="probability-carrier"] button:disabled { opacity: .52; }
+[data-example="probability-carrier"] .pc-lab {
+  border-top: 1px solid #d4ddd3;
+  margin: 0 0 16px;
+  padding: 12px 0;
+}
+[data-example="probability-carrier"] .pc-timeline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0 4px;
+}
+[data-example="probability-carrier"] .pc-timeline input { flex: 1; min-width: 0; }
+[data-example="probability-carrier"] .pc-frame-caption { color: #436459; font-size: .92rem; }
+[data-example="probability-carrier"] .pc-reference-mass {
+  stroke: #fff3c0;
+  stroke-width: 3;
+  stroke-dasharray: 5 3;
+  pointer-events: none;
+}
+[data-example="probability-carrier"] [data-edit-plan] { margin: 6px 0 12px; }
+[data-example="probability-carrier"] .pc-frame-caption { min-height: 2em; }
+[data-example="probability-carrier"] .pc-timeline input { accent-color: #326756; }

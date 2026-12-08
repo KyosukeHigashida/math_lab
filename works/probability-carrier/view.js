@@ -1,4 +1,4 @@
-import { examples, tokens, planInfo, optimum, dual, certificate, distance } from "./model.js";
+import { examples, tokens, planInfo, optimum, dual, certificate, distance, transportFrame } from "./model.js";
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const origin = [72, 382];
@@ -21,26 +21,32 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <svg viewBox="0 0 606 444" role="group" aria-label="荷物と届け先。Tabで点を選びEnterで操作。" aria-describedby="${helpId}">
         <g data-map></g><g data-motion></g><g data-prompt></g>
       </svg>
-      <div class="pc-legend"><span class="origin-key">出発点</span><span class="dest-key">届け先</span><span>破線は比較する計画</span></div>
+      <div class="pc-legend"><span class="origin-key">出発点</span><span class="dest-key">届け先</span><span>破線と輪は比較する計画</span></div>
     </div>
     <p class="pc-feedback" role="status"></p>
+    <section class="pc-lab" aria-label="輸送の比較">
+      <div class="pc-controls">
+        <label><input type="checkbox" data-compare> 最適な割当を重ねる</label>
+        <label><input type="checkbox" data-saved-reference> 保存した計画を比較</label>
+        <button data-play>輸送を再生</button>
+        <label>速さ <select data-speed><option value=".5">ゆっくり</option><option value="1" selected>通常</option><option value="2">速く</option></select></label>
+      </div>
+      <label class="pc-timeline">輸送の途中 <input type="range" data-time min="0" max="1000" value="1000"></label>
+      <p class="pc-frame-caption" data-frame-caption></p>
+      <button data-edit-plan hidden>割当の編集に戻る</button>
+      <div class="pc-controls">
+        <button data-save>計画を保存</button><button data-restore>保存した計画に戻す</button>
+        <button data-certificate>最適性を示す高さの例</button>
+      </div>
+    </section>
     <div class="pc-controls">
       <label>題材 <select data-scenario><option value="greedy">直線の配達</option><option value="garden">庭の配達</option></select></label>
       <label>触る対象 <select data-mode-choice><option value="cargo">荷物と輸送線</option><option value="position">点の位置</option><option value="dual">ポテンシャルの高さ</option></select></label>
       <button data-reset>リセット</button>
     </div>
-    <details class="pc-lab">
-      <summary>比較と再生</summary><div class="pc-controls">
-        <label><input type="checkbox" data-compare> 最適な割当を重ねる</label>
-        <button data-play>輸送を再生</button>
-        <label>速さ <select data-speed><option value=".5">ゆっくり</option><option value="1" selected>通常</option><option value="2">速く</option></select></label>
-        <button data-save>計画を保存</button><button data-restore>保存した計画に戻す</button>
-        <button data-certificate>最適性を示す高さの例</button>
-      </div>
-    </details>
     <details><summary>操作の補足</summary><p id="${helpId}">荷物は届け先からも動かせます。出発点に戻すと割当を取り消せます。線を二本選ぶと行先を交換します。キーボードは Tab で荷物・届け先・線を選び、Enter または Space。位置や高さの編集では矢印キーで動かせます。</p></details>
     <details><summary>数学の解説</summary>
-      <p>曲線は割当を読むための案内です。輸送の再生では荷物が直線を移動し、費用も直線距離で測ります。未完成の費用は分布間の距離ではありません。近い荷物を先に運ぶと、残りが遠回りすることがあります。</p>
+      <p>曲線は割当を読むための案内です。輸送中は各荷物が直線上を同じ割合だけ進みます。丸の集まりがその時点の分布で、破線の輪は比較する計画の分布です。点を平面上の分布と見れば、最小費用の計画の直線補間は <span data-tex="W_1"></span> 測地線の一つです。一般の割当は同じ方法で補間できますが、最短の輸送を保証する条件はありません。未完成の費用は分布間の距離ではありません。</p>
       <p data-tex="W_1(\\mu,\\nu)=\\min_{\\pi}\\sum_{ij}d_{ij}\\pi_{ij}"></p>
       <p data-tex="|f_i-f_j|\\le d_{ij},\\qquad\\sum_i f_i(\\mu_i-\\nu_i)\\le W_1"></p>
       <p>高さの画面は見やすさのための投影です。制約は画面の傾きではなく、数式の通り実際の点間距離と高さの差で判定します。荷物一個の質量は全荷物数の逆数です。</p>
@@ -50,6 +56,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const motionLayer = svg.querySelector("[data-motion]"), prompt = svg.querySelector("[data-prompt]");
   const feedback = root.querySelector(".pc-feedback");
   const source = () => tokens(state.supply);
+  const timeline = root.querySelector("[data-time]");
+  const caption = root.querySelector("[data-frame-caption]");
+  const savedToggle = root.querySelector("[data-saved-reference]");
+  const bestToggle = root.querySelector("[data-compare]");
+  const reference = () => savedToggle.checked && saved ? saved : bestToggle.checked ? best.assignment : null;
+  const playButton = root.querySelector("[data-play]");
 
   function reset() {
     stopMotion();
@@ -62,7 +74,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     notice = "";
     mode = "cargo";
     root.querySelector("[data-mode-choice]").value = mode;
-    root.querySelector("[data-compare]").checked = false;
+    bestToggle.checked = savedToggle.checked = false;
   }
 
   function stations() {
@@ -98,8 +110,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const active = document.activeElement?.dataset.focus, positions = stations();
     const routes = mode === "dual" ? "" : assignment.map((dest, i) => dest === null ? "" :
       `<g role="button" tabindex="0" aria-label="荷物${i + 1}の行先を選ぶ" data-focus="route-${i}" data-route="${i}" class="pc-route ${chosenRoute === i ? "chosen" : ""}"><path d="${routePath(i, dest)}" stroke="${colors[i]}"/><path class="pc-line-hit" d="${routePath(i, dest)}"/></g>`).join("");
-    const ghost = mode !== "dual" && root.querySelector("[data-compare]").checked
-      ? best.assignment.map((dest, i) => `<path class="pc-best" d="${routePath(i, dest, true)}"/>`).join("") : "";
+    const comparison = reference();
+    const ghost = mode !== "dual" && comparison
+      ? comparison.map((dest, i) => `<path class="pc-best" d="${routePath(i, dest, true)}"/>`).join("") : "";
     const heightScene = mode === "dual" ? `
       ${positions.map((p, i) => `<path class="pc-stem" d="M${p}L${raised(i)}"/>`).join("")}
       ${violations().map(({i, j}) => `<path class="pc-violation" d="M${positions[i]}L${positions[j]}M${raised(i)}L${raised(j)}"/>`).join("")}
@@ -134,7 +147,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     drawMotion();
   }
   function drawMotion() {
-    const sourceIds = source();
     if (motion?.docking) {
       const t = clamp(progress * 3, 0, 1);
       motionLayer.innerHTML = motion.docking.map(({ i, from }) => {
@@ -143,57 +155,77 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       }).join("");
       return;
     }
-    motionLayer.innerHTML = motion ? assignment.map((dest, i) => {
-      if (dest === null) return "";
-      const [ax, ay] = position(state.points[sourceIds[i]]);
-      const [bx, by] = position(state.points[dest]);
-      const duration = Math.max(.08, distance(state.points[sourceIds[i]], state.points[dest]) / Math.hypot(6, 4.4));
-      const t = Math.min(1, progress / duration);
-      return `<circle class="pc-moving" cx="${ax + (bx - ax)*t}" cy="${ay + (by - ay)*t}" r="11" fill="${colors[i]}"/>`;
-    }).join("") : "";
+    if (!motion) {
+      root.querySelector("[data-edit-plan]").hidden = true;
+      motionLayer.replaceChildren();
+      timeline.value = "1000";
+      caption.textContent = planInfo(state, assignment).complete ? "再生するか、つまみを戻して二つの途中を比べよう。" : "すべて届けると途中の分布を追えます。";
+      return;
+    }
+    const current = transportFrame(state, assignment, progress);
+    root.querySelector("[data-edit-plan]").hidden = false;
+    const compared = reference();
+    const other = compared ? transportFrame(state, compared, progress) : null;
+    const marks = (points, referenceMarks) => points.map((point, index) => {
+      const [x, y] = position(point);
+      return `<circle cx="${x}" cy="${y}" class="${referenceMarks ? 'pc-reference-mass' : 'pc-moving'}" r="${referenceMarks ? 15 : 9}" fill="${referenceMarks ? 'none' : colors[index]}"/>`;
+    }).join("");
+    motionLayer.innerHTML = marks(current.points, false) + (other ? marks(other.points, true) : "");
+    timeline.value = String(Math.round(Math.min(1, progress) * 1000));
+    root.dataset.transportTime = Math.min(1, progress).toFixed(3);
+    caption.textContent = `${Math.round(Math.min(1, progress) * 100)}% · ここまでの費用 ${current.cost.toFixed(2)}${other ? ` ／ 比較 ${other.cost.toFixed(2)}` : ''}`;
   }
   function stopMotion() {
     cancelAnimationFrame(frame);
     frame = 0;
     motion = null;
+    delete root.dataset.transportTime;
     motionLayer?.replaceChildren();
     root.querySelector("[data-play]").textContent = "輸送を再生";
     root.classList.remove("pc-playing");
   }
   function tick(now) {
     if (!motion || motion.paused || disposed) return;
-    if (motion.previous !== null) progress += Math.min(now-motion.previous, 60) * velocity / 1700;
+    if (motion.previous !== null) progress += Math.min(now-motion.previous, 60) * velocity / (motion.docking ? 1700 : 2700);
     motion.previous = now;
     drawMotion();
-    if (progress >= (motion.docking ? 1/3 : 1)) { stopMotion(); draw(); return; }
-    frame = requestAnimationFrame(tick);
-  }
-  function play() {
-    if (reduced.matches) {
-      notice = "動きを減らす設定です。輸送線の始点と終点を比較できます。";
-      draw();
+    if (motion.docking && progress >= 1/3) { stopMotion(); draw(); return; }
+    if (progress >= 1) {
+      motion.paused = true;
+      playButton.textContent = "最初から再生";
       return;
     }
-    if (motion) {
-      motion.paused = !motion.paused;
-      motion.previous = null;
-      cancelAnimationFrame(frame);
-      if (!motion.paused) frame = requestAnimationFrame(tick);
-    } else {
-      if (!assignment.some(i => i !== null)) return;
-      progress = 0;
-      motion = { paused: false, previous: null };
-      root.classList.add("pc-playing");
-      frame = requestAnimationFrame(tick);
+    frame = requestAnimationFrame(tick);
+  }
+  function inspect(time) {
+    if (!planInfo(state, assignment).complete || mode === "dual") return;
+    stopMotion();
+    progress = time;
+    motion = { paused: true, previous: null };
+    root.classList.add("pc-playing");
+    playButton.textContent = time >= 1 ? "最初から再生" : "ここから再生";
+    drawMotion();
+  }
+  function play() {
+    if (!planInfo(state, assignment).complete || mode === "dual") return;
+    if (reduced.matches) {
+      inspect(!motion || progress >= 1 ? 0 : Math.min(1, progress + .25));
+      playButton.textContent = progress >= 1 ? "最初の時刻を見る" : "次の時刻を見る";
+      return;
     }
-    root.querySelector("[data-play]").textContent = motion.paused ? "再開" : "一時停止";
+    if (!motion || motion.docking || progress >= 1) inspect(0);
+    motion.paused = !motion.paused;
+    motion.previous = null;
+    cancelAnimationFrame(frame);
+    if (!motion.paused) frame = requestAnimationFrame(tick);
+    playButton.textContent = motion.paused ? "再開" : "一時停止";
   }
 
   function draw({renderMath = true} = {}) {
     drawMap();
     const info = planInfo(state, assignment), value = dual(state, heights);
     const failure = mode === "dual" ? violations()[0] : null;
-    const checked = root.querySelector("[data-compare]").checked;
+    const comparison = reference();
     const placed = assignment.filter(i=>i !== null).length;
     const optimal = Math.abs(value.value - best.normalized) < 1e-7 && value.feasible;
     root.dataset.complete = String(info.complete);
@@ -205,8 +237,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       ? failure
         ? `点${failure.i+1}と点${failure.j+1}：高さの差 ${failure.delta.toFixed(2)} が距離 ${failure.bound.toFixed(2)} を超えています。`
         : `距離の制約を満たす高さです。下界 ${value.value.toFixed(2)}${optimal ? " は最適費用と一致します。" : "。"}`
-      : `${placed}/${assignment.length} 個を配達 · ${info.complete ? "費用" : "ここまでの費用"} ${info.normalized.toFixed(2)}${checked ? ` · 最適 ${best.normalized.toFixed(2)}` : ""}。${notice ? " " + notice : ""}`;
-    root.querySelector("[data-play]").disabled = !placed || mode === "dual";
+      : `${placed}/${assignment.length} 個を配達 · ${info.complete ? "費用" : "割当済みの費用"} ${info.normalized.toFixed(2)}${comparison ? ` · 比較 ${planInfo(state, comparison).normalized.toFixed(2)}` : ""}。${notice ? " " + notice : ""}`;
+    playButton.disabled = timeline.disabled = !info.complete || mode === "dual";
+    savedToggle.disabled = !saved;
     root.querySelector("[data-save]").disabled = !info.complete;
     root.querySelector("[data-restore]").disabled = !saved;
     root.querySelector("[data-result]").dataset.tex = `\\text{費用総和}=${info.cost.toFixed(2)},\\quad W_1=${best.normalized.toFixed(2)}`;
@@ -350,8 +383,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     } else return;
     e.preventDefault();
   }, {signal});
+  timeline.addEventListener("input", () => inspect(Number(timeline.value) / 1000), {signal});
   root.addEventListener("change", e => {
     if (e.target.hasAttribute("data-speed")) { velocity = Number(e.target.value); return; }
+    if (e.target === bestToggle && bestToggle.checked) savedToggle.checked = false;
+    if (e.target === savedToggle && savedToggle.checked) bestToggle.checked = false;
     if (e.target.hasAttribute("data-scenario")) { scenario = e.target.value; reset(); }
     if (e.target.hasAttribute("data-mode-choice")) { mode = e.target.value; stopMotion(); }
     draw();
@@ -375,7 +411,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     draw();
   }, {signal});
   reduced.addEventListener("change", () => { if (reduced.matches) { stopMotion(); draw(); } }, {signal});
-  document.addEventListener("visibilitychange", () => { if (document.hidden && motion && !motion.paused) play(); }, {signal});
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden || !motion || motion.paused) return;
+    if (motion.docking) { stopMotion(); draw(); }
+    else play();
+  }, {signal});
   reset();
   draw();
   await queue;

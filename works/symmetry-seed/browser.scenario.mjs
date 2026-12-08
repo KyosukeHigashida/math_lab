@@ -24,4 +24,24 @@ export default async function ({ page, work, assert }) {
   assert.match(await source.getAttribute('d'), /L/);
   await work.getByRole('button', { name: '初期状態へ' }).click();
   assert.equal(await source.getAttribute('d'), old);
+  await work.getByRole('button', { name: '壁紙の模様' }).click();
+  const editor = work.getByRole('application', { name: /壁紙の基本領域/ });
+  const ink = work.locator('[data-wall-ink]');
+  const start = await ink.getAttribute('points');
+  await editor.scrollIntoViewIfNeeded();
+  const editBox = await editor.boundingBox();
+  await page.mouse.move(editBox.x + .4 * editBox.width, editBox.y + .2 * editBox.height);
+  await page.mouse.down();
+  await page.mouse.move(editBox.x + .68 * editBox.width, editBox.y + .39 * editBox.height, { steps: 4 });
+  await page.mouse.up();
+  assert.notEqual(await ink.getAttribute('points'), start);
+  assert.equal(await work.locator('[data-wall-unit] polyline').count(), 8);
+  assert.equal(await work.locator('[data-wall-copies] use').count(), 25);
+  const traced = await ink.getAttribute('points');
+  await editor.press('Space'); await editor.press('ArrowRight'); await editor.press('ArrowDown'); await editor.press('Enter');
+  assert.notEqual(await ink.getAttribute('points'), traced);
+  await work.getByRole('button', { name: '初めの筆跡へ' }).click();
+  assert.equal(await ink.getAttribute('points'), start);
+  await work.getByRole('button', { name: '円盤の模様' }).click();
+  assert.equal(await source.getAttribute('d'), old);
 }

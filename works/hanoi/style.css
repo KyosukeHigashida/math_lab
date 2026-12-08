@@ -30,3 +30,22 @@
 @media (min-width: 720px) { .hanoi-example .hanoi-field { grid-template-columns: 1fr 1fr; } }
 
 .hanoi-example .hanoi-board { touch-action: none; }
+
+.hanoi-example .hanoi-atlas { align-self: stretch; display: grid; align-content: start; gap: .4rem; min-width: 0; }
+.hanoi-example .hanoi-depth { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; font-size: .78rem; color: #31594a; }
+.hanoi-example .hanoi-depth p { margin: 0 auto 0 0; }
+.hanoi-example .hanoi-depth button { font: inherit; min-height: 40px; padding: .15rem .5rem; color: inherit; border: 1px solid #9eb1a5; border-radius: .45rem; background: #f8faf4; }
+.hanoi-example .hanoi-depth button:disabled { opacity: .45; }
+.hanoi-example .copy-0 { fill: #dee5d4; }
+.hanoi-example .copy-1 { fill: #f0e2ca; }
+.hanoi-example .copy-2 { fill: #dce6ed; }
+.hanoi-example [data-active-copy=true] { stroke: #617d6c; stroke-width: 2; stroke-dasharray: 5 4; }
+.hanoi-example .hanoi-bridge { stroke: #9b672e; stroke-width: 3; }
+.hanoi-example .hanoi-legal-edge { stroke: #1e705a; stroke-width: 4; stroke-linecap: round; fill: none; }
+.hanoi-example .hanoi-legal-edge[data-crossing=true] { stroke: #8e4c21; stroke-width: 6; }
+.hanoi-example [data-legal-state=true] .hanoi-dot { fill: #1f765d; stroke: #f9fff2; stroke-width: 2.5; }
+.hanoi-example [data-traveller] { fill: #faf3dd; stroke: #244d3c; stroke-width: 3.5; }
+.hanoi-example .hanoi-peg text { fill: #584c3c; font: 14px system-ui; text-anchor: middle; }
+.hanoi-example .hanoi-peg[data-peg="0"] rect { fill: #dee5d4; }
+.hanoi-example .hanoi-peg[data-peg="1"] rect { fill: #f0e2ca; }
+.hanoi-example .hanoi-peg[data-peg="2"] rect { fill: #dce6ed; }

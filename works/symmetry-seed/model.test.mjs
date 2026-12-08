@@ -16,3 +16,23 @@ test('a fixed anchor can have two different reflected strokes', () => {
     assert(Math.abs(Math.hypot(...rotated[2]) - Math.hypot(...seed[2])) < 1e-10);
   }
 });
+
+import { fundamentalRegion, projectFundamental, wallpaperStroke } from './model.js';
+
+test('p4m fundamental wedge and its eight transformed representatives tile a unit square', () => {
+  const origin = wallpaperStroke(fundamentalRegion, 0, false, 0, 0);
+  const point = [.42, .13];
+  const images = [];
+  for (const reflected of [false, true]) for (let turn = 0; turn < 4; turn++) {
+    const triangle = wallpaperStroke(origin, turn, reflected, 0, 0);
+    assert(triangle.every(([x, y]) => Math.abs(x) <= .5 + 1e-12 && Math.abs(y) <= .5 + 1e-12));
+    const image = wallpaperStroke([point], turn, reflected, 0, 0)[0];
+    const translated = wallpaperStroke([point], turn, reflected, 2, -3)[0];
+    assert(Math.abs(translated[0] - image[0] - 2) < 1e-12);
+    assert(Math.abs(translated[1] - image[1] + 3) < 1e-12);
+    images.push(image.map(x => x.toFixed(6)).join(','));
+  }
+  assert.equal(new Set(images).size, 8);
+  assert(projectFundamental([.1, .3]).every(value => Math.abs(value - .2) < 1e-12));
+  assert(projectFundamental([.9, .2]).every((value, i) => Math.abs(value - [.5, .2][i]) < 1e-12));
+});

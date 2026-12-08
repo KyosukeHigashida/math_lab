@@ -91,6 +91,20 @@ export function dual(state, f) {
       tokens(state.supply).length,
   };
 }
+
+export function transportFrame(state, assignment, fraction) {
+  const plan = planInfo(state, assignment);
+  if (!plan.complete) throw new Error("Transport requires complete marginals");
+  const time = Math.max(0, Math.min(1, fraction));
+  const source = tokens(state.supply);
+  return {
+    points: assignment.map((destination, index) => {
+      const start = state.points[source[index]], end = state.points[destination];
+      return start.map((coordinate, axis) => (1 - time) * coordinate + time * end[axis]);
+    }),
+    cost: time * plan.normalized,
+  };
+}
 export function certificate(state, assignment = optimum(state).assignment) {
   const n = state.points.length,
     src = tokens(state.supply),

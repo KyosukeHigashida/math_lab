@@ -1,4 +1,4 @@
-import { graph, key, normal, tex, wordTex, equal, inverse } from "./model.js";
+import { graphFrom, key, normal, tex, wordTex, equal, inverse, quotientClasses } from "./model.js";
 
 const worlds = {
   free: ["自由な道", "F(a,b)"],
@@ -14,8 +14,9 @@ const radius = 3;
 const centre = 246;
 let mountId = 0;
 
-function makeMap(mode) {
-  const data = graph(mode, radius);
+function makeMap(mode, origin = []) {
+  const data = graphFrom(origin, mode, radius);
+  const [originX, originY] = mode === "abelian" ? normal(origin, mode) : [0, 0];
   const byKey = new Map(data.nodes.map((node, index) => [node.key, index]));
   const edges = data.nodes.map(() => new Map());
   data.edges.forEach(edge => edges[edge.from].set(edge.letter, edge));
@@ -24,7 +25,7 @@ function makeMap(mode) {
       const [x, y] = normal(node.word, mode);
       return mode === "torus"
         ? [centre + (x - 1) * 114, centre - (y - 1) * 114]
-        : [centre + x * 66, centre - y * 66];
+        : [centre + (x - originX) * 66, centre - (y - originY) * 66];
     }
     if (mode === "s3") {
       const left = [[], ["a"], ["a", "a"]].findIndex(word => key(word, mode) === node.key);
@@ -33,45 +34,53 @@ function makeMap(mode) {
       return [(left >= 0 ? 124 : 368) + 88 * Math.cos(angle), centre + 124 * Math.sin(angle)];
     }
     if (!node.distance) return [centre, centre];
-    const first = ["a", "b", "A", "B"].indexOf(node.word[0]);
+    const first = ["a", "b", "A", "B"].indexOf(node.walk[0]);
     let angle = -Math.PI / 2 + first * Math.PI / 2;
-    node.word.slice(1).forEach((letter, index) => {
-      const allowed = ["a", "b", "A", "B"].filter(c => c !== inverse([node.word[index]])[0]);
+    node.walk.slice(1).forEach((letter, index) => {
+      const allowed = ["a", "b", "A", "B"].filter(c => c !== inverse([node.walk[index]])[0]);
       angle += (allowed.indexOf(letter) - 1) * (index ? 0.16 : 0.5);
     });
     const length = [0, 85, 153, 216][node.distance];
     return [centre + length * Math.cos(angle), centre + length * Math.sin(angle)];
   });
-  return { ...data, pos, byKey, edgesFrom: edges, mode };
+  return { ...data, pos, byKey, edgesFrom: edges, mode, origin };
 }
 
-function segment(map, edge, positions = map.pos) {
-  const [x, y] = positions[edge.from], [u, v] = positions[edge.to];
-  const len = Math.hypot(u - x, v - y);
-  if (len < 0.1) return `M${x},${y}h.01`;
-  const wrap = map.mode === "torus" && len > 150;
+function curve(map, edge, positions = map.pos) {
+  const from = positions[edge.from], to = positions[edge.to];
+  const dx = to[0] - from[0], dy = to[1] - from[1];
+  const length = Math.hypot(dx, dy) || 1;
+  const wrap = map.mode === "torus" && length > 150;
   const bend = wrap ? (edge.letter === edge.letter.toLowerCase() ? 69 : -69) : 0;
-  return `M${x},${y}Q${(x + u) / 2 + (v - y) / len * bend},${(y + v) / 2 - (u - x) / len * bend} ${u},${v}`;
+  const mid = [(from[0] + to[0]) / 2 + dy / length * bend, (from[1] + to[1]) / 2 - dx / length * bend];
+  return {
+    path: `M${from}Q${mid} ${to}`,
+    point(t) {
+      return from.map((value, i) => (1 - t)**2 * value + 2 * t * (1 - t) * mid[i] + t*t*to[i]);
+    },
+  };
 }
+const segment = (...args) => curve(...args).path;
 
 export async function mount(root, { math = window.SiteMath } = {}) {
   await math.ready;
   const events = new AbortController(), signal = events.signal;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const markerId = `rs-tip-${++mountId}`;
-  let map = makeMap("free"), words = startWords(), selected = 0;
+  let map = makeMap("free"), words = startWords(), selected = 0, reviewed = null;
   let fold = null, ghost = null, frame = 0, speed = 1, paused = false, lastTime, disposed = false;
   let queue = Promise.resolve(), drag = null, fresh = null;
   root.innerHTML = `
     <div class="rs-stage">
       <svg viewBox="0 0 492 492" tabindex="0" aria-label="ケイリーグラフ。道の先端から光る辺を選びます。" aria-describedby="${markerId}-keys">
-        <defs><marker id="${markerId}" orient="auto" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="6" refY="4"><path d="M0,0 L8,4 L0,8Z" fill="#f4e2af"/></marker></defs>
+        <defs>${["a", "b"].map(letter => `<marker id="${markerId}-${letter}" orient="auto" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5"><path class="ink-${letter}" d="M0,1 L9,5 L0,9Z"/></marker>`).join("")}</defs>
         <g data-art></g>
       </svg>
       <div class="rs-routes" aria-label="編集する道">
         <button data-route="0"><span>青緑の道</span><span data-word="0"></span></button>
         <button data-route="1"><span>琥珀の道</span><span data-word="1"></span></button>
       </div>
+      <div class="rs-walk"><div data-walk aria-label="選んだ道の全経路"></div></div>
     </div>
     <p class="rs-feedback" role="status"></p>
     <div class="rs-settings">
@@ -83,11 +92,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <label>速さ <select data-speed aria-label="同一視の速さ"><option value=".5">ゆっくり</option><option value="1" selected>通常</option><option value="2">速く</option></select></label>
       </span>
     </div>
-    <details><summary>操作の補足</summary><p id="${markerId}-keys">道の名前か色付きの先端で編集する道を選べます。図にフォーカスし、A / B で進み、Shift + A / B で逆向きへ。Backspace は一歩戻る。1 / 2 で道を切り替えます。表示外へ続く辺があります。</p></details>
+    <details><summary>操作の補足</summary><p id="${markerId}-keys">道の名前か色付きの先端で編集する道を選べます。図にフォーカスし、A / B で進み、Shift + A / B で逆向きへ。Backspace は一歩戻る。1 / 2 で道を切り替えます。文字列の一歩を選ぶとその地点へ視点が戻ります。図にフォーカスして左右キーで経路を追い、Escape で先端へ戻れます。</p></details>
     <details><summary>数学の解説</summary>
       <p data-relation></p><p data-image="0"></p><p data-image="1"></p>
       <p>ケイリーグラフの辺は、右から生成元を掛ける一歩です。関係式を加えると、同じ像をもつ点が合流します。色のついた二本の道は同じ語をたどります。点線の輪郭は直前の場所です。</p>
-      <p>無限の群は語長半径三だけを表示します。語の判定は自由簡約、指数和、剰余、自由積の正規形、置換の積を使います。一般の任意関係式の語問題は扱いません。</p>
+      <p>無限の群では、歩く位置を中心に近傍を広げます。文字列の帯には窓の外にある一歩も残ります。語の判定は自由簡約、指数和、剰余、自由積の正規形、置換の積を使います。一般の任意関係式の語問題は扱いません。</p>
     </details>`;
   const svg = root.querySelector("svg"), art = svg.querySelector("[data-art]");
   const feedback = root.querySelector(".rs-feedback"), condition = root.querySelector(".rs-settings select");
@@ -95,12 +104,29 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const clear = root.querySelector("[data-clear]");
 
   const indexOf = (m, word) => m.byKey.get(key(word, m.mode));
-  function route(m, word, positions) {
+  function refocus(word, force = false) {
+    if (["torus", "s3"].includes(map.mode)) return;
+    const index = indexOf(map, word);
+    if (force || index === undefined || map.nodes[index].distance >= radius) {
+      map = makeMap(map.mode, word);
+      fresh = null;
+      ghost = null;
+    }
+  }
+  function route(m, word, positions, identifier) {
     let markup = "";
     for (let i = 0; i < word.length; i++) {
       const from = indexOf(m, word.slice(0, i));
       const edge = m.edgesFrom[from]?.get(word[i]);
-      if (edge) markup += `<path d="${segment(m, edge, positions)}"/>`;
+      if (edge) {
+        const inspecting = identifier === selected && reviewed === i + 1;
+        const geometry = curve(m, edge, positions);
+        markup += `<path class="${inspecting ? "inspecting" : ""}" d="${geometry.path}"/>`;
+        if (inspecting) {
+          const generator = edge.letter.toLowerCase();
+          markup += `<path class="inspect-arrow generator-${generator}" d="M${geometry.point(.44)}L${geometry.point(.62)}" marker-end="url(#${markerId}-${generator})"/>`;
+        }
+      }
     }
     return markup;
   }
@@ -120,45 +146,72 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const samePlace = other === indexOf(current, word);
       return `<circle class="cursor route-${i}" data-endpoint="${i}" cx="${x}" cy="${y}" r="${(samePlace ? 10 + i * 6 : 12) + (i === selected ? 2 : 0)}"><title>${i ? "琥珀" : "青緑"}の道の先端</title></circle>`;
     };
-    const rendezvous = fold
-      ? fold.groups.flatMap(group => group.slice(1).map(i => {
+    const rendezvous = fold && stage === "group"
+      ? fold.visibleGroups.flatMap(group => group.slice(1).map(i => {
           const [a, b] = displayed[group[0]], [x, y] = displayed[i];
           return `<path class="seam" d="M${a},${b}L${x},${y}"/>`;
         })).join("")
       : "";
-    const outgoing = fold ? [] : [...(current.edgesFrom[active]?.values() ?? [])];
+    const outgoing = fold || reviewed !== null ? [] : [...(current.edgesFrom[active]?.values() ?? [])];
+    const edgeSeams = fold && stage !== "group" ? fold.visibleEdges.flatMap(group => {
+      const anchor = curve(current, group[0], displayed).point(.5);
+      const generator = group[0].letter;
+      return group.map(edge => {
+        const geometry = curve(current, edge, displayed);
+        return `${stage === "edges" ? `<path class="edge-seam generator-${generator}" d="M${anchor}L${geometry.point(.5)}"/>` : ""}<path class="edge-match generator-${generator}" d="${geometry.path}"/>`;
+      });
+    }).join("") : "";
+    const examined = reviewed !== null && indexOf(current, words[selected].slice(0, reviewed));
     art.innerHTML = `
       ${ghost ? `<g class="former">${ghost.pos.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6"/>`).join("")}
         ${words.map(w => route(ghost, w, ghost.pos)).join("")}</g>` : ""}
       <g class="base-edges">${ambient.map(edge => `<path class="generator-${edge.letter}" d="${segment(current, edge, displayed)}"/>`).join("")}</g>
       ${rendezvous}
-      ${words.map((w, i) => `<g class="trail route-${i}">${route(current, w, displayed)}</g>`).join("")}
+      ${edgeSeams}
+      ${words.map((w, i) => `<g class="trail route-${i} ${selected === i ? "active-trail" : ""}">${route(current, w, displayed, i)}</g>`).join("")}
       ${fresh && !fold ? `<path class="arrival route-${selected}" pathLength="1" d="${segment(current, fresh)}"/>` : ""}
-      ${displayed.map(([x, y], i) => `<circle class="station ${i === 0 ? "origin" : ""}" data-station="${i}" cx="${x}" cy="${y}" r="${i ? 5.5 : 8}"/>`).join("")}
+      ${displayed.map(([x, y], i) => `<circle class="station ${current.nodes[i].key === key([], current.mode) ? "origin" : ""}" data-station="${i}" cx="${x}" cy="${y}" r="${i ? 5.5 : 8}"/>`).join("")}
       <g class="options">${outgoing.map(edge => {
-        const d = segment(current, edge);
-        const [x, y] = pos[edge.from], [u, v] = pos[edge.to];
-        const dx = u - x, dy = v - y, len = Math.hypot(dx, dy);
-        const fraction = edge.letter === "B" && ["product", "s3"].includes(current.mode) ? 0.66 : 0.42;
-        const wrap = current.mode === "torus" && len > 150;
-        const bend = wrap ? 2 * fraction * (1 - fraction) * (edge.letter === edge.letter.toLowerCase() ? 69 : -69) : 0;
-        const px = x + fraction * dx + dy / len * (bend + (fraction > .5 ? -11 : 11));
-        const py = y + fraction * dy - dx / len * (bend + (fraction > .5 ? -11 : 11));
+        const geometry = curve(current, edge);
+        const generator = edge.letter.toLowerCase();
+        const sameReverse = generator === "b" && ["product", "s3"].includes(current.mode);
+        const fraction = sameReverse ? (edge.letter === "B" ? .68 : .40) : .65;
+        const base = geometry.point(fraction - .07), tip = geometry.point(fraction + .08);
+        const [px,py] = geometry.point(fraction);
+        const dx = tip[0] - base[0], dy = tip[1] - base[1], len = Math.hypot(dx, dy) || 1;
+        const side = sameReverse && edge.letter === "B" ? -1 : 1;
+        const labelX = px + side * dy / len * 11, labelY = py - side * dx / len * 11;
         return `<g data-step="${edge.letter}" data-next="${edge.to}"><title>${labels[edge.letter]} の辺をたどる</title>
-          <path class="option-line" d="${d}"/>
-          <path class="option-tip" d="M${px - dx / len * 8},${py - dy / len * 8}L${px + dx / len * 3},${py + dy / len * 3}" marker-end="url(#${markerId})"/>
-          <text class="option-text" x="${px + dy / len * 9}" y="${py - dx / len * 9}">${labels[edge.letter]}</text>
-          <path class="edge-hit" d="${d}"/><circle class="edge-hit-label" cx="${px}" cy="${py}" r="12"/>
+          <path class="option-line generator-${generator}" d="${geometry.path}"/>
+          <path class="option-tip generator-${generator}" d="M${base}L${tip}" marker-end="url(#${markerId}-${generator})"/>
+          <text class="option-text ink-${generator}" x="${labelX}" y="${labelY+4}">${labels[edge.letter]}</text>
+          <path class="edge-hit" d="${geometry.path}"/><circle class="edge-hit-label" cx="${labelX}" cy="${labelY}" r="12"/>
         </g>`;
       }).join("")}</g>
+      ${examined !== false && examined !== undefined ? `<circle class="examined" cx="${displayed[examined][0]}" cy="${displayed[examined][1]}" r="17"/>` : ""}
       ${words.map((w, i) => endpoint(i, w)).join("")}
-      ${fold && stage === "group" ? fold.groups.flatMap((group, ordinal) => group.map(i => `<text class="class-number" x="${displayed[i][0]}" y="${displayed[i][1] - 13}">${ordinal + 1}</text>`)).join("") : ""}
+      ${fold && stage === "group" ? fold.visibleGroups.flatMap((group, ordinal) => group.map(i => `<text class="class-number" x="${displayed[i][0]}" y="${displayed[i][1] - 13}">${ordinal + 1}</text>`)).join("") : ""}
       ${drag?.point ? `<path class="rubber route-${selected}" d="M${pos[active]}L${drag.point}"/>` : ""}
     `;
   }
 
+  function drawWalk() {
+    const trail = root.querySelector("[data-walk]");
+    const previous = document.activeElement?.dataset.walkIndex;
+    const ex = reviewed ?? words[selected].length;
+    trail.innerHTML = [null, ...words[selected]].map((letter, i) =>
+      `<button class="${letter ? "step-" + letter.toLowerCase() : ""}" data-walk-index="${i}" aria-current="${i === ex ? "step" : "false"}" aria-label="${letter ? i + " 歩目 " + labels[letter] : "出発点"}" ${fold ? "disabled" : ""}><span data-tex="${letter ? wordTex([letter]) : "e"}"></span></button>`
+    ).join("");
+    if (previous !== undefined) trail.querySelector(`[data-walk-index="${previous}"]`)?.focus({preventScroll:true});
+    if (trail.scrollWidth > trail.clientWidth) {
+      const item = trail.querySelector('[aria-current="step"]');
+      trail.scrollLeft = item.offsetLeft - trail.clientWidth / 2 + item.offsetWidth / 2;
+    }
+  }
   function draw() {
     drawArt();
+    drawWalk();
+    root.dataset.window = key(map.origin, map.mode);
     root.dataset.mode = map.mode;
     root.dataset.equal = String(equal(...words, map.mode));
     root.dataset.phase = fold?.phase ?? "ready";
@@ -175,9 +228,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     clear.disabled = Boolean(fold) || !words[selected].length;
     playback.hidden = !fold;
     playback.querySelector("label").hidden = reduced.matches;
-    pause.textContent = reduced.matches ? "合流結果を見る" : paused ? "再開" : "一時停止";
+    pause.textContent = reduced.matches ? (fold?.phase === "group" ? "重なる辺を見る" : "合流結果を見る") : paused ? "再開" : "一時停止";
     feedback.textContent = fold
-      ? fold.phase === "group" ? "同じ番号の点を糸で結びました。" : "糸で結ばれた点が、同じ場所に合流します。"
+      ? {
+          group: fold.visibleGroups.length ? "重なる点の例を、同じ番号と糸で示しています。" : "この窓には、同じ場所に重なる点がありません。",
+          edges: fold.visibleEdges.length ? "同じ矢印に重なる辺の例です。青緑と琥珀は生成元の違いです。" : "この窓には、同じ矢印に重なる辺がありません。",
+          merge: "点が合流し、対応する矢印が一つの辺に重なります。",
+        }[fold.phase]
+      : reviewed !== null ? `${reviewed}歩目を観察中。歩行を続けるには最後の文字を選んでください。`
       : root.dataset.equal === "true" ? "二つの道は同じ場所に着きます。" : "二つの道は別の場所に着きます。";
     queue = queue.then(() => disposed ? undefined : math.render(root));
   }
@@ -199,9 +257,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (disposed || !fold || paused) return;
     fold.elapsed += lastTime === undefined ? 0 : Math.min(now - lastTime, 40) * speed;
     lastTime = now;
-    if (fold.elapsed >= 2200) { endFold(); return; }
-    if (fold.elapsed >= 1150) {
-      const t = (fold.elapsed - 1150) / 1050;
+    if (fold.elapsed >= 2850) { endFold(); return; }
+    if (fold.elapsed >= 1900) {
+      const t = (fold.elapsed - 1900) / 950;
       const eased = t * t * (3 - 2 * t);
       fold.positions = fold.old.pos.map(([x, y], i) => {
         const [u, v] = map.pos[fold.targets[i]];
@@ -211,36 +269,58 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         fold.phase = "merge";
         draw();
       } else drawArt();
+    } else if (fold.elapsed >= 900 && fold.phase === "group") {
+      fold.phase = "edges";
+      draw();
     }
     frame = requestAnimationFrame(tick);
   }
   function addCondition(mode) {
     if (fold || !nextWorlds[map.mode].includes(mode)) return;
-    const old = map, grouping = new Map();
-    map = makeMap(mode);
-    const targets = old.nodes.map((node, i) => {
-      const target = indexOf(map, node.word);
-      if (!grouping.has(target)) grouping.set(target, []);
-      grouping.get(target).push(i);
-      return target;
-    });
-    const groups = [...grouping.values()].filter(group => group.length > 1);
+    const old = map;
+    map = makeMap(mode, old.origin);
+    const targets = old.nodes.map(node => indexOf(map, node.word));
+    const { vertices: groups, edges: edgeGroups } = quotientClasses(old, mode);
+    // Only spotlight a few classes at once. All classes still participate in the merge.
+    const [x, y] = old.pos[indexOf(old, words[selected])] ?? [centre, centre];
+    const distanceToTip = index => Math.hypot(x - old.pos[index][0], y - old.pos[index][1]);
+    const score = group => Math.min(...group.map(distanceToTip));
+    const visibleGroups = groups.sort((a, b) => score(a) - score(b)).slice(0, 3);
+    const edgeScore = group => score(group.flatMap(edge => [edge.from, edge.to]));
+    const visibleEdges = ["a", "b"].flatMap(generator =>
+      edgeGroups.filter(group => group[0].letter === generator)
+        .sort((a, b) => edgeScore(a) - edgeScore(b)).slice(0, 1),
+    );
     fresh = null;
-    fold = { old, targets, groups, elapsed: 0, phase: "group" };
+    reviewed = null;
+    fold = { old, targets, visibleGroups, visibleEdges, elapsed: 0, phase: "group" };
     draw();
     if (!reduced.matches) frame = requestAnimationFrame(tick);
   }
   function step(letter) {
-    if (fold || words[selected].length >= 24) return;
+    if (fold || reviewed !== null || words[selected].length >= 24) return;
     const index = indexOf(map, words[selected]), edge = map.edgesFrom[index]?.get(letter);
     if (!edge) return;
+    const previous = [...words[selected]];
     words[selected].push(letter);
-    fresh = edge;
+    refocus(words[selected]);
+    fresh = map.edgesFrom[indexOf(map, previous)]?.get(letter);
     draw();
   }
   function choose(i) {
     selected = i;
+    reviewed = null;
     fresh = null;
+    if (!fold) refocus(words[selected]);
+    draw();
+  }
+  function inspectStep(index) {
+    if (fold) return;
+    reviewed = index >= words[selected].length ? null : index;
+    fresh = null;
+    const prefix = words[selected].slice(0, index);
+    if (reviewed === null) refocus(prefix);
+    else if (indexOf(map, prefix) === undefined || (index > 0 && indexOf(map, prefix.slice(0, -1)) === undefined)) refocus(prefix, true);
     draw();
   }
   function local(event) {
@@ -286,8 +366,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (event.key in labels) step(event.key);
     else if (event.key === "1" || event.key === "2") choose(Number(event.key) - 1);
-    else if (event.key === "Backspace" && !fold) {
+    else if (event.key === "ArrowLeft") inspectStep(Math.max(0, (reviewed ?? words[selected].length) - 1));
+    else if (event.key === "ArrowRight") inspectStep(Math.min(words[selected].length, (reviewed ?? words[selected].length) + 1));
+    else if (event.key === "Escape") inspectStep(words[selected].length);
+    else if (event.key === "Backspace" && !fold && reviewed === null) {
       words[selected].pop();
+      refocus(words[selected]);
       fresh = null;
       draw();
     } else return;
@@ -298,13 +382,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.addEventListener("click", event => {
     const b = event.target.closest("button");
     if (!b) return;
+    if (b.hasAttribute("data-walk-index")) inspectStep(Number(b.dataset.walkIndex));
     if (b.hasAttribute("data-route")) choose(Number(b.dataset.route));
-    if (b.hasAttribute("data-clear") && !fold) { words[selected] = []; fresh = null; draw(); }
+    if (b.hasAttribute("data-clear") && !fold) { words[selected] = []; reviewed = null; refocus([]); fresh = null; draw(); }
     if (b.hasAttribute("data-reset")) {
       cancelAnimation();
       map = makeMap("free");
       words = startWords();
       selected = 0;
+      reviewed = null;
       fold = null;
       ghost = null;
       drag = null;
@@ -313,7 +399,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       draw();
     }
     if (b.hasAttribute("data-pause") && fold) {
-      if (reduced.matches) { endFold(); return; }
+      if (reduced.matches) {
+        if (fold.phase === "group") { fold.phase = "edges"; draw(); }
+        else endFold();
+        return;
+      }
       paused = !paused;
       if (paused) cancelAnimation();
       else frame = requestAnimationFrame(tick);
@@ -324,7 +414,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (fold && reduced.matches) {
       cancelAnimation();
       paused = true;
-      pause.textContent = "合流結果を見る";
+      pause.textContent = fold.phase === "group" ? "重なる辺を見る" : "合流結果を見る";
     } else if (fold && paused) {
       pause.textContent = "再開";
     }

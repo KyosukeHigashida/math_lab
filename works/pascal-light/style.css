@@ -33,3 +33,24 @@
 @media (max-width: 600px) {
   .pascal-observatory .pascal-figures { grid-template-columns: minmax(0, 1fr); }
 }
+
+.pascal-observatory .pascal-lucas {
+  border-top: 1px solid #d2cbc0;
+  margin-top: 1.4rem;
+  padding-top: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 2.4fr) minmax(9rem, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+.pascal-observatory .pascal-lucas h2 { font-size: 1.25rem; margin: 0; }
+.pascal-observatory .pascal-lucas p { margin-block: .45rem .8rem; }
+.pascal-observatory [data-factors] { display: flex; flex-wrap: wrap; gap: .4rem; }
+.pascal-observatory [data-place] { cursor: pointer; min-width: 44px; min-height: 44px; }
+.pascal-observatory [data-place][aria-pressed=true] { border-color: #763d73; outline: 1px solid #763d73; background: #f2e7f1; }
+.pascal-observatory [data-place][data-zero=true] { color: #7b3532; }
+.pascal-observatory .pascal-motif canvas { cursor: default; }
+@media(max-width:600px) {
+  .pascal-observatory .pascal-lucas { grid-template-columns: minmax(0, 1fr); }
+  .pascal-observatory .pascal-motif { width: min(100%, 15rem); }
+}

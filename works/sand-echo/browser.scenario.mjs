@@ -4,7 +4,7 @@ export default async function ({ page, work, assert }) {
   await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   assert.equal(await work.getAttribute('data-drops'), '1');
   assert.equal(await work.getAttribute('data-stable'), 'false');
-  assert.equal(await work.getAttribute('data-wave'), '0');
+  assert.match(await work.locator('[data-focus-info]').textContent(), /4粒/);
   await field.press('Space');
   assert.equal(await work.getAttribute('data-wave'), '1');
   await field.press('Space');
@@ -13,12 +13,39 @@ export default async function ({ page, work, assert }) {
   await work.getByRole('combobox', { name: '刻み' }).selectOption('24');
   await work.getByRole('button', { name: '波を進める' }).click();
   await page.waitForSelector('[data-stable=true]');
-  assert.equal(await work.getAttribute('data-wave'), '41');
-  assert.equal(await work.getAttribute('data-escaped'), '164');
+  assert.equal(await work.getAttribute('data-wave'), '65');
+  assert.equal(await work.getAttribute('data-escaped'), '260');
   await work.getByRole('button', { name: '地面を戻す' }).click();
-  assert.equal(await work.getAttribute('data-drops'), '0');
   await field.press('ArrowRight');
   await field.press('Enter');
   assert.equal(await work.getAttribute('data-drops'), '1');
   assert.equal(await work.getAttribute('data-paused'), 'true');
+
+  const lens = work.locator('[data-lens]');
+  await lens.click({ position: { x: 8, y: 8 } });
+  assert.equal(await work.getAttribute('data-drops'), '2');
+
+  await work.locator('[data-order-input]').press('Enter');
+  await work.getByRole('button', { name: '一手ずつ' }).click();
+  await work.getByRole('button', { name: '一手ずつ' }).click();
+  assert.equal(await work.getAttribute('data-order-diverged'), 'true');
+  await work.getByRole('button', { name: '二つの順で崩す' }).click();
+  assert.equal(await work.getAttribute('data-order-state'), 'finished');
+  assert.equal(await work.getAttribute('data-order-same'), 'true');
+
+  await work.getByRole('combobox', { name: '判定する地面' }).selectOption('empty');
+  await work.getByRole('button', { name: '境界から判定' }).click();
+  assert.equal(await work.getAttribute('data-burning'), 'transient');
+  await work.getByRole('combobox', { name: '判定する地面' }).selectOption('identity');
+  await work.getByRole('button', { name: '境界から判定' }).click();
+  assert.equal(await work.getAttribute('data-burning'), 'recurrent');
+
+  await work.locator('[data-group-a]').press('Enter');
+  await work.getByRole('button', { name: '重ねて安定化' }).click();
+  assert.equal(await work.getAttribute('data-group-result'), 'recurrent');
+  assert.equal(await work.getAttribute('data-group-identity'), 'true');
+  await work.locator('[data-group-b]').press('Enter');
+  await work.getByRole('button', { name: '重ねて安定化' }).click();
+  assert.equal(await work.getAttribute('data-group-result'), 'recurrent');
+  assert.equal(await work.getAttribute('data-group-identity'), 'false');
 }

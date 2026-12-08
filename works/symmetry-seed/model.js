@@ -22,3 +22,24 @@ export function transformStroke(points, n, turn, reflected) {
     return [cosine * x - sine * y, sine * x + cosine * y];
   });
 }
+
+export const fundamentalRegion = [[0, 0], [.5, 0], [.5, .5]];
+
+export function projectFundamental(point) {
+  const [x, y] = point;
+  if (0 <= y && y <= x && x <= .5) return [...point];
+  let best = null, distance = Infinity;
+  for (let i = 0; i < fundamentalRegion.length; i++) {
+    const [a, b] = [fundamentalRegion[i], fundamentalRegion[(i + 1) % fundamentalRegion.length]];
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const u = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy)));
+    const nearest = [a[0] + u * dx, a[1] + u * dy];
+    const d = (x - nearest[0]) ** 2 + (y - nearest[1]) ** 2;
+    if (d < distance) { best = nearest; distance = d; }
+  }
+  return best;
+}
+
+export function wallpaperStroke(points, turn, reflected, column, row) {
+  return transformStroke(points, 4, turn, reflected).map(([x, y]) => [x + column, y + row]);
+}

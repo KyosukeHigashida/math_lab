@@ -1,21 +1,26 @@
 .ind:has(> .spin-domains) { width: calc(100% - 32px); max-width: 1080px; }
 .spin-domains { margin-block: 1.65rem; color: #17413d; }
+.spin-domains[data-mode=one] { max-width: 690px; }
+.spin-domains .spin-setting { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin-bottom: 1rem; }
+.spin-domains .spin-setting fieldset { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+.spin-domains .spin-setting legend { font-size: .72rem; color: #455f58; padding: 0; }
+.spin-domains .spin-setting label { display: inline-flex; align-items: center; min-height: 44px; gap: .3rem; margin-right: .5rem; font-size: .86rem; cursor: pointer; }
+.spin-domains input { accent-color: #245b53; }
 .spin-domains .spin-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 2vw, 24px); }
+.spin-domains[data-mode=one] .spin-fields { grid-template-columns: minmax(0, 1fr); }
 .spin-domains .spin-field { margin: 0; min-width: 0; }
-.spin-domains .spin-temperature { display: block; margin-bottom: .55rem; font-size: .85rem; color: #3d5751; }
-.spin-domains .spin-temperature output { margin-left: .35em; font-weight: 700; font-variant-numeric: tabular-nums; }
-.spin-domains .spin-temperature input { display: block; width: 100%; margin-inline: 0; min-height: 26px; accent-color: #245b53; }
+.spin-domains .spin-field-head { display: flex; justify-content: space-between; align-items: baseline; gap: .25rem 1rem; flex-wrap: wrap; margin-bottom: .5rem; color: #3d5751; }
+.spin-domains .spin-field-head label { display: flex; flex-direction: column; flex: 1 1 120px; font-size: .85rem; }
+.spin-domains .spin-field-head input { width: 100%; margin: .15rem 0 0; min-height: 26px; }
+.spin-domains output { font-weight: 700; font-variant-numeric: tabular-nums; }
+.spin-domains .spin-boundaries { font-size: .75rem; }
 .spin-domains .spin-surface { position: relative; border: 1px solid #476e66; background: #123c37; }
 .spin-domains canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; image-rendering: pixelated; cursor: crosshair; touch-action: none; }
 .spin-domains canvas:focus-visible { outline: 3px solid #b26930; outline-offset: 3px; }
-.spin-domains .spin-reticle {
-  position: absolute;
-  width: 8%; aspect-ratio: 1; transform: translate(-50%, -50%);
-  border: 1px solid #fffdf4; box-shadow: 0 0 0 1px #173b35;
-  border-radius: 50%; pointer-events: none;
-}
-.spin-domains figcaption { padding-block: .48rem; color: #3d5751; font-size: .8rem; }
-.spin-domains figcaption output { font-weight: 700; font-variant-numeric: tabular-nums; }
+.spin-domains .spin-locator { display: flex; gap: .7rem; align-items: center; margin-bottom: .8rem; font-size: .83rem; color: #3d5751; }
+.spin-domains .spin-locator canvas { width: 112px; max-width: 33%; border: 1px solid #476e66; flex: 0 0 auto; }
+.spin-domains .spin-reticle { position: absolute; width: 8%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 1px solid #fffdf4; box-shadow: 0 0 0 1px #173b35; border-radius: 50%; pointer-events: none; }
+.spin-domains[data-scale=lens] .spin-reticle { width: 5%; }
 .spin-domains .spin-observation { margin-block: .7rem; min-height: 2.7em; line-height: 1.5; }
 .spin-domains .spin-transport { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; }
 .spin-domains button, .spin-domains select { color: inherit; font: inherit; padding: .3rem .65rem; min-height: 44px; border: 1px solid #a5b1a7; border-radius: 4px; background: #fbfaf6; }
@@ -26,6 +31,8 @@
 .spin-domains summary { cursor: pointer; }
 .spin-domains :focus-visible { outline: 2px solid #a2541c; outline-offset: 2px; }
 @media (max-width: 460px) {
-  .spin-domains figcaption { font-size: .73rem; }
+  .spin-domains .spin-setting { gap: .25rem .55rem; margin-bottom: .55rem; }
+  .spin-domains .spin-setting label { margin-right: .25rem; font-size: .8rem; }
+  .spin-domains .spin-boundaries { font-size: .72rem; }
   .spin-domains .spin-transport { gap: .5rem; font-size: .85rem; }
 }

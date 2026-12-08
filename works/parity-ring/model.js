@@ -18,3 +18,22 @@ export function propagate(state) {
 export function walk(edges) {
   return edges.reduce((xs, edge) => [...xs, xs.at(-1) ^ edge], [0]);
 }
+
+// Fixed edges leave two possible colorings when the constraints are consistent.
+// Hamming distance is the cost of reaching a coloring by single-vertex flips.
+export function minimumRepair(state) {
+  if (parity(state.edges)) return null;
+  const solution = propagate(state).bits;
+  const inverse = solution.map(value => 1 - value);
+  const changed = target => target.flatMap((value, i) => value === state.bits[i] ? [] : [i]);
+  const alternatives = [changed(solution), changed(inverse)];
+  const cost = Math.min(...alternatives.map(indices => indices.length));
+  return { cost, next: [...new Set(alternatives.filter(indices => indices.length === cost).flat())] };
+}
+
+export function puzzle(index = 0) {
+  const start = initial();
+  const pairs = [[0,3],[1,3],[0,1,3,4],[0,1,2,3],[3,5]];
+  start.edges = start.edges.map((_, i) => Number(pairs[index % pairs.length].includes(i)));
+  return start;
+}

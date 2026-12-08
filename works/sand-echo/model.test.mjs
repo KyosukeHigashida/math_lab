@@ -55,3 +55,43 @@ test('snapshot waves preserve mass and agree with individual stabilization', asy
   assert.deepEqual(firingWave(first.board, side).fired, [center - side, center - 1, center + 1, center + side]);
   assert.equal(first.board.reduce((a, b) => a + b, first.lost), 3 * side ** 2 + 1);
 });
+
+test('order independence includes the entire odometer and escaped mass on the 7 × 7 comparison grid', async () => {
+  const { stabilizeGrid } = await import('./model.js');
+  const side = 7, source = Array(side ** 2).fill(3);
+  source[24] += 3;
+  source[10] += 2;
+  assert.deepEqual(stabilizeGrid(source, side), stabilizeGrid(source, side, true));
+});
+
+test('burning test enumerates 192 recurrent configurations on the wired 2 × 2 grid', async () => {
+  const { burningAddition, burningTest, composeSand, sandIdentity } = await import('./model.js');
+  assert.deepEqual(burningAddition(2), [2, 2, 2, 2]);
+  assert(!burningTest([0, 0, 0, 0], 2).recurrent);
+  let recurrent = 0;
+  const identity = sandIdentity(2);
+  for (let bits = 0; bits < 256; bits++) {
+    const stable = Array.from({ length: 4 }, (_, i) => (bits >> (2 * i)) & 3);
+    const result = burningTest(stable, 2);
+    if (!result.recurrent) continue;
+    recurrent++;
+    assert.deepEqual(result.board, stable);
+    assert.deepEqual(composeSand(identity, stable, 2), stable);
+  }
+  assert.equal(recurrent, 192); // determinant of the reduced Laplacian
+});
+
+test('the actual 5 × 5 group samples close under sum and stabilization and have a nonempty identity', async () => {
+  const { composeSand, burningTest, sandIdentity } = await import('./model.js');
+  const side = 5, maximum = Array(side ** 2).fill(3);
+  const identity = sandIdentity(side);
+  const pulse = maximum.map((_, index) => index === 12 ? 1 : 0);
+  const a = composeSand(maximum, pulse, side);
+  assert(identity.some(Boolean));
+  assert(burningTest(identity, side).recurrent);
+  assert.deepEqual(composeSand(identity, a, side), a);
+  const ab = composeSand(a, maximum, side);
+  assert.deepEqual(ab, composeSand(maximum, a, side));
+  assert(burningTest(ab, side).recurrent);
+  assert.deepEqual(composeSand(ab, a, side), composeSand(a, composeSand(maximum, a, side), side));
+});

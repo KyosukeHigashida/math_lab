@@ -47,7 +47,11 @@ export function normal(word, mode) {
 export const key = (w, m) => JSON.stringify(normal(w, m));
 export const equal = (u, v, m) => key(u, m) === key(v, m);
 export function graph(mode, radius = 2) {
-  const nodes = [{ word: [], distance: 0, key: key([], mode) }],
+  return graphFrom([], mode, radius);
+}
+
+export function graphFrom(origin, mode, radius = 2) {
+  const nodes = [{ word: [...origin], distance: 0, key: key(origin, mode), walk: [] }],
     edges = [],
     seen = new Map([[nodes[0].key, 0]]);
   for (const node of nodes) {
@@ -62,13 +66,32 @@ export function graph(mode, radius = 2) {
         continue;
       if (!seen.has(k)) {
         seen.set(k, nodes.length);
-        nodes.push({ word: w, distance: node.distance + 1, key: k });
+        nodes.push({ word: w, distance: node.distance + 1, key: k, walk: [...node.walk, c] });
       }
       edges.push({ from: seen.get(node.key), to: seen.get(k), letter: c });
     }
   }
   return { nodes, edges };
 }
+// Cayley edges are directed and generator-labelled even when endpoints agree.
+export function quotientClasses(source, mode) {
+  const vertices = new Map(), edges = new Map();
+  function add(table, label, item) {
+    if (!table.has(label)) table.set(label, []);
+    table.get(label).push(item);
+  }
+  source.nodes.forEach((node, index) => add(vertices, key(node.word, mode), index));
+  source.edges.forEach(edge => {
+    if (edge.letter === edge.letter.toLowerCase()) {
+      add(edges, JSON.stringify([key(source.nodes[edge.from].word, mode), edge.letter]), edge);
+    }
+  });
+  return {
+    vertices: [...vertices.values()].filter(group => group.length > 1),
+    edges: [...edges.values()].filter(group => group.length > 1),
+  };
+}
+
 export function tex(w, mode) {
   const n = normal(w, mode);
   if (mode === "abelian" || mode === "torus") return `(${n.join(",")})`;

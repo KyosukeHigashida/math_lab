@@ -1,24 +1,31 @@
-import { FIELD_SIZE as N, brushCells, energy, random, seedField, updateBoth } from './model.js';
+import {
+  FIELD_SIZE as N, applyProposal, brushCells, decideProposal, energy, neighbors,
+  nextProposal, random, seedField, updateBoth,
+} from './model.js';
 
-const paintRadius = 4;
-const ink = [18, 70, 67];
-const light = [245, 231, 206];
-const markInk = [124, 187, 174];
-const markLight = [227, 159, 101];
+let mountNumber = 0;
+const lensSize = 15;
+const lensHalf = Math.floor(lensSize / 2);
+const scale = 24;
 const defaults = [1.5, 3.8];
+const wrap = value => (value + N) % N;
+const initialLens = { x: 80, y: 53 };
+const cursorKeys = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+const palette = { 1: [18, 70, 67, 255], '-1': [245, 231, 206, 255] };
 
 const field = index => `
-  <figure class="spin-field">
-    <label class="spin-temperature">
-      <span>${index === 0 ? '左の温度' : '右の温度'} <output>${defaults[index].toFixed(1)}</output></span>
-      <input type="range" name="temp-${index}" min="0" max="5" step="0.1" value="${defaults[index]}" aria-label="${index === 0 ? '左の温度' : '右の温度'}">
-    </label>
+  <figure class="spin-field" ${index === 1 ? 'data-reference hidden' : ''}>
+    <figcaption class="spin-field-head">
+      <label><span>${index === 0 ? '観察盤' : '比較盤'}の温度 <output>${defaults[index].toFixed(1)}</output></span>
+        <input type="range" name="temp-${index}" min="0" max="5" step="0.1" value="${defaults[index]}" aria-label="${index === 0 ? '観察盤' : '比較盤'}の温度">
+      </label>
+      <span class="spin-boundaries">逆向きに接する辺 <output aria-live="off"></output></span>
+    </figcaption>
     <div class="spin-surface">
       <canvas width="${N}" height="${N}" tabindex="0" role="application"
-        aria-label="${index === 0 ? '左' : '右'}のスピン格子"></canvas>
+        aria-label="${index === 0 ? '観察盤' : '比較盤'}のスピン格子" aria-description="矢印で位置を選択し、スペースで編集します。ピリオドで一手進めます。"></canvas>
       <span class="spin-reticle" aria-hidden="true" hidden></span>
     </div>
-    <figcaption>逆向きに接する辺 <output></output></figcaption>
   </figure>`;
 
 export async function mount(root, { math = window.SiteMath } = {}) {
@@ -26,233 +33,293 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const events = new AbortController();
   const listen = { signal: events.signal };
   root.classList.add('spin-domains');
-  // State and rendering resources remain independent for each mount.
+  const controlsId = `spin-${++mountNumber}`;
   root.innerHTML = `
+    <div class="spin-setting">
+      <fieldset><legend>盤の表示</legend><label><input name="${controlsId}-mode" type="radio" value="one" checked>一盤を観察</label><label><input name="${controlsId}-mode" type="radio" value="pair">二盤を比較</label></fieldset>
+      <fieldset><legend>見る範囲</legend><label><input name="${controlsId}-scale" type="radio" value="whole" checked>全体</label><label><input name="${controlsId}-scale" type="radio" value="lens">拡大</label></fieldset>
+    </div>
+    <section class="spin-locator" hidden aria-label="拡大位置">
+      <canvas width="${N}" height="${N}" tabindex="0" role="application" aria-label="拡大位置の見取り図" aria-description="クリックか矢印キーで、拡大する位置を移します。比較盤も同じ位置を表示します。"></canvas>
+      <p>小さな見取り図で場所を選び、拡大盤で一マスずつ描けます。</p>
+    </section>
     <div class="spin-fields">${field(0)}${field(1)}</div>
     <p class="spin-observation" role="status"></p>
     <div class="spin-transport" role="group" aria-label="時間発展の操作">
       <button type="button" data-act="play">再生</button>
+      <button type="button" data-act="step">一掃進める</button>
       <label>速さ <select name="speed"><option value="0.5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label>
       <button type="button" data-act="reset">初期状態へ</button>
     </div>
-    <p class="spin-key">濃緑と砂色は逆向きのスピン。盤の端は反対側につながります。キー操作は矢印で位置を選び、スペースで描く。ピリオドで一掃進めます。</p>
+    <p class="spin-key">濃緑と砂色は逆向きのスピン。盤の端は反対側につながります。盤のキー操作は矢印で位置、スペースで編集、ピリオドで一手。</p>
     <details>
       <summary>模様が生まれるしくみ</summary>
-      <p>隣同士がそろうとエネルギーが下がります。二つの盤に同じマス・同じ乱数を毎回与えます。エネルギーを上げる反転が温度によって異なる確率で採用され、そろった領域の境目が違う動きをします。下の割合は、上下左右で向きが異なる辺の本数を、盤全体の辺の本数で割った値です。</p>
+      <p>隣同士がそろうとエネルギーが下がります。二つの盤に同じマス・同じ乱数を与えます。温度が違えば、エネルギーを上げる反転の受け入れやすさが違います。表示を一盤にしている間も比較盤には同じ提案が入ります。筆跡はどちらの盤にも同じ向きで描きます。</p>
       <div data-display="true" data-tex="E=-\\sum_{\\langle i,j\\rangle}s_i s_j,\\qquad P(\\text{反転})=\\min(1,e^{-\\Delta E/T})"></div>
-      <p>温度がゼロならエネルギーが上がる反転を拒否します。一掃は格子の点数と同じ回数の提案です。同じ点を複数回選ぶことがあります。描いた模様は温度による更新とは別の外部編集です。有限の盤で途中の模様を眺める実験のため、平衡や相転移の証明には使えません。</p>
+      <p>温度がゼロならエネルギーが上がる反転を拒否します。一掃は盤の点数と同じ回数の提案です。拡大では、次に範囲内へ当たる提案の前後を分けて見せます。その間に範囲外へ当たった提案も順に実行します。観察の速さは物理時間ではありません。この有限盤の途中の模様だけから、平衡や相転移は判定できません。</p>
     </details>`;
 
-  const description = root.querySelector('.spin-key');
-  // aria-description is local to each canvas and needs no shared document id.
   const figures = [...root.querySelectorAll('.spin-field')].map(element => {
     const canvas = element.querySelector('canvas');
-    canvas.setAttribute('aria-description', description.textContent);
     const ctx = canvas.getContext('2d', { alpha: false });
-    return { canvas, ctx, image: ctx.createImageData(N, N), reticle: element.querySelector('.spin-reticle'),
+    return { element, canvas, ctx, image: ctx.createImageData(N, N), reticle: element.querySelector('.spin-reticle'),
       temperature: element.querySelector('input'), tempReadout: element.querySelector('label output'),
-      boundaryReadout: element.querySelector('figcaption output') };
+      boundaryReadout: element.querySelector('.spin-boundaries output') };
   });
+  const locator = root.querySelector('.spin-locator');
+  const map = locator.querySelector('canvas');
+  const mapCtx = map.getContext('2d');
+  const overview = mapCtx.createImageData(N, N);
   const observation = root.querySelector('.spin-observation');
-  const playButton = root.querySelector('[data-act=play]');
-  const speedSelect = root.querySelector('[name=speed]');
+  const play = root.querySelector('[data-act=play]');
+  const step = root.querySelector('[data-act=step]');
+  const speed = root.querySelector('[name=speed]');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  let boards, touches, rng, proposals, temperatures, point;
-  let stroke = null, playing = false, frame = 0, lastStep = 0, disposed = false;
-  let transientFrame = 0;
-  const marksVisibleFor = 460;
+  let boards, rng, proposals, temperatures, point, center, pending, inspection;
+  let compare = false, zoomed = false, stroke = null, playing = false, frame = 0, lastStep = 0;
 
-  function boundaryShare(board) {
-    const bonds = 2 * N * N;
-    return (energy(board, N) + bonds) * 100 / (2 * bonds);
+  function report(message) { if (observation.textContent !== message) observation.textContent = message; }
+  function hint() {
+    report(zoomed ? '橙の枠が反転候補、斜線は判断に関わる四隣。拡大範囲に当たった提案を一つずつ追えます。'
+      : compare ? '両盤に同じ点・同じ乱数を提案します。温度の違いで境目の動きが変わります。'
+        : '盤面をなぞって境目を描こう。描いた形がどうほどけるか、再生して見てみよう。');
   }
-
-  function draw(now = performance.now()) {
-    for (let i = 0; i < figures.length; i++) {
-      const { ctx, image, reticle, boundaryReadout } = figures[i];
-      const board = boards[i];
-      for (let index = 0; index < board.length; index++) {
-        const spin = board[index];
-        const color = spin === 1 ? ink : light;
-        const highlight = spin === 1 ? markInk : markLight;
-        const amount = motion.matches ? 0 : Math.max(0, Math.min(1, (touches[index] - now) / marksVisibleFor));
-        const offset = index * 4;
-        for (let channel = 0; channel < 3; channel++) {
-          image.data[offset + channel] = color[channel] + (highlight[channel] - color[channel]) * amount;
-        }
-        image.data[offset + 3] = 255;
+  function inLens(index) {
+    const x = wrap(index % N - center.x + lensHalf);
+    const y = wrap(Math.floor(index / N) - center.y + lensHalf);
+    return x < lensSize && y < lensSize ? { x, y } : null;
+  }
+  function fromLens(x, y) { return { x: wrap(center.x - lensHalf + x), y: wrap(center.y - lensHalf + y) }; }
+  function fillImage(image, board) {
+    for (let i = 0; i < board.length; i++) image.data.set(palette[board[i]], i * 4);
+  }
+  function drawLens(ctx, board, result) {
+    for (let y = 0; y < lensSize; y++) {
+      for (let x = 0; x < lensSize; x++) {
+        const p = fromLens(x, y);
+        ctx.fillStyle = board[p.y * N + p.x] === 1 ? '#124643' : '#f5e7ce';
+        ctx.fillRect(x * scale, y * scale, scale, scale);
+        ctx.strokeStyle = '#867c6b'; ctx.lineWidth = .6;
+        ctx.strokeRect(x * scale + .3, y * scale + .3, scale - .6, scale - .6);
       }
-      ctx.putImageData(image, 0, 0);
-      reticle.hidden = point === null;
-      if (point) {
-        reticle.style.left = `${(point.x + .5) / N * 100}%`;
-        reticle.style.top = `${(point.y + .5) / N * 100}%`;
-      }
-      boundaryReadout.value = `${boundaryShare(board).toFixed(1)}%`;
     }
-    root.dataset.result = String(proposals);
+    if (!inspection) return;
+    for (const neighbor of neighbors(inspection.index, N)) {
+      const p = inLens(neighbor);
+      if (!p) continue;
+      const x = p.x * scale, y = p.y * scale;
+      ctx.lineWidth = 3; ctx.strokeStyle = '#fffefa';
+      ctx.beginPath(); ctx.moveTo(x + 5, y + scale - 5); ctx.lineTo(x + scale - 5, y + 5); ctx.stroke();
+      ctx.lineWidth = 1.3; ctx.strokeStyle = '#362c27'; ctx.stroke();
+    }
+    const p = inLens(inspection.index);
+    if (!p) return;
+    const x = p.x * scale, y = p.y * scale;
+    ctx.strokeStyle = '#eeb068'; ctx.lineWidth = 3.5;
+    ctx.strokeRect(x + 1.75, y + 1.75, scale - 3.5, scale - 3.5);
+    if (inspection.phase === 'result') {
+      ctx.fillStyle = '#ffecb9'; ctx.beginPath(); ctx.arc(x + 12, y + 12, 7, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = '#3b3128'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(result.accepted ? '✓' : '×', x + 12, y + 16);
+    }
   }
-
+  function drawMap() {
+    fillImage(overview, boards[0]); mapCtx.putImageData(overview, 0, 0);
+    mapCtx.strokeStyle = '#edb977'; mapCtx.lineWidth = 2;
+    for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) {
+      mapCtx.strokeRect(center.x - lensHalf + dx, center.y - lensHalf + dy, lensSize, lensSize);
+    }
+  }
+  function draw() {
+    const dims = zoomed ? lensSize * scale : N;
+    for (const [i, f] of figures.entries()) {
+      f.element.hidden = i === 1 && !compare;
+      if (f.element.hidden) continue;
+      if (f.canvas.width !== dims) { f.canvas.width = dims; f.canvas.height = dims; }
+      if (zoomed) drawLens(f.ctx, boards[i], inspection?.results[i]);
+      else { fillImage(f.image, boards[i]); f.ctx.putImageData(f.image, 0, 0); }
+      const cursor = point && (zoomed ? inLens(point.y * N + point.x) : point);
+      f.reticle.hidden = !cursor;
+      if (cursor) {
+        const count = zoomed ? lensSize : N;
+        f.reticle.style.left = `${(cursor.x + .5) / count * 100}%`;
+        f.reticle.style.top = `${(cursor.y + .5) / count * 100}%`;
+      }
+      const bonds = 2 * N * N;
+      f.boundaryReadout.value = `${((energy(boards[i], N) + bonds) * 100 / (2 * bonds)).toFixed(1)}%`;
+    }
+    locator.hidden = !zoomed;
+    if (zoomed) drawMap();
+    root.dataset.result = String(proposals);
+    root.dataset.mode = compare ? 'pair' : 'one';
+    root.dataset.scale = zoomed ? 'lens' : 'whole';
+    root.dataset.phase = inspection?.phase ?? '';
+    root.dataset.candidate = inspection?.index ?? '';
+    step.textContent = !zoomed ? '一掃進める' : inspection?.phase === 'proposal' ? '結果を見る' : '次の局所提案';
+  }
+  function consume(proposal) { applyProposal(boards, temperatures, proposal, N); proposals++; }
   function advance(count) {
+    if (pending) { consume(pending); pending = null; count--; }
     updateBoth(boards, temperatures, rng, count, N);
     proposals += count;
+    inspection = null;
   }
-
+  function inspect() {
+    if (pending && inspection?.phase === 'proposal') {
+      consume(pending);
+      pending = null;
+      inspection.phase = 'result';
+    } else {
+      if (pending && !inLens(pending.index)) { consume(pending); pending = null; }
+      for (let k = 0; !pending && k < 4096; k++) {
+        const proposal = nextProposal(rng, N);
+        if (inLens(proposal.index)) pending = proposal;
+        else consume(proposal);
+      }
+      if (!pending) { inspection = null; report('範囲外の提案を進めました。次の局所提案を待ちます。'); return; }
+      inspection = { ...pending, phase: 'proposal', results: boards.map((board, i) => decideProposal(board, temperatures[i], pending, N)) };
+    }
+    const labels = ['観察盤', '比較盤'];
+    const description = inspection.results.slice(0, compare ? 2 : 1).map((result, i) => {
+      const same = 2 + result.change / 4;
+      const probability = `${(100 * result.probability).toFixed(1)}%`;
+      const outcome = inspection.phase === 'result' ? result.accepted ? '、反転' : '、そのまま' : '';
+      return `${labels[i]}：同じ向きの隣 ${same}/4、反転確率 ${probability}${outcome}`;
+    }).join(' ／ ');
+    report(description);
+  }
   function tick(now) {
-    if (!playing || disposed) return;
-    if (!lastStep || now - lastStep >= 48) {
-      advance(Math.round(N * N * .32 * Number(speedSelect.value)));
+    if (!playing) return;
+    const rate = Number(speed.value);
+    if (!lastStep || now - lastStep >= (zoomed ? 680 / rate : 48)) {
+      if (zoomed) inspect(); else advance(Math.round(N * N * .3 * rate));
       lastStep = now;
-      draw(now);
+      draw();
     }
     frame = requestAnimationFrame(tick);
   }
-
   function playback(next) {
     playing = next && !document.hidden;
     root.dataset.playing = String(playing);
-    playButton.textContent = playing ? '一時停止' : '再生';
+    play.textContent = playing ? '一時停止' : '再生';
+    observation.setAttribute('aria-live', playing ? 'off' : 'polite');
     cancelAnimationFrame(frame);
-    if (playing) {
-      lastStep = 0;
-      frame = requestAnimationFrame(tick);
-    }
+    if (playing) { lastStep = performance.now(); frame = requestAnimationFrame(tick); }
   }
-
   function reset() {
     playback(false);
-    stroke = null;
-    cancelAnimationFrame(transientFrame);
-    const initial = seedField();
-    boards = [[...initial], [...initial]];
-    touches = new Float64Array(N * N);
-    rng = random();
-    point = null;
-    proposals = 0;
-    temperatures = [...defaults];
-    speedSelect.value = '1';
-    for (let i = 0; i < figures.length; i++) {
-      figures[i].temperature.value = temperatures[i];
-      figures[i].tempReadout.value = temperatures[i].toFixed(1);
+    stroke = point = pending = inspection = null;
+    const seed = seedField();
+    boards = [[...seed], [...seed]];
+    rng = random(); proposals = 0; temperatures = [...defaults];
+    center = { ...initialLens };
+    speed.value = '1';
+    for (const [i, f] of figures.entries()) {
+      f.temperature.value = temperatures[i]; f.tempReadout.value = temperatures[i].toFixed(1);
     }
-    observation.textContent = '同じ模様から開始。どちらの盤をなぞっても、両方に同じ筆跡が入ります。';
+    hint(); draw();
+  }
+  function coordinates(event, canvas, size) {
+    const bounds = canvas.getBoundingClientRect();
+    const clamp = value => Math.max(0, Math.min(size - 1, Math.floor(value * size)));
+    return { x: clamp((event.clientX - bounds.left) / bounds.width), y: clamp((event.clientY - bounds.top) / bounds.height) };
+  }
+  function edit(from, to, spin) {
+    const size = zoomed ? lensSize : N;
+    for (const i of brushCells(from, to, zoomed ? 0 : 4, size)) {
+      const cell = zoomed ? fromLens(i % size, Math.floor(i / size)) : { x: i % size, y: Math.floor(i / size) };
+      const index = cell.y * N + cell.x;
+      boards[0][index] = spin;
+      boards[1][index] = spin;
+    }
+    point = zoomed ? fromLens(to.x, to.y) : to;
+    inspection = null;
+    const color = spin === 1 ? '濃緑' : '砂色';
+    report(compare ? `${color}のスピンを両盤の同じ位置に描きました。` : `${color}のスピンを描きました。`);
     draw();
   }
-
-  function mark(from, to, spin) {
-    point = to;
-    const now = performance.now();
-    for (const i of brushCells(from, to, paintRadius)) {
-      boards[0][i] = spin;
-      boards[1][i] = spin;
-      touches[i] = now + marksVisibleFor;
-    }
-    const message = spin === 1 ? '濃緑の向きを両方に描きました。' : '砂色の向きを両方に描きました。';
-    if (observation.textContent !== message) observation.textContent = message;
-    draw(now);
-    cancelAnimationFrame(transientFrame);
-    if (!motion.matches) {
-      const fade = time => {
-        if (disposed) return;
-        draw(time);
-        if (time < now + marksVisibleFor) transientFrame = requestAnimationFrame(fade);
-      };
-      transientFrame = requestAnimationFrame(fade);
-    }
+  function stepOnce() {
+    playback(false);
+    if (zoomed) inspect(); else { advance(N * N); hint(); }
+    draw();
   }
-
-  function coords(event, canvas) {
-    const bounds = canvas.getBoundingClientRect();
-    const clamp = n => Math.max(0, Math.min(N - 1, n));
-    return {
-      x: clamp(Math.floor((event.clientX - bounds.left) / bounds.width * N)),
-      y: clamp(Math.floor((event.clientY - bounds.top) / bounds.height * N)),
-    };
-  }
-
-  reset();
-  for (const [i, figure] of figures.entries()) {
-    const { canvas, temperature, tempReadout } = figure;
-    canvas.addEventListener('pointerdown', event => {
+  for (const [i, f] of figures.entries()) {
+    f.canvas.addEventListener('pointerdown', event => {
       if (stroke || event.button !== 0) return;
-      canvas.focus({ preventScroll: true });
-      const start = coords(event, canvas);
-      stroke = { id: event.pointerId, canvas, point: start, spin: -boards[i][start.y * N + start.x], resume: playing };
-      playback(false);
-      canvas.setPointerCapture(event.pointerId);
-      mark(start, start, stroke.spin);
+      f.canvas.focus({ preventScroll: true });
+      const start = coordinates(event, f.canvas, zoomed ? lensSize : N);
+      const boardCell = zoomed ? fromLens(start.x, start.y) : start;
+      const spin = -boards[i][boardCell.y * N + boardCell.x];
+      stroke = { id: event.pointerId, start, spin, resume: playing };
+      playback(false); f.canvas.setPointerCapture(event.pointerId);
+      edit(start, start, spin);
     }, listen);
-    canvas.addEventListener('pointermove', event => {
-      if (stroke?.id !== event.pointerId || stroke.canvas !== canvas) return;
-      const next = coords(event, canvas);
-      if (stroke.point.x === next.x && stroke.point.y === next.y) return;
-      mark(stroke.point, next, stroke.spin);
-      stroke.point = next;
+    f.canvas.addEventListener('pointermove', event => {
+      if (stroke?.id !== event.pointerId) return;
+      const next = coordinates(event, f.canvas, zoomed ? lensSize : N);
+      if (next.x === stroke.start.x && next.y === stroke.start.y) return;
+      edit(stroke.start, next, stroke.spin); stroke.start = next;
     }, listen);
-    const finish = event => {
-      if (stroke?.id !== event.pointerId || stroke.canvas !== canvas) return;
-      const resume = stroke.resume;
-      stroke = null;
-      if (resume) {
-        playback(true);
-        observation.textContent = '同じ筆跡の境目が、二つの温度でどう動くか見比べよう。';
-      }
-    };
-    for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(event, finish, listen);
-
-    canvas.addEventListener('keydown', event => {
-      const offsets = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-      if (!Object.hasOwn(offsets, event.key) && ![' ', '.', 'Enter'].includes(event.key)) return;
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) f.canvas.addEventListener(type, event => {
+      if (stroke?.id !== event.pointerId) return;
+      const resume = stroke.resume; stroke = null;
+      if (resume) playback(true);
+    }, listen);
+    f.canvas.addEventListener('keydown', event => {
+      if (!Object.hasOwn(cursorKeys, event.key) && ![' ', 'Enter', '.'].includes(event.key)) return;
       event.preventDefault();
+      if (event.key === '.') { stepOnce(); return; }
       playback(false);
-      point ??= { x: N >> 1, y: N >> 1 };
-      if (event.key === '.') {
-        advance(N * N);
-      } else if (event.key === ' ' || event.key === 'Enter') {
-        mark(point, point, -boards[i][point.y * N + point.x]);
+      point = zoomed ? (point && inLens(point.y * N + point.x) ? point : { ...center }) : point ?? { ...center };
+      if (event.key === ' ' || event.key === 'Enter') {
+        const current = zoomed ? inLens(point.y * N + point.x) : point;
+        edit(current, current, -boards[i][point.y * N + point.x]);
         return;
-      } else {
-        const [dx, dy] = offsets[event.key];
-        point = { x: (point.x + dx + N) % N, y: (point.y + dy + N) % N };
       }
+      const [dx, dy] = cursorKeys[event.key];
+      const next = { x: wrap(point.x + dx), y: wrap(point.y + dy) };
+      if (!zoomed || inLens(next.y * N + next.x)) point = next;
       draw();
     }, listen);
-    temperature.addEventListener('input', () => {
-      temperatures[i] = Number(temperature.value);
-      tempReadout.value = temperatures[i].toFixed(1);
-      observation.textContent = '温度を変更しました。今の配置から、新しい温度で進みます。';
+    f.temperature.addEventListener('input', () => {
+      temperatures[i] = Number(f.temperature.value);
+      f.tempReadout.value = temperatures[i].toFixed(1);
+      inspection = null; hint(); draw();
     }, listen);
   }
-
-  playButton.addEventListener('click', () => {
-    playback(!playing);
-    observation.textContent = playing ? '二つの盤が、同じ場所で反転を試しています。' : '停止しました。盤面を描き足して、同じ筆跡から再開できます。';
+  function relocate(next) { center = next; point = inspection = null; hint(); draw(); }
+  map.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    relocate(coordinates(event, map, N));
   }, listen);
+  map.addEventListener('keydown', event => {
+    if (!Object.hasOwn(cursorKeys, event.key)) return;
+    event.preventDefault();
+    const [x, y] = cursorKeys[event.key];
+    relocate({ x: wrap(center.x + x), y: wrap(center.y + y) });
+  }, listen);
+  root.querySelectorAll('.spin-setting input').forEach(control => control.addEventListener('change', () => {
+    playback(false);
+    stroke = inspection = null;
+    if (control.name.endsWith('-mode')) compare = control.value === 'pair';
+    else {
+      zoomed = control.value === 'lens';
+      if (zoomed && point) center = { ...point };
+    }
+    hint(); draw();
+  }, listen));
+
+  play.addEventListener('click', () => playback(!playing), listen);
+  step.addEventListener('click', stepOnce, listen);
   root.querySelector('[data-act=reset]').addEventListener('click', reset, listen);
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
-      if (stroke) stroke.resume = false;
-      playback(false);
-    }
+    if (document.hidden) { if (stroke) stroke.resume = false; playback(false); }
   }, listen);
   motion.addEventListener('change', () => {
-    if (motion.matches) {
-      if (stroke) stroke.resume = false;
-      playback(false);
-      cancelAnimationFrame(transientFrame);
-      draw();
-    }
+    if (motion.matches) { if (stroke) stroke.resume = false; playback(false); }
   }, listen);
-
+  reset();
   await math.render(root);
-  if (!motion.matches) playback(true);
   root.dataset.ready = 'true';
-  return { destroy() {
-    disposed = true;
-    playback(false);
-    cancelAnimationFrame(transientFrame);
-    events.abort();
-    root.replaceChildren();
-    delete root.dataset.ready;
-  } };
+  return { destroy() { playback(false); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
 }

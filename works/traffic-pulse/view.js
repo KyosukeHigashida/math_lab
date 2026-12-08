@@ -1,8 +1,8 @@
-import { step } from './model.js';
+import { step, carDestination, carTrail, jamTails } from './model.js';
 
 const CELLS = 36;
 const CELL = 20;
-const ROAD_Y = 18;
+const ROAD_Y = 20;
 const ROAD_H = 55;
 const HISTORY_Y = 98;
 const HISTORY_ROWS = 27;
@@ -15,8 +15,9 @@ const start = () => Array.from({ length: CELLS }, (_, index) => Number(
 export async function mount(root, { math = window.SiteMath } = {}) {
   root.classList.add('traffic-workshop');
   root.innerHTML = `
-    <canvas width="1440" height="${HEIGHT * 2}" tabindex="0" aria-label="環状道路と時空図" aria-keyshortcuts="ArrowLeft ArrowRight Enter Space Shift+ArrowLeft Shift+ArrowRight"
+    <canvas width="1440" height="${HEIGHT * 2}" tabindex="0" aria-label="環状道路と時空図" aria-keyshortcuts="ArrowLeft ArrowRight Enter Space Shift+ArrowLeft Shift+ArrowRight T"
       data-road></canvas>
+    <p class="traffic-legend"><span data-leg="car">青い線 · 選んだ車</span><span data-leg="jam">橙の印 · 渋滞の最後尾</span></p>
     <p data-observation role="status"></p>
     <div class="traffic-controls">
       <button data-play type="button">走らせる</button>
@@ -24,8 +25,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <button data-reset type="button">初期配置</button>
     </div>
     <details><summary>道路と時空図の読み方</summary>
-      <p>上の道路は右端から左端へつながっています。橙色はすぐ前に車がいて今の拍では動けない車です。下の一列は一拍の配置で、上が新しく、下が過去です。車の軌跡と、橙色の渋滞の境目を別々に追ってみましょう。</p>
-      <p>道路を押して車を置く・除く。車をつかんで空きに動かせます。キーボードは左右矢印で場所を選び、Enterで置く・除く。Shiftと左右矢印で車を移します。Spaceで一拍進みます。</p>
+      <p>上の道路は右端から左端へつながっています。橙色はすぐ前に車がいて今の拍では動けない車です。下の一列は一拍の配置で、上が新しく、下が過去です。青い線は、押した一台の実際の移動です。橙色の印は、後ろが空きで前に車がいる車の位置です。渋滞の最後尾は、その役割を別の車が受け取るたびに後ろへ移り得ます。集団の合流・分裂で印が増減するため、橙の印は線では結びません。</p>
+      <p>走行中は車を押して追跡し、停止中は空きに車を置いたり、車をつかんで動かしたりできます。キーボードは左右矢印で場所を選び、Tで追跡、Enterで置く・除く。Shiftと左右矢印で車を移します。Spaceで一拍進みます。</p>
       <p>一拍は、全員が同時に右隣を調べ、空いている車だけが移る規則です。滑らかな移動は、その一拍の前後を結ぶ表示です。道路を編集すると、そこから新しい実験として時空図を描き直します。</p>
       <p>十分な時間が経ったとき、車の密度 <span data-tex="\\rho"></span> と、一拍・一マス当たりの通過数 <span data-tex="J"></span> の関係は
         <span data-tex="J=\\min(\\rho,1-\\rho)"></span> です。</p>
@@ -41,6 +42,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const events = new AbortController();
   let row = start();
   let history = [row];
+  let tracked = 20;
   let cursor = 12;
   let pointer = null;
   let running = false;
@@ -63,6 +65,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     context.fillRect(0, HISTORY_Y, 720, HEIGHT - HISTORY_Y);
     const progress = reduced.matches ? 0 : Math.min(1, elapsed / Number(speed.value));
 
+    const tails = jamTails(row);
+    context.fillStyle = '#e89356';
+    for (const tail of tails) {
+      const x = tail * CELL;
+      context.beginPath();
+      context.moveTo(x, ROAD_Y + ROAD_H - 6);
+      context.lineTo(x + 10, ROAD_Y + ROAD_H - 2);
+      context.lineTo(x + 10, ROAD_Y + ROAD_H - 10);
+      context.closePath();
+      context.fill();
+    }
     for (let index = 0; index < CELLS; index++) {
       context.fillStyle = '#395255';
       context.fillRect(index * CELL, ROAD_Y, 0.6, ROAD_H);
@@ -72,6 +85,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       context.fillStyle = canMove ? '#7cc4b9' : '#efa66e';
       context.fillRect(x + 2, ROAD_Y + 13, CELL - 4, 29);
       if (x + CELL > 720) context.fillRect(x - 720 + 2, ROAD_Y + 13, CELL - 4, 29);
+      if (index === tracked) {
+        context.strokeStyle = '#b6e7ff';
+        context.lineWidth = 2.8;
+        context.strokeRect(x + 3, ROAD_Y + 13, CELL - 6, 28);
+        if (x + CELL > 720) context.strokeRect(x - 720 + 3, ROAD_Y + 13, CELL - 6, 28);
+      }
     }
     if (canvas.matches(':focus-visible') || pointer) {
       context.strokeStyle = '#fff8da';
@@ -85,9 +104,32 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     for (const [age, state] of history.entries()) {
       for (let index = 0; index < CELLS; index++) {
         if (!state[index]) continue;
-        context.fillStyle = moving(state, index) ? '#33676b' : '#ac5030';
+        context.fillStyle = moving(state, index) ? '#587d7c' : '#b18d7d';
         context.fillRect(index * CELL + 0.4, HISTORY_Y + age * HISTORY_ROW_H, CELL - 0.8, HISTORY_ROW_H - 0.55);
       }
+    }
+    const track = tracked === null ? [] : carTrail(history, tracked);
+    track.forEach((cell, age) => {
+      const x = (cell + 0.5) * CELL, y = HISTORY_Y + (age + 0.5) * HISTORY_ROW_H;
+      if (age && Math.abs(cell - track[age - 1]) < 2) {
+        context.beginPath();
+        context.moveTo((track[age - 1] + 0.5) * CELL, y - HISTORY_ROW_H);
+        context.lineTo(x, y);
+        context.strokeStyle = '#0d4266';
+        context.lineWidth = 2.3;
+        context.stroke();
+      }
+      context.fillStyle = '#c5eaff';
+      context.strokeStyle = '#0d4266';
+      context.lineWidth = 1.1;
+      context.beginPath();
+      context.arc(x, y, 2.6, 0, 2 * Math.PI);
+      context.fill();
+      context.stroke();
+    });
+    for (const [age, state] of history.entries()) for (const tail of jamTails(state)) {
+      context.fillStyle = '#9d3e16';
+      context.fillRect(tail * CELL + 1, HISTORY_Y + age * HISTORY_ROW_H + 1, 3.8, HISTORY_ROW_H - 2);
     }
     context.fillStyle = '#405753';
     context.font = '600 13px system-ui';
@@ -96,10 +138,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.tick = String(tick);
     root.dataset.cars = String(row.reduce((sum, car) => sum + car, 0));
     root.dataset.playing = String(running);
+    root.dataset.trackedCar = tracked === null ? '' : String(tracked);
+    root.dataset.jamTails = tails.join(',');
+    root.dataset.trackLength = String(track.length);
   }
 
   function advance() {
     const result = step(row);
+    if (tracked !== null) tracked = carDestination(row, tracked);
     row = result.row;
     history = [row, ...history].slice(0, HISTORY_ROWS);
     tick++;
@@ -138,7 +184,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     running = true;
     play.textContent = '停止';
-    announce('走行中。道路を触ると止めて編集できます。');
+    announce('走行中。道路の車を押すと、その車の軌跡が青く残ります。');
     draw();
     frame = requestAnimationFrame(animate);
   }
@@ -157,9 +203,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       draw();
       return;
     }
+    if (origin === tracked) tracked = origin === target ? null : target;
     row = next;
     history = [row];
     tick = 0;
+    draw();
+  }
+
+  function trackCell(cell) {
+    if (!row[cell]) { announce('車を選ぶと、その車が走った青い線をたどれます。'); return; }
+    tracked = cell;
+    announce('この車を追跡中。橙の最後尾が動いても、青線は選んだ一台だけをたどります。');
     draw();
   }
 
@@ -167,6 +221,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const bounds = canvas.getBoundingClientRect();
     return {
       cell: Math.max(0, Math.min(CELLS - 1, Math.floor((event.clientX - bounds.left) * CELLS / bounds.width))),
+      x: (event.clientX - bounds.left) * 720 / bounds.width,
       y: (event.clientY - bounds.top) * HEIGHT / bounds.height,
     };
   }
@@ -174,6 +229,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   canvas.addEventListener('pointerdown', (event) => {
     const target = position(event);
     if (event.button !== 0 || pointer || target.y < ROAD_Y || target.y > ROAD_Y + ROAD_H) return;
+    if (running || event.shiftKey) {
+      const progress = reduced.matches ? 0 : Math.min(1, elapsed / Number(speed.value));
+      const car = row.findIndex((present, index) => {
+        if (!present) return false;
+        const x = (index + (moving(row, index) ? progress : 0)) * CELL;
+        return (target.x - x + 720) % 720 < CELL;
+      });
+      trackCell(car >= 0 ? car : target.cell);
+      return;
+    }
     stop();
     cursor = target.cell;
     pointer = { id: event.pointerId, origin: cursor };
@@ -194,8 +259,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }, { signal: events.signal });
   canvas.addEventListener('lostpointercapture', () => { pointer = null; draw(); }, { signal: events.signal });
   canvas.addEventListener('keydown', (event) => {
-    if (!['ArrowLeft', 'ArrowRight', 'Enter', ' '].includes(event.key)) return;
+    if (!['ArrowLeft', 'ArrowRight', 'Enter', ' ', 't', 'T'].includes(event.key)) return;
     event.preventDefault();
+    if (event.key.toLowerCase() === 't') { trackCell(cursor); return; }
     stop();
     if (event.key === 'Enter') edit(cursor, cursor);
     else if (event.key === ' ') { advance(); draw(); }
@@ -217,12 +283,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     history = [row];
     tick = 0;
     cursor = 12;
+    tracked = 20;
     announce('最初の渋滞に戻りました。');
     draw();
   }, { signal: events.signal });
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, { signal: events.signal });
   reduced.addEventListener('change', stop, { signal: events.signal });
-  announce('道路の車を動かして、流れ方を変えられます。');
+  announce('走らせると、選んだ車の青い跡と、渋滞の最後尾の橙の跡を比べられます。');
   draw();
   root.dataset.ready = 'true';
   return { destroy() { stop(); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };

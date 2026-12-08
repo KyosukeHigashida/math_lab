@@ -1,251 +1,408 @@
-import { flood, threshold, thresholds } from './model.js';
+import { components, flood, largestMerge, threshold, thresholds } from './model.js';
 
 const size = 96;
-const pixels = 768;
-const cell = pixels / size;
-const initialSeed = 71;
-let mountCount = 0;
-const clamp = (value, low = 0, high = 1) => Math.min(high, Math.max(low, value));
+const side = 768;
+const cell = side / size;
+const initialLevel = .54;
+const localSize = 11;
+let instances = 0;
 const ink = {
-  closed: [27, 42, 58],
-  open: [108, 131, 150],
-  wet: [69, 174, 180],
-  front: [169, 239, 227],
+  rock: [27, 38, 54], open: [117, 129, 148], giant: [113, 160, 144],
+  wet: [55, 149, 180], giantWet: [78, 180, 164], front: [159, 236, 233], justOpened: [251, 202, 132], justClosed: [119, 78, 83],
+  parents: [[231, 158, 140], [185, 166, 228], [164, 195, 139], [214, 176, 113]],
 };
-const percentile = value => `${(value * 100).toFixed(2)}%`;
+const pct = value => `${(Number(value) * 100).toFixed(1)}%`;
+const exact = value => `${(value * 100).toFixed(3)}%`;
+const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
 
 export async function mount(root, { math = window.SiteMath } = {}) {
   await math.ready;
+  const id = ++instances;
   const events = new AbortController();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const on = (node, event, action) => node.addEventListener(event, action, { signal: events.signal });
   root.classList.add('rain-connect');
   root.innerHTML = `
-    <figure class="rain-map">
-      <figcaption><span>上端から水が入る</span><span>同じ地形で水位を変える</span></figcaption>
-      <canvas width="${pixels}" height="${pixels}" tabindex="0"
-        aria-label="浸透格子。矢印で場所を選択、Enterでその高さまで開く。プラス・マイナスで水準を調整。"
-        aria-describedby="rain-keys"></canvas>
-      <div class="rain-outlet">下端</div>
-    </figure>
-    <p class="rain-status" role="status"></p>
-    <div class="rain-controls">
-      <button type="button" data-act="pause" disabled>探索を停止</button>
-      <label>探索速度 <select name="speed" aria-label="探索速度"><option value="1">標準</option><option value="0.5">ゆっくり</option><option value="2">速い</option></select></label>
-      <button type="button" data-act="next">別の地形</button>
-      <button type="button" data-act="reset">初めに戻す</button>
-    </div>
-    <p class="rain-keys" id="rain-keys">金色の印があるマスを押すと、そのマスが開きます。ほかのマスも試せます。上下にドラッグして水準を調整。キーボードは矢印とEnter、または ＋／−。</p>
-    <details><summary>水がどこまで届くか</summary>
-      <p>地形の各マスは固定した乱数を高さとして持ち、水準より低いマスが開きます。
-      紺は閉じたマス、灰青は開いているマス、水色は上端とつながったマスです。金色の線は、下端へ届く最短経路の一つです。</p>
-      <p>金色の印は、この地形で初めて貫通を起こすマスです。上下左右の隣だけを調べ、開き方が確定してから探索を一層ずつ表示します。探索の拍は実際の水が流れる時間を表しません。示す水準はこの有限な格子のもので、無限格子の臨界確率とは異なります。</p>
-      <div data-tex="\\text{開通条件：}\\quad U_{ij}<p" data-display="true"></div>
-    </details>`;
-  const canvas = root.querySelector('canvas');
-  const keys = root.querySelector('.rain-keys');
-  keys.id = `rain-keys-${++mountCount}`;
-  canvas.setAttribute('aria-describedby', keys.id);
-  const context = canvas.getContext('2d');
+    <section class="rain-lab">
+      <div class="rain-water">
+        <label for="rain-level-${id}">水準</label>
+        <input id="rain-level-${id}" type="range" name="level" min="0" max="1" step=".001" value="${initialLevel}">
+        <output for="rain-level-${id}"></output>
+        <button type="button" data-act="pause" disabled>一時停止</button>
+      </div>
+      <p class="rain-status" role="status"></p>
+      <div class="rain-pair">
+        <figure class="rain-map">
+          <figcaption>上端から水が入る</figcaption>
+          <canvas data-map width="${side}" height="${side}" tabindex="0"
+            aria-label="浸透格子。矢印で選択を移動。介入モードではEnterで開閉。"
+            aria-describedby="rain-inspect-${id}"></canvas>
+          <div class="rain-outlet">下端</div>
+        </figure>
+        <aside class="rain-side">
+          <figure>
+            <figcaption>拡大図</figcaption>
+            <canvas data-detail width="264" height="264" aria-label="選んだマスの拡大図。格子の矢印キーでもマスを選択できます。"></canvas>
+          </figure>
+          <p id="rain-inspect-${id}" class="rain-inspect" aria-live="polite"></p>
+          <label class="rain-edit"><input name="edit" type="checkbox">マスの開閉に介入する</label>
+          <p data-edits class="rain-edits"></p>
+          <button type="button" data-act="clear" hidden>介入を取り消す</button>
+          <details class="rain-legend" open>
+            <summary>図の色</summary>
+            <ul>
+              <li><i class="rock"></i>閉じたマス</li>
+              <li><i class="open"></i>開いたマス</li>
+              <li><i class="giant"></i>最大の連結成分</li>
+              <li><i class="wet"></i>上端から届く範囲</li>
+              <li><i class="giant-wet"></i>水が届く最大成分</li>
+              <li><i class="path"></i>下端への最短経路の一つ</li>
+            </ul>
+          </details>
+        </aside>
+      </div>
+      <div class="rain-controls">
+        <label>観察速度 <select name="speed"><option value="1">標準</option><option value=".5">ゆっくり</option><option value="2">速い</option></select></label>
+        <button type="button" data-act="next">別の地形</button>
+        <button type="button" data-act="reset">初めに戻す</button>
+      </div>
+      <details class="rain-hints">
+        <summary>貫通のヒント</summary>
+        <p data-hint>目印を見ると、どこを開けば貫通するかが分かります。</p>
+        <button type="button" data-act="hint">要のマスを示す</button>
+      </details>
+      <details class="rain-math">
+        <summary>水準と臨界確率</summary>
+        <p>各マスの高さは地形ごとに固定した一様乱数です。介入をしていないとき、四近傍を伝う水準の実験では、各マスは水準より低いと開きます。</p>
+        <div data-tex="U_{ij}<p"></div>
+        <p>開通、成分の合流、上端からの探索、最短経路を順に表示します。探索のアニメーションは最短のマス数をたどる手順で、水が流れる時間の模型ではありません。最大成分は、上端から水が届いたとき黄緑から青緑に変わります。</p>
+        <p>ヒントの水準はこの有限な地形を上端から下端まで通す値です。無限の正方格子で無限成分が現れる確率の閾値とは別です。手動介入は高さを残したまま開閉を固定し、独立な確率模型の条件を変更します。</p>
+      </details>
+    </section>`;
+  const q = selector => root.querySelector(selector);
+  const canvas = q('[data-map]');
+  const detail = q('[data-detail]');
+  const ctx = canvas.getContext('2d');
+  const local = detail.getContext('2d');
   const raster = document.createElement('canvas');
   raster.width = raster.height = size;
-  const rasterContext = raster.getContext('2d');
-  const image = rasterContext.createImageData(size, size);
-  const status = root.querySelector('.rain-status');
-  const pause = root.querySelector('[data-act=pause]');
-  let seed, values, gate, level, selected, result;
-  let frame = 0;
-  let elapsed = 0;
-  let previousTime;
-  let transition;
-  let paused = false;
-  let speed = 1;
-  let drag;
+  const rasterCtx = raster.getContext('2d');
+  const image = rasterCtx.createImageData(size, size);
+  const slider = q('[name=level]');
+  const status = q('.rain-status');
+  const pause = q('[data-act=pause]');
+  const editMode = q('[name=edit]');
 
-  function setTerrain(newSeed) {
-    drag = undefined;
-    seed = newSeed;
-    values = thresholds(size, seed);
-    level = threshold(values, size);
-    gate = values.indexOf(level);
-    selected = gate;
-    change(level, false);
+  let seed = 71;
+  let values = thresholds(size, seed);
+  let level = initialLevel;
+  const edits = new Map();
+  let selection = Math.floor(size / 2) * size + Math.floor(size / 2);
+  let hint = null;
+  let speed = 1;
+  let result = readTerrain();
+  let previous = result;
+  let merge = null;
+  let editTransition = false;
+  let frame = 0;
+  let running = false;
+  let paused = false;
+  let elapsed = 0;
+  let lastTime = null;
+  let current = { stage: 'settled', distance: Infinity, trace: 0, mix: 1 };
+
+  function readTerrain() {
+    const flow = flood(values, level, size, edits);
+    return { ...flow, groups: components(flow.open, size) };
   }
 
-  function render(openLevel, distance, pathLength) {
-    for (let index = 0; index < values.length; index++) {
-      let color = values[index] < openLevel ? ink.open : ink.closed;
-      if (distance >= 0 && result.distance[index] >= 0 && result.distance[index] <= distance) {
-        color = distance - result.distance[index] < 3 && transition ? ink.front : ink.wet;
+  function colorAt(index, display) {
+    if (!result.open[index]) return display.stage === 'opening' && previous.open[index] ? ink.justClosed : ink.rock;
+    const id = result.groups.labels[index];
+    if (display.stage === 'opening') return previous.open[index] ? ink.open : ink.justOpened;
+    if (display.stage === 'merging' && merge?.id === id) {
+      const old = previous.groups.labels[index];
+      if (old < 0) return ink.justOpened;
+      return ink.parents[old % ink.parents.length].map((v, i) => Math.round(v + (ink.giant[i] - v) * display.mix));
+    }
+    if (result.distance[index] >= 0 && result.distance[index] <= display.distance) {
+      if (display.stage === 'searching' && display.distance - result.distance[index] < 3) return ink.front;
+      return id === result.groups.largest ? ink.giantWet : ink.wet;
+    }
+    return id === result.groups.largest ? ink.giant : ink.open;
+  }
+
+  function localBounds() {
+    const radius = Math.floor(localSize / 2);
+    return [
+      clamp(selection % size - radius, 0, size - localSize),
+      clamp(Math.floor(selection / size) - radius, 0, size - localSize),
+    ];
+  }
+
+  function displayLocal(display) {
+    const [baseX, baseY] = localBounds();
+    const block = detail.width / localSize;
+    local.fillStyle = '#324153';
+    local.fillRect(0, 0, detail.width, detail.height);
+    for (let row = 0; row < localSize; row++) for (let col = 0; col < localSize; col++) {
+      const at = (baseY + row) * size + baseX + col;
+      local.fillStyle = `rgb(${colorAt(at, display).join(',')})`;
+      local.fillRect(col * block, row * block, block - 1, block - 1);
+      if (edits.has(at)) {
+        local.fillStyle = '#fff3cf';
+        local.fillRect(col * block + 4, row * block + 4, 4, 4);
       }
+      if (at === selection) {
+        local.strokeStyle = '#fff7d8';
+        local.lineWidth = 2;
+        local.strokeRect(col * block + 2, row * block + 2, block - 5, block - 5);
+      }
+    }
+  }
+
+  function paint(display) {
+    current = display;
+    for (let index = 0; index < values.length; index++) {
+      const color = colorAt(index, display);
       const offset = index * 4;
       image.data[offset] = color[0];
       image.data[offset + 1] = color[1];
       image.data[offset + 2] = color[2];
       image.data[offset + 3] = 255;
     }
-    rasterContext.putImageData(image, 0, 0);
-    context.imageSmoothingEnabled = false;
-    context.drawImage(raster, 0, 0, pixels, pixels);
-    if (pathLength > 1) {
-      context.beginPath();
-      for (let step = 0; step < pathLength; step++) {
-        const index = result.path[result.path.length - 1 - step];
-        const x = (index % size + 0.5) * cell;
-        const y = (Math.floor(index / size) + 0.5) * cell;
-        if (step === 0) context.moveTo(x, y);
-        else context.lineTo(x, y);
+    rasterCtx.putImageData(image, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(raster, 0, 0, side, side);
+    const point = index => [(index % size + .5) * cell, (Math.floor(index / size) + .5) * cell];
+    const scale = side / Math.max(canvas.clientWidth, 1);
+    if (display.trace > 1) {
+      ctx.beginPath();
+      for (let n = 0; n < display.trace; n++) {
+        const [x, y] = point(result.path[result.path.length - 1 - n]);
+        if (n) ctx.lineTo(x, y); else ctx.moveTo(x, y);
       }
-      context.strokeStyle = '#fddd98';
-      context.lineWidth = 3;
-      context.stroke();
+      ctx.strokeStyle = '#ffe09b';
+      ctx.lineWidth = Math.max(3, 1.6 * scale);
+      ctx.stroke();
     }
-    const outline = (index, color, pad) => {
-      context.strokeStyle = color;
-      context.lineWidth = 3;
-      context.strokeRect(index % size * cell - pad, Math.floor(index / size) * cell - pad, cell + 2 * pad, cell + 2 * pad);
-    };
-    if (!result.spans) {
-      const x = (gate % size + 0.5) * cell;
-      const y = (Math.floor(gate / size) + 0.5) * cell;
-      const scale = pixels / Math.max(canvas.clientWidth, 1);
-      const radius = Math.max(18, 15 * scale);
-      // The halo is an annotation. Only the exact cell under the pointer is selected.
-      context.beginPath();
-      context.arc(x, y, radius, 0, 2 * Math.PI);
-      context.strokeStyle = 'rgba(253, 221, 152, .8)';
-      context.lineWidth = Math.max(2, 1.3 * scale);
-      context.stroke();
-      outline(gate, '#fddd98', 0);
+    ctx.fillStyle = '#fff3cf';
+    for (const index of edits.keys()) {
+      const [x, y] = point(index);
+      ctx.fillRect(x - 2, y - 2, 4, 4);
     }
-    if (selected !== gate || result.spans) outline(selected, '#fff', 3);
+    const [x, y] = point(selection);
+    const edge = Math.max(9, 5 * scale);
+    ctx.strokeStyle = '#f4f7fb';
+    ctx.lineWidth = Math.max(2, scale);
+    ctx.strokeRect(x - edge, y - edge, edge * 2, edge * 2);
+    const [baseX, baseY] = localBounds();
+    ctx.save();
+    ctx.strokeStyle = 'rgba(226, 240, 251, .52)';
+    ctx.setLineDash([5 * scale, 4 * scale]);
+    ctx.strokeRect(baseX * cell + 1, baseY * cell + 1, localSize * cell - 2, localSize * cell - 2);
+    ctx.restore();
+    if (hint !== null) {
+      const [hx, hy] = point(hint);
+      ctx.beginPath();
+      ctx.arc(hx, hy, Math.max(18, 14 * scale), 0, 2 * Math.PI);
+      ctx.strokeStyle = '#ffe09b';
+      ctx.stroke();
+    }
+    displayLocal(display);
   }
 
-  function finish() {
+  function describeSelection() {
+    const state = result.open[selection] ? '開通' : '閉鎖';
+    const group = result.groups.labels[selection];
+    const groupText = group < 0 ? '' : ` · 成分 ${result.groups.sizes[group].toLocaleString()} マス`;
+    const override = edits.has(selection) ? ' · 介入中' : '';
+    const connectivity = result.wet[selection] ? ' · 上端につながる' : '';
+    const location = `${Math.floor(selection / size) + 1} 行 ${selection % size + 1} 列 · 高さ ${exact(values[selection])}`;
+    q('.rain-inspect').textContent = location + (running ? override : ` · ${state}${groupText}${connectivity}${override}`);
+    root.dataset.selection = selection;
+    root.dataset.edits = edits.size;
+    q('[data-edits]').textContent = editMode.checked
+      ? 'マスを押すと開閉を固定。水準を変えても固定は残ります。'
+      : edits.size ? `${edits.size} マスを手動で固定中` : '';
+    q('[data-act=clear]').hidden = !edits.size;
+  }
+
+  function setPhase(stage, text) {
+    if (root.dataset.phase === stage && status.textContent === text) return;
+    root.dataset.phase = stage;
+    status.textContent = text;
+  }
+
+  function settle() {
     cancelAnimationFrame(frame);
-    transition = undefined;
+    running = false;
     paused = false;
+    pause.textContent = '一時停止';
     pause.disabled = true;
-    pause.textContent = '探索を停止';
-    root.dataset.phase = 'settled';
+    const max = result.groups.sizes[result.groups.largest] ?? 0;
+    const spanning = result.spans ? '下端までつながった' : '下端に届いていない';
     root.dataset.result = String(result.spans);
-    render(level, Infinity, result.path.length);
-    status.textContent = `水準 ${percentile(level)} · ${result.spans ? '下端までつながった' : 'まだ下端に届かない'}`;
+    root.dataset.largest = String(max);
+    const oldMax = previous.groups.sizes[previous.groups.largest] ?? 0;
+    const growth = oldMax === max ? max.toLocaleString() : `${oldMax.toLocaleString()} → ${max.toLocaleString()}`;
+    const change = merge ? ` · ${merge.parents.size} 成分が合流` : '';
+    setPhase('settled', `${spanning} · 最大成分 ${growth} マス${change}${edits.size ? ' · 介入あり' : ''}`);
+    paint({ stage: 'settled', distance: Infinity, trace: result.path.length, mix: 1 });
+    describeSelection();
   }
 
   function tick(time) {
-    if (!transition || paused) return;
-    if (previousTime !== undefined) elapsed += Math.min(time - previousTime, 80) * speed;
-    previousTime = time;
-    const { from } = transition;
-    if (elapsed < 320) {
-      root.dataset.phase = 'opening';
-      render(from + (level - from) * elapsed / 320, -1, 0);
-    } else if (elapsed < 1520) {
-      root.dataset.phase = 'searching';
-      const depth = Math.floor(result.maxDistance * (elapsed - 320) / 1200);
-      render(level, depth, 0);
-    } else if (result.spans && elapsed < 2120) {
-      root.dataset.phase = 'tracing';
-      render(level, Infinity, Math.ceil(result.path.length * (elapsed - 1520) / 600));
+    if (!running || paused) return;
+    if (lastTime !== null) elapsed += Math.min(80, time - lastTime) * speed;
+    lastTime = time;
+    const opening = 270;
+    const merging = merge ? 650 : 0;
+    const searching = 900;
+    if (elapsed < opening) {
+      setPhase('opening', editTransition ? '手動でマスの開閉を変更' : '水準に合わせて開閉が変わる');
+      paint({ stage: 'opening', distance: -1, trace: 0, mix: 0 });
+    } else if (elapsed < opening + merging) {
+      setPhase('merging', `${merge.parents.size} 成分が合流する`);
+      paint({ stage: 'merging', distance: -1, trace: 0, mix: (elapsed - opening) / merging });
+    } else if (elapsed < opening + merging + searching) {
+      setPhase('searching', '上端からつながりを調べる');
+      const distance = Math.floor(result.maxDistance * (elapsed - opening - merging) / searching);
+      paint({ stage: 'searching', distance, trace: 0, mix: 1 });
+    } else if (result.spans && elapsed < opening + merging + searching + 525) {
+      setPhase('tracing', '下端まで届いた道をたどる');
+      const trace = Math.ceil(result.path.length * (elapsed - opening - merging - searching) / 525);
+      paint({ stage: 'tracing', distance: Infinity, trace, mix: 1 });
     } else {
-      finish();
+      settle();
       return;
     }
     frame = requestAnimationFrame(tick);
   }
 
-  function change(next, animate = true) {
+  function refresh(cause = 'level', animate = true) {
     cancelAnimationFrame(frame);
-    const from = level;
-    level = clamp(next);
-    result = flood(values, level, size);
-    root.dataset.level = String(level);
-    if (!animate || reduced.matches) {
-      finish();
-      return;
-    }
-    elapsed = 0;
-    previousTime = undefined;
+    previous = result;
+    result = readTerrain();
+    merge = animate ? largestMerge(previous.groups, result.groups) : null;
+    editTransition = cause === 'edit';
+    slider.value = level;
+    q('output').value = pct(level);
+    root.dataset.level = level;
+    root.dataset.seed = seed;
+    root.dataset.merge = merge?.parents.size ?? 0;
+    if (!animate || reduced.matches) return settle();
+    running = true;
     paused = false;
-    transition = { from };
-    root.dataset.phase = 'opening';
-    root.dataset.result = 'pending';
+    elapsed = 0;
+    lastTime = null;
     pause.disabled = false;
-    pause.textContent = '探索を停止';
-    status.textContent = `水準 ${percentile(level)} · ${selected === gate && level > values[gate] ? '要のマスが開く。' : ''}上端からつながりを調べる`;
-    render(from, -1, 0);
+    pause.textContent = '一時停止';
+    root.dataset.result = 'pending';
+    setPhase('opening', cause === 'edit' ? '手動でマスの開閉を変更' : '水準に合わせて開閉が変わる');
+    paint({ stage: 'opening', distance: -1, trace: 0, mix: 0 });
+    describeSelection();
     frame = requestAnimationFrame(tick);
   }
 
-  function togglePause() {
-    if (!transition) return;
-    paused = !paused;
-    if (paused) {
-      cancelAnimationFrame(frame);
-      pause.textContent = '探索を再開';
+  function choose(index, intervene) {
+    selection = index;
+    if (intervene && editMode.checked) {
+      const next = !result.open[index];
+      if (next === (values[index] < level)) edits.delete(index);
+      else edits.set(index, next);
+      refresh('edit');
     } else {
-      previousTime = undefined;
-      pause.textContent = '探索を停止';
-      frame = requestAnimationFrame(tick);
+      paint(current);
+      describeSelection();
     }
   }
 
-  function pick(event) {
+  function setTerrain(reset) {
+    seed = reset ? 71 : seed + 1;
+    if (reset) {
+      level = initialLevel;
+      selection = Math.floor(size / 2) * (size + 1);
+      speed = 1;
+      q('[name=speed]').value = '1';
+    }
+    values = thresholds(size, seed);
+    edits.clear();
+    hint = null;
+    editMode.checked = false;
+    q('[data-hint]').textContent = '目印を見ると、どこを開けば貫通するかが分かります。';
+    q('.rain-hints').open = false;
+    q('[data-act=hint]').textContent = '要のマスを示す';
+    refresh('terrain', false);
+  }
+
+  on(canvas, 'click', event => {
     const rect = canvas.getBoundingClientRect();
-    const x = clamp(Math.floor((event.clientX - rect.left) / rect.width * size), 0, size - 1);
-    const y = clamp(Math.floor((event.clientY - rect.top - canvas.clientTop) / canvas.clientHeight * size), 0, size - 1);
-    return y * size + x;
-  }
-
-  const on = (target, type, handler) => target.addEventListener(type, handler, { signal: events.signal });
-  on(canvas, 'pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0) return;
-    canvas.setPointerCapture(event.pointerId);
-    selected = pick(event);
-    drag = { y: event.clientY, level, moved: false };
-    canvas.focus({ preventScroll: true });
+    const x = clamp(Math.floor((event.clientX - rect.left) * size / rect.width), 0, size - 1);
+    const y = clamp(Math.floor((event.clientY - rect.top - canvas.clientTop) * size / canvas.clientHeight), 0, size - 1);
+    choose(y * size + x, true);
   });
-  on(canvas, 'pointermove', event => {
-    if (!drag || !event.isPrimary) return;
-    const dy = drag.y - event.clientY;
-    if (Math.abs(dy) > 4) drag.moved = true;
-    if (drag.moved) {
-      cancelAnimationFrame(frame);
-      const preview = clamp(drag.level + dy / canvas.clientHeight);
-      render(preview, -1, 0);
-      status.textContent = `水準 ${percentile(preview)} · 指を離して探索`;
-    }
+  on(detail, 'click', event => {
+    const rect = detail.getBoundingClientRect();
+    const x = clamp(Math.floor((event.clientX - rect.left) * localSize / rect.width), 0, localSize - 1);
+    const y = clamp(Math.floor((event.clientY - rect.top) * localSize / rect.height), 0, localSize - 1);
+    const [baseX, baseY] = localBounds();
+    choose((baseY + y) * size + baseX + x, true);
   });
-  on(canvas, 'pointerup', event => {
-    if (!drag || !event.isPrimary) return;
-    const next = drag.moved ? drag.level + (drag.y - event.clientY) / canvas.clientHeight : values[selected] + Number.EPSILON;
-    drag = undefined;
-    change(next);
-  });
-  on(canvas, 'pointercancel', () => { drag = undefined; finish(); });
   on(canvas, 'keydown', event => {
-    const x = selected % size;
-    const y = Math.floor(selected / size);
-    const neighbors = { ArrowLeft: x > 0 ? -1 : 0, ArrowRight: x < size - 1 ? 1 : 0,
-      ArrowUp: y > 0 ? -size : 0, ArrowDown: y < size - 1 ? size : 0 };
-    if (event.key in neighbors) {
-      selected += neighbors[event.key];
-      if (!transition) render(level, Infinity, result.path.length);
-      status.textContent = `選択：${Math.floor(selected / size) + 1} 行 ${selected % size + 1} 列。開く水準 ${percentile(values[selected])}`;
-    } else if (event.key === 'Enter' || event.key === ' ') change(values[selected] + Number.EPSILON);
-    else if (event.key === '+' || event.key === '=') change(level + 0.01);
-    else if (event.key === '-') change(level - 0.01);
+    const x = selection % size;
+    const y = Math.floor(selection / size);
+    const move = {
+      ArrowLeft: x > 0 ? -1 : 0, ArrowRight: x < size - 1 ? 1 : 0,
+      ArrowUp: y > 0 ? -size : 0, ArrowDown: y < size - 1 ? size : 0,
+    };
+    if (event.key in move) choose(selection + move[event.key], false);
+    else if (event.key === 'Enter' || event.key === ' ') choose(selection, true);
     else return;
     event.preventDefault();
   });
+  on(slider, 'input', () => { q('output').value = pct(slider.value); });
+  on(slider, 'change', () => { level = Number(slider.value); refresh(); });
+  on(editMode, 'change', describeSelection);
+  on(q('[name=speed]'), 'change', event => { speed = Number(event.target.value); });
+  on(q('[data-act=clear]'), 'click', () => { edits.clear(); refresh('edit'); });
+  on(q('[data-act=next]'), 'click', () => setTerrain(false));
+  on(q('[data-act=reset]'), 'click', () => setTerrain(true));
+  on(q('[data-act=hint]'), 'click', event => {
+    if (hint !== null) {
+      hint = null;
+      q('[data-hint]').textContent = '目印を見ると、どこを開けば貫通するかが分かります。';
+      event.target.textContent = '要のマスを示す';
+    } else {
+      const edge = threshold(values, size);
+      hint = values.indexOf(edge);
+      q('[data-hint]').textContent = `介入なしで、このマスが開く境目は水準 ${exact(edge)}。マスには金の印を表示中。`;
+      event.target.textContent = '目印を消す';
+      selection = hint;
+    }
+    paint(current);
+    describeSelection();
+  });
+  function togglePause() {
+    if (!running) return;
+    paused = !paused;
+    pause.textContent = paused ? '再開' : '一時停止';
+    if (paused) cancelAnimationFrame(frame);
+    else { lastTime = null; frame = requestAnimationFrame(tick); }
+  }
   on(pause, 'click', togglePause);
-  on(root.querySelector('[name=speed]'), 'change', event => { speed = Number(event.target.value); });
-  on(root.querySelector('[data-act=next]'), 'click', () => setTerrain(seed + 1));
-  on(root.querySelector('[data-act=reset]'), 'click', () => setTerrain(initialSeed));
-  on(reduced, 'change', () => { if (reduced.matches) finish(); });
-  on(document, 'visibilitychange', () => { if (document.hidden && transition && !paused) togglePause(); });
+  on(document, 'visibilitychange', () => { if (document.hidden && running && !paused) togglePause(); });
+  on(reduced, 'change', () => { if (reduced.matches && running) settle(); });
+  const resizing = new ResizeObserver(() => paint(current));
+  resizing.observe(canvas);
   await math.render(root);
-  setTerrain(initialSeed);
+  refresh('terrain', false);
   root.dataset.ready = 'true';
-  return { destroy() { cancelAnimationFrame(frame); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
+  return { destroy() {
+    cancelAnimationFrame(frame);
+    resizing.disconnect();
+    events.abort();
+    root.replaceChildren();
+    delete root.dataset.ready;
+  } };
 }

@@ -5,20 +5,35 @@ export default async function ({ page, work, assert }) {
   // Select a concrete cell away from the default cursor.
   const row = 196;
   const column = 117;
-  await page.mouse.click(b.x + b.width * (340 + 2.52 * (column - row / 2)) / 680,
-    b.y + b.height * (14 + 2.52 * row) / 674);
-  assert.equal(await work.getAttribute('data-row'), String(row));
-  assert.equal(await work.getAttribute('data-column'), String(column));
+  await page.mouse.click(b.x + 1 + (b.width - 2) * (340 + 2.52 * (column - row / 2)) / 680,
+    b.y + 1 + (b.height - 2) * (14 + 2.52 * row) / 674);
+  // At narrow widths adjacent sites approach a single device pixel.
+  const chosenRow = Number(await work.getAttribute('data-row'));
+  const chosenColumn = Number(await work.getAttribute('data-column'));
+  assert(Math.abs(chosenRow - row) <= 1 && Math.abs(chosenColumn - column) <= 1);
   await lens.press('ArrowUp');
-  assert.equal(await work.getAttribute('data-row'), String(row - 1));
+  assert.equal(await work.getAttribute('data-row'), String(chosenRow - 1));
   await lens.press('Home');
   assert.equal(await work.getAttribute('data-value'), '1');
   await lens.press('End');
-  assert.equal(await work.getAttribute('data-column'), String(row - 1));
+  assert.equal(await work.getAttribute('data-column'), String(chosenRow - 1));
   await work.getByRole('combobox', { name: '割る数' }).selectOption('3');
   assert.match(await work.locator('[data-remainder]').textContent(), /端のマス/);
   await work.getByRole('button', { name: '初めの模様' }).click();
   assert.equal(await work.getAttribute('data-row'), '128');
   assert.equal(await work.getAttribute('data-nonzero'), '2');
   assert.equal(await work.getAttribute('data-trace-depth'), '5');
+  const gap = work.locator('[data-place="6"]');
+  await gap.press('Enter');
+  assert.equal(await work.getAttribute('data-digit-weight'), '64');
+  assert.equal(await work.getAttribute('data-digit-multiplier'), '0');
+  assert.match(await work.locator('[data-digit-remainder]').textContent(), /すべてゼロ/);
+  await lens.press('Home');
+  assert.equal(await work.getAttribute('data-digit-multiplier'), '1');
+  assert.match(await work.locator('[data-digit-remainder]').textContent(), /1 倍/);
+  await work.getByRole('combobox', { name: '割る数' }).selectOption('3');
+  assert.equal(await work.getAttribute('data-digit-weight'), '81');
+  await page.waitForFunction(() => [...document.querySelectorAll('[data-place]:not([hidden]) [data-factor]')].every(
+    node => node.dataset.mathState === 'ready' && node.dataset.renderedTex === node.dataset.tex,
+  ));
 }

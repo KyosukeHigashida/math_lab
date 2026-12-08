@@ -10,3 +10,28 @@
 .glue-loom .glue-help, .glue-loom details { font-size: .88rem; }
 .glue-loom details { margin-top: 15px; }
 .glue-loom details p { margin-block: 8px; }
+
+.glue-loom .glue-diagrams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(155px, 25%);
+  gap: 16px;
+  align-items: start;
+}
+.glue-loom .glue-seam { margin: 0; display: grid; gap: 6px; }
+.glue-loom .seam-title { font-size: .92rem; font-weight: 650; }
+.glue-loom .seam-note { color: #425562; font-size: .8rem; line-height: 1.5; }
+.glue-loom .seam-graphic { width: 100%; }
+.glue-loom .glue-graph { width: 100%; }
+@media (max-width: 630px) {
+  .glue-loom .glue-diagrams { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .glue-loom .glue-seam {
+    grid-template-columns: minmax(130px, 47%) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 4px 12px;
+    align-items: start;
+  }
+  .glue-loom .seam-graphic { grid-column: 1; grid-row: 1 / 3; }
+  .glue-loom .seam-title, .glue-loom .seam-note { grid-column: 2; }
+}
+
+.glue-loom button:disabled { opacity: .48; }

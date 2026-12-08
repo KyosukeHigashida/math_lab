@@ -24,9 +24,19 @@ export async function check(page, r) {
   await parcel(0).press("Enter");
   await station(3).press("Enter");
   assert.equal(await cost(),"6");
+  await r.locator('[data-save]').click();
+  await r.locator('[data-compare]').check();
+  await r.locator('[data-time]').fill('500');
+  assert.equal(await r.getAttribute('data-transport-time'), '0.500');
+  assert.equal(await r.locator('.pc-reference-mass').count(), 2);
+  assert.match(await r.locator('[data-frame-caption]').textContent(), /1\.50.*1\.00/);
+  await r.locator('[data-edit-plan]').click();
   await route(0).press("Enter");
   await route(1).press("Enter");
   assert.equal(await cost(),"4");
+  await r.locator('[data-saved-reference]').check();
+  await r.locator('[data-time]').fill('500');
+  assert.match(await r.locator('[data-frame-caption]').textContent(), /1\.00.*1\.50/);
   await r.locator('[data-mode-choice]').selectOption("dual");
   const height = r.locator('[data-height="1"]');
   const pt = mid(await height.boundingBox());
@@ -38,7 +48,6 @@ export async function check(page, r) {
   await page.mouse.up();
   assert.equal(await r.getAttribute("data-dual-feasible"),"false");
   assert((await r.locator(".pc-feedback").textContent()).includes("超えています"));
-  await r.getByText("比較と再生").click();
   await r.locator("[data-certificate]").click();
   assert.equal(await r.getAttribute("data-dual-optimal"),"true");
 

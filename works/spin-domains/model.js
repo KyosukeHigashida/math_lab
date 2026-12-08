@@ -22,19 +22,24 @@ export function seedField(n = FIELD_SIZE) {
   });
 }
 
-export function updateBoth(boards, temperatures, rng, proposals, n = FIELD_SIZE) {
-  for (let k = 0; k < proposals; k++) {
-    const i = Math.floor(rng() * n * n);
-    const chance = rng();
-    // Generate exactly one proposed site and one acceptance draw per pair.
-    for (let b = 0; b < boards.length; b++) {
-      const change = delta(boards[b], i, n);
-      const temperature = temperatures[b];
-      if (change <= 0 || (temperature > 0 && chance < Math.exp(-change / temperature))) {
-        boards[b][i] *= -1;
-      }
-    }
+export function nextProposal(rng, n = FIELD_SIZE) {
+  return { index: Math.floor(rng() * n * n), chance: rng() };
+}
+
+export function decideProposal(board, temperature, { index, chance }, n = FIELD_SIZE) {
+  const change = delta(board, index, n);
+  const probability = change <= 0 ? 1 : temperature > 0 ? Math.exp(-change / temperature) : 0;
+  return { change, probability, accepted: chance < probability };
+}
+
+export function applyProposal(boards, temperatures, proposal, n = FIELD_SIZE) {
+  for (let b = 0; b < boards.length; b++) {
+    if (decideProposal(boards[b], temperatures[b], proposal, n).accepted) boards[b][proposal.index] *= -1;
   }
+}
+
+export function updateBoth(boards, temperatures, rng, proposals, n = FIELD_SIZE) {
+  for (let k = 0; k < proposals; k++) applyProposal(boards, temperatures, nextProposal(rng, n), n);
 }
 
 export function brushCells(from, to, radius, n = FIELD_SIZE) {

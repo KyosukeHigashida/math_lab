@@ -15,6 +15,18 @@ export default async function ({ page, work, width, browserName, assert }) {
     } finally { await client.detach(); }
     await work.locator('[data-reset]').click();
   }
+  const flat=work.locator('[data-flat]');
+  await flat.press('Enter');
+  const first=Number(await work.getAttribute('data-inspection'));
+  assert(Math.abs(first-1/3)<1e-6);
+  assert.equal(await work.getAttribute('data-seam'),'上下');
+  await work.locator('[data-next-seam]').click();
+  assert.equal(await work.getAttribute('data-inspection'),'0.500000');
+  assert.equal(await work.getAttribute('data-seam'),'左右');
+  const box=await flat.boundingBox();
+  await flat.scrollIntoViewIfNeeded();
+  await flat.click({position:{x:box.width*(18+.4*124)/160,y:box.height*(142-.6*124)/160}});
+  assert(Math.abs(Number(await work.getAttribute('data-inspection'))-.2)<.02);
   await page.emulateMedia({ reducedMotion:'no-preference' });
   await work.locator('[data-play]').click();
   await page.waitForFunction(() => {

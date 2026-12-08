@@ -1,7 +1,9 @@
-import { initial, centroid, step, spread } from './model.js';
+import { initial, centroid, step, spread, modePair, modeNorm, contraction } from './model.js';
 
+const modes = [{ k: 1, name: 'ゆるやかな波' }, { k: 2, name: '細かな波' }];
 const palette = ['#a34d28', '#1f6d80', '#856619', '#815c87', '#2d7757'];
-const xy = (point) => point.map(value => 44 + 432 * value);
+const inset = 78, gridSpan = 364;
+const xy = point => point.map(value => inset + gridSpan * value);
 const polygon = (points) => points.map(point => xy(point).join(',')).join(' ');
 const setPoint = (element, point) => {
   const [x, y] = xy(point);
@@ -15,18 +17,29 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const signal = events.signal;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let seed = initial(), current = seed, history = [seed], fraction = 0;
+  let focusMode = 0;
   let ratio = .5, period = 700, playing = false, frame = null, previousTime = null, drag = null;
   root.classList.add('midpoint-loom');
-  root.innerHTML = `<svg viewBox="0 0 520 520" aria-label="五角形と各頂点の軌跡">
+  root.innerHTML = `<div class="loom-comparison"><svg data-main viewBox="0 0 520 520" aria-label="五角形と各頂点の軌跡">
     <rect width="520" height="520" rx="20" class="loom-paper"/>
     <g data-grid></g>
     <g data-history></g>
     <polygon data-current class="loom-current"/>
+    <polygon data-overlay class="loom-overlay" hidden/>
     <g data-traces>${palette.map(color => `<polyline style="--vertex:${color}"/>`).join('')}</g>
     <g data-origin>${palette.map((color, index) => `<circle data-vertex="${index}" r="10" tabindex="0" role="button" aria-label="初期頂点${index + 1}。矢印キーで移動" style="--vertex:${color}"/>`).join('')}</g>
     <g data-moving>${palette.map(color => `<circle r="5" style="--vertex:${color}"/>`).join('')}</g>
     <path data-center d="M-11 0H11M0-11V11" class="loom-center"/>
   </svg>
+  <aside class="loom-spectra" aria-label="二つの波を比べる">
+    ${modes.map(({ k, name }) => `<button type="button" data-mode="${k}" aria-pressed="false" aria-label="${name}を大きな図に重ねる">
+      <span>${name}</span>
+      <svg viewBox="0 0 520 520" aria-hidden="true"><path data-mini-center d="M-16 0H16M0-16V16"/><polygon data-mini-seed/><polygon data-mini-current/></svg>
+      <span class="loom-meter" aria-hidden="true"><i></i></span>
+      <small data-amplitude></small><small data-contract></small>
+    </button>`).join('')}
+  </aside></div>
+  <p class="loom-comparison-hint">小さな図を押すと、その波だけが大きな図に重なります。</p>
   <p class="loom-state" role="status"></p>
   <div class="loom-controls">
     <button type="button" data-play aria-pressed="false">収束を再生</button>
@@ -38,11 +51,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <p>各頂点を同時に、次の頂点へ同じ割合だけ寄せます。太い輪郭は動いている頂点、細い輪郭は反復が確定した位置です。十字は頂点の平均で、面積の重心とは区別します。</p>
     <div data-tex="v_i^{\\prime}=(1-a)v_i+a v_{i+1}" data-display="true"></div>
     <p>更新式をすべての頂点について加えると、世代前後の和は同じです。割合がゼロなら静止し、一なら頂点の巡回置換になります。その間ではどの頂点も同じ平均へ近づきます。</p>
+      <p>輪郭は、頂点平均と二つの波を足したものです。番号を一つ進めるたびに、ゆるやかな波は一周の五分の一、細かな波は五分の二だけ位相が進みます。それぞれ正負の周波数を組にすると、実数の座標で描けます。</p>
+    <div data-tex="\\lambda_k=1-a+a e^{2\\pi i k/5}" data-display="true"></div>
+    <p>各波の振幅は世代ごとに固有値の絶対値倍になります。薄い輪郭はその波の初期形、太い輪郭は現在形です。二つの小図には同じ座標尺度を用います。帯の長さは、各波自身の開始時の振幅に対する残りを示します。波の初期振幅が零の場合、残りの割合は定義されません。</p>
   </details>`;
   const svg = root.querySelector('svg');
   root.querySelector('[data-grid]').innerHTML = Array.from({ length: 9 }, (_, i) => {
-    const p = 44 + 54 * i;
-    return `<path d="M${p} 44V476 M44 ${p}H476"/>`;
+    const p = inset + gridSpan * i / 8, end = inset + gridSpan;
+    return `<path d="M${p} ${inset}V${end} M${inset} ${p}H${end}"/>`;
   }).join('');
   const historyGroup = root.querySelector('[data-history]');
   const origins = [...root.querySelectorAll('[data-vertex]')];
@@ -50,13 +66,37 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const moving = [...root.querySelector('[data-moving]').children];
   const status = root.querySelector('[role=status]');
   const play = root.querySelector('[data-play]');
+  const overlay = root.querySelector('[data-overlay]');
+  const miniatures = [...root.querySelectorAll('[data-mode]')];
+  const place = (offsets, center) => offsets.map(point => point.map((value, axis) => value + center[axis]));
+  let initialModes = modes.map(({k}) => modePair(seed, k));
 
   function draw() {
     const target = step(current, ratio);
     const display = current.map((point, i) =>
       point.map((value, axis) => value + fraction * (target[i][axis] - value)));
     root.querySelector('[data-current]').setAttribute('points', polygon(display));
-    root.querySelector('[data-center]').setAttribute('transform', `translate(${xy(centroid(seed)).join(' ')})`);
+    const center = centroid(seed);
+    const transform = `translate(${xy(center).join(' ')})`;
+    root.querySelector('[data-center]').setAttribute('transform', transform);
+    miniatures.forEach((panel, i) => {
+      const k = modes[i].k;
+      const projected = polygon(place(modePair(display, k), center));
+      const initialNorm = modeNorm(initialModes[i]);
+      // Text and bars refer to committed generations, not the tween between them.
+      const relative = initialNorm > 1e-10 ? modeNorm(modePair(current, k)) / initialNorm : null;
+      panel.querySelector('[data-mini-center]').setAttribute('transform', transform);
+      panel.querySelector('[data-mini-seed]').setAttribute('points', polygon(place(initialModes[i], center)));
+      panel.querySelector('[data-mini-current]').setAttribute('points', projected);
+      panel.querySelector('.loom-meter i').style.width = `${Math.min(100, (relative ?? 0) * 100)}%`;
+      panel.querySelector('[data-amplitude]').textContent = relative === null ? '初期振幅なし' : `残り ${(relative * 100).toFixed(1)}%`;
+      panel.querySelector('[data-contract]').textContent = `1世代で ${contraction(ratio, k).toFixed(3)} 倍`;
+      panel.setAttribute('aria-pressed', String(focusMode === k));
+      if (k === focusMode) overlay.setAttribute('points', projected);
+    });
+    overlay.toggleAttribute('hidden', !focusMode);
+    overlay.dataset.mode = String(focusMode);
+    root.dataset.focusMode = String(focusMode);
     historyGroup.innerHTML = history.slice(-28).map((points, index, list) =>
       `<polygon points="${polygon(points)}" opacity="${.16 + .52 * (index + 1) / list.length}"/>`).join('');
     origins.forEach((handle, i) => {
@@ -86,6 +126,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function restart(message) {
     stop();
     current = seed;
+    initialModes = modes.map(({k}) => modePair(seed, k));
     history = [seed];
     fraction = 0;
     draw();
@@ -140,7 +181,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   svg.addEventListener('pointermove', event => {
     if (event.pointerId !== drag?.id) return;
     const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
-    editVertex(drag.vertex, (point.x - 44) / 432, (point.y - 44) / 432);
+    editVertex(drag.vertex, (point.x - inset) / gridSpan, (point.y - inset) / gridSpan);
   }, { signal });
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     svg.addEventListener(event, e => { if (e.pointerId === drag?.id) drag = null; }, { signal });
@@ -155,8 +196,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     editVertex(index, ...seed[index].map((value, axis) => value + change[axis] * (event.shiftKey ? .08 : .02)));
   }, { signal });
   play.addEventListener('click', togglePlayback, { signal });
+  miniatures.forEach(panel => panel.addEventListener('click', () => {
+    const next = Number(panel.dataset.mode);
+    focusMode = focusMode === next ? 0 : next;
+    draw();
+  }, { signal }));
   root.querySelector('[data-reset]').addEventListener('click', () => {
     seed = initial();
+    focusMode = 0;
     ratio = .5;
     period = 700;
     root.querySelector('[name=alpha]').value = '.5';

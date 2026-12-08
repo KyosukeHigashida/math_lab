@@ -47,3 +47,11 @@ export function validTriangle(v) {
     ) && Math.abs(dot(v[0], cross(v[1], v[2]))) > 0.015
   );
 }
+
+// Frame on a directed great-circle arc. The course and its left direction
+// are both parallel-transported along that arc.
+export function courseFrame(start, end, position) {
+  const left = unit(cross(start, end));
+  const forward = unit(cross(left, position));
+  return { forward, left };
+}

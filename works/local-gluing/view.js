@@ -10,31 +10,45 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let state = initial(), gauge = false, remove = false, path = [], dragging = false;
   let frame = 0, animation = null, paused = false, speed = 1;
+  let selected = [0, 1], trial = null, proofStep = 0, witness = null;
+  let seamSource = null;
+  const colorNames = ['金', '青緑', '藤'];
   root.classList.add('glue-loom');
   root.innerHTML = `
-    <svg viewBox="0 0 560 440" aria-label="局所領域を結ぶ縫い目。盤を押して回転。盤から盤へなぞって閉路を調べる。">
+    <div class="glue-diagrams"><svg class="glue-graph" viewBox="0 0 560 440" aria-label="局所領域を結ぶ縫い目。盤を押して回転。盤から盤へなぞって閉路を調べる。">
       <rect width="560" height="440" rx="6" fill="#152638"/>
       <g data-net></g><g data-trace pointer-events="none"></g>
     </svg>
+    <section class="glue-seam" aria-label="選んだ縫い目の対応">
+      <p class="seam-title"></p>
+      <svg class="seam-graphic" viewBox="0 0 210 173" aria-label="左から右へ三色を縫い合わせる。左の色を右の色へ運ぶ。"></svg>
+      <p class="seam-note" aria-live="polite"></p>
+    </section></div>
     <p class="glue-status" role="status"></p>
     <p class="glue-route" aria-live="polite"></p>
     <div class="glue-controls">
-      <label>地形 <select data-preset><option value="tree">木</option><option value="triangle">三角形</option><option value="double">二つの閉路</option><option value="disconnected">離れた世界</option></select></label>
+      <label>配置 <select data-preset><option value="tree">木</option><option value="triangle">三角形</option><option value="double">二つの閉路</option><option value="disconnected">離れた世界</option></select></label>
       <label><input data-gauge type="checkbox">座標だけ付け替える</label>
       <label><input data-remove type="checkbox">縫い目を外す</label>
       <label>探索速度 <select data-speed><option value="1">標準</option><option value="0.5">ゆっくり</option><option value="2">速い</option></select></label>
+      <button data-prove type="button">全体を合わせてみる</button>
       <button data-pause type="button" disabled>停止</button>
       <button data-reset type="button">初めに戻す</button>
     </div>
-    <p class="glue-help">盤を押すと色が回ります。縫い目の線を押すと要求が変わり、点線を押すと新しくつながります。盤から隣の盤へなぞると、色のずれを持ち運びます。キーボードは Enter で編集、Shift＋Enter で経路に追加、Esc で経路を消去。</p>
+    <p class="glue-help">盤を押して色を回し、点線を押してつなぎます。縫い目を選ぶと、拡大図で左右の色を縫い直せます。盤から隣の盤へなぞると、対応のずれを持ち運びます。キーボードは Enter で選択、盤の Shift＋Enter で経路に追加、拡大図の矢印キーで色を移動し、Enterで送り元・送り先を選びます。</p>
     <details><summary>閉路のずれと、貼り合わせの条件</summary>
-      <p>盤が局所領域、帯が二領域の重なりに対応します。帯の終点の二色が要求色と実際の色です。このグラフでは三重交差を指定していません。</p>
+      <p>盤が局所領域、帯が二領域の重なりに対応します。帯の終点の二色が要求色と実際の色です。線の交差は三重交差を表しません。この模型ではグラフの辺に沿う三色の対応だけを指定しています。</p>
       <p data-tex="x_v-x_u=t_{uv}\\pmod 3"></p>
       <p>歩いて戻ったときのずれが残るなら、盤をいくら回しても全ての縫い目を同時には合わせられません。独立な閉路をすべて調べる必要があります。ゲージ操作では縫い目と盤の座標を一緒に変更し、ずれの位置と閉路での合計を保ちます。</p>
       <p data-tex="x'_v=x_v+a_v,\\quad t'_{uv}=t_{uv}+a_v-a_u"></p>
+      <p>各連結成分で一枚の盤を金に固定し、木に沿って色を決めます。木の縫い目を一つずつ合わせても、輪を閉じる辺に不整合が残ることがあります。その辺と木の経路を一周したずれが障害の証拠です。一般の層での貼り合わせには、開集合の被覆上で各重なりへの制限が一致することに加え、局所データから全体の切断が存在し一意に定まるという公理が必要です。ここで扱うのは有限グラフ上の局所系です。</p>
       <p data-solutions></p>
     </details>`;
-  const svg = root.querySelector('svg');
+  const svg = root.querySelector('.glue-graph');
+  const seam = root.querySelector('.seam-graphic');
+  const seamTitle = root.querySelector('.seam-title');
+  const seamNote = root.querySelector('.seam-note');
+  const prove = root.querySelector('[data-prove]');
   const network = root.querySelector('[data-net]');
   const overlay = root.querySelector('[data-trace]');
   const status = root.querySelector('.glue-status');
@@ -49,6 +63,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     pause.disabled = true;
     pause.textContent = '停止';
     path = [];
+    trial = null;
+    witness = null;
+    proofStep = 0;
+    seamSource = null;
+    prove.disabled = false;
+    root.dataset.proof = '';
     root.dataset.walk = '0';
     routeLabel.textContent = '';
     overlay.replaceChildren();
@@ -57,7 +77,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function draw() {
     const focused = document.activeElement?.dataset.key;
     const p = points();
-    const bad = defects(state);
+    const shown = trial ?? state;
+    const bad = defects(shown);
     const analysis = analyze(state.n, state.edges);
     const bands = [];
     for (let u = 0; u < p.length; u++) for (let v = u + 1; v < p.length; v++) {
@@ -69,45 +90,143 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const dx = (xx - x) / length, dy = (yy - y) / length;
       const center = state.n === 4 && v - u === 2 ? .40 : .5;
       const mx = x + (xx - x) * center, my = y + (yy - y) * center;
-      const stroke = e ? (bad[index] ? '#f29b8d' : '#81c4b4') : '#74879a';
+      const active = e && witness?.steps.some(step => step.edge === index);
+      const stroke = active ? '#f6cb70' : e ? (bad[index] ? '#f29b8d' : '#81c4b4') : '#74879a';
+      const chosen = selected[0] === u && selected[1] === v;
       const attrs = e ? `data-edge="${index}"` : 'data-edge="missing"';
       const d = `M ${x + dx * 53},${y + dy * 53} L ${xx - dx * 53},${yy - dy * 53}`;
       bands.push(`<g ${attrs} data-pair="${u},${v}" data-key="pair-${u}-${v}" tabindex="0" role="button"
         aria-label="盤 ${from + 1} と ${to + 1} の縫い目、${!e ? '未接続。押してつなぐ' : bad[index] ? '不整合' : '整合'}${e ? `、遷移 ${shift} 目盛り` : ''}">
         <path d="${d}" stroke="transparent" stroke-width="40"/>
+        ${chosen ? `<path d="${d}" stroke="#d1e1ef" stroke-opacity=".20" stroke-width="17"/>` : ''}
         <path d="${d}" stroke="${stroke}" stroke-width="${e ? 5 : 2}" stroke-dasharray="${e && !bad[index] ? 'none' : '6 7'}"/>
         ${e ? `<path d="M${xx - dx * 82 - dy * 7},${yy - dy * 82 + dx * 7}L${xx - dx * 70},${yy - dy * 70}L${xx - dx * 82 + dy * 7},${yy - dy * 82 - dx * 7}" fill="none" stroke="${stroke}" stroke-width="3"/>
-        <circle cx="${xx - dx * 94 - dy * 12}" cy="${yy - dy * 94 + dx * 12}" r="7" fill="${colors[mod(state.x[from] + shift)]}"/>
-        <circle cx="${xx - dx * 94 + dy * 12}" cy="${yy - dy * 94 - dx * 12}" r="7" fill="${colors[state.x[to]]}"/>
+        <circle cx="${xx - dx * 94 - dy * 12}" cy="${yy - dy * 94 + dx * 12}" r="7" fill="${colors[mod(shown.x[from] + shift)]}"/>
+        <circle cx="${xx - dx * 94 + dy * 12}" cy="${yy - dy * 94 - dx * 12}" r="7" fill="${colors[shown.x[to]]}"/>
         <circle cx="${mx}" cy="${my}" r="12" fill="#152638" stroke="${stroke}"/>
         <text x="${mx}" y="${my + 5}" text-anchor="middle" font-size="14" fill="${stroke}">${bad[index] ? '×' : '✓'}</text>` : ''}</g>`);
     }
     network.innerHTML = bands.join('') + p.map(([x, y], index) => {
-      const color = colors[state.x[index]];
+      const color = colors[shown.x[index]];
       const sectors = colors.map((fill, i) => {
-        const theta = (i - state.x[index]) * 2 * Math.PI / 3 - Math.PI / 2;
+        const theta = (i - shown.x[index]) * 2 * Math.PI / 3 - Math.PI / 2;
         return `<circle cx="${Math.cos(theta) * 30}" cy="${Math.sin(theta) * 30}" r="12" fill="${fill}"/>`;
       }).join('');
       return `<g data-node="${index}" data-key="node-${index}" tabindex="0" role="button"
-          aria-label="盤 ${index + 1}、色 ${state.x[index]}。Enter で回転、Shift＋Enter で経路に追加"
+          aria-label="盤 ${index + 1}、色 ${shown.x[index]}。Enter で回転、Shift＋Enter で経路に追加"
           transform="translate(${x} ${y})">
         <circle r="50" fill="#21374b" stroke="${color}" stroke-width="3"/>${sectors}
         <path d="M-8-60L0-50L8-60Z" fill="#fff7d9"/>
         <circle r="7" fill="${color}"/>
-        <text y="72" text-anchor="middle" fill="#e0eaf1" font-size="16">盤 ${index + 1}</text>
+        <text x="${state.n === 4 ? (x < 280 ? -79 : 79) : 0}" y="${state.n === 4 ? 6 : 72}" text-anchor="middle" fill="#e0eaf1" font-size="18">盤 ${index + 1}</text>
       </g>`;
     }).join('');
     const count = bad.filter(Boolean).length;
     root.dataset.defects = count;
     root.dataset.solutions = analysis.solutions;
     root.dataset.gauge = String(gauge);
-    status.textContent = gauge
+    status.textContent = root.dataset.proof === 'obstructed'
+      ? `木を合わせたあとに残る不整合は ${count} 本。`
+      : gauge
       ? `座標を付け替え中。ずれのある縫い目は ${count} 本。`
       : count ? `ずれのある縫い目は ${count} 本。盤を回すと隣の縫い目にどう伝わる？`
       : '今ある縫い目はすべて整合。点線をつなぐとどうなる？';
     root.querySelector('[data-solutions]').textContent =
       `独立な閉路は ${analysis.cycles.length} 個。整合する割当は ${analysis.solutions} 通り。`;
+    drawSeam(shown);
     if (focused) root.querySelector(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
+  }
+
+  function drawSeam(shown, pass) {
+    const index = findEdge(...selected);
+    const existing = state.edges[index];
+    seamTitle.textContent = existing ? `盤 ${existing[0] + 1} → 盤 ${existing[1] + 1} の縫い目` : '縫い目を選ぶ';
+    if (!existing) {
+      seam.replaceChildren();
+      seamNote.textContent = '図の線を押して選びます。';
+      return;
+    }
+    const [from, to, shift] = existing;
+    const x = color => 38 + color * 67;
+    const lhs = shown.x[from];
+    const rhs = shown.x[to];
+    const demand = mod(lhs + shift);
+    const lines = colors.map((color, n) => {
+      const image = mod(n + shift);
+      const active = n === lhs;
+      const d = `M ${x(n)},50 C ${x(n)},118 ${x(image)},72 ${x(image)},132`;
+      return `<path d="${d}" stroke="${color}" stroke-width="${active ? 5 : 2.5}" opacity="${active ? 1 : .65}" fill="none"/>`;
+    }).join('');
+    const row = (end, y, value) => colors.map((color, n) => `
+      <circle data-end="${end}" data-color="${n}" data-key="seam-${end}-${n}"
+        tabindex="0" role="button" aria-label="${end === 'source' ? '送り元' : '送り先'}の${colorNames[n]}。${n === value ? '現在の盤の色。' : ''} 色を選択"
+        cx="${x(n)}" cy="${y}" r="14" fill="${color}" stroke="${n === value ? '#fff' : '#152638'}" stroke-width="3"/>`
+    ).join('');
+    seam.innerHTML = `
+      <rect width="210" height="173" rx="6" fill="#152638"/>
+      <text x="12" y="19" fill="#e0eaf1" font-size="15">送り元</text>
+      <text x="12" y="167" fill="#e0eaf1" font-size="15">送り先</text>
+      ${lines}${row('source', 44, lhs)}${row('target', 139, rhs)}
+      <circle cx="${x(demand)}" cy="139" r="19" fill="none" stroke="#f6cb70" stroke-dasharray="3 3" pointer-events="none"/>
+      <path data-seam-drag d="" fill="none" stroke="#fff" stroke-width="2" pointer-events="none"/>`;
+    const direction = pass ? (pass.from !== from ? '矢印と逆向きに通過中。' : '矢印の向きに通過中。') : '';
+    seamNote.textContent = direction + `${colorNames[lhs]} → 要求色 ${colorNames[demand]}。盤は ${colorNames[rhs]}。${demand === rhs ? ' 一致。' : ' 不一致。'}`;
+  }
+
+  function setSeam(from, to) {
+    const index = findEdge(...selected);
+    if (index < 0) return;
+    clearTrace();
+    state.edges[index][2] = mod(to - from);
+    seamSource = null;
+    draw();
+  }
+
+  function startProof() {
+    clearTrace();
+    const analysis = analyze(state.n, state.edges);
+    trial = { ...state, x: [...state.x] };
+    animation = { kind: 'proof', analysis, elapsed: 0, last: null };
+    prove.disabled = true;
+    pause.disabled = false;
+    root.dataset.proof = 'assigning';
+    if (motion.matches) animate(0); else frame = requestAnimationFrame(animate);
+  }
+
+  function animateProof() {
+    const { analysis, elapsed } = animation;
+    const desired = motion.matches ? analysis.assignments.length : Math.min(analysis.assignments.length, Math.floor(elapsed / 470) + 1);
+    if (proofStep < desired) {
+      while (proofStep < desired) {
+        const { vertex, value, edge } = analysis.assignments[proofStep++];
+        trial.x[vertex] = value;
+        if (edge !== null) {
+          const [a, b] = state.edges[edge];
+          selected = [Math.min(a, b), Math.max(a, b)];
+        }
+      }
+      draw();
+      routeLabel.textContent = `木をたどり、盤を ${proofStep} / ${state.n} 枚合わせた。`;
+    }
+    if (desired === analysis.assignments.length && (motion.matches || elapsed >= desired * 470)) {
+      state = trial;
+      trial = null;
+      witness = analysis.cycles.find(cycle => cycle.sum !== 0) ?? null;
+      if (witness) {
+        const [a, b] = state.edges[witness.chord];
+        selected = [Math.min(a, b), Math.max(a, b)];
+      }
+      animation = null;
+      pause.disabled = true;
+      prove.disabled = false;
+      root.dataset.proof = witness ? 'obstructed' : 'matched';
+      draw();
+      routeLabel.textContent = witness
+        ? `木は合わせられた。金色の輪を閉じると ${witness.sum} 目盛りのずれが残る。`
+        : 'すべての縫い目が一致した。';
+      return;
+    }
+    frame = requestAnimationFrame(animate);
   }
 
   function paintTrace(position, color, complete = false) {
@@ -119,9 +238,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function animate(now) {
     if (!animation || paused) return;
-    const { route } = animation;
     if (animation.last !== null) animation.elapsed += Math.min(80, now - animation.last) * speed;
     animation.last = now;
+    if (animation.kind === 'proof') return animateProof();
+    const { route } = animation;
     const phase = motion.matches ? route.steps.length : animation.elapsed / 410;
     const index = Math.floor(phase);
     root.dataset.walk = String(Math.min(index, route.steps.length));
@@ -140,6 +260,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     paintTrace(a.map((value, i) => value + (b[i] - value) * fraction), total);
     if (index !== animation.step) {
       animation.step = index;
+      selected = [Math.min(from, to), Math.max(from, to)];
+      draw();
+      drawSeam(state, { from, to });
       routeLabel.textContent = `${index} 本通過。ここまで ${total} 目盛り。`;
     }
     frame = requestAnimationFrame(animate);
@@ -170,17 +293,59 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const index = findEdge(u, v);
       if (index < 0) state.edges.push([u, v, 0]);
       else if (remove) state.edges.splice(index, 1);
-      else state.edges[index][2] = mod(state.edges[index][2] + 1);
+      selected = [u, v];
+      seamSource = null;
     }
     draw();
   }
 
   const on = (target, event, handler) => target.addEventListener(event, handler, { signal: events.signal });
-  let pressed;
+  let pressed, seamDragging = false;
+  const tapPin = target => {
+    if (!target) return;
+    const color = Number(target.dataset.color);
+    if (target.dataset.end === 'source') {
+      seamSource = color;
+      seamNote.textContent = `${colorNames[color]}を、右側のどの色に縫う？`;
+    } else if (seamSource !== null) setSeam(seamSource, color);
+  };
+  on(seam, 'pointerdown', event => {
+    const pin = event.target.closest('[data-end=source]');
+    if (!pin || event.button !== 0 || !event.isPrimary) return;
+    tapPin(pin);
+    seamDragging = true;
+    seam.setPointerCapture(event.pointerId);
+  });
+  on(seam, 'pointermove', event => {
+    if (!seamDragging || !event.isPrimary) return;
+    const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(seam.getScreenCTM().inverse());
+    seam.querySelector('[data-seam-drag]')?.setAttribute('d', `M ${38 + seamSource * 67},44 L ${point.x},${point.y}`);
+  });
+  on(seam, 'pointerup', event => {
+    if (!seamDragging || !event.isPrimary) return;
+    const pin = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-end=target]');
+    seamDragging = false;
+    seam.querySelector('[data-seam-drag]')?.setAttribute('d', '');
+    if (pin && seam.contains(pin)) tapPin(pin);
+  });
+  on(seam, 'pointercancel', () => { seamDragging = false; seamSource = null; drawSeam(state); });
+  on(seam, 'click', event => tapPin(event.target.closest('[data-end]')));
+  on(seam, 'keydown', event => {
+    const pin = event.target.closest('[data-end]');
+    if (!pin) return;
+    const selectedColor = Number(pin.dataset.color);
+    if (['Enter', ' '].includes(event.key)) tapPin(pin);
+    else if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+      const n = mod(selectedColor + (event.key === 'ArrowRight' ? 1 : -1));
+      seam.querySelector(`[data-end="${pin.dataset.end}"][data-color="${n}"]`)?.focus();
+    } else return;
+    event.preventDefault();
+  });
   on(svg, 'pointerdown', event => {
     const node = event.target.closest('[data-node]');
     if (!node || !event.isPrimary || event.button !== 0) return;
     clearTrace();
+    draw();
     pressed = node;
     dragging = true;
     svg.setPointerCapture(event.pointerId);
@@ -205,7 +370,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   });
   on(svg, 'keydown', event => {
     const target = event.target.closest('[data-node],[data-pair]');
-    if (event.key === 'Escape') { clearTrace(); return; }
+    if (event.key === 'Escape') { clearTrace(); draw(); return; }
     if (!target || !['Enter', ' '].includes(event.key)) return;
     event.preventDefault();
     if (event.shiftKey && target.hasAttribute('data-node')) {
@@ -213,13 +378,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       addVertex(Number(target.dataset.node));
     } else edit(target);
   });
-  on(root.querySelector('[data-preset]'), 'change', event => { clearTrace(); state = initial(event.target.value); draw(); });
+  on(root.querySelector('[data-preset]'), 'change', event => {
+    clearTrace();
+    state = initial(event.target.value);
+    selected = [0, 1];
+    draw();
+  });
   on(root.querySelector('[data-gauge]'), 'change', event => { gauge = event.target.checked; draw(); });
   on(root.querySelector('[data-remove]'), 'change', event => { remove = event.target.checked; });
   on(root.querySelector('[data-reset]'), 'click', () => {
     clearTrace();
     state = initial();
     gauge = remove = false;
+    selected = [0, 1];
     root.querySelector('[data-preset]').value = 'tree';
     root.querySelector('[data-gauge]').checked = false;
     root.querySelector('[data-remove]').checked = false;
@@ -233,6 +404,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     else { animation.last = null; frame = requestAnimationFrame(animate); }
   }
   on(pause, 'click', togglePause);
+  on(prove, 'click', startProof);
   on(root.querySelector('[data-speed]'), 'change', event => { speed = Number(event.target.value); });
   on(document, 'visibilitychange', () => { if (document.hidden && animation && !paused) togglePause(); });
   on(motion, 'change', () => { if (motion.matches && animation && !paused) animate(0); });

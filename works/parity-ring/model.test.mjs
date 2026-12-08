@@ -21,3 +21,23 @@ test('全64通りの接続 × 全64配置：解の存在、欠陥の偶奇、局
     assert.equal(walk(edges).at(-1), parity(edges));
   }
 });
+
+test("minimumRepair agrees with exhaustive assignments and every suggested move reduces distance", async () => {
+  const { minimumRepair, puzzle, flip, defects } = await import("./model.js");
+  for (let index = 0; index < 5; index++) {
+    let state = puzzle(index);
+    let answer = minimumRepair(state);
+    const expected = Math.min(...Array.from({length:64}, (_, mask) => {
+      const bits = Array.from({length:6}, (_, j) => (mask >> j) & 1);
+      return defects({...state, bits}).some(Boolean) ? Infinity : bits.reduce((cost, value, j) => cost + (value !== state.bits[j]), 0);
+    }));
+    assert.equal(answer.cost, expected);
+    while (answer.cost) {
+      const prior = answer.cost;
+      state = flip(state, answer.next[0]);
+      answer = minimumRepair(state);
+      assert.equal(answer.cost, prior - 1);
+    }
+    assert(defects(state).every(value => !value));
+  }
+});

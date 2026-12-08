@@ -56,3 +56,21 @@ test('なぞった閉路は向きを反転すると逆元、座標変更で合�
   assert.equal(trace(turn(state, 1, true).edges, [0, 1, 2, 0]).total, forward.total);
   assert.equal(trace([[0, 1, 2]], [0, 2]), null);
 });
+
+test('木を順に合わせた後、閉じる縫い目と非零の閉路和が対応する', () => {
+  const state = initial('double');
+  const answer = analyze(state.n, state.edges);
+  const assigned = new Set();
+  for (const { vertex, edge } of answer.assignments) {
+    if (edge !== null) {
+      const [from, to, shift] = state.edges[edge];
+      assert(assigned.has(from) || assigned.has(to));
+      assert.equal((answer.values[to] - answer.values[from] - shift + 6) % 3, 0);
+    }
+    assigned.add(vertex);
+  }
+  assert.equal(assigned.size, state.n);
+  const leftover = defects({ ...state, x: answer.values });
+  assert.equal(leftover.filter(Boolean).length, answer.cycles.filter(cycle => cycle.sum !== 0).length);
+  for (const cycle of answer.cycles) assert.equal(leftover[cycle.chord], cycle.sum !== 0);
+});

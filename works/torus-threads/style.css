@@ -1,10 +1,10 @@
 [data-example="torus-threads"] {margin:1.75rem auto 0;color:#254340;}
-[data-example="torus-threads"] .tt-figure {display:grid;grid-template-columns:minmax(0,1fr) 11rem;gap:1rem;align-items:start;}
+[data-example="torus-threads"] .tt-figure {display:grid;grid-template-columns:minmax(0,1fr) 13rem;gap:1rem;align-items:start;}
 [data-example="torus-threads"] figure {margin:0;min-width:0;}
 [data-example="torus-threads"] canvas {display:block;width:100%;height:auto;border:1px solid #ccd4c8;}
 [data-example="torus-threads"] [data-torus] {cursor:grab;touch-action:none;}
 [data-example="torus-threads"] [data-torus]:active {cursor:grabbing;}
-[data-example="torus-threads"] [data-cover] {cursor:crosshair;touch-action:none;}
+[data-example="torus-threads"] [data-cover], [data-example="torus-threads"] [data-flat] {cursor:crosshair;touch-action:none;}
 [data-example="torus-threads"] .tt-plan {display:grid;gap:.75rem;}
 [data-example="torus-threads"] figcaption {font-size:.8rem;margin-top:.25rem;}
 [data-example="torus-threads"] [data-status],
@@ -22,3 +22,6 @@
   [data-example="torus-threads"] .tt-figure {grid-template-columns:minmax(0,1fr);gap:.6rem;}
   [data-example="torus-threads"] .tt-plan {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
+
+[data-example="torus-threads"] [data-seam-note] { color: #72451e; font-size: .88rem; min-height: 2.6em; }
+[data-example="torus-threads"] .tt-plan figcaption { font-weight: 600; }
