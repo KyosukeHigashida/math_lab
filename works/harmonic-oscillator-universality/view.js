@@ -1,225 +1,467 @@
-import { at, cycle, initial, amplitude, phase, limitState, releaseFrom, pendulumAngle, maxAngle } from './model.js';
+import {
+  cycle, initial, kinds, bounds, phases, recordSeconds, record, measure, coordinates, phaseAt, mix, clamp,
+  wrapAngle, integratePendulum, nonlinearAt, sharedAt,
+} from './model.js';
 
-const angles = { ArrowRight:.12, ArrowLeft:-.12, ArrowUp:.12, ArrowDown:-.12 };
-const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
-const centerX=130, centerY=89, scale=63;
+const names = ['ばね', '振り子', '回転の影'];
+const marks = ['●', '◆', '▲'];
+const addresses = ['物体を引く', '重りを引く · 微小角', '円の点を内外へ引く'];
+const desc = [
+  'どの波が先に一周するでしょう。各段のひし形は静止位置です。',
+  '静止位置を引きました。次は山の高さを比べます。',
+  '各曲線を振幅で割りました。山の高さがそろいます。',
+  '各曲線の時計を周期で割りました。山の間隔がそろいます。',
+  '右端の山を基準に時計をずらしました。記録が重なる区間を見比べてください。',
+];
+const mechanics = [
+  '<path d="M20 79H232 M22 39V81" class="rail"/><path data-coil class="mechanism"/><rect data-object x="80" y="51" width="29" height="28" rx="4"/>',
+  '<path d="M120 19V100" class="rail"/><path data-guide class="rail"/><path data-string class="mechanism"/><circle cx="120" cy="19" r="4"/><circle data-object r="12"/>',
+  '<path d="M51 59H189 M120 16V103" class="rail"/><circle data-orbit cx="120" cy="59" class="mechanism"/><path data-projection class="mechanism"/><circle data-shadow r="4"/><circle data-object r="9"/>',
+];
 
-export async function mount(root, {math=window.SiteMath}={}) {
-  await math.ready;
-  const events=new AbortController(), signal=events.signal;
-  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-  let state={...initial}, time=0, playing=false, frame=0, last=null, lastDraw=0, drag=null;
-  root.classList.add('harmonic-study');
-  root.innerHTML=`<div class="harmonic-pair">
-    <figure>
-      <svg data-stage="spring" viewBox="0 0 260 180" role="group" aria-label="ばねの物体を動かす図">
-        <rect width="260" height="180" rx="12" class="harmonic-paper"/>
-        <path d="M27 119H234 M27 55V120 M20 60L27 65 M20 74L27 79 M20 88L27 93 M20 102L27 107" class="harmonic-rail"/>
-        <path d="M130 42V128" class="harmonic-axis"/>
-        <path data-coil class="harmonic-coil"/>
-        <rect data-drag="spring" y="66" width="46" height="49" rx="6" tabindex="0" role="slider" aria-valuemin="-1" aria-valuemax="1" aria-label="ばねの物体。左右の矢印で位置を調整"/>
-        <path data-spring-mark class="harmonic-mark"/>
-      </svg><figcaption>ばね <small>物体を左右に引く</small></figcaption>
-    </figure>
-    <figure>
-      <svg data-stage="pendulum" viewBox="0 0 260 180" role="group" aria-label="微小振動する振り子を動かす図">
-        <rect width="260" height="180" rx="12" class="harmonic-paper"/>
-        <path d="M130 24V150" class="harmonic-axis"/>
-        <path d="M105.76 143.57A122 122 0 0 0 154.24 143.57" class="harmonic-track"/>
-        <path data-string class="harmonic-coil"/>
-        <circle cx="130" cy="24" r="5" fill="#385951"/>
-        <circle data-drag="pendulum" r="19" tabindex="0" role="slider" aria-valuemin="-1" aria-valuemax="1" aria-label="振り子の重り。左右の矢印で位置を調整"/>
-        <path data-bob-mark class="harmonic-mark"/>
-      </svg><figcaption>振り子 <small>微小振動の近似</small></figcaption>
-    </figure>
-    <figure class="harmonic-phase">
-      <svg data-stage="phase" viewBox="0 0 260 180" role="group" aria-label="等速円運動と位置・速度の対応">
-        <rect width="260" height="180" rx="12" class="harmonic-paper"/>
-        <path d="M56 89H212 M130 15V161" class="harmonic-axis"/>
-        <text x="217" y="93">位置</text><text x="139" y="23">速度</text>
-        <circle cx="130" cy="89" r="63" class="harmonic-track"/>
-        <circle cx="130" cy="89" data-orbit class="harmonic-orbit"/>
-        <path data-radius class="harmonic-radius"/>
-        <path data-projection class="harmonic-projection"/>
-        <circle data-shadow r="5.5" fill="#b97b30"/>
-        <circle data-drag="phase" r="13.5" tabindex="0" role="slider" aria-valuemin="0" aria-valuemax="360" aria-label="円運動の点。矢印で位相、Shiftと矢印で振幅を調整"/>
-      </svg><figcaption>等速円運動 <small>点をつかみ、円の大きさと位置を変える</small></figcaption>
-    </figure>
-  </div>
-  <div class="harmonic-toolbar">
-    <button type="button" data-play>再生</button><button type="button" data-reset>最初に戻る</button>
-    <p data-state role="status"></p>
-  </div>
-  <figure class="harmonic-plot">
-    <svg viewBox="0 0 620 184" role="img" aria-label="一周期の位置と速度。丸が現在の時刻を示す">
-      <rect width="620" height="184" rx="12" class="harmonic-paper"/>
-      <path d="M30 21V153H592 M30 87H592 M313 21V153" class="harmonic-axis"/>
-      <path data-position-curve class="harmonic-position"/><path data-velocity-curve class="harmonic-velocity"/>
-      <path data-now class="harmonic-now"/>
-      <circle data-now-position r="6" fill="#b97b30"/>
-      <circle data-now-velocity r="5" fill="#654c88"/>
-      <text x="592" y="173" text-anchor="end">時間 → 一周期</text>
+function card(kind, i) {
+  return `<figure class="osc-card ${kind}">
+    <figcaption><strong><span aria-hidden="true">${marks[i]}</span> ${names[i]}</strong><small>${addresses[i]} · 小円で開始位相</small></figcaption>
+    <svg viewBox="0 0 240 121" aria-label="${names[i]}の振幅と開始角" role="group" data-kind="${kind}">
+      ${mechanics[i]}
+      <path data-amplitude class="guide" />
+      <circle data-pivot cx="207" cy="26" r="13" class="rail" />
+      <path data-hand class="mechanism"/>
+      <circle data-phase-pin r="8"/>
     </svg>
-    <figcaption><span class="position-key">実線と丸 · 位置</span> <span class="velocity-key">破線と丸 · 速度</span></figcaption>
+    <label class="osc-period">周期 <input data-period="${kind}" type="range" min="1.45" max="4.2" step=".05" aria-label="${names[i]}の周期"><output aria-hidden="true"></output></label>
+  </figure>`;
+}
+
+const layout = `
+  <div class="osc-cards">${kinds.map(card).join('')}</div>
+  <figure class="osc-record">
+    <figcaption class="osc-record-title"><strong>三つの運動の記録</strong><span data-stage-label></span></figcaption>
+    <svg data-record viewBox="0 0 640 258" role="img" aria-label="実時間の波形を、中心・振幅・周期・位相の順に変換して重ねる図">
+      <defs><clipPath><rect x="51" y="18" width="574" height="218"/></clipPath></defs>
+      <g data-guides></g>
+      <g data-traces>${kinds.map(k=>`<path data-curve="${k}" class="${k} trace"/><circle data-current="${k}" class="${k} now" r="5"/>`).join('')}</g>
+      <g data-ticks></g>
+    </svg>
+    <div class="osc-legend"><span class="spring">● ばね</span><span class="pendulum">◆ 振り子</span><span class="circle">▲ 回転の影</span><span data-unit></span></div>
   </figure>
-  <details>
-    <summary>なぜ同じ波になるのか</summary>
-    <p>再生と一時停止は三つの図に共通です。ばねか振り子を引けば、新しい位置で速度ゼロから始まります。円の点は横が位置、縦が速度です。中心からの距離が振幅、右から時計回りに測る角が位相です。</p>
-    <p>ばねでは変位を定めた長さで割り、振り子では角度を <span data-tex="0.20\\,\\mathrm{rad}"></span> で割って共通の位置 <span data-tex="q"></span> にします。固有角振動数で時間を測り、無次元時間では速度 <span data-tex="v=dq/d\\tau"></span> を使います。右の円はこの二つの座標を示します。</p>
-    <p>時刻 <span data-tex="\\tau=\\omega t"></span> での位置は <span data-tex="q(\\tau)=A\\cos(\\tau+\\varphi)"></span> です。加速度は <span data-tex="q''(\\tau)=-q(\\tau)"></span> になります。</p>
-    <p>振り子は最大で約11.5度。角度が小さいときだけ <span data-tex="\\sin\\theta\\approx\\theta"></span> と近似できます。大きく振れる振り子の周期や運動は、このモデルと一致しません。</p>
+  <div class="osc-transport"><button data-play>記録を再生</button><input data-time type="range" min="0" max="8" step=".01" value="0" aria-label="記録の時刻"><output data-seconds>0.00 秒</output><button data-reset>リセット</button></div>
+  <nav class="osc-stages" aria-label="波形をそろえる段階">${phases.map((p,i)=>`<button data-stage="${i}">${p}</button>`).join('')}</nav>
+  <p data-stage-note role="status"></p>
+  <details data-compare>
+    <summary>大きく振れる振り子と比べる</summary>
+    <div class="osc-comparison">
+      <svg data-nonlinear viewBox="0 0 640 202" role="group" aria-label="大振幅の振り子と線形波形を比較する図">
+        <path d="M108 31V160 M138 106H624 M138 35V175" class="rail"/>
+        <path data-swing class="rail"/><path data-rod class="mechanism"/><circle cx="74" cy="63" r="4"/>
+        <circle data-large r="15"/>
+        <path data-linear class="comparison-linear"/><path data-actual class="comparison-nonlinear"/>
+        <path data-residual class="residual"/><circle data-linear-probe r="4"/><circle data-integrated-probe r="4"/>
+        <text x="138" y="193">山</text><text x="611" y="193" text-anchor="end" data-comparison-end></text>
+      </svg>
+      <div class="osc-comparison-controls">
+        <label><input type="checkbox" data-period-align> 周期もそろえる</label>
+        <output data-difference></output>
+      </div>
+      <p>重りを横へ引いて振幅を変える。緑が微小角の波、橙が実際の方程式を積分した波です。</p>
+    </div>
+  </details>
+  <details data-shared>
+    <summary>そろえた後の位相とエネルギー</summary>
+    <div class="osc-shared">
+      <svg viewBox="0 0 640 297" role="group" aria-label="共通の位相平面と保存されるエネルギー">
+        <path d="M54 97H240 M146 21V171" class="rail"/>
+        <circle cx="146" cy="97" r="73" class="rail"/><circle data-shared-orbit cx="146" cy="97" class="mechanism"/>
+        <path data-shared-radius class="mechanism"/><circle data-shared-pin r="14"/>
+        <text x="246" y="102">位置</text><text x="157" y="27">速度</text>
+        <text x="328" y="56">位置</text><text x="328" y="102">速度</text><text x="328" y="148">エネルギー</text>
+        <path d="M535 28V115 M441 49H629 M441 95H629" class="rail"/>
+        <rect data-shared-q x="535" y="38" height="20"/><rect data-shared-v x="535" y="84" height="20"/>
+        <rect data-potential x="441" y="132" height="20"/><rect data-kinetic y="132" height="20"/>
+        <path d="M35 233H183 M254 226V269 M422 230H564" class="rail"/>
+        <path data-shared-coil class="mechanism"/><rect data-shared-mass y="217" width="24" height="23" rx="3"/>
+        <path data-shared-string class="mechanism"/><circle cx="254" cy="214" r="3"/><circle data-shared-bob r="9"/>
+        <circle cx="493" cy="230" r="35" class="rail"/><path data-shared-projection class="mechanism"/><circle data-shared-shadow r="4"/><circle data-shared-spin r="7"/>
+        <text x="110" y="278" text-anchor="middle">ばね</text><text x="254" y="289" text-anchor="middle">振り子</text><text x="493" y="289" text-anchor="middle">回転の影</text>
+      </svg>
+      <button data-shared-play>共通の動きを再生</button>
+      <p>円の点をつかむ。橙は位置と位置エネルギー、青は速度と運動エネルギー。</p>
+    </div>
+  </details>
+  <details class="osc-math">
+    <summary>運動方程式と時計のそろえ方</summary>
+    <p>グラフの点は三つとも同じ実時刻の位置です。横軸を変換すると、それぞれの点の横の位置も変わります。</p>
+    <p>ばねは <span data-tex="m x''=-kx"></span>。約11.5度までの小さな振り子は <span data-tex="\\sin\\theta\\approx\\theta"></span> と置きます。等速円運動の影は <span data-tex="x''=-\\omega^2x"></span> です。振り子の長さが決める微小角の角振動数は <span data-tex="\\omega=\\sqrt{g/\\ell}"></span> です。</p>
+    <p>静止位置を引き、振幅で割った位置を <span data-tex="q"></span> とします。時計を <span data-tex="\\tau=\\omega t"></span> にすると、<span data-tex="d^2q/d\\tau^2=-q"></span>。位相をそろえるにはさらに、初期位相 <span data-tex="\\varphi"></span> による時間のずれを足します。図に出る横目盛りは一周を1とする <span data-tex="\\tau/(2\\pi)"></span> です。</p>
+    <p>大振幅は近似せず <span data-tex="\\theta''=-(g/\\ell)\\sin\\theta"></span> を積分しています。周期を伸ばすだけで波形の差が消えるか、山と谷の間にある線で確かめられます。</p>
   </details>`;
 
-  const get=name=>root.querySelector(`[data-${name}]`);
-  const play=get('play'), status=get('state');
-  const parts={
-    spring:root.querySelector('[data-drag=spring]'),
-    pendulum:root.querySelector('[data-drag=pendulum]'),
-    phase:root.querySelector('[data-drag=phase]'),
-  };
-  function xy(element,x,y) { element.setAttribute('cx',x);element.setAttribute('cy',y); }
-  const springX=q=>centerX+q*61;
-  const plotX=theta=>30+562*theta/cycle;
-  const plotY=value=>87-58*value;
-  const mark=(x,y)=>`M${x-5} ${y}h10M${x} ${y-5}v10`;
+const xy = (node, x, y) => {
+  node.setAttribute('cx', x);
+  node.setAttribute('cy', y);
+};
+const d = (node, path) => node.setAttribute('d', path);
+const decimal = (n, places = 2) => n.toFixed(places);
+const point = (event,svg) => new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+const ease = x => x*x*(3-2*x);
+let nextID = 0;
 
-  function drawCurves() {
-    for(const [axis,curve] of [['q','position'],['v','velocity']]){
-      const d=Array.from({length:121},(_,i)=>{
-        const t=cycle*i/120;
-        return `${i?'L':'M'}${plotX(t).toFixed(2)} ${plotY(at(state,t)[axis]).toFixed(2)}`;
-      }).join('');
-      get(`${curve}-curve`).setAttribute('d',d);
-    }
-  }
+export async function mount(root, {math = window.SiteMath} = {}) {
+  await math.ready;
+  root.classList.add('osc-study');
+  root.innerHTML = layout;
+  const find = (name, elem = root) => elem.querySelector(`[data-${name}]`);
+  const events = new AbortController(), {signal} = events;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const on = (element,event,fn) => element.addEventListener(event,fn,{signal});
+  const clip = root.querySelector('clipPath');
+  clip.id = `osc-record-${++nextID}`;
+  find('traces').setAttribute('clip-path', `url(#${clip.id})`);
 
-  function draw() {
-    const point=at(state,time), {q,v}=point;
-    const x=springX(q);
-    parts.spring.setAttribute('x',x-23);
-    const end=x-23, base=34;
-    const coil=Array.from({length:15},(_,i)=>{
-      const y=i===0||i===14?91:i%2?81:101;
-      return `${i?'L':'M'}${base+(end-base)*i/14} ${y}`;
-    }).join('');
-    get('coil').setAttribute('d',coil);
-    get('spring-mark').setAttribute('d',mark(x,91));
+  let data, records, t = 0, playing = false, level = 0, goal = 0, transition;
+  let sharedTime = 0, sharedPhase = 0, sharedAmplitude = .8, sharedPlaying = false;
+  let integration = integratePendulum(2.5), frame = 0, last = null, lastPaint = 0;
+  let pointer = null;
 
-    const theta=pendulumAngle(point), bobX=centerX+122*Math.sin(theta), bobY=24+122*Math.cos(theta);
-    get('string').setAttribute('d',`M130 24L${bobX} ${bobY}`);
-    xy(parts.pendulum,bobX,bobY);get('bob-mark').setAttribute('d',mark(bobX,bobY));
+  const svgCards = kinds.map(kind => find(`kind="${kind}"`));
+  const paths = kinds.map(kind => find(`curve="${kind}"`));
+  const current = kinds.map(kind => find(`current="${kind}"`));
+  const stageButtons = [...root.querySelectorAll('[data-stage]')];
 
-    const phaseX=centerX+scale*q, phaseY=centerY-scale*v;
-    xy(parts.phase,phaseX,phaseY);xy(get('shadow'),phaseX,centerY);
-    get('orbit').setAttribute('r',scale*amplitude(state));
-    get('radius').setAttribute('d',`M130 89L${phaseX} ${phaseY}`);
-    get('projection').setAttribute('d',`M${phaseX} ${phaseY}V89`);
-
-    const now=plotX(time%cycle);
-    get('now').setAttribute('d',`M${now} 20V153`);
-    xy(get('now-position'),now,plotY(q));xy(get('now-velocity'),now,plotY(v));
-    root.dataset.q=q.toFixed(7);
-    root.dataset.v=v.toFixed(7);
-    root.dataset.time=time.toFixed(7);
-    root.dataset.playing=String(playing);
+  function chartPoint(sample, item, index, stage) {
+    const lane = 52 + index * 74;
+    const vertical = index === 1 ? .32 : 32;
+    const coords = coordinates(item,sample,stage);
+    const y = stage >= 2 ? 123 - coords.y * 88 : lane - coords.y / vertical * 32;
+    const x = stage < 3 ? 51 + 574 * coords.x / recordSeconds : 51 + 574 * (coords.x + Math.PI) / (6 * Math.PI);
+    return [x,y];
   }
 
-  function announce(action) {
-    const a=amplitude(state), start=phase(state);
-    const degrees=start===null?null:((start*180/Math.PI)%360+360)%360;
-    parts.spring.setAttribute('aria-valuenow',state.q.toFixed(2));
-    parts.pendulum.setAttribute('aria-valuenow',state.q.toFixed(2));
-    parts.phase.setAttribute('aria-valuenow',degrees===null?'0':degrees.toFixed(0));
-    parts.phase.setAttribute('aria-valuetext',degrees===null?'静止':`位相 ${degrees.toFixed(0)}度、振幅 ${a.toFixed(2)}`);
-    status.textContent=`${action} · 振幅 ${a.toFixed(2)} · ${start===null?'静止':`開始位相 ${degrees.toFixed(0)}度`}`;
-  }
-  function stop() {
-    playing=false;
-    cancelAnimationFrame(frame);
-    frame=0;last=null;lastDraw=0;
-    play.textContent='再生';
-    draw();
-  }
-  function start() {
-    playing=true;
-    play.textContent='一時停止';
-    announce(reduced.matches?'再生中（間隔をあけて更新）':'三つの図が同じ時刻を表示');
-    frame=requestAnimationFrame(tick);
-  }
-  function tick(now) {
-    if(!playing)return;
-    if(last!==null)time+=Math.min(80,now-last)*.00135;
-    last=now;
-    if(!reduced.matches || now-lastDraw>=250){
-      draw();
-      lastDraw=now;
-    }
-    frame=requestAnimationFrame(tick);
-  }
-  function set(next, source) {
-    state=next;time=0;
-    drawCurves();draw();
-    announce(source==='phase'?'位置と速度を指定':'指定の位置で静かに放す');
-  }
-  function pointAt(event,svg) {
-    const {x,y}=new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());
-    if(svg.dataset.stage==='spring')return releaseFrom((x-centerX)/61);
-    if(svg.dataset.stage==='pendulum')return releaseFrom(Math.atan2(x-centerX,Math.max(5,y-24))/maxAngle);
-    return limitState((x-centerX)/scale,(centerY-y)/scale);
+  function chartInterpolated(sample, item, index) {
+    const from = Math.floor(level), to = Math.min(4, from + 1), ratio = level - from;
+    const a = chartPoint(sample,item,index,from), b = chartPoint(sample,item,index,to);
+    return [mix(a[0],b[0],ratio),mix(a[1],b[1],ratio)];
   }
 
-  for(const svg of root.querySelectorAll('[data-stage]')){
-    const name=svg.dataset.stage;
-    svg.addEventListener('pointerdown',event=>{
-      if(drag||event.button!==0||event.target.dataset.drag!==name)return;
-      const point=at(state,time);
-      stop();
-      state=name==='phase'?point:releaseFrom(point.q);
-      time=0;drawCurves();draw();
-      svg.setPointerCapture(event.pointerId);
-      drag={id:event.pointerId,svg,x:event.clientX,y:event.clientY};
-      svg.dataset.held='true';
-      announce(name==='phase'?'円の点をつかみました':'物体をつかみました');
-    },{signal});
-    svg.addEventListener('pointermove',event=>{
-      if(drag?.id!==event.pointerId||drag.svg!==svg)return;
-      if(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<2)return;
-      set(pointAt(event,svg),name);
-    },{signal});
-    for(const kind of ['pointerup','pointercancel','lostpointercapture']){
-      svg.addEventListener(kind,event=>{
-        if(drag?.id!==event.pointerId||drag.svg!==svg)return;
-        drag=null;delete svg.dataset.held;
-      },{signal});
-    }
-    svg.addEventListener('keydown',event=>{
-      if(event.target.dataset.drag!==name||!Object.hasOwn(angles,event.key))return;
-      event.preventDefault();
-      const point=at(state,time), delta=angles[event.key];
-      stop();
-      if(name!=='phase')set(releaseFrom(point.q+delta),name);
-      else {
-        const a=event.shiftKey?clamp(amplitude(point)+delta,0,1):amplitude(point);
-        const theta=(phase(point)??0)+(event.shiftKey?0:delta*2);
-        set(limitState(a*Math.cos(theta),-a*Math.sin(theta)),name);
+  function drawChart() {
+    root.dataset.level = decimal(level,4);
+    paths.forEach((path,i) => {
+      const kind = kinds[i];
+      d(path,records[kind].map((sample,n) => {
+        const [x,y] = chartInterpolated(sample,data[kind],i);
+        return `${n ? 'L' : 'M'}${decimal(x,1)} ${decimal(y,1)}`;
+      }).join(''));
+    });
+    const midlines = level < 2 ? kinds.map((kind,i) => {
+      const item = data[kind], vertical = i === 1 ? .32 : 32;
+      const y = mix(52+74*i - item.equilibrium/vertical * 32 * Math.max(0,1-level),123,Math.max(0,level-1));
+      const axis = ['cm','rad','cm'][i];
+      return `<path d="M51 ${y}H625"/><path class="equilibrium" d="M48 ${y}l3 -3 3 3 -3 3Z"/><text x="12" y="${y+4}">${axis}</text>`;
+    }).join('') : '<path d="M51 123H625 M51 35H625 M51 211H625"/><text x="25" y="39">1</text><text x="25" y="127">0</text><text x="19" y="216">−1</text>';
+    find('guides').innerHTML = midlines;
+    const ticks = level < 2.9 ? [0,2,4,6,8].map((seconds,i) => [51+143.5*i,seconds])
+      : [-.5,0,.5,1,1.5,2,2.5].map((turns,i) => [51+(574/6)*i,turns]);
+    find('ticks').innerHTML = ticks.map(([x,label])=>`<path d="M${x} 20V231"/><text x="${x}" y="251" text-anchor="middle">${label}</text>`).join('');
+  }
+
+  function updateCards() {
+    svgCards.forEach((svg,i) => {
+      const kind = kinds[i], item = data[kind], phi = phaseAt(item,t), p = measure(item,t);
+      const object = find('object',svg);
+      if (kind === 'spring') {
+        const x = 124 + p.position * 2.7;
+        object.setAttribute('x', x-14.5);
+        d(find('coil',svg), Array.from({length:17},(_,n)=>`${n?'L':'M'}${mix(23,x-14.5,n/16)} ${n===0 || n===16 ? 65 : n%2 ? 58 : 72}`).join(''));
+        const edge = 124 + (item.equilibrium+item.amplitude) * 2.7;
+        d(find('amplitude',svg),`M${edge} 89v12`);
+      } else if (kind === 'pendulum') {
+        const angle = p.position-item.equilibrium;
+        const length = 73 + 15*(item.period-2.5);
+        const x = 120+length*Math.sin(angle), y = 19+length*Math.cos(angle);
+        xy(object,x,y);
+        d(find('string',svg),`M120 19L${x} ${y}`);
+        d(find('guide',svg),`M${120-length*Math.sin(.2)} ${19+length*Math.cos(.2)}A${length} ${length} 0 0 0 ${120+length*Math.sin(.2)} ${19+length*Math.cos(.2)}`);
+        const edge = 120+length*Math.sin(item.amplitude);
+        d(find('amplitude',svg),`M${edge} ${28+length}v9`);
+      } else {
+        const r = 1.8*item.amplitude, x = 120+r*Math.cos(phi), y = 59+r*Math.sin(phi);
+        xy(object,x,y);xy(find('shadow',svg),x,59);
+        find('orbit',svg).setAttribute('r',r);
+        d(find('projection',svg),`M120 59L${x} ${y}V59`);
+        d(find('amplitude',svg),`M${120+r} 52v14`);
       }
-    },{signal});
+      const x = 207+13*Math.cos(item.phase), y = 26+13*Math.sin(item.phase);
+      xy(find('phase-pin',svg),x,y);
+      d(find('hand',svg),`M207 26L${x} ${y}`);
+      const sample = {t,position:p.position};
+      xy(current[i],...chartInterpolated(sample,item,i));
+    });
+    find('time').value = t;
+    find('seconds').textContent = `${decimal(t)} 秒`;
+    root.dataset.time = decimal(t,4);
   }
 
-  play.addEventListener('click',()=>{if(playing){stop();announce(`一時停止 · 時刻 ${time.toFixed(2)}`);}else start();},{signal});
-  get('reset').addEventListener('click',()=>{
-    const previous=drag;
-    drag=null;
-    if(previous){
-      delete previous.svg.dataset.held;
-      if(previous.svg.hasPointerCapture(previous.id))previous.svg.releasePointerCapture(previous.id);
+  function describeStage(display = Math.round(level)) {
+    stageButtons.forEach((button,i) => {
+      button.setAttribute('aria-current',i===goal ? 'step' : 'false');
+    });
+    find('stage-label').textContent = phases[display];
+    find('stage-note').textContent = desc[display];
+    find('unit').textContent = display<3 ? '横軸：秒' : display===3 ? '横軸：それぞれの周回数' : '横軸：右端の山からの周回数';
+    root.dataset.stage = goal;
+  }
+
+  function drawNonlinear() {
+    const aligned = find('period-align').checked;
+    const scale = aligned ? integration.period : cycle;
+    const left = 151, width = 462, height = 56;
+    const coords = (x,y) => [decimal(left + width*x,2),decimal(104 - y*height,2)];
+    const graph = fn => Array.from({length:201},(_,i) => {
+      const x = i/200;return `${i?'L':'M'}${coords(x,fn(x)).join(' ')}`;
+    }).join('');
+    d(find('linear'),graph(x => Math.cos(cycle*x)));
+    d(find('actual'),graph(x => nonlinearAt(integration,scale*x).q));
+    const q = nonlinearAt(integration,scale/8).q, h = Math.cos(Math.PI/4);
+    const [x,y] = coords(1/8,q), [,ref] = coords(1/8,h);
+    d(find('residual'),`M${x} ${y}V${ref}`);
+    xy(find('linear-probe'),x,ref);xy(find('integrated-probe'),x,y);
+    const a = integration.amplitude, angle = a;
+    const hx = 74+47*Math.sin(angle), hy = 63+47*Math.cos(angle);
+    d(find('rod'),`M74 63L${hx} ${hy}`);
+    const edge = 2.65;
+    d(find('swing'),`M${74-47*Math.sin(edge)} ${63+47*Math.cos(edge)}A47 47 0 1 0 ${74+47*Math.sin(edge)} ${63+47*Math.cos(edge)}`);
+    xy(find('large'),hx,hy);
+    find('large').setAttribute('aria-valuenow', decimal(a * 180 / Math.PI,0));
+    find('comparison-end').textContent = aligned ? '各自の一周期' : '微小角の一周期';
+    find('difference').textContent = `${decimal(a * 180/Math.PI,0)}° · 周期比 ${decimal(integration.period/cycle,3)} · ${aligned?'各自':'微小角'}の 1/8 周での高さの差 ${decimal(Math.abs(q-h),3)}`;
+    root.dataset.residual = decimal(Math.abs(q-h),6);
+    root.dataset.periodAligned = String(aligned);
+  }
+
+  function drawShared() {
+    const {q,v,potential,kinetic}=sharedAt(sharedAmplitude,sharedPhase,sharedTime);
+    const x = 146+73*q,y = 97-73*v;
+    xy(find('shared-pin'),x,y);
+    find('shared-orbit').setAttribute('r',73*sharedAmplitude);
+    d(find('shared-radius'),`M146 97L${x} ${y}`);
+    const springX=107+54*q;
+    find('shared-mass').setAttribute('x',springX-12);
+    d(find('shared-coil'),Array.from({length:13},(_,i)=>`${i?'L':'M'}${mix(38,springX-12,i/12)} ${i===0||i===12?228:i%2?222:234}`).join(''));
+    const bobX=254+51*Math.sin(.2*q),bobY=214+51*Math.cos(.2*q);
+    d(find('shared-string'),`M254 214L${bobX} ${bobY}`);
+    xy(find('shared-bob'),bobX,bobY);
+    const spinX=493+35*q,spinY=230-35*v;
+    d(find('shared-projection'),`M493 230L${spinX} ${spinY}V230`);
+    xy(find('shared-spin'),spinX,spinY);xy(find('shared-shadow'),spinX,230);
+    find('shared-pin').setAttribute('aria-valuenow', decimal((wrapAngle(sharedPhase+sharedTime)+Math.PI) / cycle * 360,0));
+    for (const [name,value] of [['shared-q',q],['shared-v',v]]) {
+      const bar = find(name);
+      bar.setAttribute('x',535+94*Math.min(0,value));
+      bar.setAttribute('width',94*Math.abs(value));
     }
-    stop();state={...initial};time=0;
-    drawCurves();draw();announce('三つの図が同じ状態から出発');
-  },{signal});
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){stop();announce(`一時停止 · 時刻 ${time.toFixed(2)}`);}},{signal});
-  drawCurves();draw();announce('三つの図が同じ状態から出発');
+    find('potential').setAttribute('width',376*potential);
+    find('kinetic').setAttribute('x',441+376*potential);
+    find('kinetic').setAttribute('width',376*kinetic);
+    root.dataset.energy = decimal(potential+kinetic,6);
+  }
+
+  function tick(now) {
+    frame = 0;
+    const dt = last === null ? 0 : Math.min(now-last,80)/1000;
+    last = now;
+    if (playing) t = Math.min(recordSeconds,t+dt);
+    if (sharedPlaying) sharedTime += dt*1.75;
+    if (transition) {
+      if (transition.start === undefined) transition.start = now;
+      const fraction = Math.min(1,(now-transition.start)/430);
+      level = mix(transition.from,transition.to,ease(fraction));
+      if (fraction===1) {
+        describeStage();
+        transition=null;
+        if(level!==goal) stepToward();
+      }
+      drawChart();
+      updateCards();
+    }
+    if (!reduced.matches || now-lastPaint>=160 || t===recordSeconds) {
+      if(playing) updateCards();
+      if(sharedPlaying) drawShared();
+      lastPaint = now;
+    }
+    if(playing && t===recordSeconds) pause();
+    if(playing || sharedPlaying || transition) run();
+    else last=null;
+  }
+
+  function run() {
+    if(!frame) frame=requestAnimationFrame(tick);
+  }
+  function pause() {
+    playing = false;
+    find('play').textContent = t===0 || t===recordSeconds ? '記録を再生' : '記録を続ける';
+    root.dataset.playing = 'false';
+  }
+  function stepToward() {
+    transition={from:level,to:level+Math.sign(goal-level)};
+    run();
+  }
+  function go(next) {
+    pause();
+    goal = next;
+    if(reduced.matches) {
+      level=goal;transition=null;describeStage();drawChart();updateCards();
+    } else {
+      describeStage();
+      if (!transition && level!==goal) stepToward();
+    }
+  }
+
+  function setKind(kind,key,value) {
+    t=0;
+    pause();
+    data[kind][key] = key === 'phase' ? wrapAngle(value) : clamp(value,...bounds[kind][key]);
+    records[kind]=record(data[kind]);
+    describeItem(kind);
+    drawChart();
+    updateCards();
+  }
+
+  function describeItem(kind) {
+    const item = data[kind], svg = find(`kind="${kind}"`), field=find(`period="${kind}"`);
+    field.value=item.period;
+    field.nextElementSibling.textContent=`${decimal(item.period,2)} 秒`;
+    find('object',svg).setAttribute('aria-valuenow',decimal(kind==='pendulum' ? item.amplitude*180/Math.PI : item.amplitude,2));
+    find('phase-pin',svg).setAttribute('aria-valuenow',decimal(item.phase*180/Math.PI,0));
+    svg.dataset.amplitude = decimal(item.amplitude,5);
+    svg.dataset.phase = decimal(item.phase,5);
+  }
+
+  function bindHandle(svg, name, label, min, max, dragValue, keyValue) {
+    const handle=find(name,svg);
+    handle.dataset.handle = name;
+    handle.setAttribute('tabindex','0');
+    handle.setAttribute('role','slider');
+    handle.setAttribute('aria-label',label);
+    handle.setAttribute('aria-valuemin',min);
+    handle.setAttribute('aria-valuemax',max);
+    on(handle,'pointerdown',event=>{
+      if(pointer || event.button!==0) return;
+      if(playing){t=0;pause();updateCards();}
+      pointer={id:event.pointerId,svg,dragValue};
+      svg.setPointerCapture(event.pointerId);
+    });
+    on(handle,'keydown',event=>{
+      if(!['ArrowRight','ArrowUp','ArrowLeft','ArrowDown'].includes(event.key))return;
+      event.preventDefault();
+      keyValue(event.key==='ArrowRight'||event.key==='ArrowUp' ? 1 : -1,event.shiftKey);
+    });
+  }
+
+  for (const [i,kind] of kinds.entries()) {
+    const svg=svgCards[i], field=find(`period="${kind}"`);
+    on(field,'input',()=>setKind(kind,'period',Number(field.value)));
+    const [min,max]=bounds[kind].amplitude;
+    bindHandle(svg,'object',`${names[i]}の振幅`,kind==='pendulum'?2.86:min,kind==='pendulum'?11.46:max,({x,y})=>{
+      let amplitude;
+      if(kind==='spring' || kind==='pendulum') {
+        const offset=kind==='spring' ? (x-124)/2.7-data[kind].equilibrium
+          : Math.atan2(x-120,Math.max(15,y-19));
+        amplitude=Math.abs(offset);
+        data[kind].phase=offset<0?Math.PI:0;
+      }
+      else {
+        amplitude=Math.hypot(x-120,y-59)/1.8;
+        data[kind].phase=wrapAngle(Math.atan2(y-59,x-120));
+      }
+      setKind(kind,'amplitude',amplitude);
+    },dir=>setKind(kind,'amplitude',data[kind].amplitude+dir*(max-min)/20));
+    bindHandle(svg,'phase-pin',`${names[i]}の開始位相`,-180,180,
+      ({x,y})=>setKind(kind,'phase',Math.atan2(y-26,x-207)),
+      dir=>setKind(kind,'phase',data[kind].phase+dir*Math.PI/12));
+  }
+
+  const comparison = find('nonlinear');
+  function setLarge(value) {
+    integration=integratePendulum(clamp(value,.18,2.65));
+    drawNonlinear();
+  }
+  bindHandle(comparison,'large','大振幅の振り子の振幅（度）',10,152,
+    ({x,y})=>setLarge(Math.abs(Math.atan2(x-74,y-63))),
+    dir=>setLarge(integration.amplitude+.1*dir));
+  on(find('period-align'),'change',drawNonlinear);
+
+  const shared = find('shared').querySelector('svg');
+  bindHandle(shared,'shared-pin','共通の位相（Shiftと矢印で振幅）',0,360,
+    ({x,y})=>{
+      sharedPlaying=false;
+      find('shared-play').textContent='共通の動きを再生';
+      sharedTime=0;
+      sharedAmplitude=clamp(Math.hypot(x-146,y-97)/73,0,1);
+      sharedPhase=Math.atan2(y-97,x-146);
+      drawShared();
+    },(dir,shift)=>{
+      sharedPhase+=sharedTime;sharedTime=0;
+      if(shift)sharedAmplitude=clamp(sharedAmplitude+.05*dir,0,1);
+      else sharedPhase+=dir*Math.PI/12;
+      drawShared();
+    });
+
+  function release() {
+    if(!pointer)return;
+    const {svg,id}=pointer;
+    pointer=null;
+    if(svg.hasPointerCapture(id))svg.releasePointerCapture(id);
+  }
+  for (const svg of [...svgCards,comparison,shared]) {
+    on(svg,'pointermove',event=>{
+      if(pointer?.svg===svg && pointer.id===event.pointerId)pointer.dragValue(point(event,svg));
+    });
+    for(const key of ['pointerup','pointercancel','lostpointercapture'])on(svg,key,event=>{
+      if(pointer?.svg===svg && pointer.id===event.pointerId)release();
+    });
+  }
+
+  function reset() {
+    release();
+    cancelAnimationFrame(frame);frame=0;last=null;
+    t=0;pause();level=0;goal=0;transition=null;
+    data=structuredClone(initial);
+    records=Object.fromEntries(kinds.map(kind=>[kind,record(data[kind])]));
+    sharedPlaying=false;sharedTime=0;sharedPhase=0;sharedAmplitude=.8;
+    find('shared-play').textContent='共通の動きを再生';
+    find('period-align').checked=false;
+    integration=integratePendulum(2.5);
+    for(const kind of kinds)describeItem(kind);
+    describeStage();drawChart();updateCards();drawNonlinear();drawShared();
+  }
+  on(find('play'),'click',()=>{
+    if(playing){pause();updateCards();return;}
+    if(t===recordSeconds)t=0;
+    playing=true;root.dataset.playing='true';
+    find('play').textContent='一時停止';
+    run();
+  });
+  on(find('time'),'input',()=>{pause();t=Number(find('time').value);updateCards();});
+  on(find('reset'),'click',reset);
+  on(reduced,'change',()=>{if(reduced.matches && transition)go(goal);});
+  for(const [i,button] of stageButtons.entries())on(button,'click',()=>go(i));
+  on(find('shared-play'),'click',()=>{
+    sharedPlaying=!sharedPlaying;
+    find('shared-play').textContent=sharedPlaying?'共通の動きを一時停止':'共通の動きを再生';
+    if(sharedPlaying)run();
+  });
+  on(find('shared'),'toggle',()=>{
+    if(find('shared').open)return;
+    sharedPlaying=false;
+    find('shared-play').textContent='共通の動きを再生';
+  });
+  on(document,'visibilitychange',()=>{
+    if(!document.hidden)return;
+    if(playing){pause();updateCards();}
+    if(sharedPlaying){sharedPlaying=false;find('shared-play').textContent='共通の動きを再生';}
+  });
+  reset();
   await math.render(root);
   root.dataset.ready='true';
-  return {destroy(){stop();events.abort();root.replaceChildren();delete root.dataset.ready;}};
+  return { destroy() {release();cancelAnimationFrame(frame);events.abort();root.replaceChildren();delete root.dataset.ready;} };
 }
