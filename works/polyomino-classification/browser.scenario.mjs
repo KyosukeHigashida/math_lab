@@ -1,0 +1,34 @@
+export default async function ({ page, work, assert }) {
+  assert.equal(await work.getAttribute('data-total'), '19');
+  assert.equal(await work.getAttribute('data-class-count'), '7');
+  assert.equal(await work.getAttribute('data-match'), 'false');
+  const before = await work.getAttribute('data-selected');
+  const active = work.locator('[data-active]');
+  await active.press('ArrowRight');
+  assert.notEqual(await work.getAttribute('data-selected'), before);
+  await active.press('ArrowLeft');
+  assert.equal(await work.getAttribute('data-selected'), before);
+  await active.press('m');
+  assert.equal(await work.getAttribute('data-selected'), await work.getAttribute('data-partner'));
+  await active.press('m');
+  assert.equal(await work.getAttribute('data-selected'), before);
+  await work.getByRole('button', { name: '＋鏡映' }).click();
+  assert.equal(await work.getAttribute('data-class-count'), '5');
+  await work.locator('[data-partner]').click();
+  await work.locator('[data-shelves]').waitFor();
+  await page.waitForSelector('[data-stage=overlap]');
+  assert.match(await work.locator('[data-reaction]').textContent(), /ぴったり/);
+  await work.getByRole('button', { name: '平行移動' }).click();
+  assert.equal(await work.locator('[data-shelves] [role=group]').count(), 19);
+  assert.equal(await work.getAttribute('data-match'), 'false');
+  await work.locator('[data-size]').selectOption('5');
+  assert.equal(await work.getAttribute('data-total'), '63');
+  await work.getByRole('button', { name: '＋鏡映' }).click();
+  assert.equal(await work.getAttribute('data-class-count'), '12');
+  await work.locator('[data-size]').selectOption('1');
+  assert.equal(await work.getAttribute('data-class-count'), '1');
+  assert.equal(await work.getAttribute('data-match'), 'true');
+  await work.getByRole('button', { name: '初めの標本' }).click();
+  assert.equal(await work.getAttribute('data-class-count'), '7');
+  assert.equal(await work.getAttribute('data-selected'), before);
+}
