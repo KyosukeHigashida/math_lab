@@ -42,6 +42,16 @@ export default async function ({ page, work, settle, width, browserName, assert 
   assert.equal(await work.getAttribute('data-step'), '1');
   assert.equal(await grid.getAttribute('d'), perspective);
   assert.equal(await work.locator('.holo-carrying').count(), 0);
+  if (browserName === 'chromium' && width === 390) {
+    const input = await page.context().newCDPSession(page);
+    try {
+      await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [await point('carry')] });
+      assert.equal(await work.locator('.holo-carrying').count(), 1);
+      await input.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+      await work.locator('.holo-carrying').waitFor({state: 'detached'});
+      assert.equal(await grid.getAttribute('d'), perspective);
+    } finally { await input.detach(); }
+  }
   await work.locator('[data-drag="carry"]').press('Shift+Enter');
   await page.waitForSelector('[data-example][data-step="3"]');
   assert(await work.locator('.holo-return').isVisible());
