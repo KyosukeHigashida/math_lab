@@ -21,4 +21,25 @@ export default async function ({ page, work, assert }) {
   await work.locator('[data-play]').click();
   await page.waitForSelector('[data-example][data-state="222"]');
   assert.match(await work.getByRole('status').textContent(),/最短/);
+  await work.locator('[data-reset]').click();
+  await work.locator('[data-node="110"]').press('Enter');
+  await work.locator('[data-play]').click();
+  await page.waitForSelector('[data-example][data-state="110"]');
+  await work.locator('[data-deepen]').click();
+  assert.equal(await work.getAttribute('data-visible'),'9');
+  assert.equal(await work.locator('[data-bridge]').count(),3);
+  await work.locator('[data-disk="2"]').press('Enter');
+  assert.equal(await work.getAttribute('data-view-depth'),'0');
+  assert.equal(await work.locator('[data-crossing=true]').count(),1);
+  await work.locator('[data-peg="2"]').press('Enter');
+  await page.waitForSelector('[data-example][data-state="112"]');
+  assert.equal(await work.getAttribute('data-view-depth'),'1');
+  assert(await work.locator('[data-node="112"][data-current=true]').isVisible());
+  await work.locator('[data-count]').selectOption('5');
+  assert.equal(await work.getAttribute('data-visible'),'243');
+  for(let i=0;i<4;i++) await work.locator('[data-deepen]').click();
+  assert.equal(await work.getAttribute('data-visible'),'3');
+  await work.locator('[data-up]').click();
+  assert.equal(await work.getAttribute('data-visible'),'9');
+  await work.locator('[data-count]').selectOption('3');
 }

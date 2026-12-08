@@ -14,3 +14,26 @@ test('弧を一手ずつたどる最短路と同長経路の個数', () => {
   }
   assert.equal(shortestRoute([0,0,1],[0,1,0]).ways,2);
 });
+
+test('固定した大円盤の下には同じ小グラフが三つ現れ、境界をつなぐ合法手は各組一本', async () => {
+  const { edges, subgraph } = await import('./model.js');
+  for (let n = 2; n <= 5; n++) for (const suffix of [[], ...states(n-2 || 1).slice(0,3)]) {
+    if (suffix.length > n-2) continue;
+    const { free, states: full, arcs } = subgraph(n, suffix);
+    assert.equal(full.length, 3 ** free);
+    const expected = new Set(edges(free - 1).map(pair => pair.join(':')));
+    for (let peg = 0; peg < 3; peg++) {
+      const local = subgraph(n, [peg, ...suffix]);
+      assert.equal(local.states.length, 3 ** (free - 1));
+      assert.deepEqual(new Set(local.arcs.map(({start,end}) =>
+        [start,end].map(s => key(s.slice(0,free-1))).join(':'))), expected);
+    }
+    const crossings = arcs.filter(arc => arc.disk === free - 1);
+    assert.equal(crossings.length, 3);
+    assert.equal(new Set(crossings.map(({start,end,disk}) => [start[disk],end[disk]].sort().join(':'))).size,3);
+    for (const { start, end, disk } of crossings) {
+      const third = 3 - start[disk] - end[disk];
+      assert(start.slice(0,disk).every(p => p===third));
+    }
+  }
+});

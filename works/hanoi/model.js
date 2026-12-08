@@ -1,7 +1,7 @@
 // Array index is disk size minus one; entries are peg indices.
 export function states(n) {
-  if (!Number.isInteger(n) || n < 1 || n > 3)
-    throw new RangeError("Use one to three disks");
+  if (!Number.isInteger(n) || n < 1 || n > 5)
+    throw new RangeError("Use one to five disks");
   let result = [[]];
   for (let i = 0; i < n; i++)
     result = result.flatMap((s) => [0, 1, 2].map((p) => [...s, p]));
@@ -69,4 +69,18 @@ export function shortestRoute(start, goal) {
     }
   }
   return { route: [], ways: 0 };
+}
+
+// Fix the positions of the largest disks in suffix (smallest fixed disk first).
+export function subgraph(n, suffix = []) {
+  if (suffix.length >= n || suffix.some(i => ![0, 1, 2].includes(i))) {
+    throw new RangeError("Keep at least one disk free and use valid peg indices");
+  }
+  const free = n - suffix.length;
+  const all = states(free).map(prefix => [...prefix, ...suffix]);
+  const membership = new Set(all.map(key));
+  const arcs = all.flatMap(start => moves(start)
+    .filter(end => membership.has(key(end)) && key(start) < key(end))
+    .map(end => ({ start, end, disk: start.findIndex((peg, i) => peg !== end[i]) })));
+  return { free, states: all, arcs };
 }
