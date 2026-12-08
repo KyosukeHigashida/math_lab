@@ -33,7 +33,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
       <g data-blocks>${barriers.map((rect,i)=>rectSVG(rect,`tabindex="0" role="button" aria-label="障害物 ${i+1}。矢印キーで移動" data-block="${i}"`)).join('')}</g>
       <circle data-body tabindex="0" role="button" aria-label="円盤。矢印キーで移動"/>
       <circle data-body-center r="4" pointer-events="none"/>
-      <path class="robot-gap" data-room-gap/>
+      <path class="robot-gap" data-room-gap/><circle class="robot-contact" data-room-contact r="6"/>
     </svg></figure>
     <figure><figcaption>中心だけの地図 <small>地図上で行き先を選ぶ</small></figcaption>
     <svg data-map viewBox="0 0 600 500" tabindex="0" role="group" aria-label="中心の配置空間。矢印キーで行き先を動かし、Enterで経路を探す">
@@ -44,7 +44,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
       <circle data-goal r="11" class="robot-goal"/>
       <path data-cursor aria-hidden="true" d="M-14 0H14 M0 -14V14 M-10 -10H10V10H-10Z"/>
       <circle data-center tabindex="0" role="button" aria-label="円盤の中心。矢印キーで移動" r="10"/>
-      <path class="robot-gap" data-map-gap/>
+      <path class="robot-gap" data-map-gap/><circle class="robot-contact" data-map-contact r="6"/>
     </svg></figure>
   </div>
   <p class="robot-clearance"></p>
@@ -84,11 +84,18 @@ export async function mount(root,{math=window.SiteMath}={}) {
     const toScreen=p=>`${worldX(p)} ${worldY(p)}`;
     const roomGap=root.querySelector('[data-room-gap]');
     const mapGap=root.querySelector('[data-map-gap]');
+    const contacts=[root.querySelector('[data-room-contact]'),root.querySelector('[data-map-contact]')];
+    const touching=Math.abs(margin)<1e-9;
+    root.dataset.clearance=touching?'touching':margin>0?'clear':'overlap';
+    for (const marker of contacts) marker.style.visibility=distance>1e-9?'visible':'hidden';
     if (distance > 1e-9) {
       const dx=(point.x-state.x)/distance*state.r;
       const dy=(point.y-state.y)/distance*state.r;
+      const boundary = {x:point.x-dx,y:point.y-dy};
+      circle(contacts[0],point);
+      circle(contacts[1],boundary);
       roomGap.setAttribute('d',`M${toScreen({x:state.x+dx,y:state.y+dy})}L${toScreen(point)}`);
-      mapGap.setAttribute('d',`M${toScreen(state)}L${toScreen({x:point.x-dx,y:point.y-dy})}`);
+      mapGap.setAttribute('d',`M${toScreen(state)}L${toScreen(boundary)}`);
     } else {
       roomGap.removeAttribute('d');
       mapGap.removeAttribute('d');
@@ -119,8 +126,8 @@ export async function mount(root,{math=window.SiteMath}={}) {
   let drawn=0;
   function drawWave(count) {
     if(count===drawn) return;
-    const dots=scanned.slice(0,count).map(point=>`<circle cx="${worldX(point)}" cy="${worldY(point)}" r="3"/>`).join('');
-    for (const wave of waves) wave.innerHTML=dots;
+    const dots=scanned.slice(drawn,count).map(point=>`<circle cx="${worldX(point)}" cy="${worldY(point)}" r="3"/>`).join('');
+    for (const wave of waves) wave.insertAdjacentHTML('beforeend',dots);
     drawn=count;
   }
 
@@ -223,7 +230,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
     frame=requestAnimationFrame(tick);
   }
   function move(point, block = null) {
-    clearPlan();
+    if (root.dataset.route!=='empty') clearPlan();
     if (block===null) {
       state={x:clamp(point.x,0,room.width),y:clamp(point.y,0,room.height),r:state.r};
     } else {
@@ -251,6 +258,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
       svg.setPointerCapture(event.pointerId);
       drag={id:event.pointerId,index,svg,handle:Boolean(handle||block),
         offset:{x:pointer.x-source.x,y:pointer.y-source.y}};
+      if (drag.handle) root.dataset.grab=block?'obstacle':'center';
     },{signal});
     svg.addEventListener('pointermove',event=>{
       if (event.pointerId!==drag?.id || !drag.handle) return;
@@ -261,6 +269,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
       if(event.pointerId!==drag?.id) return;
       const handle=drag.handle;
       drag=null;
+      delete root.dataset.grab;
       if(!handle) {
         cursor=toWorld(event,svg);
         drawCursor();
@@ -268,7 +277,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
       }
     },{signal});
     for (const name of ['pointercancel','lostpointercapture']) {
-      svg.addEventListener(name,event=>{if(event.pointerId===drag?.id)drag=null;},{signal});
+      svg.addEventListener(name,event=>{if(event.pointerId===drag?.id){drag=null;delete root.dataset.grab;}},{signal});
     }
     svg.addEventListener('keydown',event=>{
       const block=event.target.closest('[data-block]');
