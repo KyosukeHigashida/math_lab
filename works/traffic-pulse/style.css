@@ -35,3 +35,5 @@
 }
 .traffic-workshop [data-leg="car"] { color: #17496b; }
 .traffic-workshop [data-leg="jam"] { color: #963e18; }
+.traffic-workshop [data-leg="car"]::before { content: '●'; margin-inline-end: .35rem; }
+.traffic-workshop [data-leg="jam"]::before { content: '◀'; margin-inline-end: .35rem; }
