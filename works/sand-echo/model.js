@@ -111,3 +111,114 @@ export function sandIdentity(side) {
   const reduced = stabilizeGrid(doubledMaximum, side).board;
   return stabilizeGrid(reduced.map(value => 6 - value), side).board;
 }
+
+// A FIFO work list with batched firings. A cell with h grains can legally
+// fire floor(h / 4) times before considering a different cell.
+export function stabilizeBatched(input, side) {
+  const size = side * side;
+  const board = Float64Array.from(input);
+  const counts = new Float64Array(size);
+  const queued = new Uint8Array(size);
+  const queue = new Int32Array(size + 1);
+  let next = 0, end = 0;
+  let lost = 0;
+  function visit(cell) {
+    if (board[cell] < 4 || queued[cell]) return;
+    queued[cell] = 1;
+    queue[end] = cell;
+    if (++end === queue.length) end = 0;
+  }
+  for (let index = 0; index < size; index++) visit(index);
+  while (next !== end) {
+    const index = queue[next];
+    if (++next === queue.length) next = 0;
+    queued[index] = 0;
+    const rounds = Math.floor(board[index] / 4);
+    board[index] -= 4 * rounds;
+    counts[index] += rounds;
+    const column = index % side;
+    if (index >= side) { board[index - side] += rounds; visit(index - side); } else lost += rounds;
+    if (index < size - side) { board[index + side] += rounds; visit(index + side); } else lost += rounds;
+    if (column > 0) { board[index - 1] += rounds; visit(index - 1); } else lost += rounds;
+    if (column < side - 1) { board[index + 1] += rounds; visit(index + 1); } else lost += rounds;
+  }
+  return { board, counts, lost };
+}
+
+export function orbitIndex(x, y) {
+  const a = Math.max(Math.abs(x), Math.abs(y));
+  return a * (a + 1) / 2 + Math.min(Math.abs(x), Math.abs(y));
+}
+
+// Generate the identity on an odd, wired square by exact octant firings.
+// All vertices in an orbit have the same height. Fire each such vertex once
+// in a round, and sum the neighbor contributions to one representative.
+// These are legal firings even when two vertices of the orbit are adjacent.
+export function symmetricIdentity(side) {
+  if (side < 1 || side % 2 === 0) throw new RangeError('An odd positive side is required');
+  const radius = (side - 1) / 2;
+  const length = orbitIndex(radius, radius) + 1;
+  const incoming = [];
+  const outside = -1;
+  for (let x = 0; x <= radius; x++) for (let y = 0; y <= x; y++) {
+    incoming.push([[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].map(([a, b]) =>
+      Math.abs(a) > radius || Math.abs(b) > radius ? outside : orbitIndex(a, b)));
+  }
+  // The incoming multiplicities are not symmetric on the quotient.
+  const outgoing = Array.from({ length }, () => []);
+  incoming.forEach((neighbors, target) => {
+    const factors = new Map();
+    for (const source of neighbors) if (source !== outside) factors.set(source, (factors.get(source) || 0) + 1);
+    for (const [source, multiplier] of factors) outgoing[source].push([target, multiplier]);
+  });
+  function settle(board) {
+    const queue = new Int32Array(length + 1);
+    const queued = new Uint8Array(length);
+    let first = 0, last = 0;
+    function visit(cell) {
+      if (board[cell] < 4 || queued[cell]) return;
+      queued[cell] = 1;
+      queue[last] = cell;
+      if (++last === queue.length) last = 0;
+    }
+    for (let cell = 0; cell < length; cell++) visit(cell);
+    while (first !== last) {
+      const source = queue[first];
+      if (++first === queue.length) first = 0;
+      queued[source] = 0;
+      const rounds = Math.floor(board[source] / 4);
+      board[source] -= 4 * rounds;
+      for (const [target, multiplier] of outgoing[source]) {
+        board[target] += multiplier * rounds;
+        visit(target);
+      }
+    }
+    return board;
+  }
+  const doubled = settle(new Int32Array(length).fill(6));
+  return settle(doubled.map(value => 6 - value));
+}
+
+export function expandOctant(octant, side) {
+  const radius = Math.floor(side / 2);
+  return Float64Array.from({ length: side * side }, (_, index) =>
+    octant[orbitIndex(index % side - radius, Math.floor(index / side) - radius)]);
+}
+
+// Snapshot-wave update in place. The caller supplies the complete active
+// set, and receives the next one by inspecting only changed cells.
+export function advanceSparseWave(board, side, active, counts) {
+  let lost = 0;
+  const changed = new Set(active);
+  for (const cell of active) {
+    const neighbors = gridNeighbors(cell, side);
+    board[cell] -= 4;
+    counts[cell]++;
+    lost += 4 - neighbors.length;
+    for (const neighbor of neighbors) {
+      board[neighbor]++;
+      changed.add(neighbor);
+    }
+  }
+  return { next: new Set([...changed].filter(cell => board[cell] >= 4)), lost };
+}

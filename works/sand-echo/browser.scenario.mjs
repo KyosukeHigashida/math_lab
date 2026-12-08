@@ -1,5 +1,18 @@
 export default async function ({ page, work, assert }) {
   const field = work.locator('[data-field]');
+  assert.equal(await work.getAttribute('data-side'), '257');
+  assert.match(await work.locator('[data-focus-info]').textContent(), /0粒/);
+  await work.getByRole('combobox', { name: '投下量' }).selectOption('1024');
+  await field.press('Enter');
+  assert.equal(await work.getAttribute('data-drops'), '1024');
+  const started = Date.now();
+  await work.getByRole('button', { name: '一気に安定' }).click();
+  await page.waitForSelector('[data-stable=true][data-fast=idle]');
+  assert(Date.now() - started < 5000, 'centre burst should settle in the worker without a long wait');
+  await work.getByRole('combobox', { name: '地面', exact: true }).selectOption('level');
+  await work.getByRole('combobox', { name: '投下量' }).selectOption('1');
+  assert.equal(await work.getAttribute('data-side'), '65');
+  await field.scrollIntoViewIfNeeded();
   const bounds = await field.boundingBox();
   await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   assert.equal(await work.getAttribute('data-drops'), '1');
