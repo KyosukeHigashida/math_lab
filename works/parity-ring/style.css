@@ -35,3 +35,6 @@
 .pr-lab .pr-change :is(circle,rect) { fill: #fcf8e9; stroke: #704e2c; stroke-width: 2; }
 .pr-lab .pr-change[data-edge-change=removed] :is(circle,rect) { stroke-dasharray: 3 2; }
 .pr-lab .pr-change text { fill: #704e2c; font-size: 14px; font-weight: 800; }
+
+.pr-lab :is([data-cause], [data-outcome]) { min-block-size: 2lh; }
+.pr-lab [data-cause] { min-block-size: calc(2lh + 10px); }
