@@ -64,3 +64,11 @@ test("DP optimum equals independent exhaustive search; Lipschitz certificate equ
     }
   }
 });
+
+test("two complete plans retain unit mass and interpolate positions at a shared time", async () => {
+  const { examples, transportFrame } = await import("./model.js");
+  const state = examples.greedy;
+  assert.deepEqual(transportFrame(state, [3, 2], .5), { points: [[2.5, 2],[3.5, 2]], cost: 1.5 });
+  assert.deepEqual(transportFrame(state, [2, 3], .5), { points: [[1.5, 2],[4.5, 2]], cost: 1 });
+  assert.throws(() => transportFrame(state, [null, 2], .5), /complete/);
+});
