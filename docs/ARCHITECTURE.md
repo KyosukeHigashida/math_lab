@@ -83,3 +83,14 @@ export default async function ({ page, work, assert }) {
 - 成功は作品ID・ブラウザ・幅とともに出力する。20秒の上限、import失敗、assert失敗はテスト失敗として伝播する。
 - ファイルがない旧作品は共通スモーク試験を実行し、個別操作はSKIPと明示する。スモーク成功を個別操作試験の成功とは呼ばない。新作にはシナリオを付ける。
 - 既存の browser-check.mjs / animation-check.mjs は削除せず任意の詳細診断として残す。副作用なくexportされた既存のcheck関数は、新規シナリオからimportして再利用できる。自動検出対象は browser.scenario.mjs だけ。数学テストとの混在を避けるため *.test.mjs とは命名しない。
+
+## 作品ページの文章
+
+[鑑賞構造・文章制作仕様](WORK_READING_EXPERIENCE.md) を参照する。作品ごとの文章は同じ `work.json` に置く。中央への作品登録は不要。
+
+- `description` は一覧用。 `action` は作品の操作領域の直前に置く短い案内。
+- `introduction` は題名の直後に表示する文字列。
+- `interpretation` は作品の後に常時表示する、空でない段落文字列の配列。
+- `mathematicalBackground` は初期閉の「数学的な背景」に入る節の配列。各節は `heading` と `paragraphs` を持つ。段落は文字列と `{"tex":"E=mc^2"}` 形式の表示数式を並べられる。節には説明文を少なくとも一段落含める。文字はHTMLとして扱わず、数式は SiteMath が描画する。
+
+移行中は既存作品の未記載をビルドで一覧表示する。新作は三項目すべて必須。記入済みの不正型や空欄は移行中もエラーになる。ブラウザ試験は順序、開閉、可視性、数式と狭幅を確認し、文章の品質は内容レビューで評価する。

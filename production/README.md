@@ -1,7 +1,7 @@
 # 数学作品の制作・批評システム
 GPTは着想・数学的体験・参照試作を担当し、Codexは仕様の実現・検証・洗練を担当する。著者は鑑賞と採否を担当する。作品数より体験の質を優先する。
 ## 読む順序
-1. AGENTS.md と docs/DESIGN_GUIDELINES.md
+1. AGENTS.md、docs/DESIGN_GUIDELINES.md、[鑑賞構造・文章制作仕様](../docs/WORK_READING_EXPERIENCE.md)
 2. production/QUALITY.md
 3. 対象企画と対象作品の批評のみ（全企画を毎回読む必要はない）
 
