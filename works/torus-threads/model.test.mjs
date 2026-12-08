@@ -43,3 +43,16 @@ test('Seam representatives identify the same point on the torus',async()=>{
     }
   }
 });
+
+test('The torus surface occludes the farther point of the same projection', async () => {
+  const {project,torusSurface,visibleOnTorus}=await import('./model.js');
+  const depth=torusSurface(0,0);
+  const near=project({x:0,y:2.72,z:0},0,0);
+  const far=project({x:0,y:-2.72,z:0},0,0);
+  assert.equal(near.x,far.x);
+  assert.equal(near.y,far.y);
+  assert(visibleOnTorus(depth,near));
+  assert(!visibleOnTorus(depth,far));
+  const overhead=torusSurface(Math.PI/2,0);
+  assert.equal(overhead.depth[(270/2)*300+300/2],-Infinity,'The centre hole must stay empty');
+});

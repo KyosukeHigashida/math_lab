@@ -1,4 +1,4 @@
-import { winding, segments, project, point, flatThread, threadSeams, TAU } from './model.js';
+import { winding, segments, project, point, flatThread, threadSeams, torusSurface, visibleOnTorus, TAU } from './model.js';
 
 const colors = ['#176b63', '#a4492d', '#6f5094', '#8c6317', '#2b648f', '#9f426c', '#547230', '#626778'];
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -9,21 +9,22 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const { signal } = events;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   root.innerHTML = `<div class="tt-figure">
-    <figure class="tt-shape"><canvas data-torus width="1200" height="880" tabindex="0" aria-label="トーラス。ドラッグ、または矢印で角度を変えます。糸を押すか Enter で追う糸を選びます"></canvas><figcaption>トーラス上の糸 <small>立体をドラッグして視点を回す</small></figcaption></figure>
+    <figure class="tt-shape"><canvas data-torus width="1200" height="880" tabindex="0" aria-label="トーラス。ドラッグ、または矢印で角度を変えます。糸を押すか Enter で追う糸を選びます"></canvas><figcaption>トーラス上の糸 <small>立体をドラッグして裏側へ</small></figcaption></figure>
     <div class="tt-plan"><figure><canvas data-flat width="320" height="320" tabindex="0" aria-label="貼り合わせる正方形。糸をなぞる。矢印で位置を動かし、Enterで次の継ぎ目へ進みます"></canvas><figcaption>正方形の糸をなぞる</figcaption></figure>
     <figure><canvas data-cover width="320" height="320" tabindex="0" aria-label="糸の終点をドラッグ、または矢印で一目盛ずつ動かします"></canvas><figcaption>終点を動かして巻き数を変える</figcaption></figure></div>
   </div>
-  <p class="tt-hint">正方形の糸をなぞると、同じ点が立体の糸を進みます。橙の印は継ぎ目です。正方形の二つの印が、立体では一つに重なります。</p>
+  <p class="tt-hint">正方形の糸をなぞると、同じ点が立体の糸を進みます。立体では表の糸を選べます。橙の印は継ぎ目です。正方形の二つの印が、立体では一つに重なります。</p>
   <p data-status role="status"></p>
   <p data-seam-note role="status"></p>
   <div class="tt-conditions"><button data-play>描き直す</button><button data-next-seam>次の継ぎ目</button><label>描画速度 <select data-speed><option value="1">標準</option><option value="0.5">ゆっくり</option><option value="0">動きなし</option></select></label><button data-reset>リセット</button></div>
-  <details><summary>数学のしくみ</summary><p>格子上の終点は、横と縦に何周する条件を選びます。正方形の右から出た糸は左へ、上から出た糸は下へつながります。二つの図の点は同じ時刻の同じ場所です。</p><p data-tex="d=\\gcd(p,q),\\quad (u,v)=\\left(\\frac p d t,\\frac q d t+\\frac{2\\pi k}{p}\\right)"></p><p>新しい終点を選んだ場合は、別の巻き数で糸を描き直します。結び目を切らずに形を変える操作とは異なります。線の奥行きは描画順に反映します。</p></details>`;
+  <details><summary>数学のしくみ</summary><p>格子上の終点は、横と縦に何周する条件を選びます。正方形の右から出た糸は左へ、上から出た糸は下へつながります。二つの図の点は同じ時刻の同じ場所です。</p><p data-tex="d=\\gcd(p,q),\\quad (u,v)=\\left(\\frac p d t,\\frac q d t+\\frac{2\\pi k}{p}\\right)"></p><p>新しい終点を選んだ場合は、別の巻き数で糸を描き直します。結び目を切らずに形を変える操作とは異なります。立体では表面に隠れた糸を描きません。継ぎ目が裏側にある場合も、白抜きのひし形を手掛かりに回せます。表面の奥行きは細かい三角形で近似しています。</p></details>`;
   const torus = root.querySelector('[data-torus]'), cover = root.querySelector('[data-cover]'), flat = root.querySelector('[data-flat]');
   const status = root.querySelector('[data-status]'), seamNote = root.querySelector('[data-seam-note]'), play = root.querySelector('[data-play]'), speed = root.querySelector('[data-speed]');
   const cameras = { tilt: .62, yaw: .35 };
   let p = 2, q = 3, selected = -1, phase = 1, raf = 0, running = false;
   let coverPointer = null, cameraDrag = null, geometry = [], layers = [], seams = [], disposed = false;
-  let inspection = null, flatDrag = null;
+  let inspection = null, flatDrag = null, surface = null, surfaceCamera = null;
+  const backdrop = document.createElement("canvas");
   const flatAt = ([x,y]) => [18+x*124,142-y*124];
 
   function base(canvas, scale = 2) {
@@ -102,16 +103,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function renderTorus() {
     const ctx=base(torus), { tilt, yaw }=cameras;
     ctx.translate(300,220);ctx.scale(.82,.82);ctx.translate(-300,-250);
-    for(let j=0;j<8;j++){
-      const v=TAU*j/8; ctx.beginPath();
-      for(let i=0;i<=120;i++){
-        const u=TAU*i/120, r=2+.72*Math.cos(v);
-        const pos=project({x:r*Math.cos(u),y:r*Math.sin(u),z:.72*Math.sin(v)},tilt,yaw);
-        if(i)ctx.lineTo(pos.x,pos.y);else ctx.moveTo(pos.x,pos.y);
-      }
-      ctx.strokeStyle='#d7dcd0';ctx.lineWidth=.7;ctx.stroke();
-    }
-    for(const {a,b,k,phase:t} of geometry){
+    ctx.drawImage(backdrop,0,surface.top,surface.width*surface.pitch,surface.height*surface.pitch);
+    for(const {a,b,k,phase:t,visible} of geometry){
+      if(!visible)continue;
       const active=selected<0||selected===k;
       const ink=active?colors[k]:'#a6b3aa';
       if(t>phase){ line(ctx,[a.x,a.y],[b.x,b.y],'#d7dcd0',1);continue; }
@@ -122,11 +116,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const t=inspection??phase, k=selected>=0?selected:0;
       const seam=shownSeam(k,t);
       const tips=layers.map((_,k)=>({k,...project(point(p,q,k,TAU*t),tilt,yaw)})).sort((a,b)=>a.depth-b.depth);
-      for(const {k,x,y} of tips)if(selected<0||selected===k){dot(ctx,x,y,'#fffdf2',7);dot(ctx,x,y,colors[k],4.8);}
+      for(const tip of tips) {
+        if((selected<0||selected===tip.k) && visibleOnTorus(surface,tip)){
+          dot(ctx,tip.x,tip.y,'#fffdf2',7);dot(ctx,tip.x,tip.y,colors[tip.k],4.8);
+        }
+      }
       if (seam) {
         const marker=project(point(p,q,k,TAU*seam.phase),tilt,yaw);
         dot(ctx,marker.x,marker.y,'#fffefa',12);
-        seamMark(ctx,marker.x,marker.y,true,9);
+        seamMark(ctx,marker.x,marker.y,visibleOnTorus(surface,marker),9);
       }
     }
   }
@@ -140,8 +138,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const seam=observing?shownSeam(k,t):null;
     root.dataset.seam=seam?.axes.join('・')??'';
     let message='糸をなぞるか「次の継ぎ目」を押すと、貼り合わせを追えます。';
-    if (seam) message=`糸 ${k+1} · 直近は ${seam.axes.join('・')}の辺。正方形の二つのひし形と、立体の一つのひし形が対応します。`;
-    else if (observing) message=`糸 ${k+1} · 正方形と立体の点が、同じ位置を示します。`;
+    if (seam) {
+      const marker=project(point(p,q,k,TAU*seam.phase),cameras.tilt,cameras.yaw);
+      const visible=visibleOnTorus(surface,marker);
+      root.dataset.seamSide=visible?'front':'back';
+      message=`糸 ${k+1} · 直近は ${seam.axes.join('・')}の辺。${visible
+        ? '正方形の二つの印が、立体の一つの印になります。'
+        : '立体の白抜きの印は裏側。回すと糸が現れます。'}`;
+    } else {
+      delete root.dataset.seamSide;
+      if (observing) message=`糸 ${k+1} · 正方形と立体の点が、同じ位置を示します。`;
+    }
     if (seamNote.textContent!==message) seamNote.textContent=message;
   }
   function paused(){running=false;cancelAnimationFrame(raf);play.textContent=phase>=1?'描き直す':'続きを描く';root.dataset.playing='false';}
@@ -160,7 +167,35 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     draw();raf=requestAnimationFrame(tick);
   }
-  function camera(){geometry=segments(p,q,cameras.tilt,selected,cameras.yaw);draw();}
+  function camera(){
+    const {tilt,yaw}=cameras;
+    // Rotation about the symmetry axis moves the thread, but leaves the
+    // unmarked torus surface fixed in camera coordinates.
+    if(surfaceCamera!==tilt){
+      surfaceCamera=tilt;
+      surface=torusSurface(tilt,0);
+      backdrop.width=surface.width;backdrop.height=surface.height;
+      const context=backdrop.getContext('2d');
+      const image=context.createImageData(backdrop.width,backdrop.height);
+      for(let i=0;i<surface.depth.length;i++){
+        if(!Number.isFinite(surface.depth[i]))continue;
+        const glow=surface.light[i]*31;
+        image.data[i*4]=207+glow;
+        image.data[i*4+1]=222+glow;
+        image.data[i*4+2]=211+glow;
+        image.data[i*4+3]=255;
+      }
+      context.putImageData(image,0,0);
+    }
+    geometry=segments(p,q,tilt,selected,yaw);
+    for(const segment of geometry){
+      const {a,b,depth}=segment;
+      segment.visible=visibleOnTorus(surface,{x:(a.x+b.x)/2,y:(a.y+b.y)/2,depth});
+    }
+    root.dataset.visibleSegments=String(geometry.filter(segment=>segment.visible).length);
+    root.dataset.totalSegments=String(geometry.length);
+    draw();
+  }
   function setWindings(nextP,nextQ,replay=true){
     p=nextP;q=nextQ;selected=-1;inspection=null;
     const w=winding(p,q);
@@ -259,6 +294,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const {longitude,meridian}=winding(p,q);
     const step=1/(240*Math.max(longitude,meridian));
     const nearest=geometry.reduceRight((best, segment)=>{
+      if(!segment.visible || segment.phase>phase) return best;
       const dx=segment.b.x-segment.a.x,dy=segment.b.y-segment.a.y;
       const squareLength=dx*dx+dy*dy;
       const a=squareLength>0?clamp(((x-segment.a.x)*dx+(y-segment.a.y)*dy)/squareLength,0,1):.5;
