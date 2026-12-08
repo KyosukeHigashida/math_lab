@@ -299,7 +299,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     playback.hidden = !fold;
     playback.querySelector("label").hidden = reduced.matches;
     pause.textContent = reduced.matches ? (fold?.phase === "group" ? "重なる辺を見る" : "合流結果を見る") : paused ? "再開" : "一時停止";
-    feedback.textContent = fold
+    const message = fold
       ? {
           group: fold.visibleGroups.length ? "重なる点の例を、同じ番号と糸で示しています。" : "この窓には、同じ場所に重なる点がありません。",
           edges: fold.visibleEdges.length ? "同じ始点と生成元をもつ辺が、一つの矢印になります。" : "この窓には、同じ矢印に重なる辺がありません。",
@@ -307,6 +307,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         }[fold.phase]
       : reviewed !== null ? `${reviewed}歩目を観察中。歩行を続けるには最後の文字を選んでください。`
       : root.dataset.equal === "true" ? "二つの道は同じ場所に着きます。" : "二つの道は別の場所に着きます。";
+    if ((!fold || reduced.matches) && feedback.textContent !== message) feedback.textContent = message;
     queue = queue.then(() => disposed ? undefined : math.render(root));
   }
 

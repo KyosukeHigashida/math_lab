@@ -36,18 +36,18 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     <button type="button" data-reset>最初に戻る</button>
   </div>
   <div class="weyl-word"><span data-active-label>経路A</span> <span data-word data-tex="\\mathrm{id}"></span></div>
-  <div class="weyl-compare" data-comparison hidden>
+  <div class="weyl-compare" data-comparison>
     <div><span class="weyl-swatch" aria-hidden="true"></span><span data-saved-label>最初に通った道</span> <span data-first-word></span></div>
-  </div>
-  <div class="weyl-shortest" data-shortest hidden>
-    <span class="weyl-swatch" aria-hidden="true"></span><span>最短の道の一例</span> <span data-shortest-word></span>
   </div>
   <details class="weyl-hints"><summary>次に試すこと</summary>
     <p data-hint>辺を一つ渡ったら、同じ印の辺がどこにあるか探しましょう。</p>
     <div class="weyl-hint-actions">
       <button type="button" data-hint-next>次の手がかり</button>
-      <button type="button" data-witness hidden aria-pressed="false">最短の道を表示</button>
+      <button type="button" data-witness disabled aria-pressed="false">最短の道を表示</button>
     </div>
+  <div class="weyl-shortest" data-shortest hidden>
+    <span class="weyl-swatch" aria-hidden="true"></span><span>最短の道の一例</span> <span data-shortest-word></span>
+  </div>
   </details>
   <details><summary>操作と図の読み方</summary>
       <p>丸・ひし形・四角で頂点を見分けます。向かいの鏡には同じ色を付けています。1・2・3のキーでも鏡を選べます。最短距離は、出発地と現在地を隔てる格子線の本数です。</p>
@@ -197,14 +197,15 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     layer('steps').textContent=String(word.length);
     layer('length').textContent=String(distance);
     layer('undo').disabled=!word.length;
-    layer('save').hidden=Boolean(saved)||!word.length;
+    layer('save').hidden=Boolean(saved);
+    layer('save').disabled=!word.length;
     layer('restart').hidden=!saved;
     layer('restart').disabled=!word.length;
     layer('reset').textContent=saved?'A・Bを初期化':'最初に戻る';
-    layer('comparison').hidden=!previous;
+    layer('comparison').dataset.empty=String(!previous);
     layer('active-label').textContent=saved?'実線 · 経路B':'実線 · 経路A';
     layer('saved-label').textContent=saved?'破線 · 経路A':'破線 · 最初に通った道';
-    layer('witness').hidden=word.length===distance;
+    layer('witness').disabled=word.length===distance;
     layer('witness').textContent=witness?'最短の道を隠す':'最短の道を表示';
     layer('witness').setAttribute('aria-pressed',String(Boolean(witness)));
     layer('shortest').hidden=!witness;
@@ -212,8 +213,8 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     layer('hint-next').textContent=hint===hints.length-1?'最初の手がかり':'次の手がかり';
     layer('count-formula').dataset.tex=wallCounts(current).join('+')+'='+distance;
     layer('word').dataset.tex=displayWord(word);
-    if(previous) layer('first-word').dataset.tex=displayWord(previous.word);
-    if(witness) layer('shortest-word').dataset.tex=displayWord(witness.word);
+    layer('first-word').dataset.tex=previous ? displayWord(previous.word) : '\\text{—}';
+    layer('shortest-word').dataset.tex=witness ? displayWord(witness.word) : '\\text{—}';
     math.render(root);
   }
 
@@ -252,9 +253,9 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     if(!visible) fitPaths(saved?[saved.path,path]:[path]);
     draw();
     updateInformation();
-    if(matched()) feedback.textContent='二つの道が、同じ三角形に着きました。印の向きも重なります。';
-    else if(revisited) feedback.textContent='同じ三角形を再訪しました。歩いた回数と最短距離を見比べましょう。';
-    else feedback.textContent='向こうに映りました。点線の縁は使った鏡。どの辺からも次へ進めます。';
+    const result = matched() ? 'AとBは同じ三角形に着きました。'
+      : revisited ? '同じ三角形に戻りました。' : '点線は使った鏡です。';
+    if (feedback.textContent !== result) feedback.textContent = result;
   }
 
   function animate(timestamp) {
@@ -281,7 +282,6 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     layer('mirrors').querySelector(`[data-mirror="${mirror}"]`).dataset.accepted='true';
     svg.setAttribute('aria-busy','true');
     pause.hidden=false;
-    feedback.textContent='選んだ辺は動かず、反対の頂点が折り返されます。';
     frame=requestAnimationFrame(animate);
   }
 

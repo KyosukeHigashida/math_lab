@@ -55,3 +55,9 @@
 }
 [data-art-concept="organic"].rain-connect [data-map] { border-block-color: #76a9a7; }
 [data-art-concept="organic"] .rain-legend .path { border-color: #7b5730; background: #ffe09b; }
+
+.rain-connect .rain-status { min-block-size: 2lh; }
+.rain-connect .rain-inspect { min-block-size: 3lh; font-variant-numeric: tabular-nums; }
+.rain-connect .rain-edits { min-block-size: 2lh; }
+.rain-connect [data-act=pause] { min-inline-size: 6em; }
+.rain-connect [data-act=clear][hidden] { display: block !important; visibility: hidden; }

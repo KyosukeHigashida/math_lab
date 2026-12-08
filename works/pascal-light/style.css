@@ -73,3 +73,8 @@
 .pascal-observatory .pascal-scale button:disabled { opacity: .55; cursor: default; }
 .pascal-observatory .pascal-scale output { min-width: 2.65em; text-align: center; font-variant-numeric: tabular-nums; }
 .pascal-observatory .pascal-scale span { font-size: .86rem; color: #59524a; }
+
+.pascal-observatory [data-factors] { flex-wrap: nowrap; overflow-x: auto; padding: .15rem; }
+.pascal-observatory [data-factors] > button { flex: 0 0 auto; min-block-size: 3.8rem; }
+.pascal-observatory :is([data-remainder], [data-digit-remainder], [data-digit-coordinate]) { min-block-size: 2lh; font-variant-numeric: tabular-nums; }
+.pascal-observatory [data-factors] { min-block-size: calc(3.8rem + .3rem); }

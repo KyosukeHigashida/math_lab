@@ -80,3 +80,5 @@
 [data-example="symmetry-spectrometer"] .ss-palette button { background:#f9faf6; }
 [data-example="symmetry-spectrometer"] [data-layer][data-excluded="true"] { border-style:dashed; }
 [data-example="symmetry-spectrometer"] .ss-first { margin-block: 8px; color: #314c46; font-size: .9rem; }
+
+[data-example="symmetry-spectrometer"] [data-status] { min-block-size: calc(2lh + .6rem); }

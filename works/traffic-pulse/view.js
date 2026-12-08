@@ -43,7 +43,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const tailInk = presentation.getPropertyValue('--traffic-tail-ink').trim() || '#a8421b';
   const observation = root.querySelector('[data-observation]');
   const play = root.querySelector('[data-play]');
-  const historyHint = root.querySelector('[data-history-hint]');
   const speed = root.querySelector('[data-speed]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const events = new AbortController();
@@ -62,7 +61,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   const occupied = (state, index) => state[(index + CELLS) % CELLS];
   const moving = (state, index) => !occupied(state, index + 1);
-  const announce = (text) => { observation.textContent = text; };
+  const announce = (text) => { if (observation.textContent !== text) observation.textContent = text; };
 
   function draw() {
     context.setTransform(2, 0, 0, 2, 0, 0);
@@ -72,7 +71,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     context.fillRect(0, ROAD_Y, 720, ROAD_H);
     context.fillStyle = '#ded8c9';
     context.fillRect(0, HISTORY_Y, 720, HEIGHT - HISTORY_Y);
-    historyHint.hidden = history.length > 1;
     const progress = reduced.matches ? 0 : Math.min(1, elapsed / beatMs);
 
     const tails = jamTails(row);
@@ -242,7 +240,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     probe = null;
     running = true;
     play.textContent = '停止';
-    announce('走行中。道路の車を押すと、その車の軌跡が青く残ります。');
+    announce('走行中。車を押すと青い軌跡が残ります。');
     draw();
     frame = requestAnimationFrame(animate);
   }
@@ -272,7 +270,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function trackCell(cell) {
     if (!row[cell]) { announce('車を選ぶと、その車が走った青い線をたどれます。'); return; }
     tracked = cell;
-    announce('この車を追跡中。橙の最後尾が動いても、青線は選んだ一台だけをたどります。');
+    announce('青線が選んだ一台を追います。');
     draw();
   }
 
@@ -357,7 +355,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const age = (probe?.age ?? -1) + (event.key === 'ArrowUp' ? -1 : 1);
       if (age < 0) {
         probe = null;
-        announce('道路に戻りました。左右で選び、Enterで車を置くか除きます。');
+        announce('道路に戻りました。Enterで車を置く・除く。');
         draw();
       } else inspect(cursor, Math.min(history.length - 1, age));
       return;
@@ -401,7 +399,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }, { signal: events.signal });
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, { signal: events.signal });
   reduced.addEventListener('change', () => stop({ align: true }), { signal: events.signal });
-  announce('走らせると、選んだ車の青い跡と、渋滞の最後尾の橙の跡を比べられます。');
+  announce('車の青い軌跡と、橙の最後尾を比べよう。');
   draw();
   root.dataset.ready = 'true';
   return { destroy() { stop(); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };

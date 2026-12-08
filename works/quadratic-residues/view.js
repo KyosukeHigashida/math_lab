@@ -128,7 +128,6 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     flight.innerHTML = sources.map((_,order) =>
       `<circle r="7" fill="${paint[order]}" stroke="#fffef4" stroke-width="2"/>`).join('');
     if (reduced.matches || !lines.length) { finish(ticket); return; }
-    feedback.textContent = '印が余りへ向かっています。';
     const lengths = lines.map(line => line.getTotalLength());
     const markers = [...flight.children];
     if (staged) markers[1].style.visibility = 'hidden';

@@ -190,12 +190,10 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     phase = 'move';
     selected = tried = null;
     paint();
-    note.textContent = '正方形が辺に接します。';
     animate(380,t=>floating(mix(x,goal.x,t),mix(y,goal.y,t),length,COLORS[current.squares.length]),()=>{
       history.push(next);
       phase = 'outline'; paint({frameBefore:current.rectangle});
       mathReadout();
-      note.textContent = '置く前の輪郭を残し、新しい外枠を重ねます。';
       animate(320,t=>{
         q('[data-current-frame]').style.opacity=String(t);
         q('[data-old-frame]').style.opacity=String(1-t);
@@ -208,7 +206,6 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     const [dx,dy] = translations[SIDES.indexOf(old.side)];
     const ticket = ++generation;
     phase = 'peel'; selected = tried = null; paint({activeTile:idx});
-    note.textContent = '最後の一枚を、添えた辺から離します。';
     animate(360,t=>floating(last.x+dx*t*last.size,last.y+dy*t*last.size,last.size,COLORS[idx]),()=>{
       history.pop();
       phase = 'outline'; paint({frameBefore:old.rectangle});

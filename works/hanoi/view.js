@@ -217,8 +217,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     play.textContent = '経路を再生';
   }
   function applyMove(next) {
-    const disk = changed(current,next);
-    const crossed = disk > 0 && disk === n - 1 - effectiveDepth();
     current = next;
     walked.push(next);
     if (goal) route = shortestRoute(current, goal).route;
@@ -227,7 +225,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     hideGhost();
     draw();
     const remaining = goal && (route.length === 1 ? '目標に着きました。' : `いまの配置から目標まで最短 ${route.length - 1} 手。`);
-    status.textContent = `${crossed ? names[next[disk]] + "の三角へ橋を渡りました。 " : ""}足跡は ${walked.length - 1} 手。${remaining || ''}`;
+    if (!playing || route.length <= 1) status.textContent = `足跡 ${walked.length - 1} 手。${remaining || ''}`;
   }
 
   function animate(next) {
@@ -306,11 +304,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     inspected = null;
     drawSelection();
     drawGraph();
-    const options = moves(current).filter(next => changed(current,next) === disk);
-    status.textContent = options.length === 0 ? "この円盤は今の配置では動かせません。"
-      : disk === n - 1 - effectiveDepth() && n - effectiveDepth() > 1
-        ? "この円盤を動かすと、グラフでは小三角をつなぐ橋を渡ります。"
-        : "輪郭のついた棒へ置けます。対応する手をグラフで示しています。";
+    if (!moves(current).some(next => changed(current,next) === disk)) status.textContent = 'この円盤は動かせません。';
     return true;
   }
 
@@ -353,7 +347,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       selected = null;
       drawSelection();
       drawGraph();
-      status.textContent = '棒の上で手を離すと置けます。';
       return;
     }
     place(peg);

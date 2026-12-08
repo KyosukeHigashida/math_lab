@@ -117,3 +117,6 @@
 }
 [data-example="symmetry-seed"][data-artwork="afterglow"] :is(.seed-image,.seed-origin) { fill: #d0e4dc; }
 [data-example="symmetry-seed"][data-artwork="afterglow"] .seed-cursor { stroke: #e4fff0; }
+
+[data-example="symmetry-seed"] .seed-observation { min-block-size: 2lh; }
+[data-example="symmetry-seed"] [data-replay] { min-inline-size: 6em; }

@@ -207,7 +207,8 @@ export async function mount(root, {math = window.SiteMath} = {}) {
       button.setAttribute('aria-current',i===goal ? 'step' : 'false');
     });
     find('stage-label').textContent = phases[display];
-    find('stage-note').textContent = desc[display];
+    const note = find('stage-note');
+    if (display === goal && note.textContent !== desc[display]) note.textContent = desc[display];
     find('unit').textContent = display<3 ? '横軸：秒' : display===3 ? '横軸：それぞれの周回数' : '横軸：右端の山からの周回数';
     root.dataset.stage = goal;
     root.dataset.studyFocus = ['record','centre','amplitude','period','phase'][display];

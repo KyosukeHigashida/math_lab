@@ -39,3 +39,6 @@
 }
 [data-art-concept="sculptural"] .tt-shape figcaption { font-size: calc(var(--art-label-size) * .8); }
 [data-art-concept="sculptural"] .tt-plan { gap: var(--art-space); }
+
+[data-example="torus-threads"] :is([data-status], [data-seam-note]) { min-block-size: 2lh; }
+[data-example="torus-threads"] [data-play] { min-inline-size: 7em; }

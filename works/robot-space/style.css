@@ -51,3 +51,5 @@
 
 .robot-space-example [data-prior-boundary] { stroke: #734a28; stroke-width: 4; stroke-dasharray: 5 4; }
 .robot-space-example [data-boundary-delta] { stroke: #b57429; stroke-width: 7; }
+
+.robot-space-example .robot-status { min-block-size: 2lh; }

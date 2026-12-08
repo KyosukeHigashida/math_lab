@@ -63,13 +63,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       edge.setAttribute("tabindex",searching ? "-1" : "0");
       edge.setAttribute("aria-disabled",String(searching));
     });
-    get("[data-outcome]").textContent = count
+    let outcome = count
       ? "違反 "+count+" 本。"+(count%2 ? "点を裏返しても、違反は奇数のまま。" : "点を裏返して、違反を二つずつ消せます。")
       : "すべて成立。全ての点を裏返した配置も解です。";
-    if (searching) get("[data-outcome]").textContent = count
+    if (searching) outcome = count
       ? "辺の条件は固定。"+turns+" 手 · 違反 "+count+" 本"+(hint === null ? "" : " · 金色の点を裏返せます。")
       : turns+" 手ですべて成立。初期配置からの最短は "+target+" 手。" +
         (guess ? ` 予想は ${guess} 手。${Number(guess) === target ? '的中。' : '試した手順と比べよう。'}` : '');
+    const readout = get('[data-outcome]');
+    if (readout.textContent !== outcome) readout.textContent = outcome;
     get("[data-figure-count]").textContent = searching ? `${turns} 手` : `違反 ${count} 本`;
     get("[data-figure-note]").textContent = searching
       ? !count ? `最短は ${target} 手` : guess ? `予想 ${guess} 手` : '何手で直せる？'

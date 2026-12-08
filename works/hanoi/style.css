@@ -106,3 +106,12 @@
   --hanoi-map-point: #587360;
   --art-curve-width: 3.4px;
 }
+
+.hanoi-example .hanoi-legend [data-goal-key][hidden] { display: list-item !important; visibility: hidden; }
+.hanoi-example .hanoi-board-note { display: grid; min-block-size: 2lh; }
+.hanoi-example .hanoi-board-note > p { grid-area: 1 / 1; margin-block: .3rem; }
+.hanoi-example .hanoi-board-note:has([data-inspect-caption]:not([hidden])) [data-pivot-caption] { visibility: hidden; }
+.hanoi-example [data-status] { min-block-size: 2lh; }
+
+.hanoi-example [data-growth-control][hidden] { display: inline-block !important; visibility: hidden; }
+.hanoi-example [data-growth-control] { min-inline-size: 7em; }
