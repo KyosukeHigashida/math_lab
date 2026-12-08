@@ -36,6 +36,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   await math.render(root);
   const canvas = root.querySelector('canvas');
   const context = canvas.getContext('2d');
+  const presentation = getComputedStyle(root);
+  const labelSize = parseFloat(presentation.getPropertyValue('--art-label-size')) || 13;
+  const trackWidth = parseFloat(presentation.getPropertyValue('--art-curve-width')) || 3;
+  const trackInk = presentation.getPropertyValue('--traffic-track-ink').trim() || '#0d4266';
+  const tailInk = presentation.getPropertyValue('--traffic-tail-ink').trim() || '#a8421b';
   const observation = root.querySelector('[data-observation]');
   const play = root.querySelector('[data-play]');
   const historyHint = root.querySelector('[data-history-hint]');
@@ -136,12 +141,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         context.beginPath();
         context.moveTo((track[age - 1] + 0.5) * CELL, y - HISTORY_ROW_H);
         context.lineTo(x, y);
-        context.strokeStyle = '#0d4266';
-        context.lineWidth = 3;
+        context.strokeStyle = trackInk;
+        context.lineWidth = trackWidth;
         context.stroke();
       }
       context.fillStyle = '#c5eaff';
-      context.strokeStyle = '#0d4266';
+      context.strokeStyle = trackInk;
       context.lineWidth = 1.1;
       context.beginPath();
       context.arc(x, y, 3.3, 0, 2 * Math.PI);
@@ -151,7 +156,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     for (const [age, state] of history.entries()) for (const tail of jamTails(state)) {
       const left = tail * CELL + 1;
       const middle = HISTORY_Y + (age + .5) * HISTORY_ROW_H;
-      context.fillStyle = '#a8421b';
+      context.fillStyle = tailInk;
       context.beginPath();
       context.moveTo(left, middle);
       context.lineTo(left + 8, middle - 4);
@@ -176,7 +181,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       context.strokeRect(x + 1, y + 1, CELL - 2, HISTORY_ROW_H - 2);
     }
     context.fillStyle = '#405753';
-    context.font = '600 13px system-ui';
+    context.font = '600 ' + labelSize + 'px system-ui';
     context.fillText('右へ走る →', 4, 12);
     context.fillText('最新の一拍', 4, 90);
     context.textAlign = 'right';

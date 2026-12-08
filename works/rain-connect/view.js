@@ -24,6 +24,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const on = (node, event, action) => node.addEventListener(event, action, { signal: events.signal });
   root.classList.add('rain-connect');
+  const presentation = getComputedStyle(root);
+  const routeWeight = Number(presentation.getPropertyValue('--rain-route-width')) || 1.6;
+  const pastRouteWeight = Number(presentation.getPropertyValue('--rain-history-width')) || 2;
   root.innerHTML = `
     <section class="rain-lab">
       <div class="rain-water">
@@ -274,7 +277,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     paintOutlines(ctx, display, cell);
     const point = index => [(index % size + .5) * cell, (Math.floor(index / size) + .5) * cell];
     const scale = side / Math.max(canvas.clientWidth, 1);
-    paintPath(ctx, display.trace, cell, 0, 0, Math.max(3, 1.6 * scale));
+    paintPath(ctx, display.trace, cell, 0, 0, Math.max(3, routeWeight * scale));
     if (firstPath.length && (display.stage === 'settled' || breaks.length)) {
       ctx.save();
       ctx.beginPath();
@@ -282,11 +285,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         if (i) ctx.lineTo(...point(index)); else ctx.moveTo(...point(index));
       }
       ctx.strokeStyle = '#221b16';
-      ctx.lineWidth = 4 * scale;
+      ctx.lineWidth = (pastRouteWeight + 2) * scale;
       ctx.stroke();
       ctx.setLineDash([3 * scale, 2 * scale]);
       ctx.strokeStyle = '#fff0be';
-      ctx.lineWidth = 2 * scale;
+      ctx.lineWidth = pastRouteWeight * scale;
       ctx.stroke();
       ctx.setLineDash([]);
       for (const index of breaks) {

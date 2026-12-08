@@ -31,3 +31,11 @@
 
 [data-example="torus-threads"] .tt-shape figcaption { display: flex; flex-wrap: wrap; gap: .2rem .7rem; align-items: baseline; }
 [data-example="torus-threads"] .tt-shape figcaption small { color: #527165; }
+
+[data-example="torus-threads"][data-art-concept="sculptural"] {
+  --tt-thread-active-width: 4.5;
+  --tt-surface-shadow: 188 205 197;
+  --tt-surface-light-range: 43;
+}
+[data-art-concept="sculptural"] .tt-shape figcaption { font-size: calc(var(--art-label-size) * .8); }
+[data-art-concept="sculptural"] .tt-plan { gap: var(--art-space); }
