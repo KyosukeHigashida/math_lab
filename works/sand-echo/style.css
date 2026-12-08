@@ -22,3 +22,34 @@
 }
 .sand-landscape details { margin-top: 1.25rem; }
 .sand-landscape summary { cursor: pointer; }
+
+.sand-landscape figure { margin: 0; min-width: 0; }
+.sand-landscape figcaption { font-weight: 600; font-size: .92rem; margin-bottom: .4rem; }
+.sand-landscape .sand-observe {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(9rem, 1fr);
+  align-items: start;
+  gap: clamp(.75rem, 2vw, 1.3rem);
+}
+.sand-landscape .sand-observe canvas, .sand-landscape .sand-experiment canvas { width: 100%; }
+.sand-landscape .sand-lens { color: #27434b; }
+.sand-landscape .sand-lens canvas { border-color: #566a6c; }
+.sand-landscape [data-focus-info] { margin-block-start: .5rem; }
+.sand-landscape .sand-caption { color: #4e605a; font-size: .88rem; margin-block-start: .4rem; }
+.sand-landscape .sand-section { border-top: 1px solid #c5cec3; padding-top: 1.4rem; margin-top: 2rem; }
+.sand-landscape .sand-section :is(h2, h3) { margin: 0 0 .55rem; }
+.sand-landscape .sand-section h3 { margin-top: 1.5rem; }
+.sand-landscape .sand-section p { margin-block: .45rem .7rem; }
+.sand-landscape .sand-experiment { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; margin-block: .85rem; }
+.sand-landscape .sand-burning { display: grid; grid-template-columns: minmax(110px, 180px) minmax(0, 1fr); align-items: center; gap: 1rem; }
+.sand-landscape .sand-section canvas:not([tabindex]) { cursor: default; touch-action: auto; }
+@media (max-width: 550px) {
+  .sand-landscape .sand-observe { grid-template-columns: minmax(0, 1fr); }
+  .sand-landscape .sand-lens { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .25rem .75rem; align-items: start; }
+  .sand-landscape .sand-lens figcaption { grid-column: 1 / -1; }
+  .sand-landscape .sand-lens canvas { grid-row: 2 / span 2; }
+  .sand-landscape .sand-lens p { margin-block: 0; }
+  .sand-landscape .sand-experiment { gap: .45rem; }
+  .sand-landscape .sand-experiment figcaption { font-size: .78rem; }
+  .sand-landscape .sand-burning { gap: .6rem; align-items: start; }
+}

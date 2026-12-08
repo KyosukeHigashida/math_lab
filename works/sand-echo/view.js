@@ -1,7 +1,10 @@
 import { firingWave } from './model.js';
+import { orderLaboratory, groupLaboratory } from './media/laboratory.js';
 
-const SIDE = 41;
-const PITCH = 16;
+const SIDE = 65;
+const LOCAL_SIDE = 9;
+const LOCAL_PITCH = 21;
+const PITCH = 12;
 const EDGE = SIDE * PITCH;
 const GRAINS = ['#232e32', '#496158', '#aa995c', '#debd7e', '#f9e0a5'];
 const TRACES = ['#242f36', '#3f5a61', '#549893', '#8fcfaa', '#efe0a8'];
@@ -19,8 +22,14 @@ function startingField(patterned) {
 export async function mount(root, { math = window.SiteMath } = {}) {
   root.classList.add('sand-landscape');
   root.innerHTML = `
-    <canvas width="${EDGE * 2}" height="${EDGE * 2}" data-field tabindex="0" aria-label="砂の地面"
-      aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space"></canvas>
+    <div class="sand-observe">
+    <figure><figcaption>地面全体 · 65行65列</figcaption><canvas width="${EDGE * 2}" height="${EDGE * 2}" data-field tabindex="0" aria-label="砂の地面"
+      aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space"></canvas></figure>
+    <figure class="sand-lens"><figcaption>選んだ場所の近く</figcaption>
+      <canvas width="${LOCAL_SIDE * LOCAL_PITCH * 2}" height="${LOCAL_SIDE * LOCAL_PITCH * 2}" data-lens aria-label="選んだマス周辺の拡大図。押すと砂を置けます。"></canvas>
+      <p data-focus-info></p>
+      <p class="sand-caption">点は粒。白枠は直前に崩れたマスです。</p>
+    </figure></div>
     <p role="status" data-sand-note></p>
     <div class="sand-controls">
       <button type="button" data-pause>止める</button>
@@ -29,10 +38,39 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <label>地面 <select data-terrain aria-label="地面"><option value="level">平ら</option><option value="rings">輪模様</option></select></label>
       <button type="button" data-reset>地面を戻す</button>
     </div>
-    <details><summary>崩れ方と色の意味</summary>
+    <section class="sand-section">
+      <h2>どこから崩すと結果が変わる？</h2>
+      <p>左の地面に砂を足し、左上側から崩す順と、右下側から崩す順を比べましょう。</p>
+      <div class="sand-experiment">
+        <figure><figcaption>共通の出発点</figcaption><canvas width="336" height="336" data-order-input tabindex="0" aria-label="比較の出発点。押すか、矢印キーとEnterで砂を足せます。"></canvas></figure>
+        <figure><figcaption>左上の候補から</figcaption><canvas width="336" height="336" data-order-left role="img" aria-label="左上の候補から崩した途中の盤"></canvas></figure>
+        <figure><figcaption>右下の候補から</figcaption><canvas width="336" height="336" data-order-right role="img" aria-label="右下の候補から崩した途中の盤"></canvas></figure>
+      </div>
+      <p data-order-note role="status"></p>
+      <div class="sand-controls"><button type="button" data-order-play>二つの順で崩す</button><button type="button" data-order-step>一手ずつ</button><button type="button" data-order-reset>出発点を戻す</button></div>
+    </section>
+    <section class="sand-section">
+      <h2>安定した地面、戻ってくる地面</h2>
+      <div class="sand-burning">
+        <figure><figcaption>境界から崩す判定</figcaption><canvas width="240" height="240" data-burn-board role="img" aria-label="境界からの崩壊が届いた範囲"></canvas></figure>
+        <div><div class="sand-controls"><label>地面 <select data-burn-kind aria-label="判定する地面"><option value="identity">単位元の地面</option><option value="empty">砂のない地面</option><option value="maximum">三粒ずつの地面</option></select></label><button type="button" data-burn>境界から判定</button></div>
+        <p data-burn-note role="status"></p><p class="sand-caption">明るく残るのは、判定で一度でも崩れたマスです。</p></div>
+      </div>
+      <h3>再帰配置を重ねる</h3>
+      <p>左と右の地面を押すと、一粒足して安定させます。二つを重ね、どんな地面に落ち着くか見ましょう。</p>
+      <div class="sand-experiment">
+        <figure><figcaption>左の再帰配置</figcaption><canvas width="240" height="240" data-group-a tabindex="0" aria-label="左の再帰配置。押すか、矢印キーとEnterで砂を足せます。"></canvas></figure>
+        <figure><figcaption>右の再帰配置</figcaption><canvas width="240" height="240" data-group-b tabindex="0" aria-label="右の再帰配置。押すか、矢印キーとEnterで砂を足せます。"></canvas></figure>
+        <figure><figcaption>重なった地面</figcaption><canvas width="240" height="240" data-group-result role="img" aria-label="再帰配置を重ねて崩した配置"></canvas></figure>
+      </div>
+      <p data-group-note role="status"></p><div class="sand-controls"><button type="button" data-compose>重ねて安定化</button><button type="button" data-group-reset>右を単位元に戻す</button></div>
+    </section>
+    <details><summary>崩れ方と砂山群の仕組み</summary>
       <p>地面を押すか、なぞって砂を落とします。矢印キーでマスを選び、Enterで一粒、Spaceで一波進められます。白い縁取りは直前の波で崩れたマスです。色を「崩れた回数」にすると、波の痕跡をたどれます。</p>
       <p>四粒以上のマスは四粒を放ち、上下左右へ一粒ずつ渡します。地面の外に出た粒は戻りません。一波では、波の開始時に崩れられるマスだけを一度ずつ崩します。</p>
       <p>同じところへ同じ粒数を置いて安定するまで続けると、合法な崩し順が異なっても、最終配置と各マスの崩壊回数が一致します。波の速さは観察用です。</p>
+      <p>ここで使う盤は、有限の無向格子と、その外を一つにまとめた吸収点（シンク）からなる連結なグラフです。判定では、シンクと接する辺一本につき一粒を加え、合法に崩せるマスを崩します。全マスが一度ずつ崩れて元に戻る安定配置が再帰配置です。</p>
+      <p>再帰配置の間では、粒数をマスごとに足して安定させる演算がアーベル群になります。単位元と逆元もこの再帰配置の中にあります。砂のない盤は安定ですが、ここでは再帰配置でも単位元でもありません。</p>
       <p data-display="true" data-tex="h(v)\\geq 4\\ \\Longrightarrow\\ h(v)\\gets h(v)-4"></p>
     </details>`;
 
@@ -40,6 +78,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   await math.render(root);
   const canvas = root.querySelector('canvas');
   const context = canvas.getContext('2d');
+  const lens = root.querySelector('[data-lens]');
+  const lensContext = lens.getContext('2d');
+  const focusInfo = root.querySelector('[data-focus-info]');
   const controls = root.querySelector('.sand-controls');
   const terrain = controls.querySelector('[data-terrain]');
   const pace = controls.querySelector('[data-pace]');
@@ -59,6 +100,40 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let painting = null;
   let paused = reduced.matches;
   let stepPending = false;
+
+  function peek() {
+    const row = Math.floor(cursor / SIDE);
+    const col = cursor % SIDE;
+    const midpoint = Math.floor(LOCAL_SIDE / 2);
+    const firing = new Set(frontier);
+    lensContext.setTransform(2, 0, 0, 2, 0, 0);
+    const localEdge = LOCAL_SIDE * LOCAL_PITCH;
+    lensContext.fillStyle = '#283137';
+    lensContext.fillRect(0, 0, localEdge, localEdge);
+    for (let y = 0; y < LOCAL_SIDE; y++) for (let x = 0; x < LOCAL_SIDE; x++) {
+      const a = col + x - midpoint;
+      const b = row + y - midpoint;
+      if (a < 0 || a >= SIDE || b < 0 || b >= SIDE) continue;
+      const index = b * SIDE + a;
+      const height = board[index];
+      const left = x * LOCAL_PITCH, top = y * LOCAL_PITCH;
+      lensContext.fillStyle = GRAINS[Math.min(4, height)];
+      lensContext.fillRect(left, top, LOCAL_PITCH - 1, LOCAL_PITCH - 1);
+      lensContext.fillStyle = height < 2 ? '#fff5d4' : '#24353a';
+      for (let grain = 0; grain < Math.min(4, height); grain++) {
+        lensContext.beginPath();
+        lensContext.arc(left + 7 + (grain % 2) * 6, top + 7 + Math.floor(grain / 2) * 6, 1.35, 0, 2 * Math.PI);
+        lensContext.fill();
+      }
+      if (index === cursor || firing.has(index)) {
+        lensContext.strokeStyle = '#fff8df';
+        lensContext.lineWidth = index === cursor ? 1.7 : .8;
+        lensContext.strokeRect(left + 1.5, top + 1.5, LOCAL_PITCH - 4, LOCAL_PITCH - 4);
+      }
+    }
+    // Only outline the active cell. Its neighborhood stays visible on the big board.
+    focusInfo.textContent = `${row + 1}行${col + 1}列 · ${board[cursor]}粒 · 崩壊${counts[cursor]}回`;
+  }
 
   function draw() {
     context.setTransform(2, 0, 0, 2, 0, 0);
@@ -84,6 +159,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const x = cursor % SIDE * PITCH;
     const y = Math.floor(cursor / SIDE) * PITCH;
     context.strokeRect(x + 1, y + 1, PITCH - 2, PITCH - 2);
+    const middle = Math.floor(LOCAL_SIDE / 2);
+    const col = cursor % SIDE;
+    const row = Math.floor(cursor / SIDE);
+    const a = Math.max(0, col - middle), b = Math.max(0, row - middle);
+    const width = Math.min(SIDE - a, col + middle + 1 - a);
+    const height = Math.min(SIDE - b, row + middle + 1 - b);
+    context.strokeStyle = '#293c41';
+    context.lineWidth = 2;
+    context.strokeRect(a * PITCH + 1, b * PITCH + 1, width * PITCH - 2, height * PITCH - 2);
+    peek();
+    root.dataset.focusCell = String(cursor);
     root.dataset.wave = String(waves);
     root.dataset.stable = String(!stepPending);
     root.dataset.drops = String(totalDrops);
@@ -160,6 +246,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     painting.last = index;
     deposit(index);
   }, { signal: events.signal });
+  lens.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    const bounds = lens.getBoundingClientRect();
+    const middle = Math.floor(LOCAL_SIDE / 2);
+    const a = cursor % SIDE + Math.floor((event.clientX - bounds.left) * LOCAL_SIDE / bounds.width) - middle;
+    const b = Math.floor(cursor / SIDE) + Math.floor((event.clientY - bounds.top) * LOCAL_SIDE / bounds.height) - middle;
+    if (a >= 0 && a < SIDE && b >= 0 && b < SIDE) deposit(b * SIDE + a);
+  }, { signal: events.signal });
   canvas.addEventListener('lostpointercapture', () => { painting = null; }, { signal: events.signal });
   canvas.addEventListener('keydown', (event) => {
     const x = cursor % SIDE;
@@ -207,7 +301,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   reduced.addEventListener('change', () => { if (reduced.matches) setPause(true); }, { signal: events.signal });
   document.addEventListener('visibilitychange', () => { if (document.hidden) setPause(true); }, { signal: events.signal });
   reset();
+  const stopOrder = orderLaboratory(root, events.signal, reduced);
+  const stopGroup = groupLaboratory(root, events.signal, reduced);
   root.dataset.ready = 'true';
 
-  return { destroy() { clearTimeout(timer); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
+  return { destroy() { clearTimeout(timer); stopOrder(); stopGroup(); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
 }
