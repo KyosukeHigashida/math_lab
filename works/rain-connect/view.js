@@ -104,7 +104,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       context.lineWidth = 3;
       context.strokeRect(index % size * cell - pad, Math.floor(index / size) * cell - pad, cell + 2 * pad, cell + 2 * pad);
     };
-    if (!result.spans) outline(gate, '#fddd98', 8);
+    if (!result.spans) {
+      const x = (gate % size + 0.5) * cell;
+      const y = (Math.floor(gate / size) + 0.5) * cell;
+      const scale = pixels / Math.max(canvas.clientWidth, 1);
+      const radius = Math.max(18, 15 * scale);
+      // The halo is an annotation. Only the exact cell under the pointer is selected.
+      context.beginPath();
+      context.arc(x, y, radius, 0, 2 * Math.PI);
+      context.strokeStyle = 'rgba(253, 221, 152, .8)';
+      context.lineWidth = Math.max(2, 1.3 * scale);
+      context.stroke();
+      outline(gate, '#fddd98', 0);
+    }
     if (selected !== gate || result.spans) outline(selected, '#fff', 3);
   }
 
