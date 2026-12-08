@@ -71,7 +71,6 @@ mjx-container[display="true"] { margin: .5em 0 !important; text-align: left !imp
 .catalog-controls input, .catalog-controls select, .catalog-controls button { font: inherit; min-height: 44px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 4px; color: var(--ink); background: #fffefa; }
 .catalog-controls button { cursor: pointer; }
 .catalog-count { margin: 6px 0; font-size: .85rem; color: var(--muted); }
-.work-caption .work-meta { margin-top: 8px; font-size: .74rem; color: var(--muted); }
 .work-info { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 16px; font-size: .85rem; overflow-wrap: anywhere; }
 .work-info summary { cursor: pointer; }
 .work-info dt { margin-top: 12px; font-weight: 600; }

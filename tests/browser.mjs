@@ -55,6 +55,7 @@ try {
         const fit = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
         await page.goto(base);
         assert.equal(await page.locator(".work-card").count(), ids.length);
+        assert.equal(await page.locator(".work-caption > :not(h3, .work-question, .card-arrow)").count(), 0);
         assert(await fit());
         assert(await page.locator(".catalog-controls").isHidden());
         for (const selector of [".preview img", ".work-question"]) {

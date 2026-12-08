@@ -56,7 +56,6 @@ function card(work) {
       <div class="work-caption">
         <h3>${escape(work.title)}</h3>
         <p class="work-question">${escape(work.description)}</p>
-        <p class="work-meta">${escape(work.field)} · ${STATUS[work.status]}</p>
         <span class="card-arrow" aria-hidden="true">→</span>
       </div>
     </a>
