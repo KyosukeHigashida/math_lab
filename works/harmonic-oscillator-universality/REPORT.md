@@ -21,7 +21,7 @@
 
 ## 検証と記録
 
-ローカルの Chromium で1360・390・320pxを検証。物体・重り・円の点の直接操作、390pxでの模擬タッチ、フォーカスと矢印キー、再生・停止、再生直後のリセット、動きの低減設定、数式、横はみ出しを確認した。狭幅で数式を開いた際に補助 MathML が画面を広げたため、数式を短く分け、作品内の数式要素を配置基準にして修正した。
+ローカルの Chromium で1360・390・320pxを検証。物体・重り・円の点の直接操作、390pxでの模擬タッチ、フォーカスと矢印キー、再生・停止、再生直後のリセット、動きの低減設定、数式、横はみ出しを確認した。狭幅で数式を開いた際に補助 MathML が画面を広げたため、数式を短く分け、図だけに寸法指定を適用し、補助 MathML が解説欄の外へはみ出さないようにした。
 
 - 初期画面 [PC](../../production/reviews/harmonic-oscillator-universality/evidence/initial-1360.png)・[390px](../../production/reviews/harmonic-oscillator-universality/evidence/initial-390.png)・[320px](../../production/reviews/harmonic-oscillator-universality/evidence/initial-320.png)
 - 位相を変えて再生し、停止した状態 [PC](../../production/reviews/harmonic-oscillator-universality/evidence/synchronized-1360.png)・[390px](../../production/reviews/harmonic-oscillator-universality/evidence/synchronized-390.png)・[320px](../../production/reviews/harmonic-oscillator-universality/evidence/synchronized-320.png)

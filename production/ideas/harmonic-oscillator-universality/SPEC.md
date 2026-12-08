@@ -1,7 +1,7 @@
 # 同じ波で動く三つのもの
 
 - ID `harmonic-oscillator-universality`
-- status: ready
+- status: implemented
 - 制作順 第1期の最初の5作品に続くバッチ
 - シリーズ 単振動
 

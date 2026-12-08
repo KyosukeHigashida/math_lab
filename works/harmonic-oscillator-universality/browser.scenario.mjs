@@ -73,4 +73,8 @@ export default async function ({ page, work, assert, browserName, width, settle 
   await work.locator('[data-play]').click();
   await work.locator('summary').click();
   await settle();
+  const inlineMathFits=await work.locator('details [data-tex] svg').evaluateAll(nodes=>
+    nodes.every(node=>node.getBoundingClientRect().height<45),
+  );
+  assert(inlineMathFits,'Inline equations should stay at text scale');
 }

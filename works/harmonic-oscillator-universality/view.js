@@ -58,7 +58,7 @@ export async function mount(root, {math=window.SiteMath}={}) {
       <path data-now class="harmonic-now"/>
       <circle data-now-position r="6" fill="#b97b30"/>
       <circle data-now-velocity r="5" fill="#654c88"/>
-      <text x="510" y="173">時間 → 一周期</text>
+      <text x="592" y="173" text-anchor="end">時間 → 一周期</text>
     </svg>
     <figcaption><span class="position-key">実線と丸 · 位置</span> <span class="velocity-key">破線と丸 · 速度</span></figcaption>
   </figure>

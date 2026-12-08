@@ -1,9 +1,9 @@
 .harmonic-study { margin-top: 1.4rem; color: #2e483f; }
 .harmonic-study figure { margin: 0; min-width: 0; }
 .harmonic-pair { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .8rem; }
-.harmonic-study svg { display: block; width: 100%; height: auto; }
+.harmonic-study figure > svg { display: block; width: 100%; height: auto; }
 .harmonic-paper { fill: #eef2e8; }
-.harmonic-study svg text { fill: #44645a; font-size: 13px; }
+.harmonic-study figure > svg text { fill: #44645a; font-size: 13px; }
 .harmonic-study figcaption { padding-block: .35rem; font-weight: 680; font-size: .9rem; }
 .harmonic-study figcaption small { display: block; font-weight: 400; color: #516b61; font-size: .77rem; }
 .harmonic-axis { fill: none; stroke: #a1b0a5; stroke-width: 1.4; stroke-dasharray: 4 4; }
