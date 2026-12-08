@@ -80,4 +80,4 @@
   .spin-domains .spin-field-head label { font-size: .78rem; }
 }
 
-.spin-domains .spin-run { display:flex; flex-wrap:wrap; gap:.4rem; }
+.spin-domains .spin-run { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:.4rem; }

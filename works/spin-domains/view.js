@@ -19,7 +19,6 @@ const field = index => `
       <label><span>${index === 0 ? '観察盤' : '比較盤'}の温度 <output>${defaults[index].toFixed(1)}</output></span>
         <input type="range" name="temp-${index}" min="0" max="5" step="0.1" value="${defaults[index]}" aria-label="${index === 0 ? '観察盤' : '比較盤'}の温度">
       </label>
-      ${index === 0 ? '<div class="spin-run"><button type="button" data-act="play">再生</button><button type="button" data-act="step">一掃進める</button></div>' : ''}
     </figcaption>
     <div class="spin-surface">
       <canvas width="${N}" height="${N}" tabindex="0" role="application"
@@ -44,6 +43,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <canvas width="${N}" height="${N}" tabindex="0" role="application" aria-label="拡大位置の見取り図" aria-description="クリックか矢印キーで、拡大する位置を移します。比較盤も同じ位置を表示します。"></canvas>
       <p>小さな見取り図で場所を選び、拡大盤で一マスずつ描けます。</p>
     </section>
+    <div class="spin-run" role="group" aria-label="時間操作">
+      <button type="button" data-act="play">再生</button>
+      <button type="button" data-act="step">一掃進める</button>
+    </div>
     <div class="spin-fields">${field(0)}${field(1)}</div>
     <p class="spin-observation" role="status"></p>
     <div class="spin-secondary">    <div class="spin-primary" role="group" aria-label="筆の設定">
