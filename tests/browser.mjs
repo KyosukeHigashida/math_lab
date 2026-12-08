@@ -134,6 +134,7 @@ try {
         await page.getByRole("button", { name: "絞り込みを解除" }).click();
         assert(await fit(), "gallery controls");
         await page.locator('[data-tour-filter="fibonacci"]').click();
+        await page.locator('[data-tour-filter="fibonacci"][aria-current="true"]').waitFor();
         assert.equal(await page.locator(".work-card:visible").count(), 3);
         await page.locator(".catalog-filters summary").click();
         await search.fill("長方形");
@@ -149,6 +150,7 @@ try {
         assert(await page.locator('.related-works a[href="../fibonacci-tilings/"]').isVisible());
         await page.goto(base);
         await page.locator('[data-tour-filter="moves"]').click();
+        await page.locator('[data-tour-filter="moves"][aria-current="true"]').waitFor();
         assert.equal(await page.locator(".work-card:visible").count(), 3);
         await page.locator('.work-card[href="works/domino-tiling-space/"]').click();
         await page.locator('.related-works a[href="../hanoi/"]').click();
