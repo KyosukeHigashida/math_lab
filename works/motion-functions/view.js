@@ -37,12 +37,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <label>時刻 <input type="range" aria-label="時刻" min="0" max="1" step="0.01" value="0"></label>
     <div class="mf-controls"><button type="button" data-play>再生</button><label>速度 <select data-speed aria-label="再生速度"><option value="0.5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label><button type="button" data-reset>初期状態に戻す</button></div>
     <p data-observation role="status">位置の折れ点か、速度の帯を上下に動かしてください。</p>
-    <details><summary>位置から速度へ、速度から位置へ</summary>
-      <p>上の細い破線は編集前の道のりです。橙の点は同じ時刻での位置を二か所に示します。</p>
-      <p>等しい長さの時間区間に分け、位置を直線で結びます。直線の傾きが一定の速度です。折れ点では左右の速度が異なることがあります。</p>
-      <p>速度を一つ変えると、それ以降の位置は同じ量だけずれます。それ以降の区間の傾きは変わりません。速度を編集できる範囲は、全点が走路に収まる範囲です。</p>
-      <p data-tex="v_i=(x_{i+1}-x_i)/\Delta t,\qquad x_{i+1}=x_i+v_i\Delta t" data-display="true"></p>
-    </details>
   `;
   const svg = root.querySelector(":scope > svg");
   const ns = svg.namespaceURI;
