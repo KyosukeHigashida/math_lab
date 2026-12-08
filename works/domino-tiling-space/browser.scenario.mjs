@@ -7,6 +7,43 @@ export default async function ({ page, work, assert, browserName, width }) {
     const box = await cell(index).boundingBox();
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   };
+  const map = work.locator('.dt-space');
+  const vertex = id => map.locator(`[data-vertex="${id}"]`);
+  const current = () => map.getAttribute('data-current');
+  assert.equal(await state('tiles'), '4');
+  assert.equal(await current(), '0');
+  assert.equal(await map.locator('[data-edge]').count(), 5);
+  assert.equal(await vertex(2).getAttribute('data-neighbor'), 'true');
+  await board.locator('[data-flip="1"]').press('Enter');
+  assert.equal(await current(), '2');
+  assert.equal(await vertex(4).getAttribute('data-neighbor'), 'false');
+  await vertex(4).press('Enter');
+  assert.equal(await current(), '2');
+  assert.equal(await map.getAttribute('data-goal'), '4');
+  assert.match(await map.locator('[data-route]').innerText(), /最短 3 手/);
+  assert.equal(await map.locator('[data-planned="true"]').count(), 3);
+  await map.getByRole('button', { name:'最短で進む' }).click();
+  assert.equal(await current(), '0');
+  await page.waitForSelector('.dt-space[data-current="4"][data-playing="false"]');
+  assert.match(await map.locator('[data-route]').innerText(), /到着/);
+  assert.equal(await map.locator('[data-walked="true"]').count(), 3);
+  assert.deepEqual(await edges(), ['0-1','2-3','4-5','6-7']);
+
+  await vertex(1).scrollIntoViewIfNeeded();
+  if (browserName === 'chromium' && width === 390) {
+    const box = await vertex(1).boundingBox();
+    const touch = await page.context().newCDPSession(page);
+    try {
+      await touch.send('Input.dispatchTouchEvent', { type:'touchStart', touchPoints:[{x:box.x + box.width / 2, y:box.y + box.height / 2}] });
+      await touch.send('Input.dispatchTouchEvent', { type:'touchEnd', touchPoints:[] });
+    } finally { await touch.detach(); }
+  } else await vertex(1).click();
+  assert.equal(await current(), '1');
+  assert.deepEqual(await edges(), ['0-4','1-5','2-3','6-7']);
+  await board.locator('[data-flip="2"]').press('Enter');
+  assert.equal(await current(), '0');
+  await work.getByRole('combobox', { name:'盤の大きさ' }).selectOption('1');
+  assert(await map.isHidden());
   assert.equal(await state('tiles'), '6');
   assert.equal(await state('complete'), 'true');
   const initial = await edges();

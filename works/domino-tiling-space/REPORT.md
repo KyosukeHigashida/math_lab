@@ -24,3 +24,11 @@
 - [1360px](../../production/ideas/domino-tiling-space/evidence/initial-1360.png) · [390px](../../production/ideas/domino-tiling-space/evidence/initial-390.png) · [320px](../../production/ideas/domino-tiling-space/evidence/initial-320.png) · [全列挙](../../production/ideas/domino-tiling-space/evidence/atlas-390.png) · [辺の表示](../../production/ideas/domino-tiling-space/evidence/matching-1360.png) · [操作動画](../../production/ideas/domino-tiling-space/evidence/operation.webm) · [実際の盤から作った一覧画像](preview.png)
 
 小盤面での構造の発見を対象とし、積公式や高速な汎用数え上げは扱わない。実機タッチ、支援技術、独立した初見利用者の観察、著者評価は未確認。
+
+## 配置空間の改修（2026-12-08）
+
+初期表示を2×4にし、完成した敷き詰め五つを地図の頂点とした。線は一つの2×2フリップを表す。盤の金の丸を押しても、地図で線の隣の小図を押しても同じ一手になる。離れた小図は目標を設定し、「最短で進む」で盤のフリップを一手ずつ再生する。移動済みの辺は実線で残り、今の目標までの経路の一例を破線で示す。元の全配置一覧は、任意の完成形を盤に読み込む入口として残した。
+
+初めに盤の中央の丸を押してから、全横の小図を目標にすると三手の経路が出る。中央に横二枚を持つ配置からは縦四枚に戻る一手だけが使える。そこから左右どちらの2×2を先に組み替えても、全横までの最短手数は同じになる。再生はそのうち一例。地図の線は敷き詰め全体の遷移、既存の「隣接辺を見る」の線はドミノ一枚に対応するマス間の辺である。
+
+[改修前後とブラウザ操作の記録](../../production/reviews/domino-tiling-space/2026-12-08-series-depth-check.md)
