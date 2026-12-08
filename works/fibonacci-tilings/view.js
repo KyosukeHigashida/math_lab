@@ -112,8 +112,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     root.dataset.remaining = remaining;
     state.textContent = message ?? (remaining
-      ? removedHead !== null ? `先頭を外しました。枠の内側が残りの ${length-removedHead} マスです。` : `あと ${remaining} マス${tiles.length ? '。置いたタイルは押すと外せます。' : ''}`
-      : length ? '隙間なく埋まりました。枠の付いた先頭を押して外してみよう。' : '空の盤です。');
+      ? removedHead !== null ? `先頭を外すと残り ${length-removedHead} マス。` : `あと ${remaining} マス`
+      : length ? '埋まりました。枠の一枚を外そう。' : '空の盤です。');
     const completed = remaining === 0 ? signature([...tiles].sort((a,b) => a.start - b.start).map(tile => tile.size)) : null;
     groups.querySelectorAll('[data-tiling]').forEach(row => {
       row.classList.toggle('ft-your-row', row.dataset.tiling === completed);
@@ -249,7 +249,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function phase(value, message) {
     proof.dataset.phase = value;
-    note.textContent = message;
+    if (message && note.textContent !== message) note.textContent = message;
   }
 
   function removeHead() {
@@ -266,7 +266,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     };
     if (reduced.matches) align();
     else {
-      phase('removed', `先頭の${tileName(head)}が外れました。`);
+      phase('removed');
       timers.push(setTimeout(align, 300));
     }
   }
