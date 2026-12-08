@@ -55,3 +55,18 @@ export function courseFrame(start, end, position) {
   const forward = unit(cross(left, position));
   return { forward, left };
 }
+
+// Normalized positive barycentric points partition the shorter-arc
+// spherical triangle. Callers use validTriangle before editing vertices.
+export function sphericalPatch(vertices, divisions = 18) {
+  const [a,b,c]=vertices;
+  const at=(i,j)=>unit(add(add(scale(a,divisions-i-j),scale(b,i)),scale(c,j)));
+  const rows=Array.from({length:divisions+1},(_,i)=>
+    Array.from({length:divisions-i+1},(_,j)=>at(i,j)));
+  const triangles=[];
+  for(let i=0;i<divisions;i++)for(let j=0;j<divisions-i;j++){
+    triangles.push([rows[i][j],rows[i+1][j],rows[i][j+1]]);
+    if(j+1<divisions-i)triangles.push([rows[i+1][j],rows[i+1][j+1],rows[i][j+1]]);
+  }
+  return triangles;
+}

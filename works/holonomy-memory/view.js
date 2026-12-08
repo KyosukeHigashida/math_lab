@@ -11,6 +11,7 @@ import {
   area,
   holonomy,
   courseFrame,
+  sphericalPatch,
   wrap,
   validTriangle,
 } from "./model.js";
@@ -49,13 +50,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.classList.add("holo-studio");
   root.innerHTML = `
     <div class="holo-pair">
-      <div class="holo-stage"><svg viewBox="48 15 544 420" aria-label="翡翠色の矢印を閉路の線に沿って運ぶ。頂点や金色の矢先をドラッグして編集。"></svg></div>
+      <div class="holo-stage"><svg viewBox="48 15 544 420" tabindex="0" aria-label="翡翠色の矢印を閉路の線に沿って運ぶ。球面のとき、図にフォーカスして矢印キーで視点を回します。"></svg></div>
       <figure class="holo-local">
         <svg data-tangent viewBox="0 0 180 150" role="img" aria-label="進行方向を基準に見た、現在の接平面"></svg>
         <figcaption>現在の接平面<br><small>右がその辺を進む向き</small></figcaption>
       </figure>
     </div>
     <p class="status" role="status"></p>
+    <div class="holo-comparison" hidden>
+      <svg data-area-guide viewBox="0 0 150 142" role="img" aria-label="球面積と帰還角の比較"></svg>
+      <p>緑の弧は単位球の面積を角度として巻いたもの。金の弧は矢印の帰還差。面積に対応する角が半周を超えると弧が進む向きは違いますが、終点の向きは重なります。</p>
+    </div>
     <div class="formula"><p data-result-key hidden></p><div data-result></div></div>
     <div class="toolbar">
       <label>台 <select data-mode><option value="plane">平面</option><option value="sphere">球面</option></select></label>
@@ -63,13 +68,26 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <button data-pause disabled>一時停止</button><button data-reverse>逆向き</button>
       <button data-save disabled>この閉路を比較に残す</button><button data-reset>初めに戻す</button>
     </div>
-    <p class="legend">翡翠色の矢印の根元を線に沿ってドラッグ。金の矢先で初期方向を調整。球の余白は視点だけを回します。キーボードは頂点で矢印キー、運ぶ矢印で Enter（次の辺）または Shift＋Enter（一周）。</p>
+    <p class="legend">翡翠色の矢印の根元を線に沿ってドラッグ。金の矢先で初期方向を調整。球の余白は視点だけを回します。キーボードは図にフォーカスして矢印キーで視点を回せます。頂点では矢印キー、運ぶ矢印で Enter（次の辺）または Shift＋Enter（一周）。</p>
     <details><summary>閉路が残す向きの差</summary>
-    <p>球面上では接平面も場所ごとに変わります。同じ辺を進む間、矢印と進行方向のなす角は一定です。頂点で次の辺へ向きを変えると、基準にする進行方向が切り替わります。帰ったところでは、出発時と同じ辺を基準に比較します。紫の破線は保存した閉路です。</p>
+    <p>球面上では接平面も場所ごとに変わります。同じ辺を進む間、矢印と進行方向のなす角は一定です。頂点で次の辺へ向きを変えると、基準にする進行方向が切り替わります。帰ったところでは、出発時と同じ辺を基準に比較します。曲率が一の単位球では、向きを含む球面積が帰還角に対応します。紫の破線は保存した閉路です。</p>
     <p data-tex="\\theta\\equiv\\operatorname{Area}_{signed}(\\triangle)\\pmod{2\\pi}"></p>
     <p>球は単位球。辺は短い大円弧です。頂点の一致・ほぼ対蹠・ほぼ一直線の三角形は編集できません。領域は向き付きの小さい側を用い、角度は一周を同一視します。</p></details>`;
   const svg = root.querySelector(".holo-stage svg");
   const tangent = root.querySelector("[data-tangent]");
+  const comparison = root.querySelector(".holo-comparison"), guide=root.querySelector("[data-area-guide]");
+  let patchCache={key:null, projection:""};
+  function projectedPatch(points) {
+    const key=`${points.flat()}:${yaw}:${pitch}`;
+    if(key===patchCache.key) return patchCache.projection;
+    const path=sphericalPatch(points).flatMap(tile=>{
+      const projection=tile.map(project);
+      if(projection.reduce((sum,p)=>sum+p[2],0)<0)return [];
+      return ["M"+projection.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join("L")+"Z"];
+    }).join("");
+    patchCache={key,projection:path};
+    return path;
+  }
   svg.style.touchAction = "none";
   function camera(p) {
     const x = p[0] * Math.cos(yaw) - p[1] * Math.sin(yaw),
@@ -191,7 +209,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     if (saved?.mode === mode)
       content += `<path d="${outline(saved.points)}" fill="none" stroke="#8067a6" stroke-width="4" stroke-dasharray="8 8"/>`;
-    content += `<path d="${outline(vs)}" fill="#719b85" fill-opacity=".18" stroke="#759581" stroke-width="3"/>`;
+    if (mode === "sphere") {
+      content += `<path d="${projectedPatch(vs)}" fill="#72a18a" fill-opacity=".35"/>`;
+    }
+    content += `<path d="${outline(vs)}" fill="${mode==="sphere"?"none":"#719b85"}" fill-opacity=".18" stroke="#759581" stroke-width="3"/>`;
     const activeEdge = step < 3 ? Array.from({ length: 53 }, (_, j) => project(position(vs, step, j / 52))) : [];
     if (activeEdge.length) {
       content += `<path d="${activeEdge.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join("")}" stroke="#278e8e" stroke-width="6" fill="none"/>`;
@@ -264,9 +285,33 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.fraction = fraction;
     root.dataset.saved = String(saved?.mode === mode);
   }
+  function areaComparison(angle) {
+    comparison.hidden=mode!=="sphere"||!reveal;
+    if(comparison.hidden)return;
+    const signedArea=area(vertices);
+    const onCircle=(radius,argument)=>`${75+radius*Math.sin(argument)},${71-radius*Math.cos(argument)}`;
+    const curve=(radius,argument)=>Array.from({length:61},(_,i)=>onCircle(radius,argument*i/60)).join(" ");
+    const areaEnd=onCircle(54,signedArea), angleEnd=onCircle(39,angle);
+    const [x,y]=areaEnd.split(",");
+    const [u,v]=angleEnd.split(",");
+    const connector=Math.abs(wrap(signedArea-angle))<1e-7
+      ? `<path d="M${areaEnd}L${angleEnd}" stroke="#7a715d" stroke-dasharray="2 4"/>` : "";
+    guide.innerHTML=`<circle cx="75" cy="71" r="54" fill="none" stroke="#dce2d8" />
+      <circle cx="75" cy="71" r="39" fill="none" stroke="#dce2d8" />
+      <path d="M75 17v15" stroke="#999d91" />
+      <polyline points="${curve(54,signedArea)}" fill="none" stroke="#32765d" stroke-width="5"/>
+      <polyline points="${curve(39,angle)}" fill="none" stroke="#a36828" stroke-width="5"/>
+      ${connector}<circle cx="${x}" cy="${y}" r="4" fill="#32765d"/><circle cx="${u}" cy="${v}" r="4" fill="#a36828"/>`;
+    root.dataset.areaDifference=wrap(signedArea-angle).toFixed(10);
+  }
   function measure() {
     const output = root.querySelector("[data-result]");
     const key=root.querySelector("[data-result-key]");
+    const angle = mode === "sphere"
+      ? Math.atan2(dot(vertices[0],cross(v0,v)),dot(v0,v))
+      : Math.atan2(cross(pv,v)[2],dot(pv,v));
+    areaComparison(angle);
+    if(comparison.hidden)delete root.dataset.areaDifference;
     key.hidden=!saved;
     key.textContent=reveal ? "上：今回の閉路　下：保存した紫の閉路" : "保存した紫の閉路";
     if (!reveal && !saved) {
@@ -277,9 +322,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const degrees = value => ((value * 180) / Math.PI).toFixed(2);
     const signed = value => value.toFixed(3);
     const measured = reveal ? (() => {
-      const angle = mode === "sphere"
-        ? Math.atan2(dot(vertices[0],cross(v0,v)),dot(v0,v))
-        : Math.atan2(cross(pv,v)[2],dot(pv,v));
       return mode === "sphere"
         ? `\\text{今回}\\quad A=${signed(area(vertices))}\\;\\mathrm{sr},\\quad \\theta=${degrees(angle)}^\\circ`
         : `\\text{今回}\\quad \\theta=${degrees(angle)}^\\circ`;
@@ -441,6 +483,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   on(svg, "keydown", e => {
     const target = e.target.dataset.drag;
     const direction = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key];
+    if (e.target===svg && direction && mode==="sphere") {
+      e.preventDefault();
+      yaw+=direction[0]*.01;
+      pitch+=direction[1]*.01;
+      draw();
+      return;
+    }
     if (target === "carry" && ["Enter", " "].includes(e.key)) {
       e.preventDefault();
       start(e.shiftKey);

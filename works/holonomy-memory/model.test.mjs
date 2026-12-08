@@ -50,3 +50,14 @@ test("A heading relative to a great-circle course frame stays constant along the
     assert(Math.abs(norm(left)-1)<1e-10);
   }
 });
+
+test('Sampled patches partition oriented spherical areas without changing their sign', async () => {
+  const {sphericalPatch, area, unit, norm}=await import('./model.js');
+  const [a,b,c]=[[1,0,0],[0,1,0],[0,0,1]];
+  for(const triangle of [[a,b,c],[a,c,b],[unit([1,0,-.3]),unit([-.5,.866,-.3]),unit([-.5,-.866,-.3])]]){
+    const patch=sphericalPatch(triangle,9);
+    assert.equal(patch.length,81);
+    for(const points of patch) for(const p of points) assert(Math.abs(norm(p)-1)<1e-10);
+    assert(Math.abs(patch.reduce((sum, tile)=>sum+area(tile),0)-area(triangle))<1e-10);
+  }
+});
