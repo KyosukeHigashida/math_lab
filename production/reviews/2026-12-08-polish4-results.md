@@ -6,8 +6,8 @@
 
 | 作品 | 試してほしい操作 | 制作記録 |
 | --- | --- | --- |
-| 砂の余韻 | 257×257の盤に複数の場所から砂を落とし、局所の雪崩と安定化後の模様を見比べる。 | [レビュー](sand-echo/2026-12-08-polish4-codex.md) · [REPORT](../../works/sand-echo/REPORT.md) |
-| 温度と、そろいたい隣人 | 大きな一盤に文字を描き、溶け方を温度を変えて観察する。 | [レビュー](spin-domains/2026-12-08-fourth-pass-codex.md) · [REPORT](../../works/spin-domains/REPORT.md) |
+| 砂の余韻 | 257×257の盤に砂を落として二つの模様を作り、加算した盤を一波ずつ、または一括で安定化させる。 | [レビュー](sand-echo/2026-12-08-polish4-codex.md) · [REPORT](../../works/sand-echo/REPORT.md) |
+| 温度と、そろいたい隣人 | 大きな一盤に文字を描き、温度を変えて模様の残り方を観察する。 | [レビュー](spin-domains/2026-12-08-fourth-pass-codex.md) · [REPORT](../../works/spin-domains/REPORT.md) |
 | 水路がつながる瞬間 | 成分を選び、水準の上下で合流前の輪郭と分裂のきっかけを確認する。 | [レビュー](rain-connect/2026-12-08-fourth-review.md) · [REPORT](../../works/rain-connect/REPORT.md) |
 | 対称性の分光器 | 太さを変えて65×65の盤に描き、射影された筆跡と消去の伝播を追う。 | [レビュー](symmetry-spectrometer/2026-12-08-polish4-review.md) · [REPORT](../../works/symmetry-spectrometer/REPORT.md) |
 | 関係式の彫刻 | 生成元の辺をたどり、有限群の全体像と無限群の有限の観察窓を切り替える。 | [レビュー](relator-sculpture/2026-12-08-window-and-world.md) · [REPORT](../../works/relator-sculpture/REPORT.md) |
