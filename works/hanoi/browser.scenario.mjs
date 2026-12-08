@@ -1,119 +1,120 @@
-export default async function ({ page, work, assert }) {
-  const small = work.locator('[data-disk="0"]');
-  const middle = work.locator('[data-disk="1"]');
-  const target = work.locator('[data-peg="1"]');
-  await small.scrollIntoViewIfNeeded();
-  const from = await small.boundingBox();
-  const to = await target.boundingBox();
-  await page.mouse.move(from.x+from.width/2,from.y+from.height/2);
-  await page.mouse.down();
-  await page.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:8});
-  await page.mouse.up();
-  await page.waitForSelector('[data-example][data-state="100"]');
-  assert.equal(await work.getAttribute('data-moves'),'1');
-  assert.match(await work.locator('[data-node="000"] .hanoi-endpoint').textContent(), /元/);
-  assert.match(await target.locator('.hanoi-peg-symbol').textContent(), /先/);
-  await middle.press('Enter');
-  assert.equal(await target.getAttribute('data-legal'),'false');
-  await target.press('Enter');
-  assert.equal(await work.getAttribute('data-state'),'100');
-  assert.match(await work.getByRole('status').textContent(),/小さい円盤/);
-  await work.locator('[data-node="222"]').press('Enter');
-  assert.equal(await work.getAttribute('data-goal'),'222');
-  const route = work.locator('.hanoi-route');
-  const trace = () => work.locator('.hanoi-walked').getAttribute('d');
-  const startsAt = async (id) => {
-    assert.equal(await route.getAttribute('data-from'), id);
-    const translate = await work.locator('[data-current=true]').getAttribute('transform');
-    const point = translate.slice(10, -1).replace(' ', ',');
-    assert((await route.getAttribute('d')).startsWith(`M${point}L`));
-  };
-  await startsAt('100');
-  assert.equal(await route.getAttribute('data-to'), '222');
-  assert.equal(await work.locator('[data-start=true]').getAttribute('data-node'), '000');
-  assert.equal(await work.locator('[data-goal=true]').getAttribute('data-node'), '222');
-  const firstTrail = await trace();
-  assert(firstTrail);
-  await small.press('Enter');
-  await work.locator('[data-peg="2"]').press('Enter');
-  await page.waitForSelector('[data-example][data-state="200"]');
-  await startsAt('200');
-  assert.equal(await route.getAttribute('data-to'), '222');
-  assert((await trace()).startsWith(firstTrail));
-  assert.equal(await work.getAttribute('data-moves'), '2');
-  await work.locator('[data-play]').click();
-  await page.waitForSelector('[data-example][data-state="222"]');
-  assert.match(await work.getByRole('status').textContent(),/目標に着きました/);
-  await work.locator('[data-reset]').click();
-  await work.locator('[data-node="110"]').press('Enter');
-  await work.locator('[data-play]').click();
-  await page.waitForSelector('[data-example][data-state="110"]');
-  await work.locator('[data-active-copy=true]').click();
-  assert.equal(await work.getAttribute('data-visible'),'9');
-  assert.equal(await work.locator('[data-bridge]').count(),3);
-  await work.locator('[data-disk="2"]').press('Enter');
-  assert.equal(await work.getAttribute('data-view-depth'),'0');
-  assert.equal(await work.locator('[data-crossing=true]').count(),1);
-  await work.getByRole('button', { name: '選んだ円盤を 右 の棒へ置く' }).press('Enter');
-  await page.waitForSelector('[data-example][data-state="112"]');
-  assert.equal(await work.getAttribute('data-view-depth'),'1');
-  assert(await work.locator('[data-node="112"][data-current=true]').isVisible());
-  await work.locator('[data-count]').selectOption('5');
-  const growth = work.locator('[data-growth-control]');
-  for (const count of [4,5]) {
-    assert.equal(await work.getAttribute('data-growth'),'copies');
-    assert.equal(await work.locator('[data-growing-copy]').count(),3);
-    assert.equal(await work.locator('[data-growing-bridge]').count(),0);
-    assert.equal((await work.getAttribute('data-state')).length,count);
-    await growth.click();
-    assert.equal(await work.getAttribute('data-growth'),'bridges');
-    assert.equal(await work.locator('[data-growing-bridge]').count(),3);
-    await growth.click();
+import { moves, key, shortestDistance } from "./model.js";
+
+export default async function ({ page, work, width, browserName, assert }) {
+  const select = work.locator("[data-count]"), play = work.locator("[data-play]");
+  const reset = work.locator("[data-reset]"), graph = work.locator(".hanoi-graph");
+  const state = () => work.getAttribute("data-state");
+  const at = id => work.locator(`[data-node="${id}"]`);
+  const peg = id => work.locator(`[data-peg="${id}"]`);
+  const disk = id => work.locator(`[data-disk="${id}"]`);
+  const trail = work.locator("[data-trail]");
+  const marker = work.locator("[data-marker]");
+  await work.locator("[data-speed]").selectOption("2");
+  for (let n = 1; n <= 5; n++) {
+    await select.selectOption(String(n));
+    const target = "2".repeat(n), start = "0".repeat(n);
+    assert.equal(await state(), start);
+    assert.equal(await work.locator("[data-node]").count(), 3 ** n);
+    assert.equal(await work.locator("[data-edge]").count(), (3 ** (n + 1) - 3) / 2);
+    const [left, top, right] = await Promise.all(["0", "1", "2"].map(label => at(label.repeat(n)).getAttribute("transform")));
+    const [l, m, r] = [left, top, right].map(transform => transform.slice(10, -1).split(" ").map(Number));
+    assert(l[0] < m[0] && m[0] < r[0] && m[1] < l[1]);
+    assert(Math.abs(l[1] - r[1]) < 1e-8);
+    await disk(0).press("Enter");
+    await peg(1).press("Enter");
+    const from = await state();
+    assert.equal(from, "1" + start.slice(1));
+    await play.click();
+    await work.locator(`[data-node="${target}"][data-current="true"]`).waitFor();
+    assert.equal(await state(), target);
+    const total = shortestDistance([...from].map(Number), [...target].map(Number));
+    assert.equal(+await work.getAttribute("data-moves"), total + 1);
+    assert.equal((await trail.getAttribute("points")).split(" ").length, total + 1);
   }
-  assert.equal(await work.getAttribute('data-visible'),'243');
-  assert.equal(await work.getAttribute('data-state'),'11200');
-  for(let i=0;i<4;i++) await work.locator('[data-deepen]').click();
-  assert.equal(await work.getAttribute('data-visible'),'3');
-  await work.locator('[data-up]').click();
-  assert.equal(await work.getAttribute('data-visible'),'9');
-  await work.locator('[data-count]').selectOption('3');
-  await work.getByRole('button',{name:'右の小三角を拡大'}).press('Enter');
-  assert.equal(await work.getAttribute('data-scope'),'2');
-  assert.equal(await work.getAttribute('data-state'),'000');
-  assert.equal(await work.locator('[data-current=true]').count(),0);
-  assert.equal(await work.locator('[data-active-copy=true]').count(),0);
-  const comparison = work.locator('[data-node="222"]');
-  await comparison.focus();
-  assert.equal(await work.getAttribute('data-inspected'),'222');
-  assert.equal(await work.locator('.inspection-disk').count(),3);
-  await comparison.press('Enter');
-  assert.equal(await work.getAttribute('data-state'),'000');
-  assert.equal(await work.getAttribute('data-goal'),'222');
-  await work.locator('[data-play]').click();
-  await page.waitForSelector('[data-example][data-state="222"]');
-  assert.equal(await work.getAttribute('data-inspected'),'');
-  await work.locator('[data-reset]').click();
-  const before = work.locator('[data-node="100"]');
-  assert.equal(await before.getAttribute('data-adjacent'),'true');
-  await before.click();
-  await page.waitForSelector('[data-example][data-state="100"]');
-  assert.equal(await work.getAttribute('data-goal'),'');
-  assert.equal(await work.getAttribute('data-moves'),'1');
-  await work.locator('[data-node="200"]').press('Shift+Enter');
-  assert.equal(await work.getAttribute('data-state'),'100');
-  assert.equal(await work.getAttribute('data-goal'),'200');
-  await work.locator('[data-count]').selectOption('4');
-  assert.equal(await work.getAttribute('data-growth'),'copies');
-  await growth.click();
-  await growth.click();
-  assert.equal(await work.getAttribute('data-goal'),'2000');
-  await work.locator('[data-node="2000"]').click();
-  await page.waitForSelector('[data-example][data-state="2000"]');
-  await work.locator('[data-count]').selectOption('3');
-  await work.locator('[data-count]').selectOption('5');
-  await work.locator('[data-reset]').click();
-  assert.equal(await work.getAttribute('data-growth'),'ready');
-  assert.equal(await work.getAttribute('data-state'),'0000');
-  assert.equal(await work.locator('[data-count]').inputValue(),'4');
-  await work.locator('[data-count]').selectOption('3');
+  await select.selectOption("3");
+  await work.locator("details summary").click();
+  await work.locator("[data-mini-toggle]").check();
+  assert.equal(await work.locator(".hanoi-mini").count(), 27);
+  await select.selectOption("5");
+  assert.equal(await work.locator(".hanoi-mini").count(), 1);
+  await at("22222").focus();
+  assert.equal(await work.locator(".hanoi-mini").count(), 2);
+  await work.locator("[data-mini-toggle]").uncheck();
+  assert.equal(await work.locator(".hanoi-mini").count(), 0);
+  await work.locator("details summary").click();
+
+  await select.selectOption("3");
+  await disk(0).scrollIntoViewIfNeeded();
+  const a = await disk(0).boundingBox(), b = await peg(1).boundingBox();
+  const start = {x: a.x + a.width / 2, y: a.y + a.height / 2};
+  const end = {x: b.x + b.width / 2, y: b.y + b.height / 2};
+  if (browserName === "chromium" && width === 390) {
+    const input = await page.context().newCDPSession(page);
+    try {
+      await input.send("Input.dispatchTouchEvent", {type:"touchStart",touchPoints:[start]});
+      for (let i = 1; i <= 5; i++) {
+        await input.send("Input.dispatchTouchEvent", {type:"touchMove",touchPoints:[{
+          x: start.x + (end.x - start.x) * i / 5, y: start.y + (end.y - start.y) * i / 5,
+        }]});
+      }
+      await input.send("Input.dispatchTouchEvent", {type:"touchEnd",touchPoints:[]});
+    } finally { await input.detach(); }
+  } else {
+    await page.mouse.move(start.x,start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x,end.y,{steps:6});
+    await page.mouse.up();
+  }
+  assert.equal(await state(), "100");
+  await disk(1).press("Enter");
+  await peg(1).press("Enter");
+  assert.equal(await state(), "100");
+  assert.match(await work.locator("[data-status]").textContent(), /小さい円盤/);
+  await at("200").press("Shift+Enter");
+  assert.equal(await work.getAttribute("data-goal"), "200");
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await work.locator("[data-speed]").selectOption(".65");
+  await play.scrollIntoViewIfNeeded();
+  const layout = () => work.evaluate(root => {
+    const boxes = [root, ...root.querySelectorAll(".hanoi-board,.hanoi-graph,.hanoi-controls,[data-play],[data-status]")]
+      .map(node => { const {x,y,width,height} = node.getBoundingClientRect(); return [x,y,width,height]; });
+    return { boxes, scroll: [scrollX, scrollY] };
+  });
+  const initial = await layout();
+  const markerX = () => marker.getAttribute("cx");
+  const x = await markerX();
+  await play.click();
+  assert(moves([1,0,0]).some(next=>key(next)==="200"));
+  await page.waitForFunction(x => document.querySelector("[data-marker]").getAttribute("cx") !== x, x);
+  await play.click();
+  assert.equal(await work.getAttribute("data-playback"), "paused");
+  const frozen = await markerX();
+  const frozenTrace = await trail.getAttribute("points");
+  assert.equal(await state(), "100");
+  const g = await graph.getAttribute("viewBox");
+  // Advance the browser by several animation frames while paused.
+  await page.evaluate(() => new Promise(resolve => {
+    let frames = 5;
+    const frame = () => --frames ? requestAnimationFrame(frame) : resolve();
+    requestAnimationFrame(frame);
+  }));
+  assert.equal(await markerX(), frozen);
+  assert.equal(await trail.getAttribute("points"), frozenTrace);
+  assert.deepEqual(await layout(), initial);
+  await play.click();
+  await work.locator('[data-node="200"][data-current="true"]').waitFor();
+  assert.equal(await graph.getAttribute("viewBox"), g);
+  assert.equal((await trail.getAttribute("points")).split(" ").length, 2);
+  assert.deepEqual(await layout(), initial);
+  assert.match(await work.locator("[data-status]").textContent(), /目標に着きました/);
+
+  await reset.click();
+  await play.click();
+  await reset.click();
+  assert.equal(await state(), "000");
+  assert.equal(await work.getAttribute("data-transition"), "");
+  assert.equal(await trail.getAttribute("points"), "");
+  assert.deepEqual(await layout(), initial);
+  await page.emulateMedia({ reducedMotion: "reduce" });
 }

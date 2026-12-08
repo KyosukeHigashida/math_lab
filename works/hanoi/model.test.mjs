@@ -50,3 +50,38 @@ test("a distant small triangle consists exactly of its stated fixed disks", asyn
   assert.deepEqual(route.at(-1), target);
   assert(route.slice(0,-1).some(state=>!key(state).endsWith("121")));
 });
+
+test("1〜5枚で、固定した外側三頂点と同じ向きの正三角形が再帰する", async () => {
+  const { position } = await import("./view.js");
+  const { edges } = await import("./model.js");
+  const near = (a, b) => assert(Math.abs(a - b) < 1e-8, `${a} vs ${b}`);
+  const corners = [0, 1, 2].map(peg => position([peg]));
+  assert(corners[0][0] < corners[1][0] && corners[1][0] < corners[2][0]);
+  assert.equal(corners[0][1], corners[2][1]);
+  assert(corners[1][1] < corners[0][1]);
+  const length = corners[2][0] - corners[0][0];
+  for (const [a, b] of [[0, 1], [1, 2], [0, 2]]) near(Math.hypot(...corners[a].map((v, axis) => v - corners[b][axis])), length);
+  for (let n = 1; n <= 5; n++) {
+    const all = states(n);
+    assert.equal(all.length, 3 ** n);
+    assert.equal(new Set(all.map(state => position(state).join(","))).size, all.length);
+    for (const [peg, corner] of corners.entries()) {
+      position(Array(n).fill(peg)).forEach((v, axis) => near(v, corner[axis]));
+      if (n === 1) continue;
+      for (const previous of states(n - 1)) {
+        const scale = (2 ** (n - 1) - 1) / (2 ** n - 1);
+        position([...previous, peg]).forEach((v, axis) =>
+          near(v, scale * position(previous)[axis] + (1 - scale) * corner[axis]));
+      }
+    }
+    const links = edges(n);
+    assert.equal(links.length, (3 ** (n + 1) - 3) / 2);
+    assert.equal(new Set(links.map(link => link.join(":"))).size, links.length);
+    for (const [a, b] of links) {
+      const left = [...a].map(Number), right = [...b].map(Number);
+      assert(moves(left).some(next => key(next) === b));
+      const step = Math.hypot(...position(left).map((v, axis) => v - position(right)[axis]));
+      near(step, 2 ** left.findIndex((peg, i) => peg !== right[i]) * length / (2 ** n - 1));
+    }
+  }
+});

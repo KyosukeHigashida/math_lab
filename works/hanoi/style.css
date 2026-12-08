@@ -1,117 +1,71 @@
-.hanoi-example { margin-top: 1.4rem; }
-.hanoi-example .hanoi-field { display: grid; gap: .85rem; align-items: center; }
-.hanoi-example svg { display: block; width: 100%; }
-.hanoi-example .hanoi-ground { fill: var(--hanoi-ground, #f1ece0); }
-.hanoi-example .hanoi-peg { cursor: pointer; }
-.hanoi-example .hanoi-peg rect { fill: transparent; stroke: transparent; stroke-width: 2; }
-.hanoi-example .hanoi-peg path { fill: none; stroke: #9e927c; stroke-width: 3; stroke-linecap: round; }
-.hanoi-example .hanoi-peg[data-legal=true] rect { fill: #dbe7d9; stroke: #70917e; stroke-dasharray: 6 5; }
-.hanoi-example .hanoi-peg:focus-visible rect { stroke: #315e53; }
-.hanoi-example [data-disk][data-top=true] { cursor: grab; touch-action: none; stroke: #fff9e8; stroke-width: 1.5; }
-.hanoi-example [data-disk]:is([data-selected=true], :focus-visible) { stroke: #241e1a; stroke-width: 3; outline: none; }
-.hanoi-example [data-disk][data-top=false] { pointer-events: none; }
-.hanoi-example [data-ghost] { visibility: hidden; }
-.hanoi-example .hanoi-graph { background: #eef3eb; border-radius: .9rem; }
-.hanoi-example .hanoi-links { fill: none; stroke: var(--hanoi-map-links, #a8b9aa); stroke-width: var(--hanoi-map-link-width, 1.7px); }
-.hanoi-example :is(.hanoi-route,.hanoi-walked) { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.hanoi-example .hanoi-route { stroke: #995016; stroke-width: var(--art-curve-width, 3px); stroke-dasharray: 3 7; }
-.hanoi-example .hanoi-walked { stroke: #21806d; stroke-width: 5.5; opacity: .88; }
-.hanoi-example :is(.hanoi-start-mark,.hanoi-now-mark,.hanoi-goal-mark) { fill: none; stroke-width: 2.5; pointer-events: none; }
-.hanoi-example .hanoi-start-mark { stroke: #5c685d; }
-.hanoi-example .hanoi-now-mark { stroke: #165747; }
-.hanoi-example .hanoi-goal-mark { stroke: #995016; }
-.hanoi-example .hanoi-legend { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 2px 12px; color: #3d574d; font-size: .76rem; }
-.hanoi-example .hanoi-legend li { display: flex; align-items: center; gap: 6px; }
-.hanoi-example .hanoi-legend li::before { content: ''; border: 2px solid #5c685d; width: .65em; height: .65em; flex: 0 0 auto; }
-.hanoi-example .hanoi-legend .key-now::before { border-color: #165747; border-radius: 50%; }
-.hanoi-example .hanoi-legend .key-goal::before { border-color: #995016; transform: rotate(45deg); }
-.hanoi-example .hanoi-legend .key-walk::before,
-.hanoi-example .hanoi-legend .key-route::before { width: 1.4em; height: 0; border: 0; border-top: 2px solid #21806d; }
-.hanoi-example .hanoi-legend .key-route::before { border-top: 2px dashed #995016; }
-.hanoi-example [data-node] { cursor: crosshair; }
-.hanoi-example .hanoi-dot { fill: var(--hanoi-map-point, #617e6b); stroke: #eef3eb; stroke-width: 1.5; pointer-events: none; }
-.hanoi-example [data-current=true] .hanoi-dot { fill: #255745; }
-.hanoi-example [data-goal=true] .hanoi-dot { fill: #ac652b; }
-.hanoi-example [data-node]:focus-visible .hanoi-dot { stroke: #281610; stroke-width: 3; }
-.hanoi-example [data-status] { margin: .8rem 0; font-size: .88rem; min-height: 2.7em; color: #3b5d51; }
-.hanoi-example .hanoi-settings { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; font-size: .86rem; }
-.hanoi-example .hanoi-settings :is(button,select) { font: inherit; min-height: 42px; padding: .4rem .65rem; border-radius: .4rem; border: 1px solid #a4b5aa; background: #f6f8f1; color: #21453b; }
-.hanoi-example .hanoi-settings button:disabled { opacity: .45; }
-.hanoi-example details { margin-top: 1rem; padding-block: .8rem; border-top: 1px solid #ccd6cd; }
-.hanoi-example details p { margin: .65rem 0; }
-@media (min-width: 720px) { .hanoi-example .hanoi-field { grid-template-columns: 1fr 1fr; } }
-
-.hanoi-example .hanoi-board { touch-action: none; }
-
-.hanoi-example .hanoi-atlas { align-self: stretch; display: grid; align-content: start; gap: .4rem; min-width: 0; }
-.hanoi-example .hanoi-depth { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; font-size: .78rem; color: #31594a; }
-.hanoi-example .hanoi-depth p { margin: 0 auto 0 0; }
-.hanoi-example .hanoi-depth button { font: inherit; min-height: 40px; padding: .15rem .5rem; color: inherit; border: 1px solid #9eb1a5; border-radius: .45rem; background: #f8faf4; }
-.hanoi-example .hanoi-depth button:disabled { opacity: .45; }
-.hanoi-example .copy-0 { fill: #dee5d4; }
-.hanoi-example .copy-1 { fill: #f0e2ca; }
-.hanoi-example .copy-2 { fill: #dce6ed; }
-.hanoi-example [data-active-copy=true] { stroke: #617d6c; stroke-width: 2; stroke-dasharray: 5 4; }
-.hanoi-example .hanoi-bridge { stroke: #9b672e; stroke-width: 3; }
-.hanoi-example .hanoi-legal-edge { stroke: #1e705a; stroke-width: 4; stroke-linecap: round; fill: none; }
-.hanoi-example .hanoi-legal-edge[data-crossing=true] { stroke: #8e4c21; stroke-width: 6; }
-.hanoi-example [data-legal-state=true] .hanoi-dot { fill: #1f765d; stroke: #f9fff2; stroke-width: 2.5; }
-.hanoi-example [data-traveller] { fill: #faf3dd; stroke: #244d3c; stroke-width: 3.5; }
-.hanoi-example .hanoi-peg text { fill: #584c3c; font: 14px system-ui; text-anchor: middle; }
-.hanoi-example .hanoi-peg[data-peg="0"] rect { fill: #dee5d4; }
-.hanoi-example .hanoi-peg[data-peg="1"] rect { fill: #f0e2ca; }
-.hanoi-example .hanoi-peg[data-peg="2"] rect { fill: #dce6ed; }
-
-.hanoi-example .hanoi-physical { display: grid; gap: .45rem; min-width: 0; }
-.hanoi-example [data-pivot-caption] { font-size: .79rem; color: #454e44; padding-inline: .15rem; }
-.hanoi-example [data-pivot-caption]::before {
-  content: ''; display: inline-block; width: .95em; height: .63em; border-radius: 50px;
-  margin-right: .42em; background: var(--pivot-ink); vertical-align: .025em;
+[data-example="hanoi"].hanoi-example {
+  --hanoi-paper: #fcfaf5;
+  --hanoi-ink: #48453d;
+  --hanoi-line: #d7cfc0;
+  --hanoi-marker: #9d483d;
+  --hanoi-trail: #695852;
+  --art-control-ink: #554940;
+  color: var(--hanoi-ink);
+  background: var(--hanoi-paper);
+  border-block: 1px solid var(--hanoi-line);
+  margin-block: .9rem 1.2rem;
 }
-.hanoi-example .hanoi-graph [data-active-copy=true] { cursor: zoom-in; }
-.hanoi-example .hanoi-graph [data-legal-state=true] { cursor: pointer; }
-.hanoi-example .hanoi-graph [data-legal-state=true] .hanoi-dot {
-  fill: #fff9ea; stroke: var(--carried-ink); stroke-width: 3;
+.hanoi-example .hanoi-field { display: grid; gap: clamp(.55rem, 2vw, 1.35rem); padding: .75rem clamp(.55rem, 2vw, 1.15rem); }
+.hanoi-example .hanoi-atlas { margin: 0; min-width: 0; }
+.hanoi-example svg { display: block; width: 100%; overflow: hidden; }
+.hanoi-example .hanoi-graph { aspect-ratio: 520 / 467; }
+.hanoi-example .hanoi-side { min-width: 0; align-self: center; }
+.hanoi-example .hanoi-board { touch-action: none; background: #f2ebdf; border: 1px solid var(--hanoi-line); border-radius: 3px; }
+.hanoi-example .hanoi-corner,
+.hanoi-example [data-peg] text {
+  text-anchor: middle;
+  font: 17px var(--shell-ja, system-ui);
+  fill: var(--hanoi-ink);
+  pointer-events: none;
 }
-.hanoi-example .hanoi-graph .hanoi-legal-edge { stroke: var(--carried-ink); stroke-dasharray: 5 4; }
-.hanoi-example .hanoi-graph [data-traversed] { fill: none; stroke: var(--carried-ink); stroke-width: 5; stroke-linecap: round; pointer-events: none; }
-.hanoi-example .hanoi-graph [data-traveller] { fill: var(--carried-ink); stroke: #fff9ea; stroke-width: 2; pointer-events: none; }
-.hanoi-example .hanoi-board [data-pivot=true]:not([data-selected=true]) { stroke: #4b4237; stroke-width: 2; }
-.hanoi-example .hanoi-board [data-disk]:focus-visible { stroke: #201a14; stroke-width: 3; }
-.hanoi-example .hanoi-graph :is(.hanoi-links,.hanoi-route,.hanoi-walked,.hanoi-legal-edge) { pointer-events: none; }
-
-.hanoi-example .hanoi-graph [data-copy] { cursor: zoom-in; }
-.hanoi-example .hanoi-graph [data-copy]:focus-visible { stroke: #3b4862; stroke-width: 2.5; outline: none; }
-.hanoi-example .hanoi-graph [data-inspected-node=true] .hanoi-dot { stroke: #40335e; stroke-width: 3; stroke-dasharray: 2.5 2; }
-.hanoi-example .inspection-disk { fill: #f9f7ed; fill-opacity: .57; stroke: var(--disk-ink); stroke-width: 3; stroke-dasharray: 5 3; }
-.hanoi-example [data-inspected-disks] { pointer-events: none; }
-.hanoi-example [data-inspect-caption] { font-size: .79rem; color: #4b3f66; border-inline-start: 2px dashed #5e4d7c; padding-inline-start: .45rem; }
-.hanoi-example .hanoi-board-note { min-height: 2.5em; }
-.hanoi-example .hanoi-adjacent-mark { fill: none; stroke: #3c7159; stroke-width: 1.5; pointer-events: none; }
-.hanoi-example .hanoi-graph [data-adjacent=true] { cursor: pointer; }
-.hanoi-example .hanoi-graph [data-adjacent=true]:hover .hanoi-adjacent-mark,
-.hanoi-example .hanoi-graph [data-adjacent=true]:focus-visible .hanoi-adjacent-mark { stroke: #1b4436; stroke-width: 3; }
-.hanoi-example .hanoi-graph [data-growing-copy] { pointer-events: none; }
-
-.hanoi-example .hanoi-first { font-size: .86rem; margin: .45rem 0; }
-.hanoi-example .hanoi-peg-symbol { font-size: 20px; font-weight: 750; fill: #514019; paint-order: stroke; stroke: #fff8df; stroke-width: 3; pointer-events: none; }
-.hanoi-example .hanoi-peg:not([data-legal=true]):not([data-move-mark="元"]):not([data-move-mark="先"]) .hanoi-peg-symbol { display: none; }
-.hanoi-example .hanoi-peg[data-move-mark="元"] .hanoi-peg-symbol { fill: #705c52; }
-.hanoi-example .hanoi-endpoint { pointer-events: none; text-anchor: middle; fill: #654919; paint-order: stroke; stroke: #fffefa; stroke-width: 3; font-weight: 700; font-size: 15px; }
-
-[data-art-concept="playful"].hanoi-example {
-  --hanoi-ground: #f3e7cf;
-  --hanoi-map-links: #9cab9e;
-  --hanoi-map-link-width: 1.45px;
-  --hanoi-map-point: #587360;
-  --art-curve-width: 3.4px;
+.hanoi-example [data-edges] { opacity: .9; pointer-events: none; }
+.hanoi-example [data-node] { outline: none; cursor: pointer; }
+.hanoi-example .hanoi-dot { fill: #747a75; }
+.hanoi-example .hanoi-node-ring { fill: transparent; stroke: transparent; }
+.hanoi-example [data-adjacent="true"] .hanoi-node-ring { stroke: #577765; stroke-width: 1.2; }
+.hanoi-example [data-node]:is(:hover, :focus-visible) .hanoi-node-ring { stroke: #332b22; stroke-width: 2; }
+.hanoi-example :is([data-trail], [data-marker], [data-goal-mark], [data-miniatures]) { pointer-events: none; }
+.hanoi-example [data-goal-mark] { fill: none; stroke: #7f7566; stroke-width: 1.4; }
+.hanoi-example [data-trail] {
+  fill: none; stroke: var(--hanoi-trail); stroke-width: 2.2; stroke-opacity: .63;
+  stroke-linecap: round; stroke-linejoin: round;
 }
-
-.hanoi-example .hanoi-legend [data-goal-key][hidden] { display: list-item !important; visibility: hidden; }
-.hanoi-example .hanoi-board-note { display: grid; min-block-size: 2lh; }
-.hanoi-example .hanoi-board-note > p { grid-area: 1 / 1; margin-block: .3rem; }
-.hanoi-example .hanoi-board-note:has([data-inspect-caption]:not([hidden])) [data-pivot-caption] { visibility: hidden; }
-.hanoi-example [data-status] { min-block-size: 2lh; }
-
-.hanoi-example [data-growth-control][hidden] { display: inline-block !important; visibility: hidden; }
-.hanoi-example [data-growth-control] { min-inline-size: 7em; }
+.hanoi-example [data-marker] { fill: var(--hanoi-marker); stroke: var(--hanoi-paper); stroke-width: 2; }
+.hanoi-example .hanoi-mini-paper { fill: var(--hanoi-paper); fill-opacity: .95; }
+.hanoi-example .hanoi-mini path { fill: none; stroke: #9a8a76; stroke-width: .9; }
+.hanoi-example .hanoi-edge-key {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: .2rem .85rem;
+  min-height: 2lh; align-content: start; font-size: .76rem; color: #595247;
+}
+.hanoi-example [data-color-key]:not([hidden]) { display: inline-flex; align-items: center; gap: .3rem; white-space: nowrap; }
+.hanoi-example [data-color-key] i { width: 1.15em; border-top: 2px solid var(--disk-color); }
+.hanoi-example [data-peg] { cursor: pointer; outline: none; }
+.hanoi-example .hanoi-peg-hit { fill: transparent; stroke: transparent; }
+.hanoi-example [data-peg] path { fill: none; stroke: #9b8b75; stroke-width: 2; pointer-events: none; }
+.hanoi-example [data-peg][data-legal="true"] .hanoi-peg-hit { fill: #dee7da; stroke: #8b9c87; stroke-dasharray: 4 5; }
+.hanoi-example [data-peg]:focus-visible .hanoi-peg-hit { stroke: var(--hanoi-ink); stroke-width: 3; }
+.hanoi-example [data-disk] { stroke: var(--hanoi-paper); stroke-width: 1.5; outline: none; }
+.hanoi-example [data-disk][data-top="true"] { cursor: grab; touch-action: none; }
+.hanoi-example [data-disk][data-top="false"] { pointer-events: none; }
+.hanoi-example [data-disk]:is([data-selected="true"], :focus-visible) { stroke: #3c3329; stroke-width: 3; }
+.hanoi-example .hanoi-readout {
+  display: grid; grid-template-columns: 5em minmax(0, 1fr); gap: .2rem;
+  margin-block: .55rem; min-height: 2lh; font-size: .85rem; font-variant-numeric: tabular-nums;
+}
+.hanoi-example .hanoi-controls { --art-control-gap: .18rem .5rem; font-size: .85rem; }
+.hanoi-example [data-play] { min-inline-size: 7rem; }
+.hanoi-example details { margin-top: .7rem; padding-top: .55rem; border-top: 1px solid var(--hanoi-line); font-size: .83rem; }
+.hanoi-example details summary { padding-block: .4rem; cursor: pointer; color: #685c4c; }
+.hanoi-example details label { display: block; padding-block: .3rem; }
+.hanoi-example details p { margin: .45rem 0; }
+@media (min-width: 720px) {
+  .hanoi-example .hanoi-field { grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); }
+}
+@media (max-width: 719px) {
+  .hanoi-example .hanoi-board { width: min(100%, 410px); margin-inline: auto; }
+}
