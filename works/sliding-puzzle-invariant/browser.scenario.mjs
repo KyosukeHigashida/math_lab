@@ -71,7 +71,7 @@ export default async function ({ page, work, assert, settle }) {
   await tile(right, 7).click();
   assert.equal(await state(right), '123456870');
   assert(await right.locator('[data-solved]').isHidden());
-  assert.match(await right.getByRole('status').textContent(), /読み順は変わらず/);
+  assert.match(await right.locator('[data-change]').textContent(), /読み順は変わらず/);
 
   await reset.click();
   await left.locator('[data-unfold]').press('Enter');
@@ -94,6 +94,42 @@ export default async function ({ page, work, assert, settle }) {
 
   await reset.click();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    const selectors = ['.work-introduction', '.slide-lab', '.slide-foot', '.work-interpretation',
+      ...[0, 1].flatMap(side => ['[data-board]', '.slide-graph', '[data-unfold]']
+        .map(selector => `[data-panel="${side}"] ${selector}`))];
+    const nodes = selectors.map(selector => document.querySelector(selector));
+    const read = () => [...nodes.flatMap(node => {
+      const rect = node.getBoundingClientRect();
+      return [rect.x, rect.y, rect.width, rect.height];
+    }), window.scrollY, document.scrollingElement.scrollHeight];
+    const baseline = read();
+    const shifts = [];
+    const updates = [];
+    const phases = new Set();
+    const panel = document.querySelector('[data-panel="0"]');
+    const message = panel.querySelector('[data-change]');
+    const observer = new MutationObserver(() => updates.push(message.textContent));
+    observer.observe(message, { childList: true, characterData: true, subtree: true });
+    let frame;
+    const sample = () => {
+      const phase = panel.dataset.readingPhase;
+      phases.add(phase);
+      const values = read();
+      values.forEach((value, index) => {
+        const delta = Math.abs(value - baseline[index]);
+        if (delta > 1 && shifts.length < 12) shifts.push({ phase, index, delta });
+      });
+      frame = requestAnimationFrame(sample);
+    };
+    sample();
+    window.finishPuzzleObservation = () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      return { shifts, updates, phases: [...phases] };
+    };
+  });
   const pending = await left.evaluate(panel => {
     panel.querySelector('[data-tile="5"]').click();
     panel.querySelector('[data-tile="6"]').click();
@@ -102,10 +138,22 @@ export default async function ({ page, work, assert, settle }) {
   assert.deepEqual(pending, ['true', '123406758']);
   await page.waitForSelector('[data-panel="0"][data-reading-phase="line"]');
   assert.equal(await state(left), '123456708');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await left.locator('[data-next]').waitFor();
-  await advance(left);
-  assert.equal(await stage(left), 'compact');
+  await left.evaluate(panel => {
+    panel.querySelector('[data-tile="5"]').click();
+    panel.querySelector('[data-tile="8"]').click();
+  });
+  await page.waitForSelector('[data-panel="0"][data-reading-phase="ready"]', { timeout: 9000 });
+  assert.equal(await state(left), '123406758');
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  const observation = await page.evaluate(() => window.finishPuzzleObservation());
+  assert.deepEqual(observation.shifts, [], 'boards, controls and reading text stay in place each frame');
+  assert.equal(observation.updates.length, 1, 'only the last completed reading is announced');
+  assert.match(observation.updates[0], /反転 0 から 2 組/);
+  assert(observation.phases.includes('exchange'));
+  assert(observation.phases.includes('observed'));
+
+  await left.evaluate(panel => panel.querySelector('[data-tile="5"]').click());
+  await page.waitForSelector('[data-panel="0"] [data-board][aria-busy="true"]');
   await reset.click();
   await page.waitForTimeout(760);
   assert.equal(await state(left), '123406758');
