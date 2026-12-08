@@ -1,7 +1,7 @@
 .hanoi-example { margin-top: 1.4rem; }
 .hanoi-example .hanoi-field { display: grid; gap: .85rem; align-items: center; }
 .hanoi-example svg { display: block; width: 100%; }
-.hanoi-example .hanoi-ground { fill: #f1ece0; }
+.hanoi-example .hanoi-ground { fill: var(--hanoi-ground, #f1ece0); }
 .hanoi-example .hanoi-peg { cursor: pointer; }
 .hanoi-example .hanoi-peg rect { fill: transparent; stroke: transparent; stroke-width: 2; }
 .hanoi-example .hanoi-peg path { fill: none; stroke: #9e927c; stroke-width: 3; stroke-linecap: round; }
@@ -12,9 +12,9 @@
 .hanoi-example [data-disk][data-top=false] { pointer-events: none; }
 .hanoi-example [data-ghost] { visibility: hidden; }
 .hanoi-example .hanoi-graph { background: #eef3eb; border-radius: .9rem; }
-.hanoi-example .hanoi-links { fill: none; stroke: #a8b9aa; stroke-width: 1.7; }
+.hanoi-example .hanoi-links { fill: none; stroke: var(--hanoi-map-links, #a8b9aa); stroke-width: var(--hanoi-map-link-width, 1.7px); }
 .hanoi-example :is(.hanoi-route,.hanoi-walked) { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.hanoi-example .hanoi-route { stroke: #995016; stroke-width: 3; stroke-dasharray: 3 7; }
+.hanoi-example .hanoi-route { stroke: #995016; stroke-width: var(--art-curve-width, 3px); stroke-dasharray: 3 7; }
 .hanoi-example .hanoi-walked { stroke: #21806d; stroke-width: 5.5; opacity: .88; }
 .hanoi-example :is(.hanoi-start-mark,.hanoi-now-mark,.hanoi-goal-mark) { fill: none; stroke-width: 2.5; pointer-events: none; }
 .hanoi-example .hanoi-start-mark { stroke: #5c685d; }
@@ -29,7 +29,7 @@
 .hanoi-example .hanoi-legend .key-route::before { width: 1.4em; height: 0; border: 0; border-top: 2px solid #21806d; }
 .hanoi-example .hanoi-legend .key-route::before { border-top: 2px dashed #995016; }
 .hanoi-example [data-node] { cursor: crosshair; }
-.hanoi-example .hanoi-dot { fill: #617e6b; stroke: #eef3eb; stroke-width: 1.5; pointer-events: none; }
+.hanoi-example .hanoi-dot { fill: var(--hanoi-map-point, #617e6b); stroke: #eef3eb; stroke-width: 1.5; pointer-events: none; }
 .hanoi-example [data-current=true] .hanoi-dot { fill: #255745; }
 .hanoi-example [data-goal=true] .hanoi-dot { fill: #ac652b; }
 .hanoi-example [data-node]:focus-visible .hanoi-dot { stroke: #281610; stroke-width: 3; }
@@ -98,3 +98,11 @@
 .hanoi-example .hanoi-peg:not([data-legal=true]):not([data-move-mark="元"]):not([data-move-mark="先"]) .hanoi-peg-symbol { display: none; }
 .hanoi-example .hanoi-peg[data-move-mark="元"] .hanoi-peg-symbol { fill: #705c52; }
 .hanoi-example .hanoi-endpoint { pointer-events: none; text-anchor: middle; fill: #654919; paint-order: stroke; stroke: #fffefa; stroke-width: 3; font-weight: 700; font-size: 15px; }
+
+[data-art-concept="playful"].hanoi-example {
+  --hanoi-ground: #f3e7cf;
+  --hanoi-map-links: #9cab9e;
+  --hanoi-map-link-width: 1.45px;
+  --hanoi-map-point: #587360;
+  --art-curve-width: 3.4px;
+}

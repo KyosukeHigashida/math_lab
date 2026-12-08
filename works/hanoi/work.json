@@ -38,5 +38,9 @@
         }
       ]
     }
-  ]
+  ],
+  "artDirection": {
+    "concept": "playful",
+    "rationale": "つかんだ円盤と移動先の印を追う木の玩具と、静かな配置地図の二つの縮尺。"
+  }
 }
