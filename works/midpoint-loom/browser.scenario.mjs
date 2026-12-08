@@ -1,18 +1,23 @@
-export default async function ({ page, work, assert, perform }) {
-  await perform(()=>work.locator('[name=alpha]').fill('1'))
-  await perform(()=>work.locator('[data-act=batch]').click())
-  assert((await work.locator('.ph-status').textContent()).includes('位置を交換'))
-  await perform(()=>work.locator('[data-act=reset]').click())
-
-
-  // Runner uses reduced motion, so explicit playback must still work.
-  assert.equal(await work.getAttribute('data-playing'), 'false');
-  await work.locator('[data-act=play]').press('Enter');
+export default async function ({ page, work, assert }) {
+  const point = work.locator('[data-vertex="0"]');
+  const center = work.locator('[data-center]');
+  const first = await center.getAttribute('transform');
+  const box = await point.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 26, box.y + box.height / 2 + 18, { steps: 4 });
+  await page.mouse.up();
+  assert.notEqual(await center.getAttribute('transform'), first);
+  await point.press('ArrowUp');
+  const edited = await center.getAttribute('transform');
+  await work.locator('[name=speed]').selectOption('350');
+  await work.locator('[data-play]').click();
   await page.waitForFunction(() => Number(document.querySelector('[data-example]').dataset.result) >= 2);
-  await work.locator('[data-act=play]').click();
-  const paused = await work.getAttribute('data-result');
-  await page.waitForTimeout(600);
-  assert.equal(await work.getAttribute('data-result'), paused);
-  assert.equal(await work.getAttribute('data-playing'), 'false');
-  await perform(() => work.locator('[data-act=reset]').click());
+  await work.locator('[data-play]').click();
+  assert.equal(await center.getAttribute('transform'), edited);
+  const paused = await work.locator('[data-current]').getAttribute('points');
+  await page.waitForTimeout(400);
+  assert.equal(await work.locator('[data-current]').getAttribute('points'), paused);
+  await work.locator('[data-reset]').click();
+  assert.equal(await center.getAttribute('transform'), first);
 }
