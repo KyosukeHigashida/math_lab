@@ -1,0 +1,20 @@
+{
+  "id": "even-odd-decomposition",
+  "title": "鏡の中点",
+  "field": "解析・対称性",
+  "description": "曲線を二通りに映し、中点をつないで偶と奇を取り出す。",
+  "action": "色の丸を上下に動かしてから、曲線を鏡に映してみよう。",
+  "tags": ["対称性による分解", "関数", "偶関数・奇関数", "群平均"],
+  "date": "2026-12-08",
+  "tone": "sage",
+  "status": "complete",
+  "prerequisites": ["グラフの読み方", "中点"],
+  "experience": "鏡に映した曲線との中点をたどり、左右対称と点対称の曲線を足して原画に戻す。",
+  "interactions": ["高さの直接編集", "位置の追跡", "段階アニメーション", "キーボードによる編集"],
+  "structures": ["対称性による分解", "群作用", "射影"],
+  "specification": "production/ideas/even-odd-decomposition/SPEC.md",
+  "validation": "REPORT.md",
+  "relatedWorks": ["symmetry-spectrometer", "midpoint-loom"],
+  "knownIssues": ["編集できるのは固定された七点の高さ。"],
+  "authorReview": { "status": "unreviewed" }
+}

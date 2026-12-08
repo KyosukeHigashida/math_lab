@@ -1,0 +1,116 @@
+.mc-lab {
+  --mc-floor: #263331;
+  --mc-ivory: #e9d6af;
+  --mc-ink: #526561;
+  --mc-brass: #e4b870;
+  --mc-fg: #203632;
+  --mc-line: #b7b9a6;
+  max-width: 870px;
+}
+.mc-lab .mc-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(11rem, .42fr);
+  align-items: center;
+  gap: clamp(14px, 4vw, 42px);
+  position: relative;
+}
+.mc-lab .mc-tray {
+  padding: clamp(7px, 1.8vw, 17px);
+  border-radius: 15px;
+  background: var(--mc-floor);
+  border: 1px solid #1f2c29;
+  box-shadow: inset 0 0 0 3px #ffffff0f, 0 12px 25px #1b2b2530;
+}
+.mc-lab .mc-board {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: hidden;
+  border-radius: 4px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.mc-lab .mc-cell {
+  cursor: pointer;
+  outline: none;
+  stroke: transparent;
+  stroke-width: 4;
+}
+.mc-lab .mc-cell.c0 { fill: var(--mc-ivory); }
+.mc-lab .mc-cell.c1 { fill: var(--mc-ink); }
+.mc-lab .mc-cell[data-kind="切り抜き"] { fill: #192625; }
+.mc-lab .mc-cell:focus-visible { stroke: #fffdf2; }
+@media (hover: hover) {
+  .mc-lab .mc-cell:hover { stroke: #eecc90; }
+}
+.mc-lab .mc-ink { pointer-events: none; }
+.mc-lab .mc-hole { fill: none; stroke: #7b8a83; stroke-width: 2; }
+.mc-lab .mc-piece rect { fill: #bd8d55; stroke: #ffdc9a; stroke-width: 2; }
+.mc-lab .mc-piece line { stroke: #775439; stroke-width: 1.7; }
+.mc-lab .mc-piece .mc-pip, .mc-lab .mc-flying { stroke: #241f18; stroke-width: 1.1; }
+.mc-lab .mc-pip.c0 { fill: var(--mc-ivory); }
+.mc-lab .mc-pip.c1 { fill: var(--mc-floor); }
+.mc-lab .mc-ghost rect {
+  fill: #efbd7950;
+  stroke: #fff0b7;
+  stroke-dasharray: 7 4;
+  stroke-width: 3;
+}
+.mc-lab .mc-ghost .mc-pip, .mc-lab .mc-ghost line { opacity: .5; }
+.mc-lab .mc-selected { stroke: #ffe39d; stroke-width: 4; fill: none; }
+.mc-lab .mc-target { stroke: #3a2a16; stroke-width: 2; fill: #f5cf81; }
+.mc-lab .mc-record {
+  color: var(--mc-fg);
+  padding-block: 10px;
+  border-block: 1px solid var(--mc-line);
+}
+.mc-lab .mc-record-title { font-size: .86rem; font-weight: 640; }
+.mc-lab .mc-ledger { margin-top: .75rem; }
+.mc-lab .mc-ledger-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.mc-lab .mc-ledger-title span { display: inline-flex; gap: .42rem; align-items: center; }
+.mc-lab .mc-ledger-title i, .mc-lab .mc-beads i, .mc-lab .mc-flying {
+  display: block;
+  border: 1px solid #3c483e;
+  background: var(--chip);
+}
+.mc-lab .mc-ledger.c0, .mc-lab .mc-flying.c0 { --chip: var(--mc-ivory); }
+.mc-lab .mc-ledger.c1, .mc-lab .mc-flying.c1 { --chip: var(--mc-ink); }
+.mc-lab .mc-ledger-title i { width: .73rem; height: .73rem; }
+.mc-lab .mc-ledger-title b { font-size: 1.45rem; line-height: 1.2; }
+.mc-lab .mc-beads { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; margin-top: 3px; }
+.mc-lab .mc-beads i { min-width: 0; aspect-ratio: 1; display: block; }
+.mc-lab .mc-beads i[data-on="false"] { background: transparent; border-color: #b9b6a5; }
+.mc-lab .mc-beads i[data-arriving] { background: var(--chip); box-shadow: 0 0 0 1px #bd8d55; }
+.mc-lab .mc-balance { margin: .8rem 0 .15rem; font-size: .85rem; min-block-size: 2.6em; }
+.mc-lab[data-outcome="different"] .mc-balance { color: #783a29; }
+.mc-lab .mc-flights { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.mc-lab .mc-flying { position: absolute; width: 17px; height: 17px; box-shadow: 0 0 0 2px #ffe39d; border-radius: 3px; }
+.mc-lab .mc-next { margin: .9rem 0 .4rem; color: var(--mc-fg); font-weight: 620; min-height: 1.5em; }
+.mc-lab .mc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem 1rem; margin-bottom: 1rem; }
+.mc-lab .mc-tools label { display: inline-flex; align-items: center; gap: .35rem; font-size: .86rem; }
+.mc-lab .mc-tools select, .mc-lab .mc-tools button {
+  font: inherit;
+  color: var(--mc-fg);
+  padding: .28rem .4rem;
+  border: 1px solid var(--mc-line);
+  border-radius: 4px;
+  background: #faf8f0;
+}
+.mc-lab .mc-tools button { font-size: .85rem; cursor: pointer; }
+.mc-lab details { padding-block: .42rem; border-top: 1px solid var(--mc-line); }
+.mc-lab details p { margin: .45rem 0; }
+.mc-lab summary { cursor: pointer; }
+@media (max-width: 620px) {
+  .mc-lab .mc-stage { grid-template-columns: 1fr; gap: .68rem; }
+  .mc-lab .mc-record { display: grid; grid-template-columns: 1fr 1fr; gap: .15rem .75rem; padding-block: 5px; }
+  .mc-lab .mc-record-title, .mc-lab .mc-balance { grid-column: 1 / -1; }
+  .mc-lab .mc-ledger { margin-top: 0; }
+  .mc-lab .mc-ledger-title b { font-size: 1.2rem; }
+  .mc-lab .mc-balance { min-block-size: 0; margin: .18rem 0 0; }
+}
