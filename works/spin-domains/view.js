@@ -19,13 +19,14 @@ const field = index => `
       <label><span>${index === 0 ? '観察盤' : '比較盤'}の温度 <output>${defaults[index].toFixed(1)}</output></span>
         <input type="range" name="temp-${index}" min="0" max="5" step="0.1" value="${defaults[index]}" aria-label="${index === 0 ? '観察盤' : '比較盤'}の温度">
       </label>
-      <span class="spin-boundaries">逆向きに接する辺 <output aria-live="off"></output></span>
+      ${index === 0 ? '<button type="button" data-act="play">再生</button>' : ''}
     </figcaption>
     <div class="spin-surface">
       <canvas width="${N}" height="${N}" tabindex="0" role="application"
         aria-label="${index === 0 ? '観察盤' : '比較盤'}のスピン格子" aria-description="矢印で位置を選択し、スペースで編集します。ピリオドで一手進めます。"></canvas>
       <span class="spin-reticle" aria-hidden="true" hidden></span>
     </div>
+    <p class="spin-boundaries">逆向きに接する辺 <output aria-live="off"></output></p>
     <div class="spin-decision" hidden>
       <div class="spin-neighborhood" aria-hidden="true">${['up', 'left', 'site', 'right', 'down'].map(position => `<span data-neighbor="${position}"></span>`).join('')}</div>
       <div><strong data-verdict></strong><div data-local-summary></div></div>
@@ -39,19 +40,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.classList.add('spin-domains');
   const controlsId = `spin-${++mountNumber}`;
   root.innerHTML = `
-    <div class="spin-primary" role="group" aria-label="鑑賞と描画">
-      <button type="button" data-act="play">再生</button><label>筆の色 <select data-brush-color><option value="auto">触れた点の逆</option><option value="1">濃緑</option><option value="-1">砂色</option></select></label><label>太さ <select data-brush-width><option value="2">細</option><option value="4" selected>中</option><option value="7">太</option></select></label><button type="button" data-plain>無地から描く</button>
-    </div>
-    <div class="spin-setting">
-      <fieldset><legend>盤の表示</legend><label><input name="${controlsId}-mode" type="radio" value="one" checked>一盤を観察</label><label><input name="${controlsId}-mode" type="radio" value="pair">二盤を比較</label></fieldset>
-      <fieldset><legend>見る範囲</legend><label><input name="${controlsId}-scale" type="radio" value="whole" checked>全体</label><label><input name="${controlsId}-scale" type="radio" value="lens">拡大</label></fieldset>
-    </div>
     <section class="spin-locator" hidden aria-label="拡大位置">
       <canvas width="${N}" height="${N}" tabindex="0" role="application" aria-label="拡大位置の見取り図" aria-description="クリックか矢印キーで、拡大する位置を移します。比較盤も同じ位置を表示します。"></canvas>
       <p>小さな見取り図で場所を選び、拡大盤で一マスずつ描けます。</p>
     </section>
     <div class="spin-fields">${field(0)}${field(1)}</div>
     <p class="spin-observation" role="status"></p>
+    <div class="spin-secondary">    <div class="spin-primary" role="group" aria-label="筆の設定">
+      <label>筆の色 <select data-brush-color><option value="auto">触れた点の逆</option><option value="1">濃緑</option><option value="-1">砂色</option></select></label><label>太さ <select data-brush-width><option value="2">細</option><option value="4" selected>中</option><option value="7">太</option></select></label><button type="button" data-plain>無地から描く</button>
+    </div>
+    <div class="spin-setting">
+      <fieldset><legend>盤の表示</legend><label><input name="${controlsId}-mode" type="radio" value="one" checked>一盤を観察</label><label><input name="${controlsId}-mode" type="radio" value="pair">二盤を比較</label></fieldset>
+      <fieldset><legend>見る範囲</legend><label><input name="${controlsId}-scale" type="radio" value="whole" checked>全体</label><label><input name="${controlsId}-scale" type="radio" value="lens">拡大</label></fieldset>
+    </div>
+</div>
     <div class="spin-transport" role="group" aria-label="時間発展の設定">
       <button type="button" data-act="step">一掃進める</button>
       <label>速さ <select name="speed"><option value="0.5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label>

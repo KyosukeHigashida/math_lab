@@ -67,3 +67,15 @@
   .spin-domains .spin-primary button, .spin-domains .spin-primary select { padding-inline: .42rem; font-size: .82rem; }
   .spin-domains .spin-primary [data-plain] { margin-left: 0; }
 }
+.spin-domains .spin-field-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 55px; align-items: center; }
+.spin-domains .spin-field-head label { min-width: 0; }
+.spin-domains .spin-field-head [data-act=play] { min-width: 4.9em; }
+.spin-domains .spin-boundaries { margin-block: .24rem; min-height: 1.4em; }
+.spin-domains .spin-secondary { display: flex; flex-wrap: wrap; column-gap: 1.4rem; align-items: center; border-bottom: 1px solid #c9d1c3; }
+.spin-domains .spin-secondary .spin-primary { margin-bottom: .15rem; }
+.spin-domains .spin-secondary .spin-setting { margin-block: .25rem; }
+@media (max-width: 460px) {
+  .spin-domains .spin-field-head { min-height: 65px; gap: .3rem; }
+  .spin-domains .spin-field-head [data-act=play] { padding-inline: .36rem; min-width: 3.7em; font-size: .82rem; }
+  .spin-domains .spin-field-head label { font-size: .78rem; }
+}
