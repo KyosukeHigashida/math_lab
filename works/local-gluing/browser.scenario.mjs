@@ -2,6 +2,16 @@ import { check } from './browser-check.mjs';
 
 export default async function ({ page, work, settle, width, browserName, assert }) {
   await check(page, work);
+  await work.locator('[data-pair="0,2"]').press('Enter');
+  const source = work.locator('[data-end=source][data-color="0"]');
+  const target = work.locator('[data-end=target][data-color="2"]');
+  await source.scrollIntoViewIfNeeded();
+  const a = await source.boundingBox(), b = await target.boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 });
+  await page.mouse.up();
+  assert.equal(await work.getAttribute('data-solutions'), '3');
   await work.locator('[data-preset]').selectOption('triangle');
   await work.locator('svg').first().scrollIntoViewIfNeeded();
   const route = [];
