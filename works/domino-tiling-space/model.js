@@ -74,3 +74,42 @@ export function edges(rows, columns) {
   }
   return result;
 }
+
+export function flipGraph(rows, columns, tilings = enumerate(rows, columns)) {
+  const indices = new Map(tilings.map((tiles, index) => [key(tiles), index]));
+  return tilings.map(tiles => {
+    const moves = [];
+    for (let row = 0; row < rows - 1; row++) {
+      for (let col = 0; col < columns - 1; col++) {
+        const corner = row * columns + col;
+        const turned = flip(tiles, corner, rows, columns);
+        if (turned) moves.push({ to: indices.get(key(turned)), corner });
+      }
+    }
+    return moves;
+  });
+}
+
+export function shortestFlipPath(graph, start, goal) {
+  if (!graph[start] || !graph[goal]) return null;
+  const previous = new Map([[start, start]]);
+  const queue = [start];
+  for (let head = 0; head < queue.length && !previous.has(goal); head++) {
+    for (const { to } of graph[queue[head]]) {
+      if (previous.has(to)) continue;
+      previous.set(to, queue[head]);
+      queue.push(to);
+    }
+  }
+  if (!previous.has(goal)) return null;
+  const path = [goal];
+  while (path.at(-1) !== start) path.push(previous.get(path.at(-1)));
+  return path.reverse();
+}
+
+export function twoRowPattern(tiles, columns) {
+  return Array.from({ length: columns }, (_, cell) => {
+    const pair = tileAt(tiles, cell);
+    return pair?.includes(cell + columns) ? 'V' : 'H';
+  }).join('');
+}
