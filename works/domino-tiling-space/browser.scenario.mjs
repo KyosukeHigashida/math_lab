@@ -100,6 +100,8 @@ export default async function ({ page, work, assert, browserName, width }) {
   assert.equal(await state('tiles'), '4');
   await work.getByRole('button', { name:'初期配置に戻す' }).click();
   assert.equal(await state('index'), '1');
-  await work.getByText('敷き詰めと完全マッチング').click();
-  assert(await work.locator('mjx-container').first().isVisible());
+  const background = page.locator('.work-background');
+  await background.locator('summary').click();
+  await background.locator('mjx-container').first().waitFor();
+  await background.locator('summary').click();
 }
