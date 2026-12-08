@@ -1,80 +1,111 @@
-export default async function ({ page, work, assert, browserName, width, settle }) {
-  const spring=work.locator('[data-drag=spring]');
-  const bob=work.locator('[data-drag=pendulum]');
-  const pin=work.locator('[data-drag=phase]');
-  const read=async key=>Number(await work.getAttribute('data-'+key));
-  const near=(actual,expected)=>assert(Math.abs(actual-expected)<1e-4,`${actual} differs from ${expected}`);
-  async function dragTo(part,fractionX,fractionY,useTouch=false) {
+export default async function ({ page, work, assert, width, browserName, settle }) {
+  const get = (name) => work.locator(`[data-${name}]`);
+  const card = kind => get(`kind=${kind}`);
+  const read = (node,key) => node.getAttribute(`data-${key}`);
+  const curve = kind => get(`curve=${kind}`).getAttribute('d');
+  const drag = async (part, target, useTouch=false) => {
     await part.scrollIntoViewIfNeeded();
-    const stage=part.locator('xpath=ancestor::*[local-name()="svg"]');
-    const shape=await part.boundingBox(), diagram=await stage.boundingBox();
-    const start={x:shape.x+shape.width/2,y:shape.y+shape.height/2};
-    const end={x:diagram.x+diagram.width*fractionX,y:diagram.y+diagram.height*fractionY};
-    if(useTouch) {
-      const client=await page.context().newCDPSession(page);
+    const svg = part.locator('xpath=ancestor::*[local-name()="svg"]');
+    const finish=await svg.evaluate((node,[x,y]) => {
+      const p = new DOMPoint(x,y).matrixTransform(node.getScreenCTM());
+      return { x:p.x,y:p.y };
+    },target);
+    const handle = await part.boundingBox();
+    const start = { x:handle.x + handle.width/2,y:handle.y+handle.height/2 };
+    if (useTouch) {
+      const cdp=await page.context().newCDPSession(page);
       try {
-        await client.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[start]});
-        for(let n=1;n<=8;n++)await client.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{
-          x:start.x+(end.x-start.x)*n/8,y:start.y+(end.y-start.y)*n/8,
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[start]});
+        for(let i=1;i<=8;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{
+          x:start.x+(finish.x-start.x)*i/8,y:start.y+(finish.y-start.y)*i/8,
         }]});
-        await client.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-      }finally{await client.detach();}
-    }else{
+        await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      } finally{await cdp.detach();}
+    } else {
       await page.mouse.move(start.x,start.y);
       await page.mouse.down();
-      await page.mouse.move(end.x,end.y,{steps:8});
+      await page.mouse.move(finish.x,finish.y,{steps:8});
       await page.mouse.up();
     }
-  }
-  async function synchronized() {
-    const q=await read('q'), v=await read('v');
-    near(Number(await spring.getAttribute('x'))+23,130+61*q);
-    near(Number(await bob.getAttribute('cx')),130+122*Math.sin(.2*q));
-    near(Number(await pin.getAttribute('cx')),130+63*q);
-    near(Number(await pin.getAttribute('cy')),89-63*v);
-    near(Number(await work.locator('[data-now-position]').getAttribute('cy')),87-58*q);
-  }
+  };
+  assert.equal(await read(work,'stage'),'0');
+  const untouched=await curve('pendulum');
+  const oldSpring=await curve('spring');
+  await drag(card('spring').locator('[data-object]'),[161,65],width===390&&browserName==='chromium');
+  assert.notEqual(await curve('spring'),oldSpring);
+  assert.equal(await curve('pendulum'),untouched);
 
-  await dragTo(spring,.36,.51,browserName==='chromium'&&width===390);
-  assert(await read('q')<-.4);
-  near(await read('v'),0);
-  near(await read('time'),0);
-  await synchronized();
+  const oldBob=await read(card('pendulum'),'amplitude');
+  const bob=card('pendulum').locator('[data-object]');
+  await bob.press('ArrowRight');
+  assert(Number(await read(card('pendulum'),'amplitude'))>Number(oldBob));
+  const phasePin=card('pendulum').locator('[data-phase-pin]');
+  const oldPhase=await read(card('pendulum'),'phase');
+  await drag(phasePin,[220,26]);
+  assert.notEqual(await read(card('pendulum'),'phase'),oldPhase);
 
-  await dragTo(bob,.56,.80);
-  assert(await read('q')>.35);
-  near(await read('v'),0);
-  await dragTo(pin,.43,.72);
-  assert(await read('q')<-.15);
-  assert(await read('v')<-.4);
-  await synchronized();
-  const old=await read('q');
-  await pin.press('ArrowRight');
-  assert.notEqual(await read('q'),old);
-  await bob.press('ArrowLeft');
-  near(await read('v'),0);
-  await page.emulateMedia({reducedMotion:'no-preference'});
-  await work.locator('[data-play]').click();
-  await page.waitForFunction(()=>Number(document.querySelector('[data-example]').dataset.time)>.25);
-  await work.locator('[data-play]').click();
-  const stopped=await read('time');
-  await page.waitForTimeout(160);
-  near(await read('time'),stopped);
-  await synchronized();
-  await work.locator('[data-play]').click();
-  await work.locator('[data-reset]').click();
-  await page.waitForTimeout(160);
-  near(await read('time'),0);
-  near(await read('q'),.82);
-  near(await read('v'),0);
-  await page.emulateMedia({reducedMotion:'reduce'});
-  await work.locator('[data-play]').click();
+  const roll=card('circle').locator('[data-object]');
+  const oldCircle=await curve('circle');
+  await drag(roll,[142,77]);
+  assert.notEqual(await curve('circle'),oldCircle);
+  const beforePeriod=await curve('circle');
+  await get('period=circle').press('ArrowRight');
+  assert.notEqual(await curve('circle'),beforePeriod);
+  const beforePlayback=await get('shadow').getAttribute('cx');
+  await get('play').click();
   await page.waitForFunction(()=>Number(document.querySelector('[data-example]').dataset.time)>.2);
-  await work.locator('[data-play]').click();
-  await work.locator('summary').click();
+  await get('play').click();
+  assert.equal(await read(work,'playing'),'false');
+  assert.notEqual(await get('shadow').getAttribute('cx'),beforePlayback);
+
+  await get('reset').click();
+  const stages=[];
+  for (const n of [0,1,2,3,4]) {
+    await get(`stage="${n}"`).click();
+    assert.equal(await read(work,'level'),n.toFixed(4));
+    stages.push(await curve('pendulum'));
+  }
+  assert.equal(new Set(stages).size,5);
+  await get('compare').locator('summary').click();
+  const difference=Number(await read(work,'residual'));
+  await get('period-align').check();
+  assert.equal(await read(work,'period-aligned'),'true');
+  const aligned=Number(await read(work,'residual'));
+  assert(aligned>.045 && aligned<.25);
+  assert(difference!==aligned);
+  await drag(get('large'),[99,99]);
+  assert(Number(await read(work,'residual'))<aligned);
+
+  await get('shared').locator('summary').click();
+  const energy=await read(work,'energy');
+  await get('shared-pin').press('ArrowRight');
+  assert.equal(await read(work,'energy'),energy);
+  await get('shared-pin').press('Shift+ArrowRight');
+  assert(Number(await read(work,'energy'))>Number(energy));
+  await get('shared-play').click();
+  await page.waitForTimeout(220);
+  await get('shared-play').click();
+  await work.locator('.osc-math summary').click();
   await settle();
-  const inlineMathFits=await work.locator('details [data-tex] svg').evaluateAll(nodes=>
+  const inlineMathFits=await work.locator('.osc-math [data-tex] svg').evaluateAll(nodes=>
     nodes.every(node=>node.getBoundingClientRect().height<45),
   );
-  assert(inlineMathFits,'Inline equations should stay at text scale');
+  assert(inlineMathFits);
+
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await get('stage="0"').click();
+  await get('stage="4"').click();
+  await get('stage="1"').click();
+  await get('reset').click();
+  await page.waitForTimeout(520);
+  assert.equal(await read(work,'level'),'0.0000');
+  assert.equal(await read(work,'time'),'0.0000');
+  assert.equal(await read(work,'energy'),'0.320000');
+  await get('stage="2"').click();
+  await page.waitForFunction(()=>{
+    const level=Number(document.querySelector('[data-example]').dataset.level);
+    return level>0 && level<2;
+  });
+  await page.waitForFunction(()=>document.querySelector('[data-example]').dataset.level==='2.0000');
+  await page.emulateMedia({reducedMotion:'reduce'});
 }
