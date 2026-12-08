@@ -48,3 +48,10 @@
 .rain-legend .wet { background: radial-gradient(circle, #c7f5ef 0 24%, #435265 31%); }
 .rain-legend .new { background: #fdd488; }
 .rain-legend .boundary { background: transparent; border: 1px solid #526777; }
+
+[data-art-concept="organic"].rain-connect {
+  --rain-route-width: 2.15;
+  --rain-history-width: 1.8;
+}
+[data-art-concept="organic"].rain-connect [data-map] { border-block-color: #76a9a7; }
+[data-art-concept="organic"] .rain-legend .path { border-color: #7b5730; background: #ffe09b; }
