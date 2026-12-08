@@ -2,6 +2,35 @@ import { check } from './browser-check.mjs';
 
 export default async function ({ page, work, settle, width, browserName, assert }) {
   await check(page, work);
+  const patch = work.locator('[data-patch="0,1"]');
+  await patch.scrollIntoViewIfNeeded();
+  const box = await patch.boundingBox();
+  const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const end = await patch.evaluate(element => {
+    const point = new DOMPoint(Number(element.dataset.dropX), Number(element.dataset.dropY));
+    const projected = point.matrixTransform(element.ownerSVGElement.getScreenCTM());
+    return { x: projected.x, y: projected.y };
+  });
+  if (browserName === 'chromium' && width === 390) {
+    const touch = await page.context().newCDPSession(page);
+    try {
+      await touch.send('Input.dispatchTouchEvent', { type:'touchStart', touchPoints:[start] });
+      for (let i = 1; i <= 5; i++)
+        await touch.send('Input.dispatchTouchEvent', { type:'touchMove', touchPoints:[{x:start.x+(end.x-start.x)*i/5,y:start.y+(end.y-start.y)*i/5}] });
+      await touch.send('Input.dispatchTouchEvent', { type:'touchEnd', touchPoints:[] });
+    } finally { await touch.detach(); }
+  } else {
+    await page.mouse.move(start.x,start.y);
+    await page.mouse.down();
+    await page.mouse.move(end.x,end.y,{steps:8});
+    await page.mouse.up();
+  }
+  assert.equal(await work.getAttribute('data-defects'), '2');
+  assert.match(await work.locator('.glue-route').innerText(), /重なりで合わせた/);
+  await work.locator('[data-reset]').click();
+  await patch.press('Enter');
+  assert.equal(await work.getAttribute('data-defects'), '2');
+  await work.locator('[data-reset]').click();
   await work.locator('[data-pair="0,2"]').press('Enter');
   const source = work.locator('[data-end=source][data-color="0"]');
   const target = work.locator('[data-end=target][data-color="2"]');

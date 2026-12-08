@@ -26,7 +26,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     </section></div>
     <p class="glue-status" role="status"></p>
     <p class="glue-route" aria-live="polite"></p>
-    <p class="glue-crossing">帯が交差しても、そこに盤がなければつながりません。</p>
+    <p class="glue-crossing">帯が交差しても、そこに盤がなければつながりません。選んだ帯の色片を重なりへ運ぶと、二枚の現在色がそこで一致します。</p>
     <div class="glue-controls">
       <label>配置 <select data-preset><option value="tree">木</option><option value="triangle">三角形</option><option value="double">二つの閉路</option><option value="disconnected">離れた世界</option></select></label>
       <label><input data-gauge type="checkbox">座標だけ付け替える</label>
@@ -36,9 +36,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <button data-pause type="button" disabled>停止</button>
       <button data-reset type="button">初めに戻す</button>
     </div>
-    <p class="glue-help">盤を押して色を回し、点線を押してつなぎます。縫い目を選ぶと、拡大図で上下の色を縫い直せます。盤から隣の盤へなぞると、対応のずれを持ち運びます。キーボードは Enter で選択、盤の Shift＋Enter で経路に追加、拡大図の矢印キーで色を移動し、Enterで送り元・送り先を選びます。</p>
+    <p class="glue-help">盤を押して色を回し、点線を押してつなぎます。縫い目を選び、色片を中央の重なりへ運びます。拡大図で別の色の対応にも変えられます。盤から隣の盤へなぞると、対応のずれを持ち運びます。キーボードは Enter で選択、盤の Shift＋Enter で経路に追加、拡大図の矢印キーで色を移動し、Enterで送り元・送り先を選びます。</p>
     <details><summary>閉路のずれと、貼り合わせの条件</summary>
-      <p>盤が局所領域、帯が二領域の重なりに対応します。帯の終点の二色が要求色と実際の色です。線の交差は三重交差を表しません。この模型ではグラフの辺に沿う三色の対応だけを指定しています。</p>
+      <p>盤が局所領域で、選んだ帯の中央の二つの布が重なる位置が二領域の重なりです。色片をそこに貼ると、送り元と送り先の現在色が対応するように遷移だけを決めます。線の交差は三重交差を表しません。この模型ではグラフの辺に沿う三色の対応だけを指定しています。</p>
       <p data-tex="x_v-x_u=t_{uv}\\pmod 3"></p>
       <p>歩いて戻ったときのずれが残るなら、盤をいくら回しても全ての縫い目を同時には合わせられません。独立な閉路をすべて調べる必要があります。ゲージ操作では縫い目と盤の座標を一緒に変更し、ずれの位置と閉路での合計を保ちます。</p>
       <p data-tex="x'_v=x_v+a_v,\\quad t'_{uv}=t_{uv}+a_v-a_u"></p>
@@ -55,6 +55,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const status = root.querySelector('.glue-status');
   const routeLabel = root.querySelector('.glue-route');
   const pause = root.querySelector('[data-pause]');
+  let patchDrag = null;
   const points = () => state.n === 3 ? three : four;
   const findEdge = (u, v) => state.edges.findIndex(([a, b]) => (a === u && b === v) || (a === v && b === u));
   function clearTrace() {
@@ -73,6 +74,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.walk = '0';
     routeLabel.textContent = '';
     overlay.replaceChildren();
+    patchDrag = null;
   }
 
   function draw() {
@@ -81,7 +83,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const shown = trial ?? state;
     const bad = defects(shown);
     const analysis = analyze(state.n, state.edges);
-    const bands = [];
+    const bands = [], patches = [];
     for (let u = 0; u < p.length; u++) for (let v = u + 1; v < p.length; v++) {
       const index = findEdge(u, v);
       const e = state.edges[index];
@@ -106,6 +108,23 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <circle cx="${xx - dx * 94 + dy * 12}" cy="${yy - dy * 94 - dx * 12}" r="7" fill="${colors[shown.x[to]]}"/>
         <circle cx="${mx}" cy="${my}" r="12" fill="#152638" stroke="${stroke}"/>
         <text x="${mx}" y="${my + 5}" text-anchor="middle" font-size="14" fill="${stroke}">${bad[index] ? '×' : '✓'}</text>` : ''}</g>`);
+      if (e && chosen) {
+        const [uColor, vColor] = [colors[shown.x[from]], colors[shown.x[to]]];
+        const cx = mx, cy = my;
+        const shape = (angle, color, width) => `<ellipse cx="${cx + dx * angle}" cy="${cy + dy * angle}"
+          rx="${width}" ry="17" transform="rotate(${Math.atan2(dy, dx) * 180 / Math.PI},${cx + dx * angle},${cy + dy * angle})"
+          fill="${color}" fill-opacity=".55" stroke="${color}" stroke-width="2"/>`;
+        const key = `${u},${v}`;
+        const sx = x + dx * 75, sy = y + dy * 75;
+        patches.push(`<g pointer-events="none" aria-hidden="true">
+          ${shape(-12, uColor, 25)}${shape(12, vColor, 25)}
+          <circle cx="${cx}" cy="${cy}" r="11" fill="#152638" stroke="#e7d59e" stroke-dasharray="3 4" stroke-width="2"/>
+          <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="13" fill="#fffefa">${bad[index] ? '×' : '✓'}</text>
+        </g>
+        <circle data-patch="${key}" data-key="patch-${key}" data-drop-x="${cx}" data-drop-y="${cy}"
+          tabindex="0" role="button" aria-label="色片を重なりへ貼る。Enterで貼る"
+          cx="${sx}" cy="${sy}" r="17" stroke="#f8ebc6" stroke-width="2.5" fill="${uColor}"/>`);
+      }
     }
     network.innerHTML = bands.join('') + p.map(([x, y], index) => {
       const color = colors[shown.x[index]];
@@ -121,7 +140,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <circle r="7" fill="${color}"/>
         <text x="${state.n === 4 ? (x < 280 ? -79 : 79) : 0}" y="${state.n === 4 ? 6 : 72}" text-anchor="middle" fill="#e0eaf1" font-size="18">盤 ${index + 1}</text>
       </g>`;
-    }).join('');
+    }).join('') + patches.join('');
     const count = bad.filter(Boolean).length;
     root.dataset.defects = count;
     root.dataset.solutions = analysis.solutions;
@@ -328,6 +347,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     draw();
   }
 
+  function attachPatch(pair) {
+    const index = findEdge(...pair);
+    if (index < 0) return;
+    const [from, to] = state.edges[index];
+    selected = pair;
+    setSeam(state.x[from], state.x[to]);
+    routeLabel.textContent = `二枚の現在色を重なりで合わせた。盤 ${from + 1} から盤 ${to + 1} への遷移を更新。`;
+  }
+  function graphPoint(event) {
+    return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  }
+
   const on = (target, event, handler) => target.addEventListener(event, handler, { signal: events.signal });
   let pressed, seamDragging = false;
   const tapPin = target => {
@@ -371,6 +402,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     event.preventDefault();
   });
   on(svg, 'pointerdown', event => {
+    const patch = event.target.closest('[data-patch]');
+    if (patch && event.isPrimary && event.button === 0) {
+      clearTrace();
+      const pair = patch.dataset.patch.split(',').map(Number);
+      patchDrag = { pair, x: Number(patch.dataset.dropX), y: Number(patch.dataset.dropY), color: patch.getAttribute('fill') };
+      svg.setPointerCapture(event.pointerId);
+      return;
+    }
     const node = event.target.closest('[data-node]');
     if (!node || !event.isPrimary || event.button !== 0) return;
     clearTrace();
@@ -381,11 +420,30 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     addVertex(Number(node.dataset.node));
   });
   on(svg, 'pointermove', event => {
+    if (patchDrag && event.isPrimary) {
+      const at = graphPoint(event);
+      const near = Math.hypot(at.x - patchDrag.x, at.y - patchDrag.y) < 35;
+      overlay.innerHTML = `<circle cx="${patchDrag.x}" cy="${patchDrag.y}" r="22" fill="${near ? '#f4e5ad' : 'none'}" fill-opacity=".36" stroke="#f6cb70" stroke-dasharray="${near ? 'none' : '5 4'}" stroke-width="3"/>
+        <circle cx="${at.x}" cy="${at.y}" r="17" fill="${patchDrag.color}" stroke="${near ? '#f6cb70' : '#fff'}" stroke-width="3"/>`;
+      return;
+    }
     if (!dragging || animation || !event.isPrimary) return;
     const hit = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-node]');
     if (hit && svg.contains(hit) && !(path.length >= 4 && path[0] === path.at(-1))) addVertex(Number(hit.dataset.node));
   });
   on(svg, 'pointerup', event => {
+    if (patchDrag && event.isPrimary) {
+      const at = graphPoint(event);
+      const { pair, x, y } = patchDrag;
+      patchDrag = null;
+      overlay.replaceChildren();
+      if (Math.hypot(at.x - x, at.y - y) < 35) attachPatch(pair);
+      else {
+        draw();
+        routeLabel.textContent = '色片を二つの布が重なる位置まで運ぶと貼れます。';
+      }
+      return;
+    }
     if (!dragging || !event.isPrimary) return;
     dragging = false;
     if (path.length === 1) edit(pressed);
@@ -398,6 +456,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (band) edit(band);
   });
   on(svg, 'keydown', event => {
+    const patch = event.target.closest('[data-patch]');
+    if (patch && ['Enter', ' '].includes(event.key)) {
+      event.preventDefault();
+      attachPatch(patch.dataset.patch.split(',').map(Number));
+      return;
+    }
     const target = event.target.closest('[data-node],[data-pair]');
     if (event.key === 'Escape') { clearTrace(); draw(); return; }
     if (!target || !['Enter', ' '].includes(event.key)) return;

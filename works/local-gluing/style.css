@@ -36,3 +36,5 @@
 
 .glue-loom button:disabled { opacity: .48; }
 .glue-loom .glue-crossing { color: #4c5e66; font-size: .76rem; margin-top: 4px; }
+.glue-loom [data-patch] { cursor: grab; }
+.glue-loom [data-patch]:focus-visible { stroke: #fff; stroke-width: 4; }
