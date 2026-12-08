@@ -102,3 +102,33 @@ test("each specified quotient preserves products and inverses of normal forms", 
     }
   }
 });
+
+test("a translated Cayley neighborhood preserves paths beyond the initial ball", async () => {
+  const { graphFrom } = await import("./model.js");
+  const origin = Array(11).fill("a");
+  const local = graphFrom(origin, "free", 3);
+  assert.deepEqual(local.nodes[0].word, origin);
+  assert.equal(local.nodes.length, 53);
+  for (const letter of letters) {
+    const edge = local.edges.find(e => e.from === 0 && e.letter === letter);
+    assert(edge);
+    assert.equal(local.nodes[edge.to].key, key([...origin, letter], "free"));
+  }
+});
+
+test("quotient classes identify directed edges with the same source image and generator", async () => {
+  const { graphFrom, quotientClasses } = await import("./model.js");
+  const local = graphFrom(Array(7).fill("a"), "free", 3);
+  for (const mode of ["abelian", "product"]) {
+    const quotient = graphFrom(local.nodes[0].word, mode, 3);
+    assert(local.nodes.every(n => quotient.nodes.some(q => q.key === key(n.word, mode))));
+    const groups = quotientClasses(local, mode);
+    assert(groups.vertices.length && groups.edges.length);
+    for (const members of groups.edges) {
+      const first = members[0];
+      assert(members.every(edge => edge.letter === first.letter &&
+        key(local.nodes[edge.from].word, mode) === key(local.nodes[first.from].word, mode) &&
+        key(local.nodes[edge.to].word, mode) === key(local.nodes[first.to].word, mode)));
+    }
+  }
+});

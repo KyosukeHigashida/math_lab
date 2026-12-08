@@ -7,6 +7,7 @@
 [data-example="relator-sculpture"] .rs-stage {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   background: var(--stage);
   color: #f5ebd3;
   border-radius: 18px;
@@ -115,3 +116,24 @@
 @media (prefers-reduced-motion: reduce) {
   [data-example="relator-sculpture"] .arrival { display: none; }
 }
+
+[data-example="relator-sculpture"] .rs-walk { width: min(100%, 570px); margin: .6rem auto 0; min-width: 0; }
+[data-example="relator-sculpture"] [data-walk] { display: flex; gap: 3px; overflow-x: auto; padding: 3px; position: relative; color: #f5ebd3; }
+[data-example="relator-sculpture"] [data-walk-index] { flex: 0 0 auto; min-width: 34px; border: 0; border-bottom: 2px solid transparent; padding: 4px 8px; }
+[data-example="relator-sculpture"] [data-walk-index][aria-current="step"] { border-color: currentColor; background: #314b43; }
+[data-example="relator-sculpture"] .step-a { color: #8de4d0; }
+[data-example="relator-sculpture"] .step-b { color: #ffd099; }
+[data-example="relator-sculpture"] .edge-seam { stroke-width: 2; stroke-dasharray: 3 5; }
+[data-example="relator-sculpture"] .edge-match { stroke-width: 4; }
+[data-example="relator-sculpture"] .edge-match.generator-a,
+[data-example="relator-sculpture"] .option-tip.generator-a,
+[data-example="relator-sculpture"] .option-line.generator-a { stroke: #8de4d0; }
+[data-example="relator-sculpture"] .edge-match.generator-b,
+[data-example="relator-sculpture"] .option-tip.generator-b,
+[data-example="relator-sculpture"] .option-line.generator-b { stroke: #ffd099; }
+[data-example="relator-sculpture"] .rs-stage > svg .ink-a { fill: #8de4d0; }
+[data-example="relator-sculpture"] .rs-stage > svg .ink-b { fill: #ffd099; }
+[data-example="relator-sculpture"] .trail:not(.active-trail) { opacity: .73; }
+[data-example="relator-sculpture"] .trail .inspecting { stroke-width: 7; stroke-dasharray: none; }
+[data-example="relator-sculpture"] .trail .inspect-arrow { stroke-width: 3; stroke-dasharray: none; }
+[data-example="relator-sculpture"] .examined { fill: none; stroke: #fff3d7; stroke-dasharray: 3 4; stroke-width: 3; }

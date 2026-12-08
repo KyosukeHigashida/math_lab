@@ -6,6 +6,14 @@ export async function check(page, root) {
   const reset = () => root.locator("[data-reset]").click();
   const waitPhase = phase => page.waitForSelector(`[data-example="relator-sculpture"][data-phase="${phase}"]`);
   const words = () => root.getAttribute("data-words");
+  const finish = async () => {
+    const edgeStage = root.getByRole("button", {name: "重なる辺を見る"});
+    if (await edgeStage.isVisible()) await edgeStage.click();
+    await waitPhase("edges");
+    const end = root.getByRole("button", {name: "合流結果を見る"});
+    if (await end.isVisible()) await end.click();
+    await waitPhase("ready");
+  };
 
   assert.equal(await words(), "ab|ba");
   assert.equal(await root.getAttribute("data-equal"), "false");
@@ -36,23 +44,40 @@ export async function check(page, root) {
   assert.equal(await words(), "ab|ba");
   assert.equal(await root.getAttribute("data-equal"), "true");
   assert.ok(await root.locator(".seam").count());
-  const finish = root.getByRole("button", {name: "合流結果を見る"});
-  if (await finish.isVisible()) await finish.click();
-  await waitPhase("ready");
+  await finish();
   assert.ok(await root.locator(".former circle").count());
   await relations.selectOption("torus");
-  if (await finish.isVisible()) await finish.click();
-  await waitPhase("ready");
+  await finish();
   assert.equal(await root.locator(".station").count(), 9);
 
   await reset();
   await relations.selectOption("product");
-  if (await finish.isVisible()) await finish.click();
-  await waitPhase("ready");
+  await finish();
   await relations.selectOption("s3");
-  if (await finish.isVisible()) await finish.click();
-  await waitPhase("ready");
+  await finish();
   assert.equal(await root.locator(".station").count(), 6);
   assert.equal(await root.getAttribute("data-equal"), "false");
+  await reset();
+  const origin = await root.getAttribute("data-window");
+  for (let i = 0; i < 8; i++) await graph.press("a");
+  assert.equal(await words(), "ab" + "a".repeat(8) + "|ba");
+  assert.notEqual(await root.getAttribute("data-window"), origin);
+  assert.equal(await root.locator("[data-walk-index]").count(), 11);
+  await root.locator('[data-walk-index="1"]').click();
+  assert.equal(await root.locator("[aria-current=step]").getAttribute("data-walk-index"), "1");
+  assert.equal(await root.locator(".inspect-arrow").count(), 1);
+  assert.equal(await words(), "ab" + "a".repeat(8) + "|ba");
+  await graph.press("Escape");
+  await graph.press("A");
+  assert.equal(await words(), "ab" + "a".repeat(8) + "A|ba");
+  await relations.selectOption("abelian");
+  const edges = root.getByRole("button", { name: "重なる辺を見る" });
+  if(await edges.isVisible()) await edges.click();
+  await waitPhase("edges");
+  assert(await root.locator(".edge-match.generator-a").count());
+  assert(await root.locator(".edge-match.generator-b").count());
+  const end = root.getByRole("button", { name: "合流結果を見る" });
+  if(await end.isVisible()) await end.click();
+  await waitPhase("ready");
   await reset();
 }
