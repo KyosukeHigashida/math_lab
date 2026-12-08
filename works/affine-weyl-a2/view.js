@@ -1,6 +1,6 @@
-import { origin, reflect, key, center, wallCounts, galleryLength, orientation } from './model.js';
+import { origin, reflect, key, center, wallCounts, galleryLength, orientation, shortestWord, trace } from './model.js';
 
-const width=720, height=495, side=195;
+const width=720, height=495, naturalScale=195;
 const colors=['#b16631','#317a73','#806599'];
 const pale=['#f4dcc1','#d6e9df','#e8deeb'];
 const pointList=points=>points.map(point=>point.join(',')).join(' ');
@@ -23,20 +23,32 @@ export async function mount(root, {math = window.SiteMath} = {}) {
   root.innerHTML = `<svg class="weyl-board" viewBox="0 0 720 495" role="group" aria-label="三角形の鏡。辺にフォーカスして Enter、または 1・2・3 キーで反射できます。">
     <rect width="720" height="495" rx="16" fill="#f1f3e9"/>
     <g data-grid aria-hidden="true"></g><g data-past aria-hidden="true"></g>
-    <g data-paths aria-hidden="true"></g><g data-hero aria-hidden="true"></g><g data-fold aria-hidden="true"></g>
+    <g data-paths aria-hidden="true"></g><g data-hero aria-hidden="true"></g><g data-landmarks aria-hidden="true"></g><g data-fold aria-hidden="true"></g>
     <g data-mirrors></g>
   </svg>
   <p data-feedback role="status">太い辺を押すと、その辺の向こうに三角形が映ります。</p>
   <div class="weyl-toolbar">
     <div class="weyl-counts"><span>歩いた回数 <strong data-steps>0</strong></span><span>最短距離 <strong data-length>0</strong></span></div>
+    <button type="button" data-undo disabled>一手戻る</button>
+    <button type="button" data-save hidden>Aを残してBを歩く</button>
+    <button type="button" data-restart hidden>Bを出発点に戻す</button>
     <button type="button" data-pause hidden>折り返しを止める</button>
     <button type="button" data-reset>最初に戻る</button>
   </div>
-  <div class="weyl-word"><span>通った鏡</span> <span data-word data-tex="\\mathrm{id}"></span></div>
+  <div class="weyl-word"><span data-active-label>経路A</span> <span data-word data-tex="\\mathrm{id}"></span></div>
   <div class="weyl-compare" data-comparison hidden>
-    <div><span>実線 · 今の道</span> <span data-current-word></span></div>
-    <div><span>破線 · 最初の道</span> <span data-first-word></span></div>
+    <div><span class="weyl-swatch" aria-hidden="true"></span><span data-saved-label>最初に通った道</span> <span data-first-word></span></div>
   </div>
+  <div class="weyl-shortest" data-shortest hidden>
+    <span class="weyl-swatch" aria-hidden="true"></span><span>最短の道の一例</span> <span data-shortest-word></span>
+  </div>
+  <details class="weyl-hints"><summary>次に試すこと</summary>
+    <p data-hint>辺を一つ渡ったら、同じ印の辺がどこにあるか探しましょう。</p>
+    <div class="weyl-hint-actions">
+      <button type="button" data-hint-next>次の手がかり</button>
+      <button type="button" data-witness hidden aria-pressed="false">最短の道を表示</button>
+    </div>
+  </details>
   <details><summary>鏡の文字と最短距離</summary>
     <p>丸、ひし形、四角の付いた色が三つの頂点を区別します。頂点と同じ色の辺は、その頂点の向かいにある鏡です。金茶が <span data-tex="s_0"></span>、青緑が <span data-tex="s_1"></span>、藤色が <span data-tex="s_2"></span>。鏡を越えても印は同じ頂点について移ります。キーボードの 1・2・3 キーでも順に選べます。</p>
     <p>折り返しの途中は対応を見せるための絵です。鏡映が終わると整数格子上の三角形に着地します。どの鏡も二度続けて越えると戻ります。異なる二つの鏡で作る三手の道も、順番を逆にして同じ場所に着きます。</p>
@@ -47,20 +59,28 @@ export async function mount(root, {math = window.SiteMath} = {}) {
   const svg=root.querySelector('svg');
   const layer=name=>root.querySelector(`[data-${name}]`);
   const feedback=layer('feedback'), pause=layer('pause');
-  let visited=new Map(), path=[], word=[], current=origin, anchor=center(origin), revisited=null;
+  let visited, path, word, current, revisited;
+  let saved=null, witness=null, hint=0;
+  let anchor=center(origin), scale=naturalScale;
   let animation=null, frame=0, paused=false, disposed=false;
 
-  const project=([u,v])=>[
-    width/2+side*(u-anchor[0]+(v-anchor[1])/2),
-    height/2+side*Math.sqrt(3)/2*(v-anchor[1]),
-  ];
+  const plane=([u,v])=>[u+v/2,v*Math.sqrt(3)/2];
+  const project=point=>{
+    const [x,y]=plane(point), [cx,cy]=plane(anchor);
+    return [width/2+scale*(x-cx),height/2+scale*(y-cy)];
+  };
   const centered=tile=>project(center(tile));
   function grid() {
     // The view shifts when the walker reaches a side of the viewport.
     const [u,v]=anchor.map(Math.floor);
     let lines='';
-    for(let i=-7;i<=7;i++) {
-      for (const [a,b] of [[[u+i,v-8],[u+i,v+8]],[[u-8,v+i],[u+8,v+i]],[[u-8,v+8+i],[u+8,v-8+i]]]) {
+    const radius=Math.ceil(width/scale)+2;
+    for(let i=-radius;i<=radius;i++) {
+      for (const [a,b] of [
+        [[u+i,v-radius],[u+i,v+radius]],
+        [[u-radius,v+i],[u+radius,v+i]],
+        [[u-radius,v+radius+i],[u+radius,v-radius+i]],
+      ]) {
         lines+=`<path d="M${project(a).join(' ')}L${project(b).join(' ')}"/>`;
       }
     }
@@ -96,39 +116,106 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     if(active!==undefined)layer('mirrors').querySelector(`[data-mirror="${active}"]`)?.focus({preventScroll:true});
   }
 
+  function matched() {
+    return saved && key(current)===key(saved.path.at(-1));
+  }
+
+  function fitPaths(paths) {
+    let left=Infinity, right=-Infinity, top=Infinity, bottom=-Infinity;
+    for(const walk of paths) {
+      for(const tile of walk) for(const vertex of tile) {
+        const [x,y]=plane(vertex);
+        left=Math.min(left,x);
+        right=Math.max(right,x);
+        top=Math.min(top,y);
+        bottom=Math.max(bottom,y);
+      }
+    }
+    const cy=(top+bottom)/Math.sqrt(3);
+    anchor=[(left+right-cy)/2,cy];
+    scale=Math.min(naturalScale,(width-136)/(right-left),(height-132)/(bottom-top));
+    if(scale<88) {
+      scale=88;
+      anchor=center(current);
+    }
+  }
+
+  function drawLandmarks() {
+    if(!saved) {
+      layer('landmarks').replaceChildren();
+      return;
+    }
+    const dot=(tile,label,style,direction,dy)=>{
+      const [x,y]=centered(tile);
+      const xs=tile.map(vertex=>project(vertex)[0]);
+      const radius=style==='weyl-match'?23:17;
+      const a=direction<0 ? Math.min(...xs)-radius-4 : Math.max(...xs)+radius+4;
+      const b=y+dy;
+      return `<path class="weyl-leader" d="M${x} ${y}L${a} ${b}"/><circle class="${style}" cx="${a}" cy="${b}" r="${radius}"/>
+        <text x="${a}" y="${b}" class="weyl-landmark">${label}</text>`;
+    };
+    const begin=dot(origin,'始','weyl-start',-1,-15);
+    const end=matched() ? dot(current,'A/B','weyl-match',1,0)
+      : dot(saved.path.at(-1),'A','weyl-end-a',-1,19)+dot(current,'B','weyl-end-b',1,0);
+    layer('landmarks').innerHTML=begin+end;
+  }
+
   function draw() {
     grid();
-    layer('past').innerHTML=[...visited.values()].map(({tile})=>{
+    const tiles=new Map(visited);
+    for(const tile of saved?.path??[]) tiles.set(key(tile),{tile});
+    layer('past').innerHTML=[...tiles.values()].map(({tile})=>{
       const points=tile.map(project);
       const [x,y]=centered(tile);
-      if(x<-side||x>width+side||y<-side||y>height+side)return '';
+      if(x<-scale||x>width+scale||y<-scale||y>height+scale)return '';
       return `<polygon points="${pointList(points)}" class="${key(tile)===key(origin)?'weyl-origin':'weyl-tile'}"/>`;
     }).join('');
     const route=(walk,css)=>`<polyline class="${css}" points="${pointList(walk.map(centered))}"/>`;
-    layer('paths').innerHTML=revisited
-      ? route(revisited.path,'weyl-first')+route(path,'weyl-current')
-      : route(path,'weyl-current');
+    const previous=saved??revisited;
+    layer('paths').innerHTML=route(path,'weyl-current')
+      +(previous ? route(previous.path,'weyl-first') : '')
+      +(witness ? route(witness.path,'weyl-witness') : '');
     layer('hero').innerHTML=motif(current.map(project));
+    drawLandmarks();
     drawMirrorButtons();
   }
 
+  const hints=[
+    '辺を一つ渡ったら、同じ印の辺がどこにあるか探しましょう。',
+    '二つの印を選び、交互に三手進んでAを保存します。Bでは、もう一方の印から始めましょう。',
+    '同じ印の辺を二度渡ったあとに「最短距離」を見てみましょう。',
+  ];
+
   function updateInformation() {
-    const distance=galleryLength(current);
+    const distance=galleryLength(current), previous=saved??revisited;
     root.dataset.tile=key(current);
     root.dataset.orientation=String(orientation(current));
     root.dataset.visited=String(visited.size);
     root.dataset.steps=String(word.length);
     root.dataset.length=String(distance);
     root.dataset.revisit=String(Boolean(revisited));
+    root.dataset.saved=String(Boolean(saved));
+    root.dataset.match=String(Boolean(matched()));
     layer('steps').textContent=String(word.length);
     layer('length').textContent=String(distance);
-    layer('comparison').hidden=!revisited;
+    layer('undo').disabled=!word.length;
+    layer('save').hidden=Boolean(saved)||!word.length;
+    layer('restart').hidden=!saved;
+    layer('restart').disabled=!word.length;
+    layer('reset').textContent=saved?'A・Bを初期化':'最初に戻る';
+    layer('comparison').hidden=!previous;
+    layer('active-label').textContent=saved?'実線 · 経路B':'実線 · 経路A';
+    layer('saved-label').textContent=saved?'破線 · 経路A':'破線 · 最初に通った道';
+    layer('witness').hidden=word.length===distance;
+    layer('witness').textContent=witness?'最短の道を隠す':'最短の道を表示';
+    layer('witness').setAttribute('aria-pressed',String(Boolean(witness)));
+    layer('shortest').hidden=!witness;
+    layer('hint').textContent=hints[hint];
+    layer('hint-next').textContent=hint===hints.length-1?'最初の手がかり':'次の手がかり';
     layer('count-formula').dataset.tex=wallCounts(current).join('+')+'='+distance;
     layer('word').dataset.tex=displayWord(word);
-    if(revisited){
-      layer('current-word').dataset.tex=displayWord(word);
-      layer('first-word').dataset.tex=displayWord(revisited.word);
-    }
+    if(previous) layer('first-word').dataset.tex=displayWord(previous.word);
+    if(witness) layer('shortest-word').dataset.tex=displayWord(witness.word);
     math.render(root);
   }
 
@@ -144,21 +231,31 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     layer('fold').replaceChildren();
   }
 
+  function visit(tile,index) {
+    const id=key(tile), first=visited.get(id);
+    if(!first) visited.set(id,{tile,index});
+    return first;
+  }
+
+  function previousRoute(first) {
+    if(!first) return null;
+    return {word:word.slice(0,first.index),path:path.slice(0,first.index+1)};
+  }
+
   function commit(next, mirror) {
     cancel();
     current=next;
     word=[...word,mirror];
     path=[...path,current];
-    const id=key(current);
-    revisited=visited.get(id)??null;
-    if(!revisited) visited.set(id,{tile:current,word,path});
-    const [x,y]=centered(current);
-    if(x<195||x>width-195||y<160||y>height-160) anchor=center(current);
+    revisited=previousRoute(visit(current,word.length));
+    witness=null;
+    const visible=current.map(project).every(([x,y])=>x>=55&&x<=width-55&&y>=52&&y<=height-52);
+    if(!visible) fitPaths(saved?[saved.path,path]:[path]);
     draw();
     updateInformation();
-    feedback.textContent=revisited
-      ? '見覚えのある三角形。同じ場所に着きました。実線と破線の道を比べてください。'
-      : '向こうに映りました。新しい三角形の辺も鏡になります。';
+    if(matched()) feedback.textContent='二つの道が、同じ三角形に着きました。印の向きも重なります。';
+    else if(revisited) feedback.textContent='同じ三角形を再訪しました。歩いた回数と最短距離を見比べましょう。';
+    else feedback.textContent='向こうに映りました。新しい三角形の辺も鏡になります。';
   }
 
   function animate(timestamp) {
@@ -188,18 +285,63 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     frame=requestAnimationFrame(animate);
   }
 
-  function reset() {
+  function restore(activeWord, activePath) {
     cancel();
-    current=origin;
-    anchor=center(origin);
-    word=[];
-    path=[origin];
+    word=activeWord;
+    path=activePath;
+    current=path.at(-1);
+    visited=new Map();
     revisited=null;
-    visited=new Map([[key(origin),{tile:origin,word,path}]]);
+    witness=null;
+    for(let index=0;index<path.length-1;index++) visit(path[index],index);
+    revisited=previousRoute(visit(current,path.length-1));
+    fitPaths(saved?[saved.path,path]:[path]);
     draw();
     updateInformation();
+  }
+
+  function reset() {
+    saved=null;
+    hint=0;
+    restore([],[origin]);
     feedback.textContent='太い辺を押すと、その辺の向こうに三角形が映ります。';
   }
+
+  function restartB() {
+    restore([],[origin]);
+    feedback.textContent='破線は残したA。出発点から、別の辺を選んでBを歩きましょう。';
+    layer('mirrors').querySelector('[data-mirror]')?.focus({preventScroll:true});
+  }
+
+  layer('save').addEventListener('click',()=>{
+    if(animation||saved||!word.length)return;
+    saved={word,path};
+    restartB();
+  },{signal});
+  layer('restart').addEventListener('click',restartB,{signal});
+  layer('undo').addEventListener('click',()=>{
+    if(!word.length)return;
+    restore(word.slice(0,-1),path.slice(0,-1));
+    feedback.textContent='一手戻りました。ここから別の辺へ進めます。';
+  },{signal});
+  layer('hint-next').addEventListener('click',()=>{
+    hint=(hint+1)%hints.length;
+    updateInformation();
+  },{signal});
+  layer('witness').addEventListener('click',()=>{
+    if(animation)return;
+    if(witness) witness=null;
+    else {
+      const shortest=shortestWord(current);
+      witness={word:shortest,path:trace(shortest)};
+      fitPaths(saved?[saved.path,path,witness.path]:[path,witness.path]);
+      feedback.textContent=shortest.length
+        ? '細い点線は、必要な壁だけを越える道の一例です。'
+        : '現在地は出発点です。最短の道は、鏡を一つも渡りません。';
+    }
+    draw();
+    updateInformation();
+  },{signal});
 
   layer('mirrors').addEventListener('click',event=>{
     const button=event.target.closest('[data-mirror]');

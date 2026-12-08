@@ -28,3 +28,25 @@ export const orientation = tile => {
   const [[a, b], [c, d], [u, v]] = tile;
   return Math.sign((c-a)*(v-b)-(d-b)*(u-a));
 };
+
+// Reverse a gallery by stepping toward the fundamental alcove. Exactly one
+// separating wall is removed at each step, so the reversed gallery is shortest.
+export function shortestWord(tile) {
+  const backwards = [];
+  let distance = galleryLength(tile);
+  while (distance > 0) {
+    const nearer = [0, 1, 2].map(mirror => ({ mirror, neighbor: reflect(tile, mirror) }))
+      .find(({ neighbor }) => galleryLength(neighbor) === distance - 1);
+    if (!nearer) throw new RangeError('Expected a tile in the A2 gallery');
+    backwards.push(nearer.mirror);
+    tile = nearer.neighbor;
+    distance--;
+  }
+  return backwards.reverse();
+}
+
+export function trace(word, start = origin) {
+  const path = [start];
+  for (const mirror of word) path.push(reflect(path.at(-1), mirror));
+  return path;
+}

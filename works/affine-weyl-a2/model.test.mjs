@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { origin, reflect, key, walk, wallCounts, galleryLength, orientation } from './model.js';
+import { origin, reflect, key, walk, wallCounts, galleryLength, orientation, shortestWord, trace } from './model.js';
 
 test('A2 mirrors fix their labelled edge, preserve the unit sides and invert twice', () => {
   for (const tile of [origin, walk([0,1,2,0,2,1]), walk([2,0,2,1,0])]) {
@@ -34,6 +34,11 @@ test('Wall length agrees with independent breadth-first gallery search, includin
   for(let i=0;i<queue.length;i++) {
     const {tile,depth}=queue[i];
     assert.equal(galleryLength(tile),depth);
+    const witness=shortestWord(tile);
+    assert.equal(witness.length,depth);
+    const traced=trace(witness);
+    assert.deepEqual(traced.at(-1),tile);
+    assert.deepEqual(traced.map(galleryLength),Array.from({length:depth+1},(_,k)=>k));
     if(depth===12) continue;
     for(let side=0;side<3;side++) {
       const next=reflect(tile,side), id=key(next), earlier=found.get(id);
@@ -51,4 +56,15 @@ test('Wall length agrees with independent breadth-first gallery search, includin
   assert(checkedRepeated>200);
   assert.deepEqual(wallCounts(walk([0,0,1,1,2,2])),[0,0,0]);
   assert.equal(galleryLength(walk([2,2,1])),1);
+});
+
+test('A saved braid stays intact when an independent walk is rewound and branched', () => {
+  const a=trace([0,1,0]);
+  const b=trace([1,0,1]);
+  assert.deepEqual(a.at(-1),b.at(-1));
+  assert.notDeepEqual(a[1],b[1]);
+  const branch=[...b.slice(0,3),reflect(b[2],0)];
+  assert.deepEqual(branch.at(-1),b[1]);
+  assert.equal(galleryLength(a.at(-1)),3);
+  assert.deepEqual(a,trace([0,1,0]));
 });
