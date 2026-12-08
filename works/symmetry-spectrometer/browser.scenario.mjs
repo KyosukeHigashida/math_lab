@@ -1,56 +1,20 @@
-import { check } from "./browser-check.mjs";
+import { check } from './browser-check.mjs';
 
-export default async function ({
-  page,
-  work,
-  settle,
-  width,
-  browserName,
-  assert,
-}) {
-  // Chromium's touch input exercises actual pointer capture, not synthetic DOM events.
-  if (browserName === "chromium" && width === 390) {
+export default async function ({ page, work, assert, width, browserName }) {
+  if (browserName === 'chromium' && width === 390) {
     const input = await page.context().newCDPSession(page);
-    async function touch(from, to = null, offset = null) {
-      await from.scrollIntoViewIfNeeded();
-      const a = await from.boundingBox(),
-        b = to ? await to.boundingBox() : a;
-      const start = { x: a.x + a.width / 2, y: a.y + a.height / 2 };
-      const end = offset
-        ? { x: start.x + offset.x, y: start.y + offset.y }
-        : { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-      await input.send("Input.dispatchTouchEvent", {
-        type: "touchStart",
-        touchPoints: [start],
-      });
-      if (to || offset)
-        for (let i = 1; i <= 5; i++)
-          await input.send("Input.dispatchTouchEvent", {
-            type: "touchMove",
-            touchPoints: [
-              {
-                x: start.x + ((end.x - start.x) * i) / 5,
-                y: start.y + ((end.y - start.y) * i) / 5,
-              },
-            ],
-          });
-      await input.send("Input.dispatchTouchEvent", {
-        type: "touchEnd",
-        touchPoints: [],
-      });
-      await settle();
-    }
+    const board = work.locator('[data-board]');
+    await board.scrollIntoViewIfNeeded();
+    const box = await board.boundingBox();
+    const y = box.y + box.height * .39;
+    const point = { x: box.x + box.width * .3, y };
     try {
-      const cell = work.locator('[data-cell="source,1"]');
-      const before = await cell.innerText();
-      await touch(cell);
-      assert.notEqual(await cell.innerText(), before);
-    } finally {
-      await input.detach();
-    }
-    await work.locator("[data-reset]").click();
-    await settle();
+      await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+      await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: box.x + box.width * .7, y }] });
+      await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      assert(+(await work.getAttribute('data-strokes')) >= 8);
+    } finally { await input.detach(); }
+    await work.locator('[data-reset]').click();
   }
   await check(page, work);
-  await settle();
 }

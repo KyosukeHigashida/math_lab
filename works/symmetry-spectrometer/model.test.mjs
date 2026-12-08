@@ -41,3 +41,19 @@ test("actual ranks 3,0,1,1,4; component drawing stays in its isotypic space", ()
     for (const u of types)
       if (t !== u) assert(Math.abs(dot(p[t], p[u])) < 1e-12);
 });
+
+test('25×25 generic orbit activates A2 and supports sparse projected brush edits', () => {
+  const basis = Array(625).fill(0);
+  basis[4 * 25 + 7] = 1;
+  const parts = decompose(basis);
+  close(sum(Object.values(parts)), basis);
+  assert.equal(parts.A2.filter(value => value !== 0).length, 8);
+  const transformed = editComponent(parts, 'A2', 4 * 25 + 7, .55);
+  for (const t of types) {
+    close(project(transformed[t], t), transformed[t]);
+    if (t !== 'A2') assert.equal(transformed[t], parts[t]);
+  }
+  for (const t of types) for (const g of group) {
+    close(act(parts[t], g), project(act(basis, g), t));
+  }
+});
