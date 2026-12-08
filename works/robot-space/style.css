@@ -14,8 +14,8 @@
 .robot-space-example :is([data-body-center],[data-center]) { fill: #163d41; }
 .robot-space-example [data-center] { stroke: #fbf8ea; stroke-width: 3; cursor: grab; touch-action: none; }
 .robot-space-example :is([data-center],[data-body],[data-block]):focus-visible { outline: none; stroke: #ae554a; stroke-width: 6; }
-.robot-space-example [data-wave] { fill: #689f96; opacity: .65; pointer-events: none; }
-.robot-space-example [data-route] { fill: none; stroke: #187478; stroke-width: 5; stroke-linejoin: round; pointer-events: none; }
+.robot-space-example .robot-wave { fill: #689f96; opacity: .65; pointer-events: none; }
+.robot-space-example .robot-route { fill: none; stroke: #187478; stroke-width: 5; stroke-linejoin: round; pointer-events: none; }
 .robot-space-example .robot-goal { fill: #fff3d7; stroke: #a4662e; stroke-width: 3; pointer-events: none; }
 .robot-space-example .robot-status { margin: .7rem 0; min-height: 2.7em; font-size: .88rem; color: #33574b; }
 .robot-space-example .robot-settings { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; font-size: .86rem; }
@@ -31,3 +31,7 @@
 
 .robot-space-example [data-cursor] { visibility: hidden; fill: none; stroke: #274564; stroke-width: 2.5; pointer-events: none; }
 .robot-space-example [data-map]:focus-visible [data-cursor] { visibility: visible; }
+
+.robot-space-example .robot-gap { fill: none; stroke: #286d62; stroke-width: 4; stroke-dasharray: 6 5; pointer-events: none; }
+.robot-space-example[data-allowed=false] .robot-gap { stroke: #a5392f; }
+.robot-space-example .robot-clearance { color: #264443; font-weight: 650; min-height: 1.5em; margin-top: .7rem; }

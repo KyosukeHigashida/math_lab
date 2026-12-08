@@ -1,4 +1,4 @@
-import { room, initial, isAllowed, forbiddenGeometry, findRoute } from './model.js';
+import { room, initial, isAllowed, forbiddenGeometry, findRoute, clearanceWitness } from './model.js';
 
 const clamp = (value,min,max) => Math.min(max,Math.max(min,value));
 const worldX = point => point.x * 100;
@@ -26,24 +26,28 @@ export async function mount(root,{math=window.SiteMath}={}) {
   let elapsed = 0, last = null, running = false, speed = 1;
   root.classList.add('robot-space-example');
   root.innerHTML = `<div class="robot-maps">
-    <figure><figcaption>部屋 <small>円盤と障害物をつかむ</small></figcaption>
+    <figure><figcaption>部屋 <small>円盤をつかむ・行き先を押す</small></figcaption>
     <svg data-room viewBox="0 0 600 500" aria-label="実空間の部屋">
       <rect width="600" height="500" rx="10" class="robot-paper"/>
+      <g class="robot-wave" data-wave></g><polyline class="robot-route" data-route/><circle data-goal r="11" class="robot-goal"/>
       <g data-blocks>${barriers.map((rect,i)=>rectSVG(rect,`tabindex="0" role="button" aria-label="障害物 ${i+1}。矢印キーで移動" data-block="${i}"`)).join('')}</g>
       <circle data-body tabindex="0" role="button" aria-label="円盤。矢印キーで移動"/>
       <circle data-body-center r="4" pointer-events="none"/>
+      <path class="robot-gap" data-room-gap/>
     </svg></figure>
     <figure><figcaption>中心だけの地図 <small>地図上で行き先を選ぶ</small></figcaption>
     <svg data-map viewBox="0 0 600 500" tabindex="0" role="group" aria-label="中心の配置空間。矢印キーで行き先を動かし、Enterで経路を探す">
       <rect width="600" height="500" rx="10" class="robot-forbidden"/>
       <rect data-inset class="robot-free"/>
-      <g data-buffers></g><g data-wave></g>
-      <polyline data-route/>
+      <g data-buffers></g><g class="robot-wave" data-wave></g>
+      <polyline class="robot-route" data-route/>
       <circle data-goal r="11" class="robot-goal"/>
       <path data-cursor aria-hidden="true" d="M-14 0H14 M0 -14V14 M-10 -10H10V10H-10Z"/>
       <circle data-center tabindex="0" role="button" aria-label="円盤の中心。矢印キーで移動" r="10"/>
+      <path class="robot-gap" data-map-gap/>
     </svg></figure>
   </div>
+  <p class="robot-clearance"></p>
   <p class="robot-status" role="status"></p>
   <div class="robot-settings">
     <label>円盤の半径 <input type="range" name="radius" aria-label="半径" min=".15" max=".8" step=".05" value=".4"></label>
@@ -52,15 +56,17 @@ export async function mount(root,{math=window.SiteMath}={}) {
     <button type="button" data-reset>最初に戻す</button>
   </div>
   <details><summary>円盤の移動を、点の移動に変える</summary>
-    <p>円盤の半径だけ障害物を外に広げ、壁の内側を同じ距離だけ縮めます。桃色に中心を置くと円盤が接触し、緑の部分に置くと接触しません。</p>
+    <p>円盤をつかむと、点線が最も近い壁や障害物と円周の間隔を指します。中心の地図では、同じ長さの点線が、その壁や障害物を膨らませた境目を指します。円盤の半径だけ障害物を外に広げ、壁の内側を同じ距離だけ縮めます。桃色に中心を置くと円盤が接触し、緑の部分に置くと接触しません。</p>
     <p>地図にフォーカスすると、矢印キーで十字の行き先を動かせます。Shiftを押すと移動幅が広がり、Enterでその点への経路を調べます。地図の点模様は格子上で調べた位置です。青緑の線は、円盤が端から端まで壁と障害物から離れて通れる線分をつないだ道です。格子で道が見つからない場合も、連続空間で不可能とは限りません。</p>
     <p>初期配置の下の通路の幅は一です。円盤の直径が通路幅以上になると接触なしには通れません。壁との接触と障害物との接触はどちらも禁止です。</p>
     <div data-display="true" data-tex="d(p, O)>r"></div>
   </details>`;
   const roomMap=root.querySelector('[data-room]'), graph=root.querySelector('[data-map]');
   const disk=root.querySelector('[data-body]'), center=root.querySelector('[data-center]');
-  const inset=root.querySelector('[data-inset]'), wave=root.querySelector('[data-wave]');
-  const route=root.querySelector('[data-route]'), destination=root.querySelector('[data-goal]');
+  const inset=root.querySelector('[data-inset]');
+  const waves=[...root.querySelectorAll('[data-wave]')];
+  const routes=[...root.querySelectorAll('polyline[data-route]')];
+  const destinations=[...root.querySelectorAll('[data-goal]')];
   const status=root.querySelector('[role=status]'), pauseButton=root.querySelector('[data-pause]');
   const blockNodes=[...root.querySelectorAll('[data-block]')];
 
@@ -74,6 +80,27 @@ export async function mount(root,{math=window.SiteMath}={}) {
     root.dataset.allowed=String(isAllowed(state,barriers));
     root.dataset.position=[state.x.toFixed(3),state.y.toFixed(3)].join(',');
     root.dataset.radius=String(state.r);
+    const {point,distance,margin}=clearanceWitness(state,barriers);
+    const toScreen=p=>`${worldX(p)} ${worldY(p)}`;
+    const roomGap=root.querySelector('[data-room-gap]');
+    const mapGap=root.querySelector('[data-map-gap]');
+    if (distance > 1e-9) {
+      const dx=(point.x-state.x)/distance*state.r;
+      const dy=(point.y-state.y)/distance*state.r;
+      roomGap.setAttribute('d',`M${toScreen({x:state.x+dx,y:state.y+dy})}L${toScreen(point)}`);
+      mapGap.setAttribute('d',`M${toScreen(state)}L${toScreen({x:point.x-dx,y:point.y-dy})}`);
+    } else {
+      roomGap.removeAttribute('d');
+      mapGap.removeAttribute('d');
+    }
+    root.dataset.margin=(Math.abs(margin)<1e-9 ? 0 : margin).toFixed(3);
+    const display=Math.abs(margin).toFixed(2);
+    const place=root.querySelector('.robot-clearance');
+    let message;
+    if (Math.abs(margin)<1e-9) message=`${point.boundary}に接触 · 余裕なし`;
+    else if (margin>0) message=`${point.boundary}までの余裕 ${display}`;
+    else message=`${point.boundary}と重なる · 余裕 −${display}`;
+    if (message!==place.textContent) place.textContent=message;
   }
 
   function drawObstacles() {
@@ -92,7 +119,8 @@ export async function mount(root,{math=window.SiteMath}={}) {
   let drawn=0;
   function drawWave(count) {
     if(count===drawn) return;
-    wave.innerHTML=scanned.slice(0,count).map(point=>`<circle cx="${worldX(point)}" cy="${worldY(point)}" r="3"/>`).join('');
+    const dots=scanned.slice(0,count).map(point=>`<circle cx="${worldX(point)}" cy="${worldY(point)}" r="3"/>`).join('');
+    for (const wave of waves) wave.innerHTML=dots;
     drawn=count;
   }
 
@@ -113,10 +141,10 @@ export async function mount(root,{math=window.SiteMath}={}) {
     path=[];
     scanned=[];
     elapsed=0;
-    wave.replaceChildren();
+    for (const wave of waves) wave.replaceChildren();
     drawn=0;
-    route.removeAttribute('points');
-    destination.style.visibility='hidden';
+    for (const route of routes) route.removeAttribute('points');
+    for (const destination of destinations) destination.style.visibility='hidden';
     root.dataset.route='empty';
   }
   function drawCursor(announce = false) {
@@ -141,7 +169,8 @@ export async function mount(root,{math=window.SiteMath}={}) {
     drawWave(Math.min(scanned.length, Math.floor(scanned.length*elapsed/inspection)));
     if (elapsed>=inspection) {
       root.dataset.route = path.length ? 'found' : 'not-found';
-      route.setAttribute('points',path.map(p=>[worldX(p),worldY(p)].join(',')).join(' '));
+      const points=path.map(p=>[worldX(p),worldY(p)].join(',')).join(' ');
+      for (const route of routes) route.setAttribute('points',points);
       if (!path.length) {
         suspend();
         playback('停止',true);
@@ -167,8 +196,10 @@ export async function mount(root,{math=window.SiteMath}={}) {
   }
   function chooseGoal(point) {
     clearPlan();
-    circle(destination,point);
-    destination.style.visibility='visible';
+    for (const destination of destinations) {
+      circle(destination,point);
+      destination.style.visibility='visible';
+    }
     if (!isAllowed({...point,r:state.r},barriers)) {
       root.dataset.route='blocked';
       say('この点に円盤の中心を置くと接触します。緑の場所を選んでください。');
@@ -230,7 +261,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
       if(event.pointerId!==drag?.id) return;
       const handle=drag.handle;
       drag=null;
-      if(svg===graph&&!handle) {
+      if(!handle) {
         cursor=toWorld(event,svg);
         drawCursor();
         chooseGoal(cursor);

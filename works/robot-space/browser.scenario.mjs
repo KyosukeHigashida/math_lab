@@ -16,11 +16,12 @@ export default async function ({ page, work, assert }) {
   assert.notEqual(await wall.getAttribute('x'),old);
   await work.locator('[data-reset]').click();
   await map.scrollIntoViewIfNeeded();
-  const target=await map.boundingBox();
-  await map.click({position:{x:target.width*5.35/6,y:target.height*.8}});
+  const physical=await room.boundingBox();
+  await room.click({position:{x:physical.width*5.35/6,y:physical.height*.8}});
   await page.waitForSelector('[data-example][data-route="found"]');
   await page.getByText('到着。',{exact:false}).waitFor();
   assert.equal(await work.getAttribute('data-allowed'),'true');
+  assert.equal(await room.locator('polyline[data-route]').getAttribute('points'),await map.locator('polyline[data-route]').getAttribute('points'));
   await work.locator('[data-reset]').click();
   const cursor = work.locator('[data-cursor]');
   const oldCursor = await cursor.getAttribute('transform');
