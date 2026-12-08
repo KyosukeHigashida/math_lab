@@ -1,0 +1,20 @@
+{
+  "id": "sliding-puzzle-invariant",
+  "title": "8パズルの二つの世界",
+  "field": "離散数学",
+  "description": "七と八を入れ替えただけの二つの盤。両方とも、番号順に並べられるだろうか。",
+  "action": "空白の隣のタイルを押して滑らせよう。縦に動かすと、盤の下で番号の組が入れ替わります。",
+  "date": "2026-12-08",
+  "tone": "blue",
+  "tags": ["invariants", "状態空間とパズル", "偶奇", "置換"],
+  "status": "complete",
+  "prerequisites": ["偶数と奇数"],
+  "concepts": ["反転数", "置換の偶奇", "連結成分"],
+  "experience": "二つの盤で同じ合法手を試し、変わる反転の組と変わらない偶奇を比べる",
+  "interactions": ["タイルを押す", "タッチ", "矢印キー", "反転の組を見る", "リセット"],
+  "specification": "REPORT.md",
+  "productionSpec": "production/ideas/sliding-puzzle-invariant/SPEC.md",
+  "validation": "REPORT.md",
+  "relatedWorks": ["hanoi", "mutilated-chessboard", "parity-ring"],
+  "knownIssues": ["幅3の8パズル。偶数幅の盤面は対象外。"]
+}
