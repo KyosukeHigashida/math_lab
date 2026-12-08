@@ -63,12 +63,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <li data-key="odd" hidden><i class="eo-odd-key"></i>奇の成分</li>
     </ul>
     <p class="eo-hint">丸にフォーカスして上下キーで高さを変えられます。曲線の近くを押すと、追いかける位置が変わります。</p>
-    <details><summary>曲線を分けられる理由</summary>
-      <p>同じ横位置で高さを平均すると、軸に対して同じ値をもつ成分ができます。高さの差を半分にすると、反対側では符号が逆になる成分ができます。</p>
-      <div data-tex="\\begin{aligned}E(f)(x)&=\\frac{f(x)+f(-x)}{2}\\\\ O(f)(x)&=\\frac{f(x)-f(-x)}{2}\\end{aligned}" data-display="true"></div>
-      <div data-tex="\\begin{aligned}E(f)(-x)&=E(f)(x)\\\\ O(f)(-x)&=-O(f)(x)\\\\ E(f)+O(f)&=f \\end{aligned}" data-display="true"></div>
-      <p>途中の鏡映で曲線がつぶれるのは、同じ点がどこへ移るか示す演出です。中点を計算するのは鏡映が終わったところです。丸の間は三次補間でつないでいるため、丸の間でも分解は同じ規則に従います。</p>
-    </details>
+
   </section>`;
   const find = selector => root.querySelector(selector);
   const graph = find('svg'), advance = find('[data-next]'), status = find('[data-status]');
