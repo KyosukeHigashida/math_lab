@@ -8,6 +8,9 @@ const PITCH = 12;
 const EDGE = SIDE * PITCH;
 const GRAINS = ['#232e32', '#496158', '#aa995c', '#debd7e', '#f9e0a5'];
 const TRACES = ['#242f36', '#3f5a61', '#549893', '#8fcfaa', '#efe0a8'];
+const OUTGOING = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+const WINDOW_COLOR = '#7be7dc';
+const OUTFLOW_COLOR = '#ff8b59';
 
 function startingField(patterned) {
   const middle = Math.floor(SIDE / 2);
@@ -28,9 +31,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <figure class="sand-lens"><figcaption>選んだ場所の近く</figcaption>
       <canvas width="${LOCAL_SIDE * LOCAL_PITCH * 2}" height="${LOCAL_SIDE * LOCAL_PITCH * 2}" data-lens aria-label="選んだマス周辺の拡大図。押すと砂を置けます。"></canvas>
       <p data-focus-info></p>
-      <p class="sand-caption">点は粒。白枠は直前に崩れたマスです。</p>
+      <p class="sand-caption">白枠は崩れた場所。最も近い一マスから粒の行き先を追えます。</p>
     </figure></div>
-    <p role="status" data-sand-note></p>
+    <div class="sand-reading">
+      <p role="status" data-sand-note></p>
+      <p class="sand-loss"><span aria-hidden="true">▰</span> 外へ出た砂 <output data-sink aria-live="off">0</output>粒</p>
+    </div>
     <div class="sand-controls">
       <button type="button" data-pause>止める</button>
       <label>刻み <select data-pace aria-label="刻み"><option value="160">ゆっくり</option><option value="75" selected>ふつう</option><option value="24">はやく</option></select></label>
@@ -57,11 +63,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <p data-burn-note role="status"></p><p class="sand-caption">明るく残るのは、判定で一度でも崩れたマスです。</p></div>
       </div>
       <h3>再帰配置を重ねる</h3>
-      <p>左と右の地面を押すと、一粒足して安定させます。二つを重ね、どんな地面に落ち着くか見ましょう。</p>
-      <div class="sand-experiment">
+      <p>二つの模様を重ねると、対応するマスの粒が足されます。右の地面を単位元に戻し、左の模様が戻るか確かめましょう。</p>
+      <div class="sand-experiment sand-composition">
         <figure><figcaption>左の再帰配置</figcaption><canvas width="240" height="240" data-group-a tabindex="0" aria-label="左の再帰配置。押すか、矢印キーとEnterで砂を足せます。"></canvas></figure>
         <figure><figcaption>右の再帰配置</figcaption><canvas width="240" height="240" data-group-b tabindex="0" aria-label="右の再帰配置。押すか、矢印キーとEnterで砂を足せます。"></canvas></figure>
-        <figure><figcaption>重なった地面</figcaption><canvas width="240" height="240" data-group-result role="img" aria-label="再帰配置を重ねて崩した配置"></canvas></figure>
+        <figure><figcaption data-composition-caption>重ね合わせ</figcaption><canvas width="240" height="240" data-group-result role="img" aria-label="再帰配置を重ねて崩した配置"></canvas></figure>
       </div>
       <p data-group-note role="status"></p><div class="sand-controls"><button type="button" data-compose>重ねて安定化</button><button type="button" data-group-reset>右を単位元に戻す</button></div>
     </section>
@@ -87,6 +93,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const map = controls.querySelector('[data-map]');
   const pause = controls.querySelector('[data-pause]');
   const note = root.querySelector('[data-sand-note]');
+  const sink = root.querySelector('[data-sink]');
   const events = new AbortController();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let board = startingField(false);
@@ -100,12 +107,44 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let painting = null;
   let paused = reduced.matches;
   let stepPending = false;
+  let frontCells = new Set();
+  let lastDeposit = -1;
+  let fluxStarted = 0;
+  let lensFrame = 0;
 
-  function peek() {
+  function sourceNeighbors() {
+    // Keep only sources in or next to the lens, including the board edge.
+    const radius = Math.floor(LOCAL_SIDE / 2) + 1;
+    const cx = cursor % SIDE, cy = Math.floor(cursor / SIDE);
+    const near = [];
+    for (let y = Math.max(0, cy - radius); y <= Math.min(SIDE - 1, cy + radius); y++) {
+      for (let x = Math.max(0, cx - radius); x <= Math.min(SIDE - 1, cx + radius); x++) {
+        if (frontCells.has(y * SIDE + x)) near.push({ x, y });
+      }
+    }
+    // A single source makes the four destinations legible. All sources
+    // still have the white wave outline on both scales.
+    near.sort((a, b) => (Math.abs(a.x - cx) + Math.abs(a.y - cy)) - (Math.abs(b.x - cx) + Math.abs(b.y - cy)));
+    return near.slice(0, 1);
+  }
+
+  function stopLens() {
+    cancelAnimationFrame(lensFrame);
+    lensFrame = 0;
+  }
+
+  function animateLens(now) {
+    lensFrame = 0;
+    const duration = Math.min(220, Number(pace.value));
+    const t = Math.min(1, (now - fluxStarted) / duration);
+    peek(t);
+    if (t < 1) lensFrame = requestAnimationFrame(animateLens);
+  }
+
+  function peek(progress = 1) {
     const row = Math.floor(cursor / SIDE);
     const col = cursor % SIDE;
     const midpoint = Math.floor(LOCAL_SIDE / 2);
-    const firing = new Set(frontier);
     lensContext.setTransform(2, 0, 0, 2, 0, 0);
     const localEdge = LOCAL_SIDE * LOCAL_PITCH;
     lensContext.fillStyle = '#283137';
@@ -125,13 +164,29 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         lensContext.arc(left + 7 + (grain % 2) * 6, top + 7 + Math.floor(grain / 2) * 6, 1.35, 0, 2 * Math.PI);
         lensContext.fill();
       }
-      if (index === cursor || firing.has(index)) {
-        lensContext.strokeStyle = '#fff8df';
+      if (index === cursor || frontCells.has(index)) {
+        lensContext.strokeStyle = index === cursor ? WINDOW_COLOR : '#fff8df';
         lensContext.lineWidth = index === cursor ? 1.7 : .8;
         lensContext.strokeRect(left + 1.5, top + 1.5, LOCAL_PITCH - 4, LOCAL_PITCH - 4);
       }
     }
-    // Only outline the active cell. Its neighborhood stays visible on the big board.
+    const windowLeft = col - midpoint, windowTop = row - midpoint;
+    for (const source of sourceNeighbors()) {
+      const x = (source.x - windowLeft + .5) * LOCAL_PITCH;
+      const y = (source.y - windowTop + .5) * LOCAL_PITCH;
+      for (const [dx, dy] of OUTGOING) {
+        const outside = source.x + dx < 0 || source.x + dx >= SIDE || source.y + dy < 0 || source.y + dy >= SIDE;
+        lensContext.fillStyle = outside ? OUTFLOW_COLOR : '#fff7cc';
+        if (progress === 1) {
+          // A short fixed mark remains readable when paused or motion is reduced.
+          lensContext.fillRect(x + dx * 8 - 1.4, y + dy * 8 - 1.4, 2.8, 2.8);
+        } else {
+          lensContext.beginPath();
+          lensContext.arc(x + dx * LOCAL_PITCH * progress, y + dy * LOCAL_PITCH * progress, 2.1, 0, Math.PI * 2);
+          lensContext.fill();
+        }
+      }
+    }
     focusInfo.textContent = `${row + 1}行${col + 1}列 · ${board[cursor]}粒 · 崩壊${counts[cursor]}回`;
   }
 
@@ -154,6 +209,23 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     for (const index of frontier) {
       context.strokeRect(index % SIDE * PITCH + 2, Math.floor(index / SIDE) * PITCH + 2, PITCH - 4, PITCH - 4);
     }
+    // Orange ticks identify the open edges that received grains this wave.
+    context.fillStyle = OUTFLOW_COLOR;
+    for (const index of frontier) {
+      const x = index % SIDE, y = Math.floor(index / SIDE);
+      if (y === 0) context.fillRect(x * PITCH + 2, 0, PITCH - 4, 5);
+      if (y === SIDE - 1) context.fillRect(x * PITCH + 2, EDGE - 5, PITCH - 4, 5);
+      if (x === 0) context.fillRect(0, y * PITCH + 2, 5, PITCH - 4);
+      if (x === SIDE - 1) context.fillRect(EDGE - 5, y * PITCH + 2, 5, PITCH - 4);
+    }
+    if (lastDeposit >= 0) {
+      const x = (lastDeposit % SIDE + .5) * PITCH, y = (Math.floor(lastDeposit / SIDE) + .5) * PITCH;
+      context.strokeStyle = '#26353a';
+      context.lineWidth = 2.3;
+      context.beginPath();
+      context.arc(x, y, 5, 0, 2 * Math.PI);
+      context.stroke();
+    }
     context.strokeStyle = '#fff';
     context.lineWidth = canvas.matches(':focus-visible') ? 3 : 1;
     const x = cursor % SIDE * PITCH;
@@ -165,8 +237,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const a = Math.max(0, col - middle), b = Math.max(0, row - middle);
     const width = Math.min(SIDE - a, col + middle + 1 - a);
     const height = Math.min(SIDE - b, row + middle + 1 - b);
+    context.lineWidth = 4;
     context.strokeStyle = '#293c41';
+    context.strokeRect(a * PITCH + 1, b * PITCH + 1, width * PITCH - 2, height * PITCH - 2);
     context.lineWidth = 2;
+    context.strokeStyle = WINDOW_COLOR;
     context.strokeRect(a * PITCH + 1, b * PITCH + 1, width * PITCH - 2, height * PITCH - 2);
     peek();
     root.dataset.focusCell = String(cursor);
@@ -175,10 +250,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.drops = String(totalDrops);
     root.dataset.paused = String(paused);
     root.dataset.escaped = String(escaped);
+    sink.value = String(escaped);
+    root.dataset.outflow = String(frontier.reduce((total, cell) => total + Number(cell < SIDE) + Number(cell >= (SIDE - 1) * SIDE) + Number(cell % SIDE === 0) + Number(cell % SIDE === SIDE - 1), 0));
   }
 
   function setPause(value) {
     paused = value;
+    if (paused) stopLens();
     pause.textContent = value ? '波を進める' : '止める';
     clearTimeout(timer);
     timer = 0;
@@ -187,11 +265,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function advance() {
+    stopLens();
     const result = firingWave(board, SIDE);
     if (result.fired.length) {
       board = result.board;
       for (const cell of result.fired) counts[cell]++;
       frontier = result.fired;
+      frontCells = new Set(frontier);
+      lastDeposit = -1;
       escaped += result.lost;
       waves++;
     }
@@ -202,6 +283,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       note.textContent = '白く縁取ったマスから、上下左右に砂が渡りました。';
     }
     draw();
+    if (!paused && !reduced.matches && frontier.length) {
+      fluxStarted = performance.now();
+      lensFrame = requestAnimationFrame(animateLens);
+    }
   }
 
   function schedule() {
@@ -215,6 +300,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function deposit(index) {
     cursor = index;
+    lastDeposit = index;
     board[index]++;
     totalDrops++;
     stepPending ||= board[index] >= 4;
@@ -283,12 +369,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     board = startingField(terrain.value === 'rings');
     counts = Array(board.length).fill(0);
     frontier = [];
+    frontCells = new Set();
+    lastDeposit = -1;
+    stopLens();
     waves = 0;
     totalDrops = 0;
     escaped = 0;
     stepPending = false;
     cursor = Math.floor(board.length / 2);
-    note.textContent = '地面を押すと砂を落とせます。中心から落として波の広がりを比べてみましょう。';
+    note.textContent = '中央の枠を押し、一粒がどこまで届くか試せます。';
     setPause(reduced.matches);
   }
 
@@ -305,5 +394,5 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const stopGroup = groupLaboratory(root, events.signal, reduced);
   root.dataset.ready = 'true';
 
-  return { destroy() { clearTimeout(timer); stopOrder(); stopGroup(); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
+  return { destroy() { stopLens(); clearTimeout(timer); stopOrder(); stopGroup(); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
 }
