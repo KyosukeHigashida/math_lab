@@ -1,6 +1,6 @@
-import { act, decompose, editComponent, projectedBrush, recompose, sum, types } from './model.js';
+import { act, addDelta, brushCoverage, decompose, projectDelta, recompose, sum, types } from './model.js';
 
-const size = 25;
+const size = 65;
 const count = size ** 2;
 const unitGains = () => Object.fromEntries(types.map(type => [type, 1]));
 const labels = {
@@ -11,7 +11,7 @@ const labels = {
 
 function initial() {
   return Array.from({ length: count }, (_, i) => {
-    const x = i % size - 12, y = Math.floor(i / size) - 12;
+    const x = i % size * 24 / (size - 1) - 12, y = Math.floor(i / size) * 24 / (size - 1) - 12;
     const curve = (x + 4) ** 2 / 11 - 7;
     const green = Math.exp(-((y - curve) ** 2 / 2.1 + (x + 4) ** 2 / 125));
     const red = Math.exp(-((x - 6) ** 2 / 18 + (y + 6) ** 2 / 8));
@@ -19,11 +19,10 @@ function initial() {
   });
 }
 
-function color(value) {
-  const end = value >= 0 ? [17, 98, 94] : [163, 66, 33];
-  const mix = Math.tanh(Math.abs(value) * 1.25);
-  return `rgb(${end.map(x => Math.round(248 + (x - 248) * mix)).join(',')})`;
-}
+// Fixed signed palette, shared by the high-resolution board and every preview.
+const shadeCount = 256;
+const colors = [ [163, 66, 33], [17, 98, 94] ].map(end => Array.from({ length: shadeCount }, (_, i) =>
+  end.map(channel => Math.round(248 + (channel - 248) * i / (shadeCount - 1)))));
 
 export async function mount(root, { math = window.SiteMath } = {}) {
   await math.ready;
@@ -34,8 +33,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <section class="ss-board">
       <div class="ss-heading"><h2 data-heading>原画</h2><label>筆 <select data-brush>
         <option value="1">青緑・正</option><option value="-1">赤茶・負</option><option value="0">消しゴム</option>
-      </select></label></div>
-      <canvas width="750" height="750" data-board tabindex="0" role="application" aria-label="対称性を描く画面"></canvas>
+      </select></label><label>太さ <select data-width aria-label="筆の太さ">
+        <option value="1">細い</option><option value="4" selected>中</option><option value="8">太い</option><option value="14">幅広</option>
+      </select></label><button type="button" data-undo title="Ctrl+Z / ⌘Z" disabled>一筆戻す</button></div>
+      <canvas width="780" height="780" data-board tabindex="0" role="application" aria-label="対称性を描く画面"></canvas>
     </section>
     <aside class="ss-comparison" aria-label="同じ場所を比べる">
       <figure><canvas width="300" height="300" data-reference role="img"></canvas><figcaption data-reference-title></figcaption></figure>
@@ -53,8 +54,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   <p data-status role="status"></p>
   <div class="ss-controls"><button data-settings aria-expanded="false">実験条件</button><button data-reset>リセット</button></div>
   <div data-options hidden><button data-clear>白紙にする</button><button data-rotate>四分の一回転</button><button data-mirror>鏡映</button><label>広がりの速度 <select data-speed><option value="430">標準</option><option value="900">ゆっくり</option><option value="0">動きなし</option></select></label></div>
-  <details><summary>数学のしくみ</summary><p>どの絵も正方形の八つの回転・鏡映の応答で五つの成分に分かれます。成分の上に一マス描くと、八つの写しを指標で重み付けしたものが同時にその成分へ加わります。</p><p data-tex="P_\\chi=\\frac{d_\\chi}{8}\\sum_{g\\in D_4}\\chi(g^{-1})\\rho(g)"></p><p>重ね合わせの濃度は成分に掛ける係数です。すべての係数を一にして足すと原画に戻ります。係数を変えても成分の筆跡は保存されます。二次元型の絵はその型の複数のコピーを含む等型成分です。正負の色尺度は全ての図で共通です。</p><p>色が広がる順番は筆の効果を追うための演出です。射影自体には時刻がありません。</p></details>`;
+  <details><summary>数学のしくみ</summary><p>65×65の絵は正方形の八つの回転・鏡映の応答で五つの成分に分かれます。成分の上に描くと、八つの写しを指標で重み付けしたものが同時にその成分へ加わります。</p><p data-tex="P_\\chi=\\frac{d_\\chi}{8}\\sum_{g\\in D_4}\\chi(g^{-1})\\rho(g)"></p><p>重ね合わせの濃度は成分に掛ける係数です。すべての係数を一にして足すと原画に戻ります。係数を変えても成分の筆跡は保存されます。二次元型の絵はその型の複数のコピーを含む等型成分です。正負の色尺度は全ての図で共通です。</p><p>色が広がる順番は筆の効果を追うための演出です。射影自体には時刻がありません。</p></details>`;
   const main = root.querySelector('[data-board]');
+  const undo = root.querySelector('[data-undo]');
+  const raster = document.createElement('canvas');
+  raster.width = raster.height = size;
+  const rasterContext = raster.getContext('2d');
+  const pixels = rasterContext.createImageData(size, size);
+  const undoStack = [];
   const guide = root.querySelector('[data-guide]');
   guide.id = `ss-guide-${crypto.randomUUID?.() ?? Math.random().toString(36).slice(2)}`;
   main.setAttribute('aria-describedby', guide.id);
@@ -68,14 +75,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const heading = root.querySelector('[data-heading]');
   const tiles = new Map([...root.querySelectorAll('[data-layer]')].map(button => [button.dataset.layer, button]));
   let source = initial(), parts = decompose(source), layer = 'source', mode = 'paint';
-  let gains = unitGains(), cursor = -1, pointer = null, previous = -1, selectedType = 'E';
+  let gains = unitGains(), cursor = -1, pointer = null, previous = null, stroke = null, selectedType = 'E';
   let drag = null, skipClick = false, clickTimer = 0;
   const dragGhost = document.createElement('canvas');
   dragGhost.width = dragGhost.height = 100;
   dragGhost.className = 'ss-drag-ghost';
   dragGhost.hidden = true;
   root.append(dragGhost);
-  let frame = 0, disposed = false;
+  let frame = 0, disposed = false, brushCursor = null;
   const transitions = new Map();
 
   function atTime(change, now) {
@@ -86,18 +93,24 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function drawGrid(canvas, values, type, focus = -1, now = performance.now()) {
     const ctx = canvas.getContext('2d'), step = canvas.width / size;
     const changes = transitions.get(type);
-    values.forEach((value, i) => {
-      const x = i % size * step, y = Math.floor(i / size) * step;
+    for (let i = 0; i < count; i++) {
       const change = changes?.get(i);
-      ctx.fillStyle = color(change ? atTime(change, now) : value);
-      ctx.fillRect(x, y, step, step);
-      if (change && now >= change.begin && now < change.end) {
-        ctx.strokeStyle = `rgba(136,78,28,${.8 * (change.end - now) / (change.end - change.begin)})`;
-        const pad = step * .14;
-        ctx.lineWidth = Math.max(1, step * .08);
-        ctx.strokeRect(x + pad, y + pad, step - 2 * pad, step - 2 * pad);
-      }
-    });
+      const value = change ? atTime(change, now) : values[i];
+      const shade = Math.round(Math.tanh(Math.abs(value) * 1.55) * (shadeCount - 1));
+      const [r, g, b] = colors[Number(value >= 0)][shade];
+      const pixel = i * 4;
+      pixels.data[pixel] = r; pixels.data[pixel+1] = g; pixels.data[pixel+2] = b; pixels.data[pixel+3] = 255;
+    }
+    rasterContext.putImageData(pixels, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(raster, 0, 0, canvas.width, canvas.height);
+    if (canvas.width >= 300 && changes && changes.size < 160) for (const [i, change] of changes) {
+      if (now < change.begin || now >= change.end) continue;
+      const x = i % size * step, y = Math.floor(i / size) * step;
+      ctx.strokeStyle = `rgba(136,78,28,${.65 * (change.end - now) / (change.end - change.begin)})`;
+      ctx.lineWidth = Math.max(.7, step * .07);
+      ctx.strokeRect(x + 1, y + 1, step - 2, step - 2);
+    }
     if (focus !== -1) {
       const x = focus % size * step, y = Math.floor(focus / size) * step;
       ctx.strokeStyle = '#fffefa'; ctx.lineWidth = Math.max(1.5, step * .2);
@@ -117,6 +130,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const value = composition();
     const comparison = layer === 'source' && !combined ? selectedType : 'source';
     drawGrid(main, combined ? value : readLayer(layer), combined ? 'mix' : layer, cursor, now);
+    if (brushCursor && !combined) {
+      const ctx = main.getContext('2d'), pitch = main.width / size;
+      const radius = Number(root.querySelector('[data-width]').value) * pitch / 2;
+      ctx.beginPath(); ctx.arc(brushCursor[0]*pitch, brushCursor[1]*pitch, radius, 0, 2*Math.PI);
+      ctx.lineWidth = 3; ctx.strokeStyle = '#fffefa'; ctx.stroke();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = '#21463e'; ctx.stroke();
+    }
     drawGrid(reference, readLayer(comparison), comparison, cursor, now);
     drawGrid(mixed, value, 'mix', cursor, now);
     for (const [type, button] of tiles) {
@@ -144,7 +164,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.layer = layer;
     root.dataset.mode = mode;
     root.dataset.gain = String(gains[selectedType]);
-    root.dataset.error = Math.max(...source.map((value, i) => Math.abs(value - composition()[i]))).toFixed(8);
+    const mixture = composition();
+    root.dataset.error = Math.max(...source.map((value, i) => Math.abs(value - mixture[i]))).toFixed(8);
     draw();
   }
 
@@ -189,75 +210,96 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.animating = 'true';
   }
 
-  function paint(index) {
+  function saveStroke() {
+    undoStack.push({ source, parts });
+    if (undoStack.length > 24) undoStack.shift();
+    undo.disabled = false;
+  }
+  function undoStroke() {
+    if (pointer !== null && main.hasPointerCapture(pointer)) main.releasePointerCapture(pointer);
+    pointer = null; previous = null; stroke = null;
+    const state = undoStack.pop();
+    if (!state) return;
+    stop();
+    ({ source, parts } = state);
+    undo.disabled = undoStack.length === 0;
+    refresh('一筆戻しました。');
+  }
+  function startStroke() {
+    return {
+      base: readLayer(layer), applied: new Map(), saved: false,
+      brush: Number(root.querySelector('[data-brush]').value), width: Number(root.querySelector('[data-width]').value),
+    };
+  }
+  function paint(a, b, record) {
     if (mode !== 'paint') return;
+    const edits = new Map();
+    const footprint = brushCoverage(size, a, b, record.width);
+    for (const [i, coverage] of footprint) {
+      const increase = coverage - (record.applied.get(i) ?? 0);
+      if (increase <= 1e-10) continue;
+      record.applied.set(i, coverage);
+      let delta;
+      if (layer === 'source') delta = record.brush - record.base[i];
+      else delta = record.brush ? record.brush * .55 : -record.base[i];
+      if (Math.abs(delta) > 1e-10) edits.set(i, delta * increase);
+    }
+    if (!edits.size) return;
+    if (!record.saved) { saveStroke(); record.saved = true; }
     const old = snapshot();
-    const brush = +root.querySelector('[data-brush]').value;
     if (layer === 'source') {
-      if (source[index] === brush) return;
-      const delta = brush - source[index];
-      source = source.map((value, i) => i === index ? brush : value);
-      for (const type of types) parts = editComponent(parts, type, index, delta);
+      source = addDelta(source, edits);
+      parts = Object.fromEntries(types.map(type => [type, addDelta(parts[type], projectDelta(count, type, edits))]));
     } else {
-      let delta = brush * .55;
-      if (!brush) {
-        const diagonal = projectedBrush(count, layer, index).get(index);
-        delta = diagonal ? -parts[layer][index] / diagonal : 0;
-      }
-      parts = editComponent(parts, layer, index, delta);
+      parts = { ...parts, [layer]: addDelta(parts[layer], projectDelta(count, layer, edits)) };
       source = sum(Object.values(parts));
     }
     const changed = readLayer(layer).filter((value, i) => Math.abs(value - old[layer][i]) > 1e-9).length;
     root.dataset.changed = String(changed);
-    root.dataset.strokes = String(Number(root.dataset.strokes || 0) + 1);
-    const message = layer === 'source' ? '筆の跡が五つの絵にも現れます。'
-      : changed ? `一筆が ${changed} マスに現れました。変わったのはこの成分と原画です。` : 'ここでは対称性によって筆が打ち消されます。別の場所を試してください。';
+    root.dataset.strokes = String(Number(root.dataset.strokes || 0) + edits.size);
+    const message = layer === 'source' ? '筆の跡が成分と重ね合わせにも現れます。'
+      : changed ? `この成分の ${changed} マスと、対応する原画が変わりました。` : 'この付近では筆の成分が打ち消されます。';
     if (status.textContent !== message) status.textContent = message;
-    root.dataset.error = Math.max(...source.map((value, i) => Math.abs(value - composition()[i]))).toFixed(8);
-    animate(old, index);
+    root.dataset.error = Math.max(...recompose(parts, gains).map((value, i) => Math.abs(value - source[i]))).toFixed(8);
+    animate(old, cursor);
   }
 
-  function indexAt(event) {
+  function positionAt(event) {
     const box = main.getBoundingClientRect();
-    const x = Math.floor((event.clientX - box.left) * size / box.width);
-    const y = Math.floor((event.clientY - box.top) * size / box.height);
-    return x >= 0 && x < size && y >= 0 && y < size ? y * size + x : -1;
+    return [(event.clientX - box.left) * size / box.width, (event.clientY - box.top) * size / box.height]
+      .map(value => Math.max(0, Math.min(size - 1e-6, value)));
   }
-  function trace(from, to) {
-    const x = from % size, y = Math.floor(from / size);
-    const dx = to % size - x, dy = Math.floor(to / size) - y;
-    const steps = Math.max(Math.abs(dx), Math.abs(dy));
-    for (let t = 1; t <= steps; t++) paint(Math.round(y + dy * t / steps) * size + Math.round(x + dx * t / steps));
-  }
-
+  const cellAt = ([x, y]) => Math.floor(y) * size + Math.floor(x);
   main.addEventListener('pointerdown', event => {
     if (mode !== 'paint' || pointer !== null || event.button !== 0) return;
-    previous = indexAt(event);
-    if (previous < 0) return;
+    previous = positionAt(event);
     pointer = event.pointerId;
     main.setPointerCapture(pointer);
-    cursor = previous;
-    paint(previous);
+    cursor = cellAt(previous);
+    stroke = startStroke();
+    paint(previous, previous, stroke);
   }, { signal });
   main.addEventListener('pointermove', event => {
-    if (event.pointerId !== pointer) return;
-    const current = indexAt(event);
-    if (current >= 0 && current !== previous) { cursor = current; trace(previous, current); previous = current; }
-  }, { signal });
-  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    main.addEventListener(event, () => { pointer = null; previous = -1; }, { signal });
-  }
-  main.addEventListener('pointermove', event => {
-    if (pointer !== null || event.pointerType === 'touch') return;
-    const index = indexAt(event);
-    if (index >= 0 && cursor !== index) {
-      cursor = index;
-      if (!frame) draw();
+    if (event.pointerId === pointer) {
+      const point = positionAt(event);
+      brushCursor = point;
+      cursor = cellAt(point);
+      paint(previous, point, stroke);
+      previous = point;
+    } else if (pointer === null && event.pointerType !== 'touch') {
+      brushCursor = positionAt(event);
+      cursor = cellAt(brushCursor);
+      if (!frame) frame = requestAnimationFrame(tick);
     }
   }, { signal });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    main.addEventListener(event, () => { pointer = null; previous = null; stroke = null; }, { signal });
+  }
+  main.addEventListener('pointerleave', () => { brushCursor = null; if (!frame) frame = requestAnimationFrame(tick); }, { signal });
   main.addEventListener('focus', () => { if (cursor < 0) cursor = Math.floor(count / 2); draw(); }, { signal });
   main.addEventListener('keydown', event => {
     if (mode !== 'paint') return;
+    brushCursor = null;
     const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
     const offset = directions[event.key];
     if (offset) {
@@ -265,7 +307,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       cursor = within(Math.floor(cursor / size) + offset[1]) * size + within(cursor % size + offset[0]);
       status.textContent = `${Math.floor(cursor / size) + 1} 行 ${cursor % size + 1} 列。筆の位置の濃度は ${readLayer(layer)[cursor].toFixed(2)} です。`;
       draw();
-    } else if (event.key === ' ' || event.key === 'Enter') paint(cursor);
+    } else if (event.key === ' ' || event.key === 'Enter') {
+      const point = [cursor % size + .5, Math.floor(cursor / size) + .5];
+      paint(point, point, startStroke());
+    }
     else return;
     event.preventDefault();
   }, { signal });
@@ -274,6 +319,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); draw(); } }, { signal });
   motion.addEventListener('change', () => { stop(); draw(); }, { signal });
   root.querySelector('[data-speed]').addEventListener('change', () => { stop(); draw(); }, { signal });
+  undo.addEventListener('click', undoStroke, { signal });
+  root.addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 'z') {
+      event.preventDefault(); undoStroke();
+    }
+  }, { signal });
   gain.addEventListener('input', event => changeGain(selectedType, Number(event.target.value), false), { signal });
   gain.addEventListener('change', () => { status.textContent = '濃度の差は重ね合わせだけに現れます。'; }, { signal });
   toggle.addEventListener('click', () => changeGain(selectedType, gains[selectedType] ? 0 : 1), { signal });
@@ -327,11 +378,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       refresh(`${labels[type]}を表示しています。`);
     } else if (button.matches('[data-reset],[data-clear],[data-rotate],[data-mirror]')) {
       stop();
+      if (!button.hasAttribute('data-reset')) saveStroke();
       if (button.matches('[data-rotate],[data-mirror]')) source = act(source, { k: button.hasAttribute('data-rotate') ? 1 : 0, s: button.hasAttribute('data-mirror') });
       else if (button.hasAttribute('data-clear')) source = Array(count).fill(0);
       else {
-        source = initial(); layer = 'source'; mode = 'paint'; gains = unitGains(); selectedType = 'E'; cursor = -1;
+        source = initial(); layer = 'source'; mode = 'paint'; gains = unitGains(); selectedType = 'E'; cursor = -1; brushCursor = null;
         root.querySelector('[data-brush]').value = '1';
+        root.querySelector('[data-width]').value = '4';
+        undoStack.length = 0; undo.disabled = true;
         root.querySelector('[data-speed]').value = '430';
         root.dataset.strokes = '0';
       }
@@ -342,6 +396,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   stop();
   refresh('原画の一筆が、成分と重ね合わせにも現れます。');
   await math.render(root);
+  root.dataset.samples = String(size);
   root.dataset.ready = 'true';
   return { destroy() { disposed = true; stop(); clearTimeout(clickTimer); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
 }

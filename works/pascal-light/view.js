@@ -2,6 +2,7 @@ import { rows, parentCells, ancestryLayers, lucasNonzero, lucasFactors, lucasBlo
 
 const ROWS = 256;
 const PALETTE = ['#eee6d5', '#30666a', '#b35939', '#6f5085', '#bf902c'];
+const MAX_ZOOM = 16;
 const MARK = '#201a2d';
 const SCALE_INK = '#874389';
 const STEP = 2.52;
@@ -20,7 +21,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <figure>
         <figcaption>256段の剰余</figcaption>
         <canvas data-overview width="${WIDTH * 2}" height="${HEIGHT * 2}" tabindex="0"
-          aria-label="剰余の三角形。押してマスを拡大し、矢印キーで移動" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Home End"></canvas>
+          aria-label="剰余の三角形。押してマスを拡大し、矢印キーで移動" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Home End + -"></canvas>
+        <div class="pascal-scale">
+          <button data-smaller type="button" aria-label="縮小">−</button>
+          <output data-magnification aria-live="off">1倍</output>
+          <button data-larger type="button" aria-label="拡大">＋</button>
+          <span>選んだマスを中心に見る</span>
+        </div>
       </figure>
       <figure>
         <figcaption>枠の中 · 親をたどる</figcaption>
@@ -49,6 +56,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     </section>
     <details><summary>親の和と進法で生まれる模様</summary>
       <p>一つのマスを押すと、値を作った一段上の親まで線が伸びます。その親にも親がいるので、線がさらに分かれます。薄い生成り色は余りがゼロのマスです。色は余りの値を示します。端からはみ出す親はゼロとして扱います。</p>
+      <p>マスを選び、図をダブルクリックするか、＋と−でその周りを拡大・縮小できます。キーボードでは＋と−、または拡大ボタンを使えます。同じ色の規則で、小さな区画にも似た模様が現れるか確かめられます。</p>
       <p>矢印キーでマスを選び、Enterで親をたどり直せます。HomeとEndは同じ段の両端へ移ります。上の段へ進むときは同じ列を優先して選びます。</p>
       <p data-display="true" data-tex="a_{n,k}\\equiv a_{n-1,k-1}+a_{n-1,k}\\pmod{p}"></p>
       <p>割る数が素数のとき、Lucasの定理で段と列の対応する桁ごとの二項係数を掛けると、マスの余りになります。列の桁が段の桁を超えると、その因子はゼロになります。大きい桁を固定し、小さい桁だけ動かすと、同じ小さな三角形が拡大した区画に繰り返されます。</p>
@@ -69,6 +77,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const motifContext = motif.getContext('2d');
   const overviewContext = overview.getContext('2d');
   const lensContext = lens.getContext('2d');
+  const smaller = root.querySelector('[data-smaller]');
+  const larger = root.querySelector('[data-larger]');
+  const magnification = root.querySelector('[data-magnification]');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const events = new AbortController();
   let selected = { row: 128, column: 64 };
@@ -80,6 +91,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let place = 4;
   let block;
   let showBlock = false;
+  let targetZoom = 1;
+  let camera = { zoom: 1, left: 0, top: 0 };
+  let cameraFrame = 0;
 
   const overviewPoint = (row, column) => [
     WIDTH / 2 + STEP * centered(row, column),
@@ -108,9 +122,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function drawOverview() {
+    const { zoom, left, top } = camera;
     overviewContext.resetTransform();
-    overviewContext.drawImage(background, 0, 0);
-    overviewContext.setTransform(2, 0, 0, 2, 0, 0);
+    overviewContext.fillStyle = '#fbf8f0';
+    overviewContext.fillRect(0, 0, overview.width, overview.height);
+    overviewContext.setTransform(2 * zoom, 0, 0, 2 * zoom, -2 * zoom * left, -2 * zoom * top);
+    overviewContext.imageSmoothingEnabled = false;
+    overviewContext.drawImage(background, 0, 0, WIDTH, HEIGHT);
+    root.dataset.zoomVisible = String(zoom);
     if (block && showBlock) {
       const paint = overviewContext;
       const { rowStart, columnStart, size } = block;
@@ -131,7 +150,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       paint.moveTo(...corners[0]);
       for (const corner of corners.slice(1)) paint.lineTo(...corner);
       paint.closePath();
-      paint.lineWidth = 1.5;
+      paint.lineWidth = 1.5 / zoom;
       paint.strokeStyle = SCALE_INK;
       paint.fillStyle = '#763d7318';
       paint.fill();
@@ -140,15 +159,54 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     const [x, y] = overviewPoint(selected.row, selected.column);
     overviewContext.strokeStyle = '#fbf8f0';
-    overviewContext.lineWidth = 5;
-    overviewContext.strokeRect(x - 15, y - 15, 30, 30);
+    overviewContext.lineWidth = 5 / zoom;
+    const radius = Math.max(15 / zoom, STEP * .64);
+    overviewContext.strokeRect(x - radius, y - radius, radius * 2, radius * 2);
     overviewContext.strokeStyle = MARK;
-    overviewContext.lineWidth = 1.6;
-    overviewContext.strokeRect(x - 15, y - 15, 30, 30);
+    overviewContext.lineWidth = 1.6 / zoom;
+    overviewContext.strokeRect(x - radius, y - radius, radius * 2, radius * 2);
     overviewContext.fillStyle = MARK;
     overviewContext.beginPath();
-    overviewContext.arc(x, y, 2.3, 0, 2 * Math.PI);
+    overviewContext.arc(x, y, 2.3 / zoom, 0, 2 * Math.PI);
     overviewContext.fill();
+  }
+
+  function follow(instant = false) {
+    cancelAnimationFrame(cameraFrame);
+    const [x, y] = overviewPoint(selected.row, selected.column);
+    const width = WIDTH / targetZoom, height = HEIGHT / targetZoom;
+    const end = {
+      zoom: targetZoom,
+      left: Math.max(0, Math.min(WIDTH - width, x - width / 2)),
+      top: Math.max(0, Math.min(HEIGHT - height, y - height / 2)),
+    };
+    root.dataset.zoom = String(targetZoom);
+    magnification.value = `${targetZoom}倍`;
+    smaller.disabled = targetZoom === 1;
+    larger.disabled = targetZoom === MAX_ZOOM;
+    if (instant || reduced.matches || (camera.zoom === end.zoom && camera.left === end.left && camera.top === end.top)) {
+      camera = end;
+      drawOverview();
+      return;
+    }
+    const start = camera;
+    const began = performance.now();
+    function paint(now) {
+      const t = Math.min(1, (now - began) / 240), easing = t * t * (3 - 2 * t);
+      const zoom = start.zoom + (end.zoom - start.zoom) * easing;
+      // Interpolate viewport centers to keep the selection inside the frame.
+      const centerX = (start.left + WIDTH / (2 * start.zoom)) * (1 - easing) + (end.left + WIDTH / (2 * end.zoom)) * easing;
+      const centerY = (start.top + HEIGHT / (2 * start.zoom)) * (1 - easing) + (end.top + HEIGHT / (2 * end.zoom)) * easing;
+      camera = { zoom, left: centerX - WIDTH / (2 * zoom), top: centerY - HEIGHT / (2 * zoom) };
+      drawOverview();
+      if (t < 1) cameraFrame = requestAnimationFrame(paint);
+    }
+    cameraFrame = requestAnimationFrame(paint);
+  }
+
+  function zoomBy(factor) {
+    targetZoom = Math.max(1, Math.min(MAX_ZOOM, targetZoom * factor));
+    follow();
   }
 
   function drawLens() {
@@ -278,7 +336,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     selected = { row: knownRow, column: Math.max(0, Math.min(knownRow, column)) };
     layers = ancestryLayers(selected.row, selected.column, 5);
     drawDigits();
-    drawOverview();
+    follow();
     reveal();
     const value = data[selected.row][selected.column];
     const parents = parentCells(selected.row, selected.column);
@@ -312,8 +370,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
   overview.addEventListener('click', (event) => {
     const [x, y] = point(event, overview, WIDTH, HEIGHT);
-    choose(Math.round((y - MARGIN) / STEP), (x - WIDTH / 2) / STEP);
+    const worldX = camera.left + x / camera.zoom;
+    const worldY = camera.top + y / camera.zoom;
+    choose(Math.round((worldY - MARGIN) / STEP), (worldX - WIDTH / 2) / STEP);
   }, { signal: events.signal });
+  overview.addEventListener('dblclick', () => zoomBy(2), { signal: events.signal });
+  overview.addEventListener('wheel', (event) => {
+    if (!event.altKey || !event.deltaY) return;
+    event.preventDefault();
+    zoomBy(event.deltaY < 0 ? 2 : .5);
+  }, { signal: events.signal, passive: false });
+  larger.addEventListener('click', () => zoomBy(2), { signal: events.signal });
+  smaller.addEventListener('click', () => zoomBy(.5), { signal: events.signal });
   lens.addEventListener('click', (event) => {
     const [x, y] = point(event, lens, LENS_WIDTH, LENS_HEIGHT);
     choose(Math.round((y - LENS_HEIGHT * .65) / LENS_STEP) + selected.row,
@@ -329,6 +397,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     else if (event.key === 'Home') select(row, 0);
     else if (event.key === 'End') select(row, row);
     else if (event.key === 'Enter') reveal();
+    else if (event.key === '+' || event.key === '=') zoomBy(2);
+    else if (event.key === '-' || event.key === '−') zoomBy(.5);
     else return;
     event.preventDefault();
   }
@@ -344,14 +414,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     control.value = '2';
     place = 4;
     showBlock = false;
+    targetZoom = 1;
     data = rows(ROWS, 2);
     cacheOverview();
     select(128, 64);
   }, { signal: events.signal });
-  reduced.addEventListener('change', () => { if (reduced.matches) reveal(); }, { signal: events.signal });
+  reduced.addEventListener('change', () => { if (reduced.matches) { follow(true); reveal(); } }, { signal: events.signal });
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) return;
     clearTimeout(timer);
+    follow(true);
     visible = layers.length;
     drawLens();
   }, { signal: events.signal });
@@ -365,5 +437,5 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   select(128, 64);
   root.dataset.ready = 'true';
 
-  return { destroy() { clearTimeout(timer); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
+  return { destroy() { cancelAnimationFrame(cameraFrame); clearTimeout(timer); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
 }

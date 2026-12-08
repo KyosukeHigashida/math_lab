@@ -76,3 +76,13 @@
   .sand-landscape .sand-composition { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sand-landscape .sand-composition figure:last-child { grid-column: 1 / -1; width: min(100%, 13rem); }
 }
+
+.sand-landscape .sand-overlay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, 11rem); align-items: start; gap: 1rem; border-block-start: 1px solid #c5cec3; padding-top: 1.15rem; margin-block: 1.7rem; }
+.sand-landscape .sand-overlay h2 { margin: 0 0 .55rem; font-size: 1.3rem; }
+.sand-landscape .sand-overlay p { margin-block: .45rem .75rem; }
+.sand-landscape .sand-overlay canvas { border-color: #4c938c; cursor: default; touch-action: auto; }
+.sand-landscape .sand-controls button:disabled { opacity: .62; }
+@media (max-width: 550px) {
+  .sand-landscape .sand-overlay { grid-template-columns: minmax(0, 1fr); }
+  .sand-landscape .sand-overlay figure { width: min(100%, 10.5rem); }
+}

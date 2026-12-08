@@ -14,6 +14,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const patternId = `shear-threads-${++nextPattern}`;
   root.innerHTML = `
+    <div class="shear-design-control"><button type="button" data-studio aria-pressed="false">一マスの図柄を描く</button></div>
+    <div class="shear-surfaces">
+    <figure class="shear-source" hidden><figcaption>布の一マスになる図柄</figcaption>
+      <svg viewBox="0 0 100 100" tabindex="0" role="application" aria-label="図柄の一マス。矢印で位置、スペースで描き始め、Enterで筆を離します。" data-source-studio>
+        <rect x="1" y="1" width="98" height="98" class="shear-source-square"/><path d="M50 3V97M3 50H97" class="shear-source-guide"/>
+        <g transform="translate(0 100) scale(100 -100)" data-source-plane><g data-source-motif></g><circle data-pencil r=".025"/></g>
+      </svg><p>図柄が布全体に繰り返されます。</p>
+      <button type="button" data-erase-stitch>最後の線を消す</button><button type="button" data-default-motif>元の図柄に戻す</button>
+    </figure>
     <svg class="shear-cloth" viewBox="0 0 720 455" role="group" aria-label="面積を保つ二つのせん断を重ねた織り目">
       <defs><pattern id="${patternId}" width="2" height="2" patternUnits="userSpaceOnUse">
         <rect width="2" height="2" fill="#f5ead5"/>
@@ -24,7 +33,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <path d="M1 0V2M0 1H2" fill="none" stroke="#71806e" stroke-width=".009"/>
       </pattern><pattern id="${patternId}-compare" width="1" height="1" patternUnits="userSpaceOnUse">
         <path d="M0 0H1V1H0ZM0 .5Q.5 -.13 1 .5Q.5 1.13 0 .5Z" fill="none" stroke="#fcf4d8" stroke-width=".036" stroke-opacity=".78"/>
-      </pattern></defs>
+      </pattern><pattern id="${patternId}-authored" width="1" height="1" patternUnits="userSpaceOnUse"><rect width="1" height="1" fill="#ecdcb7"/><g data-authored-motif></g></pattern>
+      <pattern id="${patternId}-authored-compare" width="1" height="1" patternUnits="userSpaceOnUse"><g data-authored-reference></g></pattern></defs>
       <g data-plane transform="translate(345 278) scale(103 -103)">
         <rect data-fabric x="-512" y="-512" width="1024" height="1024" fill="url(#${patternId})"/>
         <rect data-comparison x="-512" y="-512" width="1024" height="1024" fill="url(#${patternId}-compare)" style="display:none"/>
@@ -34,7 +44,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <path data-guide class="shear-guide"/>
         <g data-handle tabindex="0" role="slider" aria-label="選んだずれを調整" aria-valuemin="-1" aria-valuemax="1"><circle class="shear-hit" r=".24"/><circle r=".12" class="shear-grip"/><path data-grip/></g>
       </g>
-    </svg>
+    </svg></div>
     <div class="shear-reading">
       <div><p class="shear-observation" aria-live="polite"></p><label class="shear-overlay"><input type="checkbox" data-overlay> 比較の織り目を重ねる</label></div>
       <figure class="shear-section"><svg viewBox="0 0 180 106" role="img" aria-label="せん断する前後で線の長さが同じ断面図">
@@ -71,10 +81,30 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const replay = root.querySelector('[data-replay]');
   const speed = root.querySelector('[data-speed]');
   const pin = root.querySelector('[data-pin]');
+  const studio = root.querySelector('[data-studio]');
+  const source = root.querySelector('[data-source-studio]');
+  const sourcePlane = root.querySelector('[data-source-plane]');
+  const pencil = root.querySelector('[data-pencil]');
+  const eraseStitch = root.querySelector('[data-erase-stitch]');
+  let stitches = [], activeStitch = null, stitchPointer = null, pen = [.5, .5], sketching = false;
   let operations = initial(), selected = 0, saved = null, zoom = 103;
   let frame = 0, elapsed = 0, lastFrame = 0, drag = null, sequenceDrag = null;
 
-  function reference() { return saved ?? composeShears([...operations].reverse()); }
+  function reference() { return saved?.matrix ?? composeShears([...operations].reverse()); }
+  function motifLines(points, ink, width) {
+    return points.map(stitch => `<polyline points="${polygon(stitch)}" fill="none" stroke="${ink}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+  }
+  function drawMotif() {
+    const referenceStitches = saved?.stitches ?? stitches;
+    root.dataset.stitches = String(stitches.length);
+    root.querySelector('[data-source-motif]').innerHTML = motifLines(stitches, '#38665b', '.032');
+    root.querySelector('[data-authored-motif]').innerHTML = motifLines(stitches, '#38665b', '.032');
+    root.querySelector('[data-authored-reference]').innerHTML = motifLines(referenceStitches, '#fff9e4', '.043');
+    fabric.setAttribute('fill', `url(#${patternId}${stitches.length ? '-authored' : ''})`);
+    comparison.setAttribute('fill', `url(#${patternId}${referenceStitches.length ? '-authored' : ''}-compare)`);
+    pencil.setAttribute('cx', pen[0]); pencil.setAttribute('cy', pen[1]);
+    eraseStitch.disabled = !stitches.length;
+  }
   function fit() {
     const shapes = [reference(), ...operations.map((_, i) => composeShears(operations, i + 1))].flatMap(m => cell(m));
     const max = Math.max(1.9, ...shapes.flat().map(Math.abs));
@@ -245,13 +275,62 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     operations.splice(selected, 1); selected = Math.min(selected, operations.length - 1); changeSequence();
   }, listen);
   overlay.addEventListener('change', () => { comparison.style.display = overlay.checked ? '' : 'none'; }, listen);
-  pin.addEventListener('click', () => { saved = saved ? null : composeShears(operations); fit(); drawStrip(); finish(); }, listen);
+  pin.addEventListener('click', () => {
+    saved = saved ? null : { matrix: composeShears(operations), stitches: stitches.map(stitch => stitch.map(point => [...point])) };
+    drawMotif(); fit(); drawStrip(); finish();
+  }, listen);
+  function sourcePoint(event) {
+    const pt = new DOMPoint(event.clientX, event.clientY).matrixTransform(sourcePlane.getScreenCTM().inverse());
+    return [pt.x, pt.y].map(value => Math.max(.012, Math.min(.988, value)));
+  }
+  function startStitch() {
+    if (stitches.length >= 48) return;
+    activeStitch = [[...pen]];
+    stitches.push(activeStitch);
+  }
+  function extendStitch() {
+    if (!activeStitch || activeStitch.length >= 500) return;
+    const last = activeStitch.at(-1);
+    if (Math.hypot(last[0] - pen[0], last[1] - pen[1]) >= .003) activeStitch.push([...pen]);
+  }
+  studio.addEventListener('click', () => {
+    const panel = root.querySelector('.shear-source');
+    panel.hidden = !panel.hidden;
+    studio.setAttribute('aria-pressed', String(!panel.hidden));
+    studio.textContent = panel.hidden ? '一マスの図柄を描く' : '作画を閉じる';
+  }, listen);
+  source.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || stitchPointer !== null) return;
+    stitchPointer = event.pointerId; source.setPointerCapture(stitchPointer); source.focus({ preventScroll: true });
+    pen = sourcePoint(event); startStitch(); drawMotif();
+  }, listen);
+  source.addEventListener('pointermove', event => {
+    if (event.pointerId !== stitchPointer) return;
+    pen = sourcePoint(event); extendStitch(); drawMotif();
+  }, listen);
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) source.addEventListener(type, event => {
+    if (event.pointerId === stitchPointer) { stitchPointer = null; activeStitch = null; }
+  }, listen);
+  source.addEventListener('keydown', event => {
+    const offsets = { ArrowLeft: [-.05, 0], ArrowRight: [.05, 0], ArrowUp: [0, .05], ArrowDown: [0, -.05] };
+    if (!Object.hasOwn(offsets, event.key) && ![' ', 'Enter'].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === ' ') { startStitch(); sketching = true; }
+    else if (event.key === 'Enter') { activeStitch = null; sketching = false; }
+    else {
+      pen = pen.map((value, i) => Math.max(.012, Math.min(.988, value + offsets[event.key][i])));
+      if (sketching) extendStitch();
+    }
+    drawMotif();
+  }, listen);
+  eraseStitch.addEventListener('click', () => { activeStitch = null; sketching = false; stitches.pop(); drawMotif(); }, listen);
+  root.querySelector('[data-default-motif]').addEventListener('click', () => { activeStitch = null; sketching = false; stitches = []; drawMotif(); }, listen);
   replay.addEventListener('click', () => { if (frame) pause(); else animate(elapsed === 0); }, listen);
-  root.querySelector('[data-reset]').addEventListener('click', () => { operations = initial(); saved = null; selected = 0; overlay.checked = false; comparison.style.display = 'none'; fit(); drawStrip(); finish(); }, listen);
+  root.querySelector('[data-reset]').addEventListener('click', () => { operations = initial(); saved = null; selected = 0; stitches = []; activeStitch = null; sketching = false; drawMotif(); overlay.checked = false; comparison.style.display = 'none'; fit(); drawStrip(); finish(); }, listen);
   motion.addEventListener('change', finish, listen);
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }, listen);
   await math.render(root);
-  fit(); drawStrip(); draw();
+  drawMotif(); fit(); drawStrip(); draw();
   root.dataset.ready = 'true';
   return { destroy() { cancelAnimationFrame(frame); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
 }

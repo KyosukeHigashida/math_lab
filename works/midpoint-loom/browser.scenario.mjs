@@ -42,6 +42,17 @@ export default async function ({ page, work, assert, width, browserName }) {
   const paused = await work.locator('[data-current]').getAttribute('points');
   await page.waitForTimeout(400);
   assert.equal(await work.locator('[data-current]').getAttribute('points'), paused);
+  const time = work.locator('[name=generation]');
+  await time.fill('3');
+  assert.equal(await work.getAttribute('data-result'), '3');
+  const third = await work.locator('[data-current]').getAttribute('points');
+  await time.press('Home');
+  assert.equal(await work.getAttribute('data-result'), '0');
+  assert.notEqual(await work.locator('[data-current]').getAttribute('points'), third);
+  await time.fill('3');
+  assert.equal(await work.locator('[data-current]').getAttribute('points'), third);
+  await work.locator('[data-step]').press('Enter');
+  assert.equal(await work.getAttribute('data-result'), '4');
   await work.locator('[data-reset]').click();
   assert.equal(await center.getAttribute('transform'), first);
   assert.equal(await work.getAttribute('data-focus-mode'), '0');

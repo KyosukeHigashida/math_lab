@@ -43,3 +43,31 @@ export function projectFundamental(point) {
 export function wallpaperStroke(points, turn, reflected, column, row) {
   return transformStroke(points, 4, turn, reflected).map(([x, y]) => [x + column, y + row]);
 }
+
+export const p4Region = [[0, 0], [.5, 0], [.5, .5], [0, .5]];
+
+export function foldWallpaperStroke(points) {
+  const fold = ([x, y]) => [Math.max(x, y), Math.min(x, y)];
+  return points.flatMap((point, i) => {
+    if (!i) return [fold(point)];
+    const previous = points[i - 1];
+    const d0 = previous[0] - previous[1], d1 = point[0] - point[1];
+    if (d0 * d1 >= 0) return [fold(point)];
+    const t = d0 / (d0 - d1);
+    const crossing = previous[0] + (point[0] - previous[0]) * t;
+    return [[crossing, crossing], fold(point)];
+  });
+}
+
+export function wallpaperStrokeDistance(points, point) {
+  let distance = Math.hypot(point[0] - points[0][0], point[1] - points[0][1]);
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = [points[i - 1], points[i]];
+    const dx = b[0] - a[0], dy = b[1] - a[1];
+    const norm = dx * dx + dy * dy;
+    if (!norm) continue;
+    const t = Math.max(0, Math.min(1, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / norm));
+    distance = Math.min(distance, Math.hypot(point[0] - a[0] - dx * t, point[1] - a[1] - dy * t));
+  }
+  return distance;
+}

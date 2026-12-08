@@ -25,3 +25,8 @@
 .pr-lab [data-cause] { color: #673917; font-weight: 650; padding-top: 10px; min-height: 1.8em; }
 .pr-lab [data-outcome] { margin-top: 4px; }
 .pr-lab [data-spark] { stroke: #ffefcf; stroke-width: 2; }
+.pr-lab [data-history] { pointer-events: none; }
+.pr-lab [data-history] circle { fill: #a74a23; }
+.pr-lab [data-history] circle[data-nearer=true] { fill: #337066; }
+.pr-lab [data-history] text { fill: #fffefa; font-size: 12px; font-weight: 700; }
+.pr-lab button:disabled { opacity: .48; }

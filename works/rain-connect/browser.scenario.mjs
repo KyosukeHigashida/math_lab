@@ -11,6 +11,11 @@ export default async function ({ page, work, assert, browserName, width }) {
   assert.equal(await work.getAttribute('data-result'), 'false');
   assert.equal(await work.locator('.rain-hints').getAttribute('open'), null);
   assert(await work.locator('[data-hint]').isHidden());
+  assert.equal(await work.getAttribute('data-component-selected'), 'false');
+  await map.press('Enter');
+  assert.equal(await work.getAttribute('data-component-selected'), 'true');
+  assert(Number(await work.getAttribute('data-component-size')) > 1);
+  assert.match(await work.locator('.rain-inspect').innerText(), /成分 .+ マス/);
 
   const before = await observed();
   await map.press('ArrowRight');
@@ -34,6 +39,12 @@ export default async function ({ page, work, assert, browserName, width }) {
   await setLevel('0.62');
   assert.equal(await work.getAttribute('data-result'), 'true');
   assert(Number(await work.getAttribute('data-merge')) > 1);
+  assert(Number(await work.getAttribute('data-witness')) > 0);
+  await setLevel('0.54');
+  assert.equal(await work.getAttribute('data-result'), 'false');
+  assert(Number(await work.getAttribute('data-split')) > 1);
+  assert(Number(await work.getAttribute('data-witness')) > 0);
+  assert.match(await work.locator('.rain-status').innerText(), /成分に分裂/);
   await work.locator('[name=edit]').check();
   await work.locator('[data-detail]').click();
   assert.equal(await work.getAttribute('data-edits'), '1');

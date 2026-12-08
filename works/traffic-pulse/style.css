@@ -37,3 +37,5 @@
 .traffic-workshop [data-leg="jam"] { color: #963e18; }
 .traffic-workshop [data-leg="car"]::before { content: '●'; margin-inline-end: .35rem; }
 .traffic-workshop [data-leg="jam"]::before { content: '◀'; margin-inline-end: .35rem; }
+
+.traffic-workshop .traffic-hint { margin-block: .25rem; color: #4c455c; font-size: .9rem; }

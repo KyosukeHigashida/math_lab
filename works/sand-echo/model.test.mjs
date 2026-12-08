@@ -95,3 +95,44 @@ test('the actual 5 × 5 group samples close under sum and stabilization and have
   assert(burningTest(ab, side).recurrent);
   assert.deepEqual(composeSand(ab, a, side), composeSand(a, composeSand(maximum, a, side), side));
 });
+
+test('batched stabilization and sparse wave give the same odometer as legal single firings', async () => {
+  const { stabilizeGrid, stabilizeBatched, advanceSparseWave } = await import('./model.js');
+  const side = 9;
+  const input = Array.from({ length: side ** 2 }, (_, i) => (i * 241 + i * i * 13) % 12);
+  const expected = stabilizeGrid(input, side);
+  const batched = stabilizeBatched(input, side);
+  assert.deepEqual([...batched.board], expected.board);
+  assert.deepEqual([...batched.counts], expected.counts);
+  assert.equal(batched.lost, expected.lost);
+  const board = input.slice(), counts = input.map(() => 0);
+  let active = new Set(unstable(board));
+  let lost = 0;
+  while (active.size) {
+    const wave = advanceSparseWave(board, side, active, counts);
+    active = wave.next;
+    lost += wave.lost;
+  }
+  assert.deepEqual({ board, counts, lost }, expected);
+});
+
+test('the stored 257-square identity expands to a true recurrent stable pattern', async () => {
+  const { expandOctant, symmetricIdentity, sandIdentity, burningAddition, advanceSparseWave } = await import('./model.js');
+  const { IDENTITY_257 } = await import('./media/identity257.js');
+  for (const side of [1, 3, 5, 9]) {
+    assert.deepEqual([...expandOctant(symmetricIdentity(side), side)], sandIdentity(side));
+  }
+  const side = 257, size = side * side;
+  assert.equal(IDENTITY_257.length, 8385);
+  const identity = expandOctant([...IDENTITY_257].map(Number), side);
+  assert(identity.every(value => Number.isInteger(value) && value >= 0 && value < 4));
+  const edge = burningAddition(side);
+  const board = identity.map((value, index) => value + edge[index]);
+  const counts = new Float64Array(size);
+  let active = new Set(unstable([...board]));
+  while (active.size) {
+    active = advanceSparseWave(board, side, active, counts).next;
+  }
+  assert(counts.every(value => value === 1));
+  assert.deepEqual(board, identity);
+});

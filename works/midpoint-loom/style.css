@@ -60,3 +60,15 @@
   .midpoint-loom[data-comparing="true"] .loom-comparison { grid-template-columns:minmax(0,1fr); }
   .midpoint-loom .loom-controls-primary :is(button, select) { font-size:.82rem; padding-inline:.5rem; }
 }
+
+/* Older outlines are the quiet underlay, current strands carry the color. */
+.midpoint-loom .loom-paper { fill:#f3f5ec; }
+.midpoint-loom [data-grid] path { stroke:#cbd7ce; opacity:.52; }
+.midpoint-loom [data-history] polygon { stroke:#4c7265; stroke-width:calc(1.1px + 1.2px * var(--generation)); }
+.midpoint-loom [data-traces] polyline { stroke-width:2.35; opacity:.8; stroke-linecap:round; stroke-linejoin:round; }
+.midpoint-loom .loom-current { stroke:#1a453f; fill:#93b9a523; }
+.midpoint-loom .loom-time { display:flex; justify-content:center; align-items:center; column-gap:.6rem; row-gap:.3rem; flex-wrap:wrap; margin:0 0 .5rem; color:#375b53; font-size:.85rem; }
+.midpoint-loom .loom-time label { display:flex; align-items:center; gap:.55rem; }
+.midpoint-loom .loom-time input { width:clamp(7rem, 25vw, 14rem); min-height:44px; }
+.midpoint-loom .loom-time output { min-width:3.2rem; color:#36584e; font-variant-numeric:tabular-nums; }
+.midpoint-loom .loom-time button { min-height:44px; border:1px solid #94ac9f; border-radius:.35rem; font:inherit; color:#234641; background:#f7faf5; padding:.35rem .55rem; cursor:pointer; }

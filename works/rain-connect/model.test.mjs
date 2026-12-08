@@ -52,3 +52,27 @@ test('成分の合流では最大の重なりの色を残し、分裂では主�
  assert.deepEqual(componentColors(before, 3, merge, [2]), [2, 0]);
  assert.deepEqual(componentColors(before, 3), [0, 1]);
 });
+
+test('連結の変化と起点を正しく対応付ける', async () => {
+ const { topologyChange } = await import('./model.js');
+ const open = components([true, true, true, false, false, false, false, false, true], 3);
+ const split = components([true, false, true, false, false, false, false, false, true], 3);
+ assert.deepEqual(topologyChange(open, split, 3), { kind:'split', oldIds:[0], newIds:[0,1], changes:[1], witness:[1] });
+ assert.deepEqual(topologyChange(split, open, 3), { kind:'merge', oldIds:[0,1], newIds:[0], changes:[1], witness:[1] });
+ assert.equal(topologyChange(open, open, 3), null);
+});
+
+test('複数マスの橋を選び、つながりに寄与しない新規枝を除く', async () => {
+ const { topologyChange } = await import('./model.js');
+ const configuration = cells => components(Array.from({ length: 25 }, (_, cell) => cells.includes(cell)), 5);
+ const isolated = configuration([10, 14]);
+ const joined = configuration([6, 10, 11, 12, 13, 14, 18]);
+ for (const [before, after] of [[isolated, joined], [joined, isolated]]) {
+  const change = topologyChange(before, after, 5);
+  assert.deepEqual(change.changes, [6, 11, 12, 13, 18]);
+  assert.deepEqual(change.witness.toSorted((a, b) => a - b), [11, 12, 13]);
+ }
+ const old = configuration([5, 6, 10, 14]);
+ const mixed = configuration([5, 10, 11, 12, 13, 14]);
+ assert.deepEqual(topologyChange(old, mixed, 5).witness, []);
+});

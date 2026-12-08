@@ -26,7 +26,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
   let elapsed = 0, last = null, running = false, speed = 1;
   root.classList.add('robot-space-example');
   root.innerHTML = `<div class="robot-maps">
-    <figure><figcaption>部屋 <small>円盤をつかむ・行き先を押す</small></figcaption>
+    <figure><figcaption>部屋 <small>円盤や障害物を動かす</small></figcaption>
     <svg data-room viewBox="0 0 600 500" aria-label="実空間の部屋">
       <rect width="600" height="500" rx="10" class="robot-paper"/>
       <g class="robot-wave" data-wave></g><polyline class="robot-route" data-route/><circle data-goal r="11" class="robot-goal"/>
@@ -35,11 +35,11 @@ export async function mount(root,{math=window.SiteMath}={}) {
       <circle data-body-center r="4" pointer-events="none"/>
       <path class="robot-gap" data-room-gap/><circle class="robot-contact" data-room-contact r="6"/>
     </svg></figure>
-    <figure><figcaption>中心だけの地図 <small>地図上で行き先を選ぶ</small></figcaption>
+    <figure><figcaption>中心だけの地図 <small>丸い領域もつかめる</small></figcaption>
     <svg data-map viewBox="0 0 600 500" tabindex="0" role="group" aria-label="中心の配置空間。矢印キーで行き先を動かし、Enterで経路を探す">
       <rect width="600" height="500" rx="10" class="robot-forbidden"/>
       <rect data-inset class="robot-free"/>
-      <g data-buffers></g><g class="robot-wave" data-wave></g>
+      <g data-buffers>${barriers.map((rect,i)=>rectSVG(rect,`tabindex="0" role="button" aria-label="障害物 ${i+1} の禁止領域。矢印キーで移動" data-expanded-block="${i}" class="robot-forbidden"`)).join('')}</g><g class="robot-wave" data-wave></g>
       <polyline class="robot-route" data-route/>
       <circle data-goal r="11" class="robot-goal"/>
       <path data-cursor aria-hidden="true" d="M-14 0H14 M0 -14V14 M-10 -10H10V10H-10Z"/>
@@ -56,7 +56,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
     <button type="button" data-reset>最初に戻す</button>
   </div>
   <details><summary>円盤の移動を、点の移動に変える</summary>
-    <p>円盤をつかむと、点線が最も近い壁や障害物と円周の間隔を指します。中心の地図では、同じ長さの点線が、その壁や障害物を膨らませた境目を指します。円盤の半径だけ障害物を外に広げ、壁の内側を同じ距離だけ縮めます。桃色に中心を置くと円盤が接触し、緑の部分に置くと接触しません。</p>
+    <p>障害物と、その丸い禁止領域は同じ物体を表します。どちらをつかんでも、もう一方が同時に動きます。円盤をつかむと、点線が最も近い壁や障害物と円周の間隔を指します。中心の地図では、同じ長さの点線が、その壁や障害物を膨らませた境目を指します。円盤の半径だけ障害物を外に広げ、壁の内側を同じ距離だけ縮めます。桃色に中心を置くと円盤が接触し、緑の部分に置くと接触しません。</p>
     <p>地図にフォーカスすると、矢印キーで十字の行き先を動かせます。Shiftを押すと移動幅が広がり、Enterでその点への経路を調べます。地図の点模様は格子上で調べた位置です。青緑の線は、円盤が端から端まで壁と障害物から離れて通れる線分をつないだ道です。格子で道が見つからない場合も、連続空間で不可能とは限りません。</p>
     <p>初期配置の下の通路の幅は一です。円盤の直径が通路幅以上になると接触なしには通れません。壁との接触と障害物との接触はどちらも禁止です。</p>
     <div data-display="true" data-tex="d(p, O)>r"></div>
@@ -69,6 +69,14 @@ export async function mount(root,{math=window.SiteMath}={}) {
   const destinations=[...root.querySelectorAll('[data-goal]')];
   const status=root.querySelector('[role=status]'), pauseButton=root.querySelector('[data-pause]');
   const blockNodes=[...root.querySelectorAll('[data-block]')];
+  const expandedNodes=[...root.querySelectorAll('[data-expanded-block]')];
+  const blockIndex=element=>Number(element.dataset.block ?? element.dataset.expandedBlock);
+
+  function highlightBarrier(index) {
+    for (const element of [...blockNodes,...expandedNodes]) {
+      element.toggleAttribute('data-selected-barrier',index!==null && blockIndex(element)===index);
+    }
+  }
 
   function say(text) { if(status.textContent!==text) status.textContent=text; }
 
@@ -115,8 +123,14 @@ export async function mount(root,{math=window.SiteMath}={}) {
     inset.setAttribute('y',state.r*100);
     inset.setAttribute('width',(room.width-2*state.r)*100);
     inset.setAttribute('height',(room.height-2*state.r)*100);
-    root.querySelector('[data-buffers]').innerHTML=forbiddenGeometry(state.r,barriers).rounded
-      .map(rect=>rectSVG(rect,`rx="${rect.radius*100}" class="robot-forbidden"`)).join('');
+    forbiddenGeometry(state.r,barriers).rounded.forEach((rect,i)=>{
+      const element=expandedNodes[i];
+      element.setAttribute('x',worldX(rect));
+      element.setAttribute('y',worldY({y:rect.y+rect.height}));
+      element.setAttribute('width',rect.width*100);
+      element.setAttribute('height',rect.height*100);
+      element.setAttribute('rx',rect.radius*100);
+    });
     blockNodes.forEach((element,i)=>{
       element.setAttribute('x',worldX(barriers[i]));
       element.setAttribute('y',worldY({y:barriers[i].y+barriers[i].height}));
@@ -250,15 +264,16 @@ export async function mount(root,{math=window.SiteMath}={}) {
   for(const svg of [roomMap,graph]) {
     svg.addEventListener('pointerdown',event=>{
       if(event.button!==0||drag) return;
-      const block=event.target.closest('[data-block]');
+      const block=event.target.closest('[data-block],[data-expanded-block]');
       const handle=event.target.closest('[data-body],[data-center]');
       const pointer=toWorld(event,svg);
-      const index=block?Number(block.dataset.block):null;
+      const index=block?blockIndex(block):null;
       const source=block?barriers[index]:state;
       svg.setPointerCapture(event.pointerId);
       drag={id:event.pointerId,index,svg,handle:Boolean(handle||block),
         offset:{x:pointer.x-source.x,y:pointer.y-source.y}};
       if (drag.handle) root.dataset.grab=block?'obstacle':'center';
+      highlightBarrier(index);
     },{signal});
     svg.addEventListener('pointermove',event=>{
       if (event.pointerId!==drag?.id || !drag.handle) return;
@@ -270,6 +285,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
       const handle=drag.handle;
       drag=null;
       delete root.dataset.grab;
+      highlightBarrier(null);
       if(!handle) {
         cursor=toWorld(event,svg);
         drawCursor();
@@ -277,11 +293,17 @@ export async function mount(root,{math=window.SiteMath}={}) {
       }
     },{signal});
     for (const name of ['pointercancel','lostpointercapture']) {
-      svg.addEventListener(name,event=>{if(event.pointerId===drag?.id){drag=null;delete root.dataset.grab;}},{signal});
+      svg.addEventListener(name,event=>{if(event.pointerId===drag?.id){drag=null;delete root.dataset.grab;highlightBarrier(null);}},{signal});
     }
+    svg.addEventListener('focusin',event=>{
+      const block=event.target.closest('[data-block],[data-expanded-block]');
+      if(block) highlightBarrier(blockIndex(block));
+    },{signal});
+    svg.addEventListener('focusout',()=>{if(!drag) highlightBarrier(null);},{signal});
     svg.addEventListener('keydown',event=>{
-      const block=event.target.closest('[data-block]');
+      const block=event.target.closest('[data-block],[data-expanded-block]');
       const handle=event.target.closest('[data-body],[data-center]');
+      if(block) highlightBarrier(blockIndex(block));
       const direction={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[event.key];
       const scale=event.shiftKey?.35:.1;
       if (event.target===graph) {
@@ -298,7 +320,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
       }
       if(!direction||(!block&&!handle)) return;
       event.preventDefault();
-      const index=block?Number(block.dataset.block):null, source=block?barriers[index]:state;
+      const index=block?blockIndex(block):null, source=block?barriers[index]:state;
       move({x:source.x+direction[0]*scale,y:source.y+direction[1]*scale},index);
     },{signal});
   }
@@ -314,6 +336,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
   },{signal});
   root.querySelector('[data-reset]').addEventListener('click',()=>{
     clearPlan();
+    highlightBarrier(null);
     state={...initial};
     cursor={...initialCursor};
     drawCursor();

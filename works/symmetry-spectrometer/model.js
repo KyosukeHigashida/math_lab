@@ -72,3 +72,35 @@ export function recompose(parts, gains) {
     types.reduce((value, type) => value + parts[type][i] * (gains[type] ?? 1), 0)
   );
 }
+
+// A hard geometric pen has a soft one-cell edge, sampled at each cell center.
+export function brushCoverage(side, a, b, diameter) {
+  const radius = diameter / 2;
+  const dx = b[0] - a[0], dy = b[1] - a[1], squared = dx*dx + dy*dy;
+  const entries = new Map();
+  for (let y = Math.max(0, Math.floor(Math.min(a[1], b[1]) - radius - 1));
+    y <= Math.min(side - 1, Math.ceil(Math.max(a[1], b[1]) + radius)); y++) {
+    for (let x = Math.max(0, Math.floor(Math.min(a[0], b[0]) - radius - 1));
+      x <= Math.min(side - 1, Math.ceil(Math.max(a[0], b[0]) + radius)); x++) {
+      const q = squared ? Math.max(0, Math.min(1, ((x + .5 - a[0])*dx + (y + .5 - a[1])*dy) / squared)) : 0;
+      const distance = Math.hypot(x + .5 - a[0] - q*dx, y + .5 - a[1] - q*dy);
+      const weight = Math.max(0, Math.min(1, radius + .5 - distance));
+      if (weight > 0) entries.set(y * side + x, weight);
+    }
+  }
+  return entries;
+}
+
+export function projectDelta(length, type, edits) {
+  const delta = new Map();
+  for (const [i, value] of edits) for (const [j, weight] of projectedBrush(length, type, i)) {
+    delta.set(j, (delta.get(j) ?? 0) + value * weight);
+  }
+  return delta;
+}
+
+export function addDelta(values, edits) {
+  const next = [...values];
+  for (const [i, value] of edits) next[i] += value;
+  return next;
+}

@@ -1,5 +1,37 @@
 export default async function ({ page, work, assert }) {
   const field = work.locator('[data-field]');
+  assert.equal(await work.getAttribute('data-side'), '257');
+  assert.match(await work.locator('[data-focus-info]').textContent(), /0粒/);
+  await work.getByRole('combobox', { name: '投下量' }).selectOption('1024');
+  await field.press('Enter');
+  assert.equal(await work.getAttribute('data-drops'), '1024');
+  const started = Date.now();
+  await work.getByRole('button', { name: '一気に安定' }).click();
+  await page.waitForSelector('[data-stable=true][data-fast=idle]');
+  assert(Date.now() - started < 5000, 'centre burst should settle in the worker without a long wait');
+  await work.getByRole('combobox', { name: '地面', exact: true }).selectOption('empty-large');
+  await work.getByRole('combobox', { name: '投下量' }).selectOption('32');
+  await field.press('Enter');
+  assert(await work.getByRole('button', { name: '安定した盤を控える' }).isDisabled());
+  await work.getByRole('button', { name: '一気に安定' }).click();
+  await page.waitForSelector('[data-stable=true][data-fast=idle]');
+  await work.getByRole('button', { name: '安定した盤を控える' }).click();
+  assert.equal(await work.getAttribute('data-saved'), '257');
+  await work.getByRole('combobox', { name: '地面', exact: true }).selectOption('identity');
+  await work.getByRole('combobox', { name: '色', exact: true }).selectOption('trace');
+  await work.getByRole('button', { name: '控えた盤を重ねる' }).click();
+  assert.equal(await work.getByRole('combobox', { name: '色', exact: true }).inputValue(), 'surface');
+  assert.equal(await work.getAttribute('data-composition'), 'sum');
+  assert.equal(await work.getAttribute('data-paused'), 'true');
+  assert.equal(await work.getAttribute('data-stable'), 'false');
+  await work.getByRole('button', { name: '一気に安定' }).click();
+  await page.waitForSelector('[data-stable=true][data-fast=idle]');
+  assert.equal(await work.getAttribute('data-composition'), 'settled');
+
+  await work.getByRole('combobox', { name: '地面', exact: true }).selectOption('level');
+  await work.getByRole('combobox', { name: '投下量' }).selectOption('1');
+  assert.equal(await work.getAttribute('data-side'), '65');
+  await field.scrollIntoViewIfNeeded();
   const bounds = await field.boundingBox();
   await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   assert.equal(await work.getAttribute('data-drops'), '1');

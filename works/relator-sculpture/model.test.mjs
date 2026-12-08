@@ -132,3 +132,18 @@ test("quotient classes identify directed edges with the same source image and ge
     }
   }
 });
+
+test("finite worlds enumerate the same complete groups from any walking anchor", async () => {
+  const { graphFrom } = await import("./model.js");
+  const anchor = [..."abAbaB"];
+  for (const [mode, order] of [["torus", 9],["s3", 6]]) {
+    const local = graphFrom(anchor, mode, 1);
+    assert.equal(local.nodes.length, order);
+    assert.equal(local.edges.length, order*letters.length);
+    assert.deepEqual(new Set(local.nodes.map(node=>node.key)),new Set(graph(mode).nodes.map(node=>node.key)));
+  }
+  const window = graphFrom(anchor,"free",3);
+  const outside = [...anchor,..."aaaa"];
+  assert(!window.nodes.some(node => node.key === key(outside,"free")));
+  assert(graphFrom(outside,"free",3).nodes.some(node=>node.key===key(outside,"free")));
+});

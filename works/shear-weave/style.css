@@ -58,3 +58,16 @@
   [data-example="shear-weave"] .shear-reading { grid-template-columns: minmax(0, 1fr) minmax(0, .7fr); gap: .4rem; }
   [data-example="shear-weave"] .shear-section { padding-bottom: .45rem; text-align: left; }
 }
+[data-example="shear-weave"] .shear-design-control { margin-bottom: .66rem; }
+[data-example="shear-weave"] .shear-surfaces:has(.shear-source:not([hidden])) { display: grid; grid-template-columns: minmax(132px, .26fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+[data-example="shear-weave"] .shear-source { margin: 0; min-width: 0; color: #43564d; font-size: .79rem; }
+[data-example="shear-weave"] .shear-source svg { display: block; width: 100%; height: auto; background: #ecdcb7; cursor: crosshair; touch-action: none; margin-block: .4rem; }
+[data-example="shear-weave"] .shear-source-square { fill: none; stroke: #7f684f; stroke-width: 1.25; }
+[data-example="shear-weave"] .shear-source-guide { fill: none; stroke: #7f684f; stroke-width: .5; stroke-dasharray: 2 3; }
+[data-example="shear-weave"] .shear-source [data-pencil] { fill: #fff9e4; stroke: #27483e; stroke-width: .012; opacity: 0; }
+[data-example="shear-weave"] .shear-source svg:focus-visible [data-pencil] { opacity: 1; }
+[data-example="shear-weave"] .shear-source button { margin: .25rem .2rem .1rem 0; }
+@media (max-width: 570px) {
+  [data-example="shear-weave"] .shear-surfaces:has(.shear-source:not([hidden])) { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+  [data-example="shear-weave"] .shear-source svg { width: min(55vw, 210px); }
+}

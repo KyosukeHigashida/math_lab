@@ -35,3 +35,11 @@ export function carTrail(history, current) {
   }
   return trail;
 }
+
+// Trace a material car selected in a recorded row up to the present.
+// The car's successors stay unique even when the selected site is a jam tail.
+export function presentCar(history, age, cell) {
+  let index = history[age]?.[cell] ? cell : null;
+  for (let t = age; index !== null && t > 0; t--) index = carDestination(history[t], index);
+  return index;
+}

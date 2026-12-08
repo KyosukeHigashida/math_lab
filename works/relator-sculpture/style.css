@@ -167,3 +167,16 @@
 [data-example="relator-sculpture"] .walking-dot { fill: #fff6d3; pointer-events: none; animation: rs-bead .32s linear forwards; }
 @keyframes rs-bead { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
 [data-example="relator-sculpture"] [data-walk-index] { border-bottom-width: 3px; }
+
+[data-example="relator-sculpture"] .rs-camera { display: flex; justify-content: center; gap: .45rem; margin-bottom: .55rem; }
+[data-example="relator-sculpture"] .rs-camera button { border-color: transparent; min-height: 38px; }
+[data-example="relator-sculpture"] .rs-camera button[aria-pressed=true] {
+  border-bottom-color: #d0ddc9; border-radius: 4px; background: #1d3a33;
+}
+[data-example="relator-sculpture"] .world-title { color: #f9e8b9; font-weight: 650; }
+[data-example="relator-sculpture"][data-camera=local] .rs-stage > svg { cursor: grab; }
+[data-example="relator-sculpture"][data-camera=local] .rs-stage > svg:active { cursor: grabbing; }
+@media (max-width: 500px) {
+  [data-example="relator-sculpture"] .rs-caption { padding-inline: 5px; }
+  [data-example="relator-sculpture"] .world-title { flex-basis: 100%; }
+}

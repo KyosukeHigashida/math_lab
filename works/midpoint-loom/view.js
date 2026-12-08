@@ -17,6 +17,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const signal = events.signal;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let seed = initial(), current = seed, history = [seed], fraction = 0;
+  let fullSequence = null;
   let focusMode = 0, focusVertex = null, comparing = false, historyLength = -1;
   let ratio = .5, period = 700, playing = false, frame = null, previousTime = null, drag = null;
   root.classList.add('midpoint-loom');
@@ -24,6 +25,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <button type="button" data-play aria-pressed="false">動きを見る</button>
     <button type="button" data-reset>初期形に戻す</button>
     <button type="button" data-compare aria-expanded="false">二つの波を比べる</button>
+  </div>
+  <div class="loom-time" aria-label="世代を振り返る">
+    <label>世代 <input type="range" name="generation" aria-label="世代" min="0" max="100" step="1" value="0"></label>
+    <output data-generation>0</output><button type="button" data-step>一世代進む</button>
   </div>
   <div class="loom-comparison"><svg data-main viewBox="0 0 520 520" aria-label="五角形と各頂点の軌跡">
     <rect width="520" height="520" rx="20" class="loom-paper"/>
@@ -53,7 +58,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <label>速さ <select name="speed"><option value="1200">ゆっくり</option><option value="700" selected>標準</option><option value="350">速く</option></select></label>
   </div>
   <details><summary>世代を重ねても十字が動かない理由</summary>
-    <p>各頂点を同時に、次の頂点へ同じ割合だけ寄せます。頂点に触れると、点線で隣を示し、その上の丸が次の位置を示します。太い輪郭は動いている頂点、細い輪郭は反復が確定した位置です。十字は頂点の平均で、面積の重心とは区別します。</p>
+    <p>各頂点を同時に、次の頂点へ同じ割合だけ寄せます。頂点に触れると、点線で隣を示し、その上の丸が次の位置を示します。太い輪郭は動いている頂点、細い輪郭は反復が確定した位置です。世代の帯なら、各世代の輪郭へ行き戻りできます。十字は頂点の平均で、面積の重心とは区別します。</p>
     <div data-tex="v_i^{\\prime}=(1-a)v_i+a v_{i+1}" data-display="true"></div>
     <p>更新式をすべての頂点について加えると、世代前後の和は同じです。割合がゼロなら静止し、一なら頂点の巡回置換になります。その間ではどの頂点も同じ平均へ近づきます。</p>
       <p>輪郭は、頂点平均と二つの波を足したものです。番号を一つ進めるたびに、ゆるやかな波は一周の五分の一、細かな波は五分の二だけ位相が進みます。それぞれ正負の周波数を組にすると、実数の座標で描けます。</p>
@@ -65,6 +70,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const p = inset + gridSpan * i / 8, end = inset + gridSpan;
     return `<path d="M${p} ${inset}V${end} M${inset} ${p}H${end}"/>`;
   }).join('');
+  const time = root.querySelector('[name=generation]');
+  const timeOutput = root.querySelector('[data-generation]');
+  const advanceOne = root.querySelector('[data-step]');
   const historyGroup = root.querySelector('[data-history]');
   const origins = [...root.querySelectorAll('[data-vertex]')];
   const traces = [...root.querySelector('[data-traces]').children];
@@ -89,8 +97,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.querySelector('[data-current]').setAttribute('points', polygon(display));
     if (historyLength !== history.length) {
       root.querySelector('[data-seed-outline]').setAttribute('points', polygon(seed));
-      historyGroup.innerHTML = history.slice(-12).filter(points => points !== seed).map((points, index, list) =>
-        `<polygon points="${polygon(points)}" opacity="${.14 + .52 * (index + 1) / list.length}"/>`).join('');
+      historyGroup.innerHTML = history.slice(-17).filter(points => points !== seed).map((points, index, list) =>
+        `<polygon points="${polygon(points)}" opacity="${.16 + .55 * (index + 1) / list.length}" style="--generation:${(index + 1) / list.length}"/>`).join('');
       historyLength = history.length;
     }
     const center = centroid(seed);
@@ -125,13 +133,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       setPoint(handle, seed[i]);
       handle.dataset.active = String(i === focusVertex);
       setPoint(moving[i], display[i]);
-      traces[i].setAttribute('points', polygon([...history.slice(-12).map(points => points[i]), display[i]]));
+      traces[i].setAttribute('points', polygon([...history.slice(-17).map(points => points[i]), display[i]]));
     });
   }
 
   function announce(message) {
     root.dataset.result = String(history.length - 1);
     root.dataset.playing = String(playing);
+    time.value = String(history.length - 1);
+    timeOutput.textContent = `${history.length - 1} / ${time.max}`;
+    advanceOne.disabled = history.length - 1 >= Number(time.max);
     const next = `${history.length - 1} 世代 · ${message}`;
     if (status.textContent !== next) status.textContent = next;
     play.textContent = playing ? '一時停止' : '動きを見る';
@@ -146,10 +157,32 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     announce(message);
   }
 
+  function buildSequence() {
+    const sequence = [seed];
+    while (sequence.length < 101) {
+      const next = step(sequence.at(-1), ratio);
+      sequence.push(next);
+      if (ratio === 0 || spread(next) < .000004) break;
+    }
+    fullSequence = sequence;
+    time.max = String(sequence.length - 1);
+  }
+
+  function seek(index, message) {
+    stop();
+    history = fullSequence.slice(0, index + 1);
+    current = history.at(-1);
+    fraction = 0;
+    historyLength = -1;
+    draw();
+    announce(message);
+  }
+
   function restart(message) {
     stop();
     current = seed;
     initialModes = modes.map(({k}) => modePair(seed, k));
+    buildSequence();
     history = [seed];
     historyLength = -1;
     fraction = 0;
@@ -182,7 +215,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       stop('途中で停止。再生するとここから続きます');
       return;
     }
-    if (history.length >= 101) restart('初期形から再開します');
+    if (history.length >= fullSequence.length) restart('初期形から再開します');
     playing = true;
     announce('各頂点が次の頂点へ寄ります');
     frame = requestAnimationFrame(advance);
@@ -232,6 +265,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     editVertex(index, ...seed[index].map((value, axis) => value + change[axis] * (event.shiftKey ? .08 : .02)));
   }, { signal });
   play.addEventListener('click', togglePlayback, { signal });
+  time.addEventListener('input', event => seek(Number(event.target.value), '選んだ世代で止めています'), { signal });
+  advanceOne.addEventListener('click', () => {
+    const next = history.length;
+    if (next < fullSequence.length) seek(next, '一世代進みました');
+  }, { signal });
   compare.addEventListener('click', () => {
     comparing = !comparing;
     compare.setAttribute('aria-expanded', String(comparing));
@@ -261,6 +299,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.querySelector('[name=speed]').addEventListener('change', event => { period = Number(event.target.value); }, { signal });
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, { signal });
   reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) { stop(); fraction = 0; draw(); } }, { signal });
+  buildSequence();
   draw();
   announce('十字は頂点の平均位置');
   await math.render(root);

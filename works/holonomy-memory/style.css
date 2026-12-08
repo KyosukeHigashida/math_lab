@@ -12,7 +12,7 @@
 .holo-studio details { margin-top: 14px; }
 .holo-studio details p { margin-block: 8px; }
 .holo-studio .formula { margin-block: 10px; }
-@media (max-width: 520px) { .holo-studio svg text { font-size: 21px; } }
+@media (max-width: 520px) { .holo-studio .holo-stage svg text { font-size: 21px; } }
 
 .holo-studio .holo-pair { display: grid; gap: .55rem; grid-template-columns: minmax(0,1fr) 160px; align-items: start; }
 .holo-studio .holo-local { margin: 0; background: #f9f8ed; border: 1px solid #d1dbd1; border-radius: .35rem; overflow: hidden; }
@@ -31,3 +31,7 @@
 @media (max-width: 570px) {
   .holo-studio .holo-local svg { width: 140px; }
 }
+
+.holo-studio .holo-comparison:not([hidden]) { display: flex; align-items: center; gap: .75rem; background: #f5f5e9; border-radius: .35rem; margin-top: .5rem; }
+.holo-studio .holo-comparison svg { width: 126px; flex: 0 0 auto; }
+.holo-studio .holo-comparison p { font-size: .84rem; max-width: 23rem; padding: .55rem .55rem .55rem 0; color: #35594d; }

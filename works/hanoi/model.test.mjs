@@ -37,3 +37,16 @@ test('固定した大円盤の下には同じ小グラフが三つ現れ、境�
     }
   }
 });
+
+test("a distant small triangle consists exactly of its stated fixed disks", async () => {
+  const { subgraph } = await import("./model.js");
+  const copy = subgraph(5, [1, 2, 1]);
+  assert.equal(copy.states.length, 9);
+  assert(copy.states.every(state => key(state).endsWith("121")));
+  assert(copy.arcs.every(({start,end,disk}) => disk < 2 && moves(start).some(v=>key(v)===key(end))));
+  const current = [0,0,0,0,0];
+  const target = copy.states.at(-1);
+  const { route } = shortestRoute(current, target);
+  assert.deepEqual(route.at(-1), target);
+  assert(route.slice(0,-1).some(state=>!key(state).endsWith("121")));
+});

@@ -138,3 +138,65 @@ export function componentColors(next, paletteSize, previous, previousColors) {
   }
   return colors;
 }
+
+// Contract the old components into vertices. A breadth-first tree on those
+// vertices and the newly opened cells gives one witness that joins the old
+// components. Tracing only paths between old vertices leaves out new leaves.
+function connectionWitness(before, after, size, merged, changes) {
+  const edges = new Map();
+  const link = (from, to) => {
+    if (!edges.has(from)) edges.set(from, new Set());
+    edges.get(from).add(to);
+  };
+  for (const cell of changes) {
+    for (const next of neighbors(cell, size)) {
+      if (next < 0 || after.labels[next] !== merged.id) continue;
+      const target = before.labels[next] < 0 ? next : ~before.labels[next];
+      link(cell, target);
+      link(target, cell);
+    }
+  }
+
+  const terminals = [...merged.parents].map(id => ~id);
+  const root = terminals[0];
+  const parent = new Map([[root, root]]);
+  const queue = [root];
+  for (let head = 0; head < queue.length; head++) {
+    for (const next of edges.get(queue[head]) ?? []) {
+      if (parent.has(next)) continue;
+      parent.set(next, queue[head]);
+      queue.push(next);
+    }
+  }
+  const witness = new Set([root]);
+  for (const terminal of terminals) {
+    for (let node = terminal; parent.has(node) && !witness.has(node); node = parent.get(node)) {
+      witness.add(node);
+    }
+  }
+  return [...witness].filter(cell => cell >= 0);
+}
+
+// A split reverses an opening. If edits open and close sites at once, an old
+// component may lose internal connections, so avoid claiming a path witness.
+export function topologyChange(before, after, size) {
+  const merged = largestMerge(before, after);
+  const split = largestMerge(after, before);
+  const useSplit = split && (!merged || before.sizes[split.id] > after.sizes[merged.id]);
+  const kind = useSplit ? 'split' : merged ? 'merge' : null;
+  if (!kind) return null;
+  const oldIds = useSplit ? [split.id] : [...merged.parents];
+  const newIds = useSplit ? [...split.parents] : [merged.id];
+  const source = useSplit ? after : before;
+  const target = useSplit ? before : after;
+  const connection = useSplit ? split : merged;
+  const changes = [];
+  let removed = false;
+  for (let cell = 0; cell < target.labels.length; cell++) {
+    const oldId = source.labels[cell], newId = target.labels[cell];
+    if (oldId < 0 && newId === connection.id) changes.push(cell);
+    if (oldId >= 0 && newId < 0 && connection.parents.has(oldId)) removed = true;
+  }
+  const witness = removed ? [] : connectionWitness(source, target, size, connection, changes);
+  return { kind, oldIds, newIds, changes, witness };
+}

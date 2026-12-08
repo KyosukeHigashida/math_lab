@@ -10,6 +10,9 @@ import {
   dot,
   editComponent,
   projectedBrush,
+  brushCoverage,
+  projectDelta,
+  addDelta,
   recompose,
 } from "./model.js";
 const close = (v, w) => v.forEach((x, i) => assert(Math.abs(x - w[i]) < 1e-12));
@@ -88,4 +91,21 @@ test('sparse brush agrees with every full 25×25 projection, including stabilize
       close(project(basis, type), basis.map((_, i) => sparse.get(i) ?? 0));
     }
   }
+});
+
+
+test('long strokes cover every sample on their centerline; batched edits match full projections at 65×65', () => {
+  const n = 65, length = n*n;
+  const samples = brushCoverage(n, [3.5, 8.5], [56.5, 8.5], 4);
+  for (let x=3;x<=56;x++) assert.equal(samples.get(8*n+x), 1);
+  assert.equal(samples.get(2*n+30), undefined);
+  const samplesReversed = brushCoverage(n, [56.5,8.5], [3.5,8.5], 4);
+  for (const [i, weight] of samples) assert(Math.abs(weight-samplesReversed.get(i)) < 1e-12);
+  const zero = Array(length).fill(0), v=addDelta(zero,samples);
+  for (const type of types) close(addDelta(zero, projectDelta(length,type,samples)), project(v,type));
+  const part = project(v,'A2');
+  const remove = new Map([...samples].map(([i, weight]) => [i, -part[i]*weight]));
+  const erased=addDelta(part,projectDelta(length,'A2',remove));
+  close(project(erased,'A2'), erased);
+  assert(dot(erased,erased) < dot(part,part));
 });

@@ -33,9 +33,18 @@ export async function check(page, r) {
   assert.equal(await r.locator('.pc-reference-mass').count(), 2);
   assert.equal(await r.locator('.pc-reference-trail').count(), 2);
   assert.equal(await r.locator('.pc-travelled').count(), 2);
+  assert.match(await r.locator('[data-frame-caption]').textContent(), /同じ時刻・同じ縮尺/);
+  assert(await r.locator('.pc-distributions').isVisible());
+  assert.equal(await r.locator('[data-own-cost]').textContent(), '1.50');
+  assert.equal(await r.locator('[data-reference-cost]').textContent(), '1.00');
+  await r.locator('[data-compare-layout]').selectOption('overlay');
+  assert(await r.locator('.pc-map').isVisible());
+  assert.equal(await r.getAttribute('data-transport-time'), '0.500');
   assert.match(await r.locator('[data-frame-caption]').textContent(), /1\.50.*1\.00/);
   await r.locator('[data-edit-plan]').click();
   await route(0).press("Enter");
+  assert.equal(await route(0).getAttribute('aria-pressed'), 'true');
+  assert.equal(await route(0).locator('.pc-route-end:visible').count(), 2);
   await route(1).press("Enter");
   assert.equal(await cost(),"4");
   await r.locator('[data-saved-reference]').check();
@@ -65,6 +74,14 @@ export async function check(page, r) {
   assert.equal(await parcel(3).count(),1);
   await dragTo(page,parcel(3),station(5));
   assert.notEqual(await cost(),"0");
+  for (const [index, target] of [[0,3],[1,4],[2,4]]) {
+    await parcel(index).press('Enter');
+    await station(target).press('Enter');
+  }
+  await r.locator('[data-compare]').check();
+  await r.locator('[data-time]').fill('1000');
+  assert.equal(await r.locator('[data-own-atoms] [data-mass-count="2"]').count(), 1);
+  assert.equal(await r.locator('[data-reference-atoms] [data-mass-count="2"]').count(), 1);
   await r.locator("[data-scenario]").selectOption("greedy");
   assert.equal(await cost(),"0");
 }

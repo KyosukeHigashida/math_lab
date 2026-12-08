@@ -67,3 +67,11 @@
 .hanoi-example .hanoi-board [data-pivot=true]:not([data-selected=true]) { stroke: #4b4237; stroke-width: 2; }
 .hanoi-example .hanoi-board [data-disk]:focus-visible { stroke: #201a14; stroke-width: 3; }
 .hanoi-example .hanoi-graph :is(.hanoi-links,.hanoi-route,.hanoi-walked,.hanoi-legal-edge) { pointer-events: none; }
+
+.hanoi-example .hanoi-graph [data-copy] { cursor: zoom-in; }
+.hanoi-example .hanoi-graph [data-copy]:focus-visible { stroke: #3b4862; stroke-width: 2.5; outline: none; }
+.hanoi-example .hanoi-graph [data-inspected-node=true] .hanoi-dot { stroke: #40335e; stroke-width: 3; stroke-dasharray: 2.5 2; }
+.hanoi-example .inspection-disk { fill: #f9f7ed; fill-opacity: .57; stroke: var(--disk-ink); stroke-width: 3; stroke-dasharray: 5 3; }
+.hanoi-example [data-inspected-disks] { pointer-events: none; }
+.hanoi-example [data-inspect-caption] { font-size: .79rem; color: #4b3f66; border-inline-start: 2px dashed #5e4d7c; padding-inline-start: .45rem; }
+.hanoi-example .hanoi-board-note { min-height: 2.5em; }

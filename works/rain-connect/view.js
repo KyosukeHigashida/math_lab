@@ -1,4 +1,4 @@
-import { componentColors, components, flood, largestMerge, threshold, thresholds } from './model.js';
+import { componentColors, components, flood, threshold, thresholds, topologyChange } from './model.js';
 
 const size = 96;
 const side = 768;
@@ -57,7 +57,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
               <li><i class="open"></i>小さな成分</li>
               <li><i class="giant"></i>大きな成分ごとの色</li>
               <li><i class="wet"></i>上端から届く範囲（点）</li>
-              <li><i class="new"></i>新しく開いたマス</li>
+              <li><i class="new"></i>開閉の変化（光点は道の一例）</li>
+              <li><i class="boundary"></i>選んだ成分の輪郭</li>
               <li><i class="path"></i>下端への最短経路の一つ</li>
             </ul>
           </details>
@@ -77,7 +78,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <summary>水準と臨界確率</summary>
         <p>各マスの高さは地形ごとに固定した一様乱数です。介入をしていないとき、四近傍を伝う水準の実験では、各マスは水準より低いと開きます。</p>
         <div data-tex="U_{ij}<p"></div>
-        <p>開通、成分の合流、上端からの探索、最短経路を順に表示します。探索のアニメーションは最短のマス数をたどる手順で、水が流れる時間の模型ではありません。大きな成分は水準を変えても、重なりの大きい成分の色を引き継ぎます。ほかの成分と合流すると色がまとまり、水が届いた範囲には明るい点が加わります。</p>
+        <p>開通、成分の合流、上端からの探索、最短経路を順に表示します。探索のアニメーションは最短のマス数をたどる手順で、水が流れる時間の模型ではありません。大きな成分は水準を変えても、重なりの大きい成分の色を引き継ぎます。成分を押すと白い輪郭とその大きさが現れます。同じ色だけでは連結かどうかは判定できません。合流・分裂では、開閉したマスから新しい輪郭へ切り替わります。</p>
         <p>ヒントの水準はこの有限な地形を上端から下端まで通す値です。無限の正方格子で無限成分が現れる確率の閾値とは別です。手動介入は高さを残したまま開閉を固定し、独立な確率模型の条件を変更します。</p>
       </details>
     </section>`;
@@ -99,12 +100,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let values = thresholds(size, seed);
   let level = initialLevel;
   const edits = new Map();
+  let selectedRegion = false;
   let selection = Math.floor(size / 2) * size + Math.floor(size / 2);
   let hint = null;
   let speed = 1;
   let result = readTerrain();
   let previous = result;
-  let merge = null;
+  let change = null;
+  const paths = new WeakMap();
   let editTransition = false;
   let frame = 0;
   let running = false;
@@ -127,7 +130,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (!result.open[index]) return display.stage === 'opening' && previous.open[index] ? ink.justClosed : ink.rock;
     const color = groupColor(result, index);
     if (display.stage === 'opening') return previous.open[index] ? groupColor(previous, index) : ink.justOpened;
-    if (display.stage === 'merging')
+    if (display.stage === 'merging' || display.stage === 'splitting')
       return blend(previous.open[index] ? groupColor(previous, index) : ink.justOpened, color, display.mix);
     return color;
   }
@@ -159,6 +162,63 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     ];
   }
 
+  function outlineFor(groups, id) {
+    if (id < 0) return null;
+    if (!paths.has(groups)) paths.set(groups, new Map());
+    const cache = paths.get(groups);
+    if (cache.has(id)) return cache.get(id);
+    const outline = new Path2D();
+    const same = (x, y) => x >= 0 && y >= 0 && x < size && y < size && groups.labels[y * size + x] === id;
+    groups.labels.forEach((label, cellIndex) => {
+      if (label !== id) return;
+      const x = cellIndex % size, y = Math.floor(cellIndex / size);
+      if (!same(x, y - 1)) { outline.moveTo(x, y); outline.lineTo(x + 1, y); }
+      if (!same(x, y + 1)) { outline.moveTo(x, y + 1); outline.lineTo(x + 1, y + 1); }
+      if (!same(x - 1, y)) { outline.moveTo(x, y); outline.lineTo(x, y + 1); }
+      if (!same(x + 1, y)) { outline.moveTo(x + 1, y); outline.lineTo(x + 1, y + 1); }
+    });
+    cache.set(id, outline);
+    return outline;
+  }
+
+  function paintOutlines(context, display, block, baseX = 0, baseY = 0) {
+    context.save();
+    context.scale(block, block);
+    context.translate(-baseX, -baseY);
+    context.lineWidth = .22;
+    const stroke = (groups, id) => {
+      const outline = outlineFor(groups, id);
+      if (outline) context.stroke(outline);
+    };
+    if (change && ['opening', 'merging', 'splitting'].includes(display.stage)) {
+      context.strokeStyle = '#fff2ce';
+      context.globalAlpha = .7 * (1 - display.mix);
+      for (const id of change.oldIds) stroke(previous.groups, id);
+      context.fillStyle = change.kind === 'split' ? '#ffdad6' : '#ffda85';
+      context.globalAlpha = .24 * (1 - display.mix);
+      for (const at of change.changes) {
+        const x = at % size, y = Math.floor(at / size);
+        context.fillRect(x + .24, y + .24, .52, .52);
+      }
+      context.globalAlpha = 1 - .40 * display.mix;
+      for (const at of change.witness) {
+        const x = at % size, y = Math.floor(at / size);
+        context.fillRect(x + .15, y + .15, .7, .7);
+      }
+      if (display.mix > 0) {
+        context.strokeStyle = '#e2fdff';
+        context.globalAlpha = display.mix * .73;
+        for (const id of change.newIds) stroke(result.groups, id);
+      }
+    } else if (selectedRegion && result.open[selection]) {
+      context.lineWidth = .15;
+      context.globalAlpha = .62;
+      context.strokeStyle = '#faf7ed';
+      stroke(result.groups, result.groups.labels[selection]);
+    }
+    context.restore();
+  }
+
   function displayLocal(display) {
     const [baseX, baseY] = localBounds();
     const block = detail.width / localSize;
@@ -179,6 +239,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       }
     }
     paintWater(local, display, block, baseX, baseY, localSize, localSize);
+    paintOutlines(local, display, block, baseX, baseY);
     paintPath(local, display.trace, block, baseX, baseY, 3);
   }
 
@@ -191,6 +252,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const y = (Math.floor(index / size) - baseY + .5) * block;
       if (n) context.lineTo(x, y); else context.moveTo(x, y);
     }
+    context.strokeStyle = '#514125';
+    context.lineWidth = lineWidth + 2;
+    context.stroke();
     context.strokeStyle = '#ffe09b';
     context.lineWidth = lineWidth;
     context.stroke();
@@ -210,6 +274,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(raster, 0, 0, side, side);
     paintWater(ctx, display, cell, 0, 0, size, size);
+    paintOutlines(ctx, display, cell);
     const point = index => [(index % size + .5) * cell, (Math.floor(index / size) + .5) * cell];
     const scale = side / Math.max(canvas.clientWidth, 1);
     paintPath(ctx, display.trace, cell, 0, 0, Math.max(3, 1.6 * scale));
@@ -242,6 +307,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function describeSelection() {
     const state = result.open[selection] ? '開通' : '閉鎖';
     const group = result.groups.labels[selection];
+    root.dataset.componentSize = group < 0 ? 0 : result.groups.sizes[group];
+    root.dataset.componentSelected = String(selectedRegion && group >= 0);
     const groupText = group < 0 ? '' : ` · 成分 ${result.groups.sizes[group].toLocaleString()} マス`;
     const override = edits.has(selection) ? ' · 介入中' : '';
     const connectivity = result.wet[selection] ? ' · 上端につながる' : '';
@@ -273,8 +340,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.largest = String(max);
     const oldMax = previous.groups.sizes[previous.groups.largest] ?? 0;
     const growth = oldMax === max ? max.toLocaleString() : `${oldMax.toLocaleString()} → ${max.toLocaleString()}`;
-    const change = merge ? ` · ${merge.parents.size} 成分が合流` : '';
-    setPhase('settled', `${spanning} · 最大成分 ${growth} マス${change}${edits.size ? ' · 介入あり' : ''}`);
+    const history = change?.kind === 'merge' ? ` · ${change.oldIds.length} 成分が合流`
+      : change?.kind === 'split' ? ` · ${change.newIds.length} 成分に分裂` : '';
+    setPhase('settled', `${spanning} · 最大成分 ${growth} マス${history}${edits.size ? ' · 介入あり' : ''}`);
     paint({ stage: 'settled', distance: Infinity, trace: result.path.length, mix: 1 });
     describeSelection();
   }
@@ -283,15 +351,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (!running || paused) return;
     if (lastTime !== null) elapsed += Math.min(80, time - lastTime) * speed;
     lastTime = time;
-    const opening = 270;
-    const merging = merge ? 650 : 0;
+    const opening = change ? 420 : 250;
+    const merging = change ? 760 : 0;
     const searching = 900;
     if (elapsed < opening) {
       setPhase('opening', editTransition ? '手動でマスの開閉を変更' : '水準に合わせて開閉が変わる');
       paint({ stage: 'opening', distance: -1, trace: 0, mix: 0 });
     } else if (elapsed < opening + merging) {
-      setPhase('merging', `${merge.parents.size} 成分が合流する`);
-      paint({ stage: 'merging', distance: -1, trace: 0, mix: (elapsed - opening) / merging });
+      const splitting = change.kind === 'split';
+      const stage = splitting ? 'splitting' : 'merging';
+      setPhase(stage, splitting ? `${change.newIds.length} 成分に分裂 · ${change.witness.length ? '光点は切れた道の一例' : '開閉の変化を比較'}` : `${change.oldIds.length} 成分が合流 · ${change.witness.length ? '光点を通るつながりの一例' : '開閉の変化を比較'}`);
+      paint({ stage, distance: -1, trace: 0, mix: (elapsed - opening) / merging });
     } else if (elapsed < opening + merging + searching) {
       setPhase('searching', '上端からつながりを調べる');
       const distance = Math.floor(result.maxDistance * (elapsed - opening - merging) / searching);
@@ -311,13 +381,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     cancelAnimationFrame(frame);
     previous = result;
     result = readTerrain(cause === 'terrain' ? undefined : previous);
-    merge = animate ? largestMerge(previous.groups, result.groups) : null;
+    change = animate ? topologyChange(previous.groups, result.groups, size) : null;
     editTransition = cause === 'edit';
     slider.value = level;
     q('output').value = pct(level);
     root.dataset.level = level;
     root.dataset.seed = seed;
-    root.dataset.merge = merge?.parents.size ?? 0;
+    root.dataset.merge = change?.kind === 'merge' ? change.oldIds.length : 0;
+    root.dataset.split = change?.kind === 'split' ? change.newIds.length : 0;
+    root.dataset.witness = change?.witness.length ?? 0;
     if (!animate || reduced.matches) return settle();
     running = true;
     paused = false;
@@ -334,6 +406,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function choose(index, intervene) {
     selection = index;
+    selectedRegion = true;
     if (intervene && editMode.checked) {
       const next = !result.open[index];
       if (next === (values[index] < level)) edits.delete(index);
@@ -355,6 +428,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     values = thresholds(size, seed);
     edits.clear();
+    selectedRegion = false;
     hint = null;
     editMode.checked = false;
     q('[data-hint]').textContent = '目印を見ると、どこを開けば貫通するかが分かります。';

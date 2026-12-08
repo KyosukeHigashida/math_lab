@@ -3,6 +3,28 @@ import { check, checkPolish } from "./browser-check.mjs";
 export default async function ({ page, work, settle, width, browserName, assert }) {
   await check(page, work);
   await checkPolish(page, work);
+  const camera = work.locator(".rs-stage > svg");
+  const readBox = () => camera.getAttribute("viewBox");
+  await work.locator('[data-camera="local"]').click();
+  assert.equal(await work.getAttribute("data-camera"),"local");
+  const first = await readBox();
+  await camera.press("Shift+ArrowLeft");
+  assert.notEqual(await readBox(), first);
+  await camera.press("a");
+  assert.equal(await work.getAttribute("data-words"), "aba|ba");
+  const relations = work.getByRole("combobox", {name:"関係式を加える"});
+  await relations.selectOption("abelian");
+  assert.equal(await work.getAttribute("data-camera"),"overview");
+  await work.getByRole("button", {name:"重なる辺を見る"}).click();
+  await work.getByRole("button", {name:"合流結果を見る"}).click();
+  assert.equal(await work.getAttribute("data-camera"),"local");
+  await relations.selectOption("torus");
+  await work.getByRole("button", {name:"重なる辺を見る"}).click();
+  await work.getByRole("button", {name:"合流結果を見る"}).click();
+  assert.equal(await work.getAttribute("data-camera"),"overview");
+  assert.match(await work.locator("[data-window-caption]").textContent(), /全 9 点/);
+  assert.equal(await work.getAttribute("data-words"), "aba|ba");
+  await work.locator("[data-reset]").click();
   if (browserName === "chromium" && width === 390) {
     const endpoint = work.locator('[data-endpoint="0"]');
     const to = await work.locator('[data-step="B"]').getAttribute("data-next");

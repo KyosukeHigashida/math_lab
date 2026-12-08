@@ -34,6 +34,11 @@ export default async function ({ page, work, settle, width, browserName, assert 
   await settle();
   assert.match(await work.locator('[data-result]').getAttribute('data-tex'),/1.571.*90.00/);
   assert.equal(await work.locator('[data-tangent]').getAttribute('data-arc'),'return');
+  assert(await work.locator('[data-area-guide]').isVisible());
+  assert(Math.abs(Number(await work.getAttribute('data-area-difference')))<1e-9);
+  const originalAngle=await work.getAttribute('data-angle');
+  await work.locator('.holo-stage svg').press('ArrowRight');
+  assert.equal(await work.getAttribute('data-angle'),originalAngle);
   assert(Math.abs(Number(await work.locator('[data-tangent]').getAttribute('data-difference'))-Math.PI/2)<1e-5);
   await work.locator('[data-save]').click();
   await work.locator('[data-reverse]').click();
@@ -45,6 +50,7 @@ export default async function ({ page, work, settle, width, browserName, assert 
   assert.match(await work.locator('[data-result-key]').textContent(),/下：保存した紫/);
   await work.locator('[data-mode]').selectOption('plane');
   assert.equal(await work.getAttribute('data-saved'),'false');
+  assert(await work.locator('[data-area-guide]').isHidden());
   await work.locator('[data-mode]').selectOption('sphere');
   assert.equal(await work.getAttribute('data-saved'),'true');
   await settle();
