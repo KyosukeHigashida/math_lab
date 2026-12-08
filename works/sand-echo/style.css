@@ -53,3 +53,7 @@
   .sand-landscape .sand-experiment figcaption { font-size: .78rem; }
   .sand-landscape .sand-burning { gap: .6rem; align-items: start; }
 }
+@media (max-width: 365px) {
+  .sand-landscape .sand-burning { grid-template-columns: minmax(0, 1fr); }
+  .sand-landscape .sand-burning figure { width: min(10rem, 100%); }
+}
