@@ -47,12 +47,12 @@ function page({ title, description, prefix = "", extraHead = "", content }) {
 `;
 }
 
-function card(work, index) {
+function card(work) {
   const href = `works/${work.id}/`;
   const searchable = [work.title, work.description, work.field, ...work.tags, ...work.prerequisites].join(" ");
   return `<li data-field="${escape(work.field)}" data-status="${work.status}" data-tags="${escape(JSON.stringify(work.tags))}" data-search="${escape(searchable)}">
     <a class="work-card" href="${href}">
-      <div class="preview ${work.tone}" aria-hidden="true">${work.preview ? `<img src="${href}preview.png" alt="" width="640" height="400"${index ? ' loading="lazy"' : ''}>` : ""}</div>
+      <div class="preview ${work.tone}" aria-hidden="true">${work.preview ? `<img src="${href}preview.png" alt="" width="640" height="400">` : ""}</div>
       <div class="work-caption">
         <h3>${escape(work.title)}</h3>
         <p class="work-question">${escape(work.description)}</p>
@@ -78,15 +78,15 @@ function gallery(works) {
     <div class="section-header">
       <h2 id="works-title">作品一覧</h2>
       <details class="catalog-filters">
-      <summary>作品を検索・絞り込む</summary>
-      <nav class="filters" aria-label="数学分野"><a href="./#works" data-filter="" aria-current="true">すべて</a>${filters.join("")}</nav>
-      <form class="catalog-controls" role="search" hidden>
-      <label>作品を検索<input type="search" name="q" placeholder="題名・概念・前提知識" autocomplete="off"></label>
-      <label>タグ<select name="tag"><option value="">すべてのタグ</option>${tags.map(tag => `<option value="${escape(tag)}">${escape(tag)}</option>`).join("")}</select></label>
-      <label>制作状況<select name="status"><option value="">すべての状況</option>${Object.entries(STATUS).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label>
-      <button type="button" data-clear>絞り込みを解除</button>
-      </form>
-      <p class="catalog-count" role="status" data-count></p>
+        <summary>作品を検索・絞り込む</summary>
+        <nav class="filters" aria-label="数学分野"><a href="./#works" data-filter="" aria-current="true">すべて</a>${filters.join("")}</nav>
+        <form class="catalog-controls" role="search" hidden>
+          <label>作品を検索<input type="search" name="q" placeholder="題名・概念・前提知識" autocomplete="off"></label>
+          <label>タグ<select name="tag"><option value="">すべてのタグ</option>${tags.map(tag => `<option value="${escape(tag)}">${escape(tag)}</option>`).join("")}</select></label>
+          <label>制作状況<select name="status"><option value="">すべての状況</option>${Object.entries(STATUS).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label>
+          <button type="button" data-clear>絞り込みを解除</button>
+        </form>
+        <p class="catalog-count" role="status" data-count></p>
       </details>
     </div>
     <p data-empty hidden>条件に合う作品はありません。絞り込みを変えてください。</p>
