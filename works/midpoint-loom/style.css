@@ -19,3 +19,5 @@
 .midpoint-loom details { margin: 1.15rem 0; padding-block: .85rem; border-top: 1px solid #ccd6cd; }
 .midpoint-loom summary { cursor: pointer; }
 .midpoint-loom details p { margin: .7rem 0; }
+
+.midpoint-loom svg { touch-action: none; }
