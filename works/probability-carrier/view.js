@@ -56,11 +56,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <button data-reset>リセット</button>
     </div>
     <details><summary>操作の補足</summary><p id="${helpId}">荷物は届け先からも動かせます。出発点に戻すと割当を取り消せます。線を二本選ぶと行先を交換します。キーボードは Tab で荷物・届け先・線を選び、Enter または Space。位置や高さの編集では矢印キーで動かせます。</p></details>
-    <details><summary>数学の解説</summary>
-      <p>曲線は割当を読むための案内です。輸送中は各荷物が直線上を同じ割合だけ進みます。丸の集まりがその時点の分布です。同じ位置にある荷物は一つの丸にまとめ、面積を質量に比例させます。重ねる表示の破線の輪は比較する計画です。点を平面上の分布と見れば、最小費用の計画の直線補間は <span data-tex="W_1"></span> 測地線の一つです。一般の割当は同じ方法で補間できますが、最短の輸送を保証する条件はありません。未完成の費用は分布間の距離ではありません。</p>
-      <p data-tex="W_1(\\mu,\\nu)=\\min_{\\pi}\\sum_{ij}d_{ij}\\pi_{ij}"></p>
-      <p data-tex="|f_i-f_j|\\le d_{ij},\\qquad\\sum_i f_i(\\mu_i-\\nu_i)\\le W_1"></p>
-      <p>高さの画面は見やすさのための投影です。制約は画面の傾きではなく、数式の通り実際の点間距離と高さの差で判定します。荷物一個の質量は全荷物数の逆数です。</p>
+    <details><summary>操作と図の読み方</summary>
+      <p>途中を重ねる表示では、破線の輪が比較する計画を表します。</p>
       <p data-result></p>
     </details>`;
   const svg = root.querySelector("svg"), map = svg.querySelector("[data-map]");

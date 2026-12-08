@@ -56,12 +56,8 @@ export async function mount(root, {math = window.SiteMath} = {}) {
       <button type="button" data-pause hidden>一時停止</button><button type="button" data-reset>最初に戻す</button>
       <button type="button" data-pin hidden>この列を残す</button><button type="button" data-unpin hidden>残した列を消す</button>
     </div>
-    <p class="fr-related" data-related hidden>同じ「直前の二つ」が別の形で現れる。<a href="../fibonacci-tilings/">一列をタイルで埋める</a> · <a href="../fibonacci-square-sum/">正方形で長方形を育てる</a></p>
-    <details><summary>二つの長さのきまり</summary>
-      <p>同じ大きさの小片を並べて長さを作っています。いま使った二本のうち、右の一本と、合わせた新しい一本が次の材料です。</p>
-      <p data-tex="F_1=F_2=1,\\qquad F_{n+2}=F_n+F_{n+1}"></p>
-      <p>初めの二本を変えても、「右の棒と和が次の二本になる」という操作は同じです。上の式の初めの二本は、両方に1を選んだ場合です。長い棒は5片ごとの目盛りを表示します。</p>
-    </details>`;
+    <p class="fr-related" data-related hidden>できた長さの列を記録に残して、初めの二本を変えた列と見比べられます。</p>
+    `;
   const stage = root.querySelector('.fr-stage');
   const art = stage.querySelector('[data-artwork]');
   const ghost = stage.querySelector('[data-drag-ghost]');

@@ -59,14 +59,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <label>速さ <select data-speed aria-label="再生速度"><option value="0.65">ゆっくり</option><option value="1" selected>標準</option><option value="1.6">速く</option></select></label>
     <button type="button" data-reset>最初に戻す</button>
   </div>
-  <details><summary>配置がグラフになる理由</summary>
-    <p>一つの点は円盤すべての置き場所です。一番上の円盤を空いた棒か、自分より大きな円盤の上へ動かせるとき、その点どうしを線で結びます。</p>
-    <p>緑の線は実際に通った道。金色の点線はいまの配置から目標までの最短経路の一例です。円盤が移動するたびに、金色の道も現在地から引き直します。</p>
-    <p>最大の自由な円盤を固定すると、残りは小さなハノイの塔です。淡い三角の色はその円盤を置いた棒。各組の三角をつなぐ橋は一本だけで、小さい円盤が全部もう一本の棒にあるときにだけ渡れます。</p>
-    <p>三角形の余白を押すと、まだ着いていないまとまりにも入れます。点を指すと対応する円盤の配置が盤に点線で重なります。点を選ぶと、一手で着ける点へは円盤が動き、そのほかの点は目標になります。隣の点も Shift を押しながら選べば目標にできます。固定範囲の円盤をつかむと、その橋が見える階層まで一時的に引きます。</p>
-    <p>円盤を一枚増やすと、今までのグラフは新しい大円盤の置き場所ごとに三つに現れます。続いて、大円盤を動かせる三本の橋がつながります。</p>
-    <div data-display="true" data-tex="|H_n|=3^n,\\quad d((0,\\ldots,0),(2,\\ldots,2))=2^n-1"></div>
-  </details>`;
+  <details><summary>操作と図の読み方</summary>
+      <p>三角形の余白を押すと、まだ着いていないまとまりにも入れます。点を指すと対応する円盤の配置が盤に点線で重なります。点を選ぶと、一手で着ける点へは円盤が動き、そのほかの点は目標になります。隣の点も Shift を押しながら選べば目標にできます。固定範囲の円盤をつかむと、その橋が見える階層まで一時的に引きます。</p>
+    </details>`;
   const board = root.querySelector('.hanoi-board'), graph = root.querySelector('.hanoi-graph');
   const layers = root.querySelector('[data-disks-layer]'), ghost = root.querySelector('[data-ghost]');
   const status = root.querySelector('[data-status]'), play = root.querySelector('[data-play]');

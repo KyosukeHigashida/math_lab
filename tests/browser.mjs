@@ -11,6 +11,7 @@ const temp = await mkdtemp(join(tmpdir(), "math-lab-browser-"));
 const screenshots = process.env.SCREENSHOTS;
 const engines = process.env.BROWSER === "firefox" ? [firefox] : [chromium];
 const launcher = spawn("python3", ["-u", "-m", "http.server", "0", "--bind", "127.0.0.1", "--directory", temp]);
+let context = "browser setup";
 try {
   await symlink(resolve("dist"), join(temp, "math_lab"), "dir");
   if (screenshots) await mkdir(screenshots, { recursive: true });
@@ -36,6 +37,7 @@ try {
       ? { executablePath: process.env.CHROMIUM_PATH } : {});
     try {
       for (const width of [1360, 390]) {
+        context = `${engine.name()} ${width}px gallery`;
         const page = await browser.newPage({ viewport: { width, height: 960 }, reducedMotion: "reduce" });
         page.setDefaultTimeout(8000);
         const errors = [];
@@ -123,9 +125,11 @@ try {
         assert.equal(new URL(page.url()).searchParams.get("series"), "fibonacci");
         assert.equal(await page.locator(".work-card:visible").count(), 1);
         await page.locator(".work-card:visible").click();
-        assert.equal(await page.locator(".related-works a").count(), 2);
+        assert(await page.locator('.related-works a[href="../fibonacci-recurrence/"]').isVisible());
+        assert(await page.locator('.related-works a[href="../fibonacci-tilings/"]').isVisible());
         await page.locator('.related-works a[href="../fibonacci-recurrence/"]').click();
-        assert.equal(await page.locator(".related-works a").count(), 2);
+        assert(await page.locator('.related-works a[href="../fibonacci-square-sum/"]').isVisible());
+        assert(await page.locator('.related-works a[href="../fibonacci-tilings/"]').isVisible());
         await page.goto(base);
         await page.locator('[data-tour-filter="moves"]').click();
         assert.equal(await page.locator(".work-card:visible").count(), 3);
@@ -133,6 +137,7 @@ try {
         await page.locator('.related-works a[href="../hanoi/"]').click();
         assert(await page.locator('.related-works a[href="../sliding-puzzle-invariant/"]').isVisible());
         for (const id of ids) {
+          context = `${engine.name()} ${width}px ${id}`;
           await page.goto(base);
           requests.length = 0;
           await page.locator(`.work-card[href="works/${id}/"]`).click();
@@ -143,26 +148,8 @@ try {
           const settle = () => page.waitForFunction(() => [...document.querySelectorAll("[data-tex]")].every(
             node => node.dataset.mathState === "ready" && node.dataset.renderedTex === node.dataset.tex,
           ));
-          const introduction = page.locator(".work-introduction");
-          if (await introduction.count()) {
-            const interpretation = page.locator(".work-interpretation");
-            const background = page.locator(".work-background");
-            assert(await interpretation.isVisible(), `${id}: visible interpretation`);
-            assert.equal(await background.getAttribute("open"), null, `${id}: initially closed background`);
-            assert(await page.evaluate(() => {
-              const parts = [".work-introduction", "[data-example]", ".work-interpretation", ".work-background", ".work-info"]
-                .map(selector => document.querySelector(selector));
-              return parts.every((part, i) => i === 0 || Boolean(parts[i - 1].compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING));
-            }), `${id}: order of reading and interaction`);
-            const summary = background.locator("summary");
-            await summary.press("Enter");
-            assert(await background.locator("section").first().isVisible(), `${id}: opened background`);
-            await settle();
-            assert(await fit(), `${id}: no horizontal overflow with background open`);
-            await summary.press("Enter");
-            assert.equal(await background.getAttribute("open"), null, `${id}: background closes again`);
-            await page.evaluate(() => { document.activeElement.blur(); window.scrollTo({ top: 0, behavior: "instant" }); });
-          }
+          const background = page.locator(".work-background");
+          assert.equal(await background.getAttribute("open"), null, `${id}: initially closed background`);
           const perform = async action => {
             const revision = await work.getAttribute("data-revision");
             await action();
@@ -174,6 +161,24 @@ try {
             console.log(`PASS scenario ${id} ${engine.name()} ${width}px`);
           }
           assert(await fit(), `${id}: layout after scenario`);
+          const introduction = page.locator(".work-introduction");
+          assert(await introduction.isVisible(), `${id}: visible introduction`);
+          const interpretation = page.locator(".work-interpretation");
+          assert(await interpretation.isVisible(), `${id}: visible interpretation`);
+          assert.equal(await background.getAttribute("open"), null, `${id}: closed after work scenario`);
+          assert(await page.evaluate(() => {
+            const parts = [".work-introduction", ".work-action", "[data-example]", ".work-interpretation", ".work-background",
+              ...(document.querySelector(".related-works") ? [".related-works"] : []), ".work-info"]
+              .map(selector => document.querySelector(selector));
+            return parts.every((part, i) => i === 0 || Boolean(parts[i - 1].compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING));
+          }), `${id}: order of reading and interaction`);
+          const summary = background.locator("summary");
+          await summary.press("Enter");
+          assert(await background.locator("section").first().isVisible(), `${id}: opened background`);
+          await settle();
+          assert(await fit(), `${id}: no horizontal overflow with background open`);
+          await summary.press("Enter");
+          assert.equal(await background.getAttribute("open"), null, `${id}: background closes again`);
           await page.waitForFunction(() => [...document.querySelectorAll("[data-tex]")].every(
             (node) => node.dataset.mathState === "ready",
           ));
@@ -194,6 +199,14 @@ try {
       await browser.close();
     }
   }
+} catch (error) {
+  if (process.env.GITHUB_ACTIONS === "true") {
+    // Keep failure details visible in PR checks even when the Actions log is unavailable.
+    const message = `${context}: ${error.stack ?? error}`.slice(0, 4000)
+      .replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
+    console.log(`::error::${message}`);
+  }
+  throw error;
 } finally {
   if (launcher.exitCode === null) {
     const stopped = once(launcher, "exit");

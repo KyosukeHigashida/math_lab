@@ -17,7 +17,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   <p data-status role="status"></p>
   <p data-seam-note role="status"></p>
   <div class="tt-conditions"><button data-play>描き直す</button><button data-next-seam>次の継ぎ目</button><label>描画速度 <select data-speed><option value="1">標準</option><option value="0.5">ゆっくり</option><option value="0">動きなし</option></select></label><button data-reset>リセット</button></div>
-  <details><summary>数学のしくみ</summary><p>格子上の終点は、横と縦に何周する条件を選びます。正方形の右から出た糸は左へ、上から出た糸は下へつながります。二つの図の点は同じ時刻の同じ場所です。</p><p data-tex="d=\\gcd(p,q),\\quad (u,v)=\\left(\\frac p d t,\\frac q d t+\\frac{2\\pi k}{p}\\right)"></p><p>新しい終点を選んだ場合は、別の巻き数で糸を描き直します。結び目を切らずに形を変える操作とは異なります。立体では表面に隠れた糸を描きません。継ぎ目が裏側にある場合も、白抜きのひし形を手掛かりに回せます。表面の奥行きは細かい三角形で近似しています。</p></details>`;
+  `;
   const torus = root.querySelector('[data-torus]'), cover = root.querySelector('[data-cover]'), flat = root.querySelector('[data-flat]');
   const status = root.querySelector('[data-status]'), seamNote = root.querySelector('[data-seam-note]'), play = root.querySelector('[data-play]'), speed = root.querySelector('[data-speed]');
   const cameras = { tilt: .62, yaw: .35 };

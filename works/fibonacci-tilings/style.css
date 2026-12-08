@@ -134,7 +134,6 @@
 }
 .ft .ft-specimens button[aria-pressed="true"] { outline: 2px solid #555b3d; outline-offset: -2px; }
 .ft .ft-specimens .ft-your-row { box-shadow: inset 0 0 0 2px #ac773a; }
-.ft .ft-explanation { border-top: 1px solid var(--ft-line); }
 @media (max-width: 500px) {
   .ft .ft-specimens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ft .ft-settings { gap: .35rem; }

@@ -62,12 +62,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <button type="button" data-act="reset">初期状態へ</button>
     </div>
     <p class="spin-key">濃緑と砂色は逆向きのスピン。盤の端は反対側につながります。盤のキー操作は矢印で位置、スペースで編集、ピリオドで一手。</p>
-    <details>
-      <summary>模様が生まれるしくみ</summary>
-      <p>隣同士がそろうとエネルギーが下がります。二つの盤に同じマス・同じ乱数を与えます。温度が違えば、エネルギーを上げる反転の受け入れやすさが違います。表示を一盤にしている間も比較盤には同じ提案が入ります。筆跡はどちらの盤にも同じ向きで描きます。</p>
-      <div data-display="true" data-tex="E=-\\sum_{\\langle i,j\\rangle}s_i s_j,\\qquad P(\\text{反転})=\\min(1,e^{-\\Delta E/T})"></div>
-      <p>温度がゼロならエネルギーが上がる反転を拒否します。一掃は盤の点数と同じ回数の提案です。拡大では、次に範囲内へ当たる提案の前後を分けて見せます。その間に範囲外へ当たった提案も順に実行します。観察の速さは物理時間ではありません。この有限盤の途中の模様だけから、平衡や相転移は判定できません。</p>
-    </details>`;
+    `;
 
   const figures = [...root.querySelectorAll('.spin-field')].map(element => {
     const canvas = element.querySelector('canvas');

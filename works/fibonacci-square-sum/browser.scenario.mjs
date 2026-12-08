@@ -74,7 +74,7 @@ export default async function ({ page, work, assert, width, browserName }) {
   assert.equal(await work.getAttribute('data-area'),'714');
   assert.deepEqual((await values()).sort(),['21','34']);
   assert.equal(await work.locator('[data-candidate]').count(),0);
-  const details=work.locator('details');
+  const details=page.locator('.work-background');
   await details.locator('summary').click();
   const formula=details.locator('mjx-container svg').first();
   await formula.waitFor({state:'visible'});

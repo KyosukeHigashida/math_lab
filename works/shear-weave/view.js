@@ -62,10 +62,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     </div>
 
     <p class="shear-key">小さな図をつまんで手順を入れ替えられます。選んだ手は織り目の持ち手で調整できます。</p>
-    <details><summary>織り目の中の数学</summary>
-      <p>横ずれは高さに比例し、縦ずれは横位置に比例します。二番目のずれは、一番目で変更された座標を使います。どの手も面積を保ちます。同じ向きのずれを続けると量が足し合わさりますが、横と縦は一般に順序を交換できません。</p>
-      <div data-display="true" data-tex="\\det(S_y S_x)=\\det(S_x S_y)=1"></div>
-    </details>`;
+    `;
   const svg = root.querySelector('.shear-cloth');
   const plane = root.querySelector('[data-plane]');
   const fabric = root.querySelector('[data-fabric]');

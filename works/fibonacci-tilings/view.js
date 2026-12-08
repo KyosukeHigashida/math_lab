@@ -77,13 +77,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         </section>
       </details>
     </details>
-    <details class="ft-explanation">
-      <summary>数がつながる理由</summary>
-      <p>先頭が一マスなら、外したあとに残るのは一マス短い盤の敷き詰め。先頭が二マスなら、二マス短い盤の敷き詰め。外した種類のタイルを付け直せば、元の敷き詰めへ戻れます。</p>
-      <div data-tex="a_n=a_{n-1}+a_{n-2}\\quad(n\\ge 2)" data-display="true"></div>
-      <p>空の盤は、何も置かない一通りで埋まります。一マスの盤も一通りです。この二つを初めとして、盤の敷き詰めの数には次の関係が成り立ちます。</p>
-      <div data-tex="\\begin{gathered}a_0=a_1=1,\\qquad a_n=F_{n+1}\\\\ F_0=0,\\qquad F_1=1\\end{gathered}" data-display="true"></div>
-    </details>
+
   </section>`;
   const find = selector => root.querySelector(selector);
   const board = find('[data-board]'), state = find('[data-state]'), floating = find('[data-float]');

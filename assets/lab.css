@@ -44,9 +44,9 @@ h1, h2, h3 { line-height: 1.28; }
 .work-caption h3 { margin: 0 25px 5px 0; font: 650 1.14rem/1.5 var(--serif); }
 .work-question { color: var(--ink); font-size: .92rem; line-height: 1.55; }
 .card-arrow { position: absolute; inset: 12px 16px auto auto; color: var(--accent); }
-.ind { max-width: 850px; padding: 28px 0 50px; }
+.ind { max-width: 850px; padding: 18px 0 50px; }
 .back { text-decoration: none; font-size: .88rem; }
-.work-heading { margin-top: 28px; }
+.work-heading { margin-top: 12px; }
 .work-heading h1 { font-size: clamp(1.95rem, 6vw, 3.4rem); margin-top: 9px; }
 .work-heading > p:last-child { margin-top: 15px; }
 .ind [data-example] { background: #fffefa; }

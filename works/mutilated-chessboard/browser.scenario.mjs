@@ -118,6 +118,8 @@ export default async function ({ page, work, assert, browserName, width }) {
   assert.equal(await work.locator('.mc-flying').count(), 0);
   assert.equal(await work.getAttribute('data-pieces'), '0');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await work.getByText('白黒の差から何が分かる？').click();
-  assert(await work.locator('mjx-container').first().isVisible());
+  const background = page.locator('.work-background');
+  await background.locator('summary').click();
+  await background.locator('mjx-container').first().waitFor();
+  await background.locator('summary').click();
 }

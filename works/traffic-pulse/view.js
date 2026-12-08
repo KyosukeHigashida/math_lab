@@ -28,13 +28,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <label>速さ <select data-speed aria-label="速さ"><option value="900">ゆっくり</option><option value="440" selected>ふつう</option><option value="210">はやく</option></select></label>
       <button data-reset type="button">初期配置</button>
     </div>
-    <details><summary>道路と時空図の読み方</summary>
-      <p>上の道路は右端から左端へつながっています。淡い茶色はすぐ前に車がいて今の拍では動けない車です。下の一列は一拍の配置で、上が新しく、下が過去です。青い線は、押した一台の実際の移動です。橙色の印は、後ろが空きで前に車がいる車の位置です。渋滞の最後尾は、その役割を別の車が受け取るたびに後ろへ移り得ます。集団の合流・分裂で印が増減するため、橙の印は線では結びません。</p>
+    <details><summary>操作と図の読み方</summary>
       <p>時空図のマスを押すか上下左右キーで移ると、その拍を調べられます。車がいた場所を選ぶと、同じ車を今まで青い線で追います。橙の三角はその拍で車列の最後尾だった場所です。最新行より上へ移ると道路の編集に戻ります。</p>
       <p>走行中は車を押して追跡し、停止中は空きに車を置いたり、車をつかんで動かしたりできます。キーボードは左右矢印で場所を選び、Tで追跡、Enterで置く・除く。Shiftと左右矢印で車を移します。Spaceで一拍進みます。</p>
-      <p>一拍は、全員が同時に右隣を調べ、空いている車だけが移る規則です。滑らかな移動は、その一拍の前後を結ぶ表示です。道路を編集すると、そこから新しい実験として時空図を描き直します。</p>
-      <p>十分な時間が経ったとき、車の密度 <span data-tex="\\rho"></span> と、一拍・一マス当たりの通過数 <span data-tex="J"></span> の関係は
-        <span data-tex="J=\\min(\\rho,1-\\rho)"></span> です。</p>
     </details>`;
   await math.ready;
   await math.render(root);

@@ -54,7 +54,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   <p data-status role="status"></p>
   <div class="ss-controls"><button data-settings aria-expanded="false">実験条件</button><button data-reset>リセット</button></div>
   <div data-options hidden><button data-clear>白紙にする</button><button data-rotate>四分の一回転</button><button data-mirror>鏡映</button><label>広がりの速度 <select data-speed><option value="430">標準</option><option value="900">ゆっくり</option><option value="0">動きなし</option></select></label></div>
-  <details><summary>数学のしくみ</summary><p>65×65の絵は正方形の八つの回転・鏡映の応答で五つの成分に分かれます。成分の上に描くと、八つの写しを指標で重み付けしたものが同時にその成分へ加わります。</p><p data-tex="P_\\chi=\\frac{d_\\chi}{8}\\sum_{g\\in D_4}\\chi(g^{-1})\\rho(g)"></p><p>重ね合わせの濃度は成分に掛ける係数です。すべての係数を一にして足すと原画に戻ります。係数を変えても成分の筆跡は保存されます。二次元型の絵はその型の複数のコピーを含む等型成分です。正負の色尺度は全ての図で共通です。</p><p>色が広がる順番は筆の効果を追うための演出です。射影自体には時刻がありません。</p></details>`;
+  `;
   const main = root.querySelector('[data-board]');
   const undo = root.querySelector('[data-undo]');
   const raster = document.createElement('canvas');

@@ -89,12 +89,14 @@ export default async function ({ page, work, assert, width, browserName, settle 
   await get('shared-play').click();
   await page.waitForTimeout(220);
   await get('shared-play').click();
-  await work.locator('.osc-math summary').click();
+  const background = page.locator('.work-background');
+  await background.locator('summary').click();
   await settle();
-  const inlineMathFits=await work.locator('.osc-math [data-tex] svg').evaluateAll(nodes=>
-    nodes.every(node=>node.getBoundingClientRect().height<45),
-  );
-  assert(inlineMathFits);
+  const formulas = background.locator('.work-formula svg');
+  assert.equal(await formulas.count(), 3);
+  for (const svg of await formulas.all()) assert(await svg.isVisible());
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  await background.locator('summary').click();
 
   await page.emulateMedia({reducedMotion:'no-preference'});
   await get('stage="0"').click();

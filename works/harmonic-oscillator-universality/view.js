@@ -90,13 +90,7 @@ const layout = `
       <p>円の点をつかむ。橙は位置と位置エネルギー、青は速度と運動エネルギー。</p>
     </div>
   </details>
-  <details class="osc-math">
-    <summary>運動方程式と時計のそろえ方</summary>
-    <p>グラフの点は三つとも同じ実時刻の位置です。横軸を変換すると、それぞれの点の横の位置も変わります。</p>
-    <p>ばねは <span data-tex="m x''=-kx"></span>。約11.5度までの小さな振り子は <span data-tex="\\sin\\theta\\approx\\theta"></span> と置きます。等速円運動の影は <span data-tex="x''=-\\omega^2x"></span> です。振り子の長さが決める微小角の角振動数は <span data-tex="\\omega=\\sqrt{g/\\ell}"></span> です。</p>
-    <p>静止位置を引き、振幅で割った位置を <span data-tex="q"></span> とします。時計を <span data-tex="\\tau=\\omega t"></span> にすると、<span data-tex="d^2q/d\\tau^2=-q"></span>。位相をそろえるにはさらに、初期位相 <span data-tex="\\varphi"></span> による時間のずれを足します。図に出る横目盛りは一周を1とする <span data-tex="\\tau/(2\\pi)"></span> です。</p>
-    <p>大振幅は近似せず <span data-tex="\\theta''=-(g/\\ell)\\sin\\theta"></span> を積分しています。周期を伸ばすだけで波形の差が消えるか、山と谷の間にある線で確かめられます。</p>
-  </details>`;
+  `;
 
 const xy = (node, x, y) => {
   node.setAttribute('cx', x);

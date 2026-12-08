@@ -6,7 +6,6 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const worksDir = join(root, "works");
 const output = join(root, "dist");
 import { normalizeWorkMetadata, validateWorkReading, STATUS, AI, AUTHOR } from "./work-metadata.mjs";
-import { readingMigration } from "./reading-migration.mjs";
 
 const requiredFiles = ["model.js", "view.js", "style.css"];
 const byText = (a, b) => a.localeCompare(b, "ja");
@@ -32,11 +31,11 @@ function loadWork({ name: id }) {
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))
     throw Error(`作品ディレクトリ名が不正です: ${id}`);
   const work = normalizeWorkMetadata(JSON.parse(readFileSync(join(dir, "work.json"), "utf8")), id);
-  const missingReading = validateWorkReading(work, id, { allowMissing: readingMigration.has(id) });
+  validateWorkReading(work, id);
   for (const file of requiredFiles)
     readFileSync(join(dir, file));
   return {
-    ...work, id, dir, missingReading, tone: work.tone ?? "sage",
+    ...work, id, dir, tone: work.tone ?? "sage",
     preview: existsSync(join(dir, "preview.png")),
   };
 }
@@ -126,28 +125,27 @@ function assessmentDetail(record) {
 
 function relatedWorks(work, works) {
   const tour = tourFor(work.id);
-  if (!tour) return "";
-  const choices = Object.entries(tour.works).flatMap(([id, action]) => {
+  const touring = Object.entries(tour?.works ?? {});
+  const connection = work.relatedWorks ?? [];
+  const choices = new Map([...touring, ...connection.filter(id => !tour || !Object.hasOwn(tour.works, id))
+    .map(id => [id, ""])]);
+  const items = [...choices].flatMap(([id, action]) => {
     const next = works.find(item => item.id === id);
     if (!next || next.id === work.id) return [];
-    return [`<li><a href="../${id}/">${escape(next.title)}</a><span>${escape(action)}</span></li>`];
+    return [`<li><a href="../${id}/">${escape(next.title)}</a>${action ? `<span>${escape(action)}</span>` : ""}</li>`];
   });
-  return choices.length ? `<nav class="related-works" aria-label="${tour.tag}">
-    <h2>${tour.title}</h2><ul>${choices.join("")}</ul></nav>` : "";
+  return items.length ? `<nav class="related-works" aria-label="${tour?.tag ?? "関連作品"}">
+    <h2>${tour?.title ?? "関連作品"}</h2><ul>${items.join("")}</ul></nav>` : "";
 }
 
 function workReading(work) {
-  const interpretation = work.interpretation
-    ? `<section class="work-interpretation" aria-labelledby="work-interpretation"><h2 id="work-interpretation">解題</h2>
-      ${work.interpretation.map(text => `<p>${escape(text)}</p>`).join("")}</section>`
-    : "";
-  const background = work.mathematicalBackground
-    ? `<details class="work-background"><summary>数学的な背景</summary>
+  const interpretation = `<section class="work-interpretation" aria-labelledby="work-interpretation"><h2 id="work-interpretation">解題</h2>
+      ${work.interpretation.map(text => `<p>${escape(text)}</p>`).join("")}</section>`;
+  const background = `<details class="work-background"><summary>数学的な背景</summary>
       ${work.mathematicalBackground.map(section => `<section><h2>${escape(section.heading)}</h2>
         ${section.paragraphs.map(block => typeof block === "string" ? `<p>${escape(block)}</p>`
           : `<div class="work-formula" data-tex="${escape(block.tex)}" data-display="true"></div>`).join("")}
-      </section>`).join("")}</details>`
-    : "";
+      </section>`).join("")}</details>`;
   return interpretation + background;
 }
 
@@ -159,8 +157,8 @@ function individual(work, works) {
       <a class="back" href="../../#works">← ギャラリーに戻る</a>
       <div class="work-heading"><p class="field">${escape(work.field)}</p>
       <h1>${escape(work.title)}</h1>
-      ${work.introduction ? `<p class="work-introduction">${escape(work.introduction)}</p>` : `<p>${escape(work.action)}</p>`}</div>
-      ${work.introduction ? `<p class="work-action">${escape(work.action)}</p>` : ""}
+      <p class="work-introduction">${escape(work.introduction)}</p></div>
+      <p class="work-action">${escape(work.action)}</p>
       <div data-example="${work.id}" aria-label="${escape(work.title)}の操作領域"></div>
       <p id="work-error" role="alert" hidden>作品を表示できませんでした。ページを再読み込みしてください。</p>
       ${workReading(work)}
@@ -187,9 +185,6 @@ function individual(work, works) {
 
 const works = readdirSync(worksDir, { withFileTypes: true }).filter((entry) => entry.isDirectory())
   .map(loadWork).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
-const unconverted = works.filter(work => work.missingReading.length);
-if (unconverted.length) console.warn(`鑑賞文章の移行待ち ${unconverted.length} 作品\n`
-  + unconverted.map(work => `- ${work.id} (${work.missingReading.join(", ")})`).join("\n"));
 const temp = mkdtempSync(join(root, ".build-"));
 try {
   cpSync(join(root, "assets"), join(temp, "assets"), { recursive: true });

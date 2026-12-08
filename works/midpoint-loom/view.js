@@ -58,14 +58,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <label>隣へ寄せる割合 <input name="alpha" aria-label="隣へ寄せる割合" type="range" min="0" max="1" step=".05" value=".5"></label>
     <label>速さ <select name="speed"><option value="1200">ゆっくり</option><option value="700" selected>標準</option><option value="350">速く</option></select></label>
   </div>
-  <details><summary>世代を重ねても十字が動かない理由</summary>
-    <p>各頂点を同時に、次の頂点へ同じ割合だけ寄せます。頂点に触れると、点線で隣を示し、その上の丸が次の位置を示します。太い輪郭は動いている頂点、細い輪郭は反復が確定した位置です。世代の帯なら、各世代の輪郭へ行き戻りできます。十字は頂点の平均で、面積の重心とは区別します。</p>
-    <div data-tex="v_i^{\\prime}=(1-a)v_i+a v_{i+1}" data-display="true"></div>
-    <p>更新式をすべての頂点について加えると、世代前後の和は同じです。割合がゼロなら静止し、一なら頂点の巡回置換になります。その間ではどの頂点も同じ平均へ近づきます。</p>
-      <p>輪郭は、頂点平均と二つの波を足したものです。番号を一つ進めるたびに、ゆるやかな波は一周の五分の一、細かな波は五分の二だけ位相が進みます。それぞれ正負の周波数を組にすると、実数の座標で描けます。</p>
-    <div data-tex="\\lambda_k=1-a+a e^{2\\pi i k/5}" data-display="true"></div>
-    <p>各波の振幅は世代ごとに固有値の絶対値倍になります。薄い輪郭はその波の初期形、太い輪郭は現在形です。二つの小図には同じ座標尺度を用います。帯の長さは、各波自身の開始時の振幅に対する残りを示します。波の初期振幅が零の場合、残りの割合は定義されません。</p>
-  </details>`;
+  `;
   const svg = root.querySelector('svg');
   root.querySelector('[data-grid]').innerHTML = Array.from({ length: 9 }, (_, i) => {
     const p = inset + gridSpan * i / 8, end = inset + gridSpan;

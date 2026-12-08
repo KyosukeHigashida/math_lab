@@ -49,13 +49,10 @@ export async function mount(root, {math = window.SiteMath} = {}) {
       <button type="button" data-witness hidden aria-pressed="false">最短の道を表示</button>
     </div>
   </details>
-  <details><summary>鏡の文字と最短距離</summary>
-    <p>丸、ひし形、四角の付いた色が三つの頂点を区別します。頂点と同じ色の辺は、その頂点の向かいにある鏡です。金茶が <span data-tex="s_0"></span>、青緑が <span data-tex="s_1"></span>、藤色が <span data-tex="s_2"></span>。鏡を越えても印は同じ頂点について移ります。キーボードの 1・2・3 キーでも順に選べます。</p>
-    <p>折り返しの途中は対応を見せるための絵です。鏡映が終わると整数格子上の三角形に着地します。どの鏡も二度続けて越えると戻ります。異なる二つの鏡で作る三手の道も、順番を逆にして同じ場所に着きます。</p>
-    <p data-tex="s_i^2=\\mathrm{id},\\qquad s_is_js_i=s_js_is_j\\quad(i\\ne j)"></p>
-    <p>最短距離は、ここまで実際に歩いた手数ではありません。最初と今の三角形を隔てる三方向の格子線を数えます。それぞれの方向の本数は下に示します。</p>
-    <div data-count-formula data-tex="0+0+0=0"></div>
-  </details>`;
+  <details><summary>操作と図の読み方</summary>
+      <p>丸・ひし形・四角で頂点を見分けます。向かいの鏡には同じ色を付けています。1・2・3のキーでも鏡を選べます。最短距離は、出発地と現在地を隔てる格子線の本数です。</p>
+      <div data-count-formula data-tex="0+0+0=0"></div>
+    </details>`;
   const svg=root.querySelector('svg');
   const layer=name=>root.querySelector(`[data-${name}]`);
   const feedback=layer('feedback'), pause=layer('pause');

@@ -79,12 +79,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <p>空の盤では、辺を共有する二マスをなぞるか順に押すとドミノを置けます。置いたドミノは同じマスを二度押すと外れます。矢印キーでマスを移動し、Enter または Space で選択、Delete でドミノを外します。全部を敷き詰めた盤では、同じ向きの二枚が作る正方形の中央に小さな丸が現れます。丸は Tab でも選んで Enter で組み替えられます。</p>
       <p>配置の地図では、太い枠が現在の盤です。線でつながる小図を押すと一手だけ進みます。離れた小図は目標になり、「最短で進む」を押すと一手ずつたどります。小図へは Tab で移動し、Enter または Space で選べます。</p>
     </details>
-    <details><summary>敷き詰めと完全マッチング</summary>
-      <p>各マスの中心を点にして、辺を共有するマス同士を細い線で結びます。ドミノ一枚は、その線のうちの一本です。敷き詰めでは各点から選ばれた線が一本ずつ出ます。このように重なりも取り残しもない辺の選び方を「完全マッチング」と呼びます。</p>
-      <p data-tex="\\displaystyle \\deg_M(v)=1" data-display="true"></p>
-      <p>一覧は、まだ覆っていない最初のマスと組める隣を順に試して作ります。同じ二枚を縦横で組み替えると、その四点に入る辺だけが変わります。</p>
-      <p>配置の地図では、一つの敷き詰め全体が頂点で、線一本が正方形一つの組み替えです。地図の線と、盤のマスを結ぶ隣接辺は、それぞれ別のものを表します。</p>
-    </details>`;
+    `;
   const q = selector => root.querySelector(selector);
   const svg = q('.dt-board'), grid = q('[data-grid]');
   const size = q('[data-size]'), matchButton = q('[data-match]');

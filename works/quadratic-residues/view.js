@@ -29,12 +29,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
       <label>割る数 <select data-prime aria-label="割る数">${primes.map(p => `<option${p === prime ? ' selected' : ''}>${p}</option>`).join('')}</select></label>
       <button type="button" data-reset>最初に戻す</button>
     </div>
-    <details><summary>二乗写像と記号の意味</summary>
-      <p>割る数は奇素数です。下の点に囲いが二つ付くとき、上の二つの数を足した余りが0になります。0自身には一つだけ、届かない点には×が付きます。</p>
-      <p data-tex="x\\longmapsto x^2\\bmod p"></p>
-      <p>ルジャンドル記号には、届く元の個数から1を引いた値を使います。0に拡張した値もこの式で表せます。</p>
-      <p data-tex="\\left(\\frac{y}{p}\\right)=\\#\\{x\\in\\mathbb F_p:x^2=y\\}-1"></p>
-    </details>`;
+    `;
   const stage = root.querySelector('.qr-stage');
   const points = root.querySelector('[data-points]');
   const routes = root.querySelector('[data-route-layer]');

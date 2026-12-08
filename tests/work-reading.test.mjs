@@ -9,18 +9,17 @@ const reading = {
 };
 
 test('reading metadata accepts prose and structured TeX', () => {
-  assert.deepEqual(validateWorkReading(reading, 'sample'), []);
+  assert.doesNotThrow(() => validateWorkReading(reading, 'sample'));
 });
 
 test('reading metadata identifies missing and invalid required fields', () => {
-  assert.deepEqual(validateWorkReading({ introduction: reading.introduction }, 'old', { allowMissing: true }),
-    ['interpretation', 'mathematicalBackground']);
+  assert.throws(() => validateWorkReading({ introduction: reading.introduction }, 'sample'), /interpretation.*mathematicalBackground/);
   assert.throws(() => validateWorkReading({}, 'new'), /new:.*introduction.*interpretation.*mathematicalBackground/);
   for (const [key, value] of [
     ['introduction', ' '], ['interpretation', []], ['interpretation', [' ']],
     ['mathematicalBackground', []], ['mathematicalBackground', [{ heading: '数式', paragraphs: [{ tex: 'x' }] }]],
     ['mathematicalBackground', [{ heading: '数式', paragraphs: ['説明', { tex: '' }] }]],
     ['mathematicalBackground', [{ heading: '数式', paragraphs: ['説明', { html: '<p>生のHTML</p>' }] }]],
-  ]) assert.throws(() => validateWorkReading({ ...reading, [key]: value }, 'sample', { allowMissing: true }),
+  ]) assert.throws(() => validateWorkReading({ ...reading, [key]: value }, 'sample'),
     new RegExp(`sample: ${key}`));
 });

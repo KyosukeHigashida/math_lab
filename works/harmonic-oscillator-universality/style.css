@@ -49,7 +49,6 @@
 .osc-study details { border-top: 1px solid #d2dbd0; padding-block: .6rem; overflow-x: clip; font-size: .87rem; }
 .osc-study summary { cursor: pointer; }
 .osc-study details p { margin: .55rem 0; }
-.osc-math [data-tex] { position: relative; }
 .osc-comparison > svg,.osc-shared > svg { background: var(--paper); border-radius: .65rem; margin: .65rem 0; }
 .osc-comparison > svg text,.osc-shared > svg text { fill: #435d54; font-size: 16px; }
 .osc-study .comparison-linear,.osc-study .comparison-nonlinear,.osc-study .residual { fill: none; stroke-width: 3; stroke: #167665; }
