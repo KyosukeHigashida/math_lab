@@ -36,4 +36,26 @@ export default async function ({ page, work, assert }) {
   await work.getByRole('button', { name: '初期状態へ' }).click();
   assert.equal(await work.getAttribute('data-matrix'), start);
   assert(!(await overlay.isChecked()));
+  await work.getByRole('button', { name: '一マスの図柄を描く' }).click();
+  const editor = work.getByRole('application', { name: /図柄の一マス/ });
+  await editor.scrollIntoViewIfNeeded();
+  const source = await editor.boundingBox();
+  await page.mouse.move(source.x + .28 * source.width, source.y + .35 * source.height);
+  await page.mouse.down();
+  await page.mouse.move(source.x + .66 * source.width, source.y + .73 * source.height, { steps: 6 });
+  await page.mouse.up();
+  assert.equal(await work.getAttribute('data-stitches'), '1');
+  assert.equal(await work.locator('[data-authored-motif] polyline').count(), 1);
+  const firstDrawing = await work.locator('[data-authored-motif] polyline').getAttribute('points');
+  await work.getByRole('button', { name: '今の織り目を基準にする' }).click();
+  await editor.press('Space'); await editor.press('ArrowUp'); await editor.press('ArrowRight'); await editor.press('Enter');
+  assert.equal(await work.getAttribute('data-stitches'), '2');
+  assert.equal(await work.locator('[data-authored-reference] polyline').getAttribute('points'), firstDrawing);
+  await overlay.check();
+  assert.match(await work.locator('[data-comparison]').getAttribute('fill'), /authored-compare/);
+  await work.getByRole('button', { name: '最後の線を消す' }).click();
+  assert.equal(await work.getAttribute('data-stitches'), '1');
+  await work.getByRole('button', { name: '元の図柄に戻す' }).click();
+  assert.equal(await work.getAttribute('data-stitches'), '0');
+  assert.equal(await work.locator('[data-authored-reference] polyline').getAttribute('points'), firstDrawing);
 }
