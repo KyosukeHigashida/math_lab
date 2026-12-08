@@ -2,6 +2,7 @@ export default async function ({page,work,assert,browserName,width,settle}) {
   const rods = work.locator('[data-rod]');
   const tray = work.locator('.fr-tray');
   const phase = () => work.getAttribute('data-phase');
+  const grips = work.locator('[data-seed]');
   async function center(locator) {
     const box = await locator.boundingBox();
     return {x:box.x+box.width/2,y:box.y+box.height/2};
@@ -32,6 +33,40 @@ export default async function ({page,work,assert,browserName,width,settle}) {
   assert.equal(await phase(),'limit');
   assert.equal(await work.getAttribute('data-terms'),'1,1,2,3,5,8,13,21');
   await work.locator('[data-reset]').click();
+  assert.equal(await work.getAttribute('data-pair'),'1,1');
+  await grips.first().press('ArrowRight');
+  assert.equal(await work.getAttribute('data-pair'),'2,1');
+  await grips.last().scrollIntoViewIfNeeded();
+  const handle = await center(grips.last().locator('.fr-grip'));
+  const distance = await work.locator('.fr-stage').evaluate(svg=>64*svg.getScreenCTM().a);
+  if (browserName === 'chromium' && width === 390) {
+    const input=await page.context().newCDPSession(page);
+    try {
+      await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[handle]});
+      for(let i=1;i<=6;i++)await input.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:handle.x+distance*i/6,y:handle.y}]});
+      await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    } finally {await input.detach();}
+  } else {
+    await page.mouse.move(handle.x,handle.y);
+    await page.mouse.down();
+    await page.mouse.move(handle.x+distance,handle.y,{steps:6});
+    await page.mouse.up();
+  }
+  assert.equal(await work.getAttribute('data-pair'),'2,3');
+  for(let step=0;step<2;step++){
+    await rods.first().press('Enter');
+    assert.equal(await phase(),'sum');
+    await work.locator('[data-next]').press('Enter');
+  }
+  assert.equal(await work.getAttribute('data-terms'),'2,3,5,8');
+  assert(await work.locator('[data-related]').isVisible());
+  await work.locator('[data-pin]').click();
+  await work.locator('[data-reset]').click();
+  assert.equal(await work.getAttribute('data-terms'),'1,1');
+  assert.match(await work.locator('[data-pinned]').textContent(),/2.+3.+5.+8/);
+  assert(await work.locator('[data-reference]').isVisible());
+  await work.locator('[data-unpin]').click();
+  assert(await work.locator('[data-reference]').isHidden());
   await page.emulateMedia({reducedMotion:'no-preference'});
   await rods.first().press('Enter');
   await rods.first().press('Enter');

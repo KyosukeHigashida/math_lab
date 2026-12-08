@@ -16,3 +16,13 @@
 .fr-exhibit button { font:inherit; color:inherit; cursor:pointer; min-height:42px; border:1px solid #a6b5a1; border-radius:.35rem; padding:.35rem .65rem; background:#faf8ed; }
 .fr-exhibit details { border-top:1px solid #d5ddd2; padding-top:.6rem; margin-top:.7rem; font-size:.9rem; }
 .fr-exhibit details p { margin-block:.55rem; }
+.fr-exhibit .fr-grip-hit { fill:transparent; }
+.fr-exhibit .fr-grip { fill:#f9f1db; stroke:#315248; stroke-width:2; }
+.fr-exhibit .fr-grip-ticks { fill:none; stroke:#315248; stroke-width:1.5; pointer-events:none; }
+.fr-exhibit [data-seed] { cursor:ew-resize; outline:none; }
+.fr-exhibit [data-seed]:is(:hover,:focus-visible) .fr-grip { stroke:#733923; stroke-width:3.4; }
+.fr-exhibit .fr-rod-count { fill:#3e5546; font:650 21px system-ui; pointer-events:none; }
+.fr-exhibit .fr-history { display:grid; gap:.28rem; }
+.fr-exhibit .fr-history p { display:grid; grid-template-columns:5em 1fr; gap:.3rem; }
+.fr-exhibit .fr-history output { color:#244236; }
+.fr-exhibit .fr-related { font-size:.85rem; color:#435d50; }
