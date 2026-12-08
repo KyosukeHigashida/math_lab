@@ -36,5 +36,14 @@ export default async function ({ page, work, settle, width, browserName, assert 
   }
   await page.waitForFunction(() => document.querySelector('.glue-route').textContent.includes('ずれはありません'));
   assert.equal(await work.getAttribute('data-walk'), '3');
+  assert.equal(await work.locator('[data-carried-line]').count(), 1);
+  assert.match(await work.locator('.seam-note').innerText(), /→/);
+  assert.notEqual(await work.locator('[data-carried-dot]').getAttribute('cx'), null);
+  await work.locator('[data-reset]').click();
+  await work.locator('[data-pair="0,2"]').press('Enter');
+  for (const [order, offset] of [[[0, 1, 2, 0], 2], [[0, 2, 1, 0], 1]]) {
+    for (const index of order) await work.locator(`[data-node="${index}"]`).press('Shift+Enter');
+    await page.waitForFunction(value => document.querySelector('.glue-route').textContent.includes(`${value} 目盛りのずれ`), offset);
+  }
   await settle();
 }

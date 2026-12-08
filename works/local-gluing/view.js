@@ -21,11 +21,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     </svg>
     <section class="glue-seam" aria-label="選んだ縫い目の対応">
       <p class="seam-title"></p>
-      <svg class="seam-graphic" viewBox="0 0 210 173" aria-label="左から右へ三色を縫い合わせる。左の色を右の色へ運ぶ。"></svg>
+      <svg class="seam-graphic" viewBox="0 0 210 173" aria-label="上から下へ三色を縫い合わせる。上の色を下の色へ運ぶ。"></svg>
       <p class="seam-note" aria-live="polite"></p>
     </section></div>
     <p class="glue-status" role="status"></p>
     <p class="glue-route" aria-live="polite"></p>
+    <p class="glue-crossing">帯が交差しても、そこに盤がなければつながりません。</p>
     <div class="glue-controls">
       <label>配置 <select data-preset><option value="tree">木</option><option value="triangle">三角形</option><option value="double">二つの閉路</option><option value="disconnected">離れた世界</option></select></label>
       <label><input data-gauge type="checkbox">座標だけ付け替える</label>
@@ -35,7 +36,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <button data-pause type="button" disabled>停止</button>
       <button data-reset type="button">初めに戻す</button>
     </div>
-    <p class="glue-help">盤を押して色を回し、点線を押してつなぎます。縫い目を選ぶと、拡大図で左右の色を縫い直せます。盤から隣の盤へなぞると、対応のずれを持ち運びます。キーボードは Enter で選択、盤の Shift＋Enter で経路に追加、拡大図の矢印キーで色を移動し、Enterで送り元・送り先を選びます。</p>
+    <p class="glue-help">盤を押して色を回し、点線を押してつなぎます。縫い目を選ぶと、拡大図で上下の色を縫い直せます。盤から隣の盤へなぞると、対応のずれを持ち運びます。キーボードは Enter で選択、盤の Shift＋Enter で経路に追加、拡大図の矢印キーで色を移動し、Enterで送り元・送り先を選びます。</p>
     <details><summary>閉路のずれと、貼り合わせの条件</summary>
       <p>盤が局所領域、帯が二領域の重なりに対応します。帯の終点の二色が要求色と実際の色です。線の交差は三重交差を表しません。この模型ではグラフの辺に沿う三色の対応だけを指定しています。</p>
       <p data-tex="x_v-x_u=t_{uv}\\pmod 3"></p>
@@ -153,9 +154,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const demand = mod(lhs + shift);
     const lines = colors.map((color, n) => {
       const image = mod(n + shift);
+      const reverse = pass?.from === to;
+      const traveled = pass && (reverse ? image === pass.input : n === pass.input);
       const active = n === lhs;
+
       const d = `M ${x(n)},50 C ${x(n)},118 ${x(image)},72 ${x(image)},132`;
-      return `<path d="${d}" stroke="${color}" stroke-width="${active ? 5 : 2.5}" opacity="${active ? 1 : .65}" fill="none"/>`;
+      return `<path d="${d}" ${traveled ? 'data-carried-line' : ''} stroke="${traveled ? '#ffde96' : color}" stroke-width="${traveled ? 6 : active ? 4 : 2.5}" opacity="${traveled || active ? 1 : .58}" fill="none"/>`;
     }).join('');
     const row = (end, y, value) => colors.map((color, n) => `
       <circle data-end="${end}" data-color="${n}" data-key="seam-${end}-${n}"
@@ -168,9 +172,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <text x="12" y="167" fill="#e0eaf1" font-size="15">送り先</text>
       ${lines}${row('source', 44, lhs)}${row('target', 139, rhs)}
       <circle cx="${x(demand)}" cy="139" r="19" fill="none" stroke="#f6cb70" stroke-dasharray="3 3" pointer-events="none"/>
+      ${pass ? `<circle data-carried-dot r="7" fill="${colors[pass.input]}" stroke="#fff" stroke-width="2" pointer-events="none"/>` : ''}
       <path data-seam-drag d="" fill="none" stroke="#fff" stroke-width="2" pointer-events="none"/>`;
-    const direction = pass ? (pass.from !== from ? '矢印と逆向きに通過中。' : '矢印の向きに通過中。') : '';
-    seamNote.textContent = direction + `${colorNames[lhs]} → 要求色 ${colorNames[demand]}。盤は ${colorNames[rhs]}。${demand === rhs ? ' 一致。' : ' 不一致。'}`;
+    const direction = pass
+      ? (pass.from !== from ? '矢印と逆向きに' : '矢印の向きに') + (pass.complete ? '通過した。' : '通過中。')
+      : '';
+    seamNote.textContent = pass
+      ? `${direction}${colorNames[pass.input]} → ${colorNames[pass.output]}。`
+      : `${colorNames[lhs]} → 要求色 ${colorNames[demand]}。盤は ${colorNames[rhs]}。${demand === rhs ? ' 一致。' : ' 不一致。'}`;
   }
 
   function setSeam(from, to) {
@@ -229,11 +238,24 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     frame = requestAnimationFrame(animate);
   }
 
-  function paintTrace(position, color, complete = false) {
+  function paintTrace(position, color, complete = false, passed = path.length - 1) {
     const p = points();
     const line = path.map(vertex => p[vertex].join(',')).join(' ');
-    overlay.innerHTML = `<polyline points="${line}" fill="none" stroke="#f3d58a" stroke-width="6" stroke-linecap="round" opacity=".75"/>`
-      + (position ? `<circle cx="${position[0]}" cy="${position[1]}" r="${complete ? 22 : 12}" fill="${colors[color]}" stroke="#fff" stroke-width="3"/>` : '');
+    const traced = path.slice(0, passed + 1).map(vertex => p[vertex].join(','));
+    if (position) traced.push(position.join(','));
+    overlay.innerHTML =
+      `<polyline points="${line}" fill="none" stroke="#efce88" stroke-width="3" stroke-dasharray="5 7" opacity=".7"/>
+      <polyline points="${traced.join(' ')}" fill="none" stroke="#f3d58a" stroke-width="5" stroke-linecap="round"/>
+      ${position ? `<circle cx="${position[0]}" cy="${position[1]}" r="${complete ? 20 : 12}" fill="${colors[color]}" stroke="#fff" stroke-width="3"/>` : ''}`;
+  }
+
+  function moveSeamDot(fraction, reversed) {
+    const line = seam.querySelector('[data-carried-line]');
+    const dot = seam.querySelector('[data-carried-dot]');
+    if (!line || !dot) return;
+    const at = line.getPointAtLength(line.getTotalLength() * (reversed ? 1 - fraction : fraction));
+    dot.setAttribute('cx', at.x);
+    dot.setAttribute('cy', at.y);
   }
 
   function animate(now) {
@@ -248,6 +270,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const total = route.steps[index - 1]?.total ?? 0;
     if (index >= route.steps.length) {
       paintTrace(points()[path.at(-1)], total, true);
+      const final = route.steps.at(-1);
+      selected = [Math.min(final.from, final.to), Math.max(final.from, final.to)];
+      draw();
+      drawSeam(state, { ...final, input: route.steps.at(-2)?.total ?? 0, output: final.total, complete: true });
+      moveSeamDot(1, state.edges[findEdge(final.from, final.to)][0] !== final.from);
+      seam.querySelector('[data-carried-dot]')?.setAttribute('fill', colors[final.total]);
       routeLabel.textContent = route.closed
         ? `出発点に帰りました。${total ? `${total} 目盛りのずれが残りました。` : 'ずれはありません。'}`
         : `終点まで運んだずれは ${total} 目盛り。`;
@@ -257,14 +285,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     const { from, to } = route.steps[index];
     const a = points()[from], b = points()[to], fraction = phase - index;
-    paintTrace(a.map((value, i) => value + (b[i] - value) * fraction), total);
+    paintTrace(a.map((value, i) => value + (b[i] - value) * fraction), total, false, index);
     if (index !== animation.step) {
       animation.step = index;
       selected = [Math.min(from, to), Math.max(from, to)];
       draw();
-      drawSeam(state, { from, to });
+      drawSeam(state, { from, to, input: total, output: route.steps[index].total });
       routeLabel.textContent = `${index} 本通過。ここまで ${total} 目盛り。`;
     }
+    moveSeamDot(fraction, state.edges[findEdge(from, to)][0] !== from);
     frame = requestAnimationFrame(animate);
   }
 
@@ -306,7 +335,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const color = Number(target.dataset.color);
     if (target.dataset.end === 'source') {
       seamSource = color;
-      seamNote.textContent = `${colorNames[color]}を、右側のどの色に縫う？`;
+      seamNote.textContent = `${colorNames[color]}を、下のどの色に縫う？`;
     } else if (seamSource !== null) setSeam(seamSource, color);
   };
   on(seam, 'pointerdown', event => {
