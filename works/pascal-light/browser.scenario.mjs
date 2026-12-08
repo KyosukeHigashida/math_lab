@@ -36,4 +36,23 @@ export default async function ({ page, work, assert }) {
   await page.waitForFunction(() => [...document.querySelectorAll('[data-place]:not([hidden]) [data-factor]')].every(
     node => node.dataset.mathState === 'ready' && node.dataset.renderedTex === node.dataset.tex,
   ));
+  await work.getByRole('button', { name: '初めの模様' }).click();
+  await work.getByRole('button', { name: '拡大' }).click();
+  await overview.press('=');
+  assert.equal(await work.getAttribute('data-zoom'), '4');
+  assert.equal(await work.getAttribute('data-zoom-visible'), '4');
+  assert.equal(await work.getAttribute('data-row'), '128');
+  assert.equal(await work.getAttribute('data-column'), '64');
+  await overview.click();
+  assert.equal(await work.getAttribute('data-row'), '128');
+  assert.equal(await work.getAttribute('data-column'), '64');
+  await overview.press('ArrowRight');
+  assert.equal(await work.getAttribute('data-column'), '65');
+  await work.locator('[data-place="6"]').click();
+  assert.equal(await work.getAttribute('data-column'), '65');
+  assert.equal(await work.getAttribute('data-block-shown'), 'true');
+  await work.getByRole('button', { name: '縮小' }).click();
+  assert.equal(await work.getAttribute('data-zoom'), '2');
+  await work.getByRole('button', { name: '初めの模様' }).click();
+  assert.equal(await work.getAttribute('data-zoom'), '1');
 }

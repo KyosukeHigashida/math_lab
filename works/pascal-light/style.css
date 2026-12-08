@@ -66,3 +66,10 @@
  .pascal-observatory .pascal-figures { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
  .pascal-observatory [data-lens] { width: min(100%, 18.6rem); height: auto; }
 }
+
+.pascal-observatory .pascal-scale { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .65rem; margin-block-start: .5rem; }
+.pascal-observatory .pascal-scale button { min-height: 44px; min-width: 44px; padding: 0; cursor: zoom-in; }
+.pascal-observatory .pascal-scale button[data-smaller] { cursor: zoom-out; }
+.pascal-observatory .pascal-scale button:disabled { opacity: .55; cursor: default; }
+.pascal-observatory .pascal-scale output { min-width: 2.65em; text-align: center; font-variant-numeric: tabular-nums; }
+.pascal-observatory .pascal-scale span { font-size: .86rem; color: #59524a; }
