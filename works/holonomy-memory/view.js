@@ -40,8 +40,26 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     reveal = false,
     disposed = false,
     queue = Promise.resolve(),
-    drag = null;
-  root.innerHTML = `<div class="toolbar"><button data-mode="plane" aria-pressed="true">平面</button><button data-mode="sphere">球面</button><button data-step>一辺を運ぶ</button><button data-pause disabled>一時停止</button><button data-reverse>道を逆向きにする</button><button data-restart>出発点へ</button><button data-reset>リセット</button></div><div class="stage"><svg viewBox="0 0 640 460" aria-label="頂点と出発の矢印をドラッグできる閉路" tabindex="0"></svg><p class="legend">角の丸印：経路を編集 ／ 金の矢印の先：初期方向 ／ 球の余白をドラッグ：視点だけ回転</p></div><div class="status" aria-live="polite"></div><div class="toolbar"><label>選ぶ頂点 <select data-vertex><option value="0">出発点</option><option value="1">二つ目</option><option value="2">三つ目</option></select></label><button data-move="left">左へ</button><button data-move="right">右へ</button><button data-move="up">上へ</button><button data-move="down">下へ</button><button data-heading>初期方向を回す</button><button data-view>視点を回す</button><button data-measure>帰還の差を測る</button></div><div class="formula" data-result></div><details><summary>一周したあとで：曲面が残す記憶</summary><p>球面上では接平面も場所ごとに変わります。各辺に沿う平行移動は、大円を運ぶ三次元回転そのものです。画面の上向きを保つ操作ではありません。薄い金の矢印を出発点に残し、戻った矢印と比較します。</p><p data-tex="\\theta\\equiv\\operatorname{Area}_{signed}(\\triangle)\\pmod{2\\pi}"></p><p>球は単位球。辺は短い大円弧です。頂点の一致・ほぼ対蹠・ほぼ一直線の三角形は編集できません。領域は向き付きの小さい側を用い、角度は一周を同一視します。</p></details>`;
+    drag = null,
+    saved = null,
+    automatic = false,
+    speed = 1;
+  root.classList.add("holo-studio");
+  root.innerHTML = `
+    <div class="holo-stage"><svg viewBox="48 15 544 420" aria-label="翡翠色の矢印を閉路の線に沿って運ぶ。頂点や金色の矢先をドラッグして編集。"></svg></div>
+    <p class="status" role="status"></p>
+    <div class="toolbar">
+      <label>台 <select data-mode><option value="plane">平面</option><option value="sphere">球面</option></select></label>
+      <label>再生速度 <select data-speed><option value="1">標準</option><option value="0.5">ゆっくり</option><option value="2">速い</option></select></label>
+      <button data-pause disabled>一時停止</button><button data-reverse>逆向き</button>
+      <button data-save disabled>この閉路を比較に残す</button><button data-reset>初めに戻す</button>
+    </div>
+    <p class="legend">翡翠色の矢印の根元を線に沿ってドラッグ。金の矢先で初期方向を調整。球の余白は視点だけを回します。キーボードは頂点で矢印キー、運ぶ矢印で Enter（次の辺）または Shift＋Enter（一周）。</p>
+    <div class="formula" data-result></div>
+    <details><summary>閉路が残す向きの差</summary>
+    <p>球面上では接平面も場所ごとに変わります。各辺に沿う平行移動は、大円を運ぶ三次元回転そのものです。薄い金の矢印を出発点に残し、戻った矢印と比較します。紫の破線は比較に残した閉路です。</p>
+    <p data-tex="\\theta\\equiv\\operatorname{Area}_{signed}(\\triangle)\\pmod{2\\pi}"></p>
+    <p>球は単位球。辺は短い大円弧です。頂点の一致・ほぼ対蹠・ほぼ一直線の三角形は編集できません。領域は向き付きの小さい側を用い、角度は一周を同一視します。</p></details>`;
   const svg = root.querySelector("svg");
   svg.style.touchAction = "none";
   function camera(p) {
@@ -72,6 +90,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     step = 0;
     fraction = 0;
     reveal = false;
+    automatic = false;
     v = [...(mode === "sphere" ? v0 : pv)];
   }
   function arrow(p, w, color, opacity = 1, handle = false) {
@@ -80,10 +99,21 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       dx = b[0] - a[0],
       dy = b[1] - a[1],
       len = Math.hypot(dx, dy) || 1;
-    return `<g opacity="${opacity}"><path d="M${a[0]},${a[1]}L${b[0]},${b[1]}" stroke="${color}" stroke-width="4"/><path d="M${b[0] - (dx / len) * 12 - (dy / len) * 6},${b[1] - (dy / len) * 12 + (dx / len) * 6}L${b[0]},${b[1]}L${b[0] - (dx / len) * 12 + (dy / len) * 6},${b[1] - (dy / len) * 12 - (dx / len) * 6}" stroke="${color}" fill="none" stroke-width="3"/>${handle ? `<circle data-drag="heading" cx="${b[0]}" cy="${b[1]}" r="12" fill="${color}" fill-opacity=".3"/>` : ""}</g>`;
+    return `<g opacity="${opacity}"><path d="M${a[0]},${a[1]}L${b[0]},${b[1]}" stroke="${color}" stroke-width="4"/><path d="M${b[0] - (dx / len) * 12 - (dy / len) * 6},${b[1] - (dy / len) * 12 + (dx / len) * 6}L${b[0]},${b[1]}L${b[0] - (dx / len) * 12 + (dy / len) * 6},${b[1] - (dy / len) * 12 - (dx / len) * 6}" stroke="${color}" fill="none" stroke-width="3"/>${handle ? `<circle data-drag="heading" data-key="heading" role="button" tabindex="0" aria-label="初期方向を回す" cx="${b[0]}" cy="${b[1]}" r="15" fill="${color}" fill-opacity=".3"/>` : ""}</g>`;
+  }
+  function position(vs, i, t) {
+    const a = vs[i % 3], b = vs[(i + 1) % 3];
+    return mode === "sphere" ? arc(a, b, t) : add(scale(a, 1 - t), scale(b, t));
+  }
+  function outline(vs) {
+    const points = [];
+    for (let i = 0; i < 3; i++)
+      for (let j = 0; j <= 48; j++) points.push(project(position(vs, i, j / 48)));
+    return points.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join("") + "Z";
   }
   function draw() {
     if (disposed) return;
+    const focus = document.activeElement?.dataset.key;
     const vs = mode === "sphere" ? vertices : plane;
     let content = "";
     if (mode === "sphere") {
@@ -104,19 +134,25 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         content += `<path d="${path}" fill="none" stroke="#c2d0c3" stroke-width=".8"/>`;
       }
     }
-    const boundary = [];
-    for (let i = 0; i < 3; i++)
-      for (let j = 0; j <= 48; j++) {
-        const at =
-          mode === "sphere"
-            ? arc(vs[i], vs[(i + 1) % 3], j / 48)
-            : add(scale(vs[i], 1 - j / 48), scale(vs[(i + 1) % 3], j / 48));
-        boundary.push(project(at));
+    if (saved?.mode === mode)
+      content += `<path d="${outline(saved.points)}" fill="none" stroke="#8067a6" stroke-width="4" stroke-dasharray="8 8"/>`;
+    content += `<path d="${outline(vs)}" fill="#719b85" fill-opacity=".18" stroke="#759581" stroke-width="3"/>`;
+    const activeEdge = step < 3 ? Array.from({ length: 53 }, (_, j) => project(position(vs, step, j / 52))) : [];
+    if (activeEdge.length) {
+      content += `<path d="${activeEdge.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join("")}" stroke="#278e8e" stroke-width="6" fill="none"/>`;
+      const [x, y] = activeEdge[35];
+      const [px, py] = activeEdge[29];
+      const length = Math.hypot(x - px, y - py);
+      if (length > 3) {
+        const dx = (x - px) / length, dy = (y - py) / length;
+        content += `<path d="M${x - dx * 11 - dy * 6},${y - dy * 11 + dx * 6}L${x},${y}L${x - dx * 11 + dy * 6},${y - dy * 11 - dx * 6}"
+          stroke="#278e8e" stroke-width="3" fill="none"/>`;
       }
-    content += `<path d="${boundary.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join("")}Z" fill="#719b85" fill-opacity=".15" stroke="#5a8270" stroke-width="2"/>`;
+
+    }
     vs.forEach((p, i) => {
       const a = project(p);
-      content += `<circle cx="${a[0]}" cy="${a[1]}" r="13" fill="${i ? "#3e756a" : "#af7b31"}" opacity="${mode === "sphere" && a[2] < 0 ? 0.4 : 1}" stroke="#fffefa" stroke-width="2"/><circle data-drag="${i}" cx="${a[0]}" cy="${a[1]}" r="40" fill="transparent"/><text pointer-events="none" x="${a[0] + 18}" y="${a[1] - 10}" font-size="14">${i === 0 ? "出発" : i === 1 ? "第二点" : "第三点"}</text>`;
+      content += `<circle cx="${a[0]}" cy="${a[1]}" r="13" fill="${i ? "#3e756a" : "#af7b31"}" opacity="${mode === "sphere" && a[2] < 0 ? 0.4 : 1}" stroke="#fffefa" stroke-width="2"/><circle data-drag="${i}" data-key="vertex-${i}" role="button" tabindex="0" aria-label="頂点 ${i + 1} を動かす" cx="${a[0]}" cy="${a[1]}" r="40" fill="transparent"/><text pointer-events="none" x="${a[0] + 18}" y="${a[1] - 10}" font-size="14">${i === 0 ? "出発" : i === 1 ? "第二点" : "第三点"}</text>`;
     });
     const i = step % 3,
       at = fraction
@@ -148,53 +184,84 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         0.5,
         step === 0 && !running,
       ) + arrow(at, w, "#1b706c");
+    const anchor = project(at);
+    if (step < 3) content += `<circle data-drag="carry" data-key="carry" role="button" tabindex="0"
+      aria-label="運ぶ矢印。Enterで次の辺、Shift＋Enterで一周" cx="${anchor[0]}" cy="${anchor[1]}" r="19" fill="#1b706c" fill-opacity=".32" stroke="#1b706c" stroke-width="2"/>`;
+    if (saved?.mode === mode) content += arrow(saved.points[0], saved.result, "#8067a6", .65);
     svg.innerHTML = content;
+    if (focus) svg.querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true });
     root.dataset.step = step;
     root.dataset.mode = mode;
     root.dataset.angle = mode === "sphere" ? holonomy(vertices, v0) : 0;
-    root.querySelector(".status").textContent =
-      `${step} / 3 辺を運びました。${step === 3 ? "出発点に戻りました。二つの矢印を比べてみよう。" : running ? "移動中も矢印は接平面内にあります。" : "頂点を動かすと出発点からやり直します。"}`;
-    root.querySelector("[data-step]").disabled =
-      running || step === 3 || fraction > 0;
+    const statusText = step === 3 ? "出発点に帰った。金色と翡翠色の矢印を比べよう。"
+      : running || fraction > 0 ? `${step + 1} 辺目を運ぶ。矢印は動く接平面に乗っています。`
+      : "翡翠色の輪をつかんで、太い青緑の辺に沿って運ぶ。";
+    const status = root.querySelector(".status");
+    if (status.textContent !== statusText) status.textContent = statusText;
     root.querySelector("[data-pause]").disabled = !running && fraction === 0;
-    root.querySelector("[data-pause]").textContent = running
-      ? "一時停止"
-      : "続きを運ぶ";
-    root.querySelector("[data-measure]").disabled = step < 3;
-    root
-      .querySelectorAll("[data-mode]")
-      .forEach((b) =>
-        b.setAttribute("aria-pressed", String(b.dataset.mode === mode)),
-      );
+    root.querySelector("[data-pause]").textContent = running ? "一時停止" : "続きを運ぶ";
+    root.querySelector("[data-save]").disabled = step < 3;
+    root.dataset.fraction = fraction;
+    root.dataset.saved = String(saved?.mode === mode);
   }
   function measure() {
+    const output = root.querySelector("[data-result]");
+    if (!reveal) {
+      delete output.dataset.tex;
+      output.replaceChildren();
+      return;
+    }
     const angle = mode === "sphere" ? holonomy(vertices, v0) : 0;
-    root.querySelector("[data-result]").dataset.tex = reveal
-      ? `\\theta=${((angle * 180) / Math.PI).toFixed(2)}^\\circ${mode === "sphere" ? `,\\quad A=${area(vertices).toFixed(4)}` : ""}`
-      : "\\text{一周してから差を測ろう}";
-    queue = queue.then(() => (disposed ? undefined : math.render(root)));
+    const degrees = value => ((value * 180) / Math.PI).toFixed(2);
+    const previous = saved?.mode === mode ? `,\\quad \\theta_{\\text{比較}}=${degrees(saved.angle)}^\\circ` : "";
+    output.dataset.tex = `\\theta=${degrees(angle)}^\\circ${previous}`;
+    queue = queue.then(() => disposed || !reveal ? undefined : math.render(root));
+  }
+  function arrive() {
+    if (mode === "sphere") v = transport(vertices[step % 3], vertices[(step + 1) % 3], v);
+    step++;
+    fraction = 0;
+    if (step === 3) {
+      reveal = true;
+      running = false;
+      automatic = false;
+      measure();
+    }
   }
   function frame(time) {
     if (!running || disposed) return;
-    const dt = last ? time - last : 0;
+    const dt = last ? Math.min(100, time - last) : 0;
     last = time;
-    fraction = Math.min(
-      1,
-      fraction +
-        dt /
-          (window.matchMedia("(prefers-reduced-motion: reduce)").matches
-            ? 1
-            : 850),
-    );
+    fraction = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? 1 : Math.min(1, fraction + (dt * speed) / 850);
     if (fraction === 1) {
-      if (mode === "sphere")
-        v = transport(vertices[step % 3], vertices[(step + 1) % 3], v);
-      step++;
-      fraction = 0;
-      running = false;
+      arrive();
+      if (!automatic) running = false;
     }
     draw();
     if (running) raf = requestAnimationFrame(frame);
+  }
+  function start(wholeLoop) {
+    if (running || step >= 3) return;
+    automatic = wholeLoop;
+    running = true;
+    last = 0;
+    draw();
+    raf = requestAnimationFrame(frame);
+  }
+  function carryTo(screen) {
+    if (step >= 3) return;
+    const vs = mode === "sphere" ? vertices : plane;
+    let nearest = fraction, distance = Infinity;
+    for (let j = 0; j <= 80; j++) {
+      const t = j / 80;
+      const p = project(position(vs, step, t));
+      const d = Math.hypot(screen.x - p[0], screen.y - p[1]);
+      if (d < distance) { distance = d; nearest = t; }
+    }
+    if (distance > 45) return;
+    fraction = nearest;
+    if (fraction >= .985) arrive();
   }
   function editVertex(i, screen) {
     const xx = (screen[0] - 320) / 185,
@@ -233,7 +300,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   svg.addEventListener(
     "pointerdown",
     (e) => {
-      if (running) return;
+      if (!e.isPrimary || e.button !== 0 || (running && e.target.dataset.drag === "carry")) return;
       const target = e.target.dataset.drag;
       drag = { target, x: e.clientX, y: e.clientY };
       svg.setPointerCapture(e.pointerId);
@@ -247,7 +314,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(
         svg.getScreenCTM().inverse(),
       );
-      if (drag.target === "heading") {
+      if (drag.target === "carry") carryTo(pt);
+      else if (drag.target === "heading") {
         const origin = project(mode === "sphere" ? vertices[0] : plane[0]);
         let t = [(pt.x - origin[0]) / 185, (origin[1] - pt.y) / 185, 0];
         if (mode === "sphere") {
@@ -289,67 +357,62 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     },
     { signal: events.signal },
   );
-  root.addEventListener(
-    "click",
-    (e) => {
-      const b = e.target.closest("button");
-      if (!b) return;
-      if (b.dataset.mode) {
-        mode = b.dataset.mode;
-        resetWalk();
-      } else if (b.hasAttribute("data-step")) {
-        running = true;
-        last = 0;
-        raf = requestAnimationFrame(frame);
-      } else if (b.hasAttribute("data-pause")) {
-        running = !running;
-        last = 0;
-        if (running) raf = requestAnimationFrame(frame);
-        else cancelAnimationFrame(raf);
-      } else if (b.hasAttribute("data-reverse")) {
-        [vertices[1], vertices[2]] = [vertices[2], vertices[1]];
-        [plane[1], plane[2]] = [plane[2], plane[1]];
-        resetWalk();
-      } else if (b.hasAttribute("data-restart")) resetWalk();
-      else if (b.hasAttribute("data-reset")) {
-        vertices = [
-          [1, 0, 0],
-          [0, 1, 0],
-          [0, 0, 1],
-        ];
-        plane = [
-          [-0.7, -0.5, 0],
-          [0.7, -0.5, 0],
-          [0, 0.7, 0],
-        ];
-        v0 = [0, 1, 0];
-        pv = [1, 0, 0];
-        mode = "plane";
-        yaw = Math.PI / 4;
-        pitch = 0.955;
-        resetWalk();
-      } else if (b.hasAttribute("data-heading")) {
-        if (mode === "sphere") v0 = rotate(v0, vertices[0], Math.PI / 12);
-        else pv = rotate(pv, [0, 0, 1], Math.PI / 12);
-        resetWalk();
-      } else if (b.hasAttribute("data-view")) yaw += Math.PI / 8;
-      else if (b.hasAttribute("data-measure")) reveal = true;
-      else if (b.dataset.move) {
-        const i = +root.querySelector("[data-vertex]").value,
-          p = project(mode === "sphere" ? vertices[i] : plane[i]),
-          d = { left: [-12, 0], right: [12, 0], up: [0, -12], down: [0, 12] }[
-            b.dataset.move
-          ];
-        editVertex(i, [p[0] + d[0], p[1] + d[1]]);
-      } else return;
-      draw();
-      measure();
-    },
-    { signal: events.signal },
-  );
+  const on = (target, type, handler) => target.addEventListener(type, handler, { signal: events.signal });
+  on(root.querySelector("[data-mode]"), "change", e => { mode = e.target.value; resetWalk(); draw(); measure(); });
+  on(root.querySelector("[data-speed]"), "change", e => { speed = Number(e.target.value); });
+  on(svg, "keydown", e => {
+    const target = e.target.dataset.drag;
+    const direction = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key];
+    if (target === "carry" && ["Enter", " "].includes(e.key)) {
+      e.preventDefault();
+      start(e.shiftKey);
+      return;
+    }
+    if (direction && target !== undefined && target !== "carry" && target !== "heading") {
+      const i = Number(target);
+      const p = project(mode === "sphere" ? vertices[i] : plane[i]);
+      editVertex(i, [p[0] + direction[0], p[1] + direction[1]]);
+    } else if (target === "heading" && ["Enter", " "].includes(e.key)) {
+      if (mode === "sphere") v0 = rotate(v0, vertices[0], Math.PI / 12);
+      else pv = rotate(pv, [0, 0, 1], Math.PI / 12);
+      resetWalk();
+    } else return;
+    e.preventDefault();
+    draw();
+    measure();
+  });
+  on(root, "click", e => {
+    const button = e.target.closest("button");
+    if (!button) return;
+    if (button.hasAttribute("data-pause")) {
+      if (running) {
+        running = false;
+        cancelAnimationFrame(raf);
+      } else start(automatic);
+    } else if (button.hasAttribute("data-reverse")) {
+      [vertices[1], vertices[2]] = [vertices[2], vertices[1]];
+      [plane[1], plane[2]] = [plane[2], plane[1]];
+      resetWalk();
+    } else if (button.hasAttribute("data-save")) {
+      saved = { mode, points: (mode === "sphere" ? vertices : plane).map(p => [...p]), result: [...v], angle: mode === "sphere" ? holonomy(vertices, v0) : 0 };
+      resetWalk();
+    } else if (button.hasAttribute("data-reset")) {
+      vertices = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+      plane = [[-0.7, -0.5, 0], [0.7, -0.5, 0], [0, 0.7, 0]];
+      v0 = [0, 1, 0];
+      pv = [1, 0, 0];
+      mode = "plane";
+      root.querySelector("[data-mode]").value = mode;
+      yaw = Math.PI / 4;
+      pitch = 0.955;
+      saved = null;
+      resetWalk();
+    } else return;
+    draw();
+    measure();
+  });
   draw();
-  measure();
-  await queue;
+  await math.render(root);
   root.dataset.ready = "true";
   return {
     destroy() {
