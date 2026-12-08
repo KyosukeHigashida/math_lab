@@ -24,3 +24,25 @@ export function stabilize(board, reverse = false) {
     current = result.board; lost += result.lost; counts[i]++; history.push(i);
   }
 }
+
+// A snapshot wave is a valid firing order: firing one unstable cell can
+// only add grains to other unstable cells in the snapshot.
+export function firingWave(board, side) {
+  const next = board.slice();
+  const fired = unstable(board);
+  let lost = 0;
+  for (const index of fired) {
+    const row = Math.floor(index / side);
+    const column = index % side;
+    next[index] -= 4;
+    if (row > 0) next[index - side]++;
+    else lost++;
+    if (row < side - 1) next[index + side]++;
+    else lost++;
+    if (column > 0) next[index - 1]++;
+    else lost++;
+    if (column < side - 1) next[index + 1]++;
+    else lost++;
+  }
+  return { board: next, fired, lost };
+}
