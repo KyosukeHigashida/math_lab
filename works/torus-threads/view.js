@@ -157,12 +157,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       root.dataset.seamSide=visible?'front':'back';
       message=`糸 ${k+1} · 直近は ${seam.axes.join('・')}の辺。${visible
         ? '正方形の二つの印が、立体の一つの印になります。'
-        : '立体の白抜きの印は裏側。回すと糸が現れます。'}`;
+        : '白抜きの印は裏側です。'}`;
     } else {
       delete root.dataset.seamSide;
       if (observing) message=`糸 ${k+1} · 正方形と立体の点が、同じ位置を示します。`;
     }
-    if (seamNote.textContent!==message) seamNote.textContent=message;
+    if (!running && cameraDrag === null && flatDrag === null && seamNote.textContent !== message) seamNote.textContent = message;
   }
   function paused(){running=false;cancelAnimationFrame(raf);play.textContent=phase>=1?'描き直す':'続きを描く';root.dataset.playing='false';}
   function start(reset=false){
@@ -269,7 +269,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if(event.pointerId===flatDrag) inspectFlat(event);
   },{signal});
   for(const type of ['pointerup','pointercancel','lostpointercapture']){
-    flat.addEventListener(type,event=>{if(event.pointerId===flatDrag)flatDrag=null;},{signal});
+    flat.addEventListener(type,event=>{if(event.pointerId===flatDrag){flatDrag=null;draw();}},{signal});
   }
   flat.addEventListener('keydown',event=>{
     const k=selected>=0?selected:0;
@@ -302,7 +302,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   },{signal});
   torus.addEventListener('pointerup',event=>{
     if(cameraDrag?.id!==event.pointerId)return;
-    const moved=cameraDrag.moved;cameraDrag=null;if(moved)return;
+    const moved=cameraDrag.moved;cameraDrag=null;if(moved){draw();return;}
     const box=torus.getBoundingClientRect(),x=((event.clientX-box.left)*600/box.width-300)/.82+300,y=((event.clientY-box.top)*440/box.height-220)/.82+250;
     const {longitude,meridian}=winding(p,q);
     const step=1/(240*Math.max(longitude,meridian));

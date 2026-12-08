@@ -152,8 +152,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
   }
   function updateDecision(f, board, result) {
-    f.decision.hidden = !inspection || !zoomed;
-    if (f.decision.hidden) return;
+    f.decision.hidden = !zoomed;
+    f.decision.dataset.empty = String(!inspection);
+    if (!inspection || !zoomed) return;
     const [right, left, down, up] = neighbors(inspection.index, N);
     const cross = [up, left, inspection.index, right, down];
     f.neighborhood.forEach((site, i) => { site.dataset.spin = board[cross[i]] === 1 ? 'dark' : 'light'; });
@@ -202,7 +203,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     proposals += count;
     inspection = null;
   }
-  function inspect() {
+  function inspect(announce = true) {
     if (pending && inspection?.phase === 'proposal') {
       consume(pending);
       pending = null;
@@ -217,6 +218,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if (!pending) { inspection = null; report('範囲外の提案を進めました。次の局所提案を待ちます。'); return; }
       inspection = { ...pending, phase: 'proposal', results: boards.map((board, i) => decideProposal(board, temperatures[i], pending, N)) };
     }
+    if (!announce) return;
     if (inspection.phase === 'proposal') {
       report(compare ? '同じマスを選びました。各盤の「同じ向きの隣」と反転確率を見比べよう。' : '同じ向きの隣を数えて、反転するか予想してみよう。');
     } else if (compare) {
@@ -232,7 +234,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (!playing) return;
     const rate = Number(speed.value);
     if (!lastStep || now - lastStep >= (zoomed ? 680 / rate : 62)) {
-      if (zoomed) inspect(); else advance(Math.round(N * N * .14 * rate));
+      if (zoomed) inspect(false); else advance(Math.round(N * N * .14 * rate));
       lastStep = now;
       draw();
     }
@@ -280,8 +282,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     point = zoomed ? fromLens(to.x, to.y) : to;
     inspection = null;
-    const color = spin === 1 ? '濃緑' : '砂色';
-    report(compare ? `${color}のスピンを両盤の同じ位置に描きました。` : `${color}のスピンを描きました。`);
+
     draw();
   }
   function stepOnce() {
@@ -319,6 +320,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if (stroke?.id !== event.pointerId) return;
       const resume = stroke.resume; stroke = null;
       if (resume) playback(true);
+      else if (event.type === 'pointerup') report('筆跡を格子に描きました。');
     }, listen);
     f.canvas.addEventListener('keydown', event => {
       if (!Object.hasOwn(cursorKeys, event.key) && ![' ', 'Enter', '.'].includes(event.key)) return;

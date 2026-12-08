@@ -214,3 +214,11 @@
 
 .ft [data-board-head] { outline: 3px solid #84521d; outline-offset: -3px; }
 .ft [data-board-tail] { grid-row: 1; z-index: 1; margin: 2px; border: 2px dashed #774b21; border-radius: 5px; }
+
+[data-example="fibonacci-tilings"] :is(.ft-state, [data-atlas-note]) { min-block-size: 2lh; }
+[data-example="fibonacci-tilings"] .ft-observe { min-block-size: 44px; }
+[data-example="fibonacci-tilings"] [data-restore][hidden] { display: inline-block !important; visibility: hidden; }
+
+[data-example="fibonacci-tilings"] .ft-observe { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; }
+[data-example="fibonacci-tilings"] [data-proof-note] { min-block-size: 2lh; }
+[data-example="fibonacci-tilings"] [data-proof-note] { font-size: .86rem; }

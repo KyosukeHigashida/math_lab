@@ -54,6 +54,7 @@ export default async function ({ page, work, settle, width, browserName, assert 
   }
   await work.locator('[data-drag="carry"]').press('Shift+Enter');
   await page.waitForSelector('[data-example][data-step="3"]');
+  await work.locator('.holo-results summary').click();
   assert(await work.locator('.holo-return').isVisible());
   assert.equal(Number(await work.locator('[data-return="plane"]').getAttribute('data-angle')), 0);
   assert(Math.abs(Number(await work.locator('[data-return="sphere"]').getAttribute('data-angle'))-Math.PI/2)<1e-9);
@@ -66,8 +67,12 @@ export default async function ({ page, work, settle, width, browserName, assert 
   await work.locator('.holo-stage svg').press('ArrowRight');
   assert.equal(await work.getAttribute('data-angle'),originalAngle);
   assert(Math.abs(Number(await work.locator('[data-tangent]').getAttribute('data-difference'))-Math.PI/2)<1e-5);
+  const results = work.locator('.holo-results');
+  const displayedHeight = (await results.boundingBox()).height;
   await work.locator('[data-save]').click();
   await work.locator('[data-reverse]').click();
+  await settle();
+  assert(Math.abs((await results.boundingBox()).height - displayedHeight) <= 1);
   await work.locator('[data-drag="carry"]').press('Shift+Enter');
   await page.waitForSelector('[data-example][data-step="3"]');
   await settle();
@@ -82,7 +87,7 @@ export default async function ({ page, work, settle, width, browserName, assert 
   assert.equal(await work.getAttribute('data-saved'),'true');
   await settle();
   await work.locator('[data-reset]').click();
-  assert(await work.locator('.holo-return').isHidden());
+  assert.equal(await work.locator('[data-return]').count(), 0);
   await page.emulateMedia({reducedMotion:'no-preference'});
   await work.locator('[data-drag="carry"]').press('Enter');
   await page.waitForFunction(() => Number(document.querySelector('[data-example]').dataset.fraction)>.05);

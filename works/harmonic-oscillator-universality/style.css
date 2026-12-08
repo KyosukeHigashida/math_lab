@@ -106,3 +106,10 @@
   .osc-card > svg { max-height: 116px; }
   .osc-study .osc-record > svg { max-height: 236px; }
 }
+
+.osc-study [data-stage-note] { min-block-size: 2lh; }
+
+.osc-study [data-play] { min-inline-size: 9em; }
+@media (max-width: 550px) {
+  .osc-legend [data-unit] { flex: 0 0 100%; margin-inline-start: 0; }
+}

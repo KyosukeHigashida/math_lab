@@ -74,3 +74,7 @@
 
 [data-example="shear-weave"] [data-anchor="current"] { fill: #8c5219; stroke: #fff7d2; stroke-width: .035; }
 [data-example="shear-weave"] [data-anchor="reference"] { fill: none; stroke: #fff9e4; stroke-width: .033; stroke-dasharray: .04 .025; }
+
+[data-example="shear-weave"] .shear-sequence { flex-wrap: nowrap; overflow-x: auto; }
+[data-example="shear-weave"] .shear-sequence [data-tile] { flex: 1 1 0; min-inline-size: 0; padding-inline: .15rem; }
+[data-example="shear-weave"] .shear-reading .shear-observation { min-block-size: 3lh; }

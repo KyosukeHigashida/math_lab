@@ -278,7 +278,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const square = new Set([corner, corner + 1, corner + columns, corner + columns + 1]);
     const within = pair => pair.every(cell => square.has(cell));
     const old = tiles.filter(within), replacement = next.filter(within);
-    const message = '正方形を覆う二枚が組み替わった。まわりは同じ配置です。';
+    const message = '二枚を組み替えました。';
     tiles = next;
     if (graph && origin !== undefined) {
       const destination = currentIndex();

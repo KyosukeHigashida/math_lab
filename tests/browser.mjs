@@ -143,9 +143,11 @@ try {
         assert.equal(new URL(page.url()).searchParams.get("series"), "fibonacci");
         assert.equal(await page.locator(".work-card:visible").count(), 1);
         await page.locator(".work-card:visible").click();
+        await page.locator('[data-example="fibonacci-square-sum"][data-ready="true"]').waitFor();
         assert(await page.locator('.related-works a[href="../fibonacci-recurrence/"]').isVisible());
         assert(await page.locator('.related-works a[href="../fibonacci-tilings/"]').isVisible());
         await page.locator('.related-works a[href="../fibonacci-recurrence/"]').click();
+        await page.locator('[data-example="fibonacci-recurrence"][data-ready="true"]').waitFor();
         assert(await page.locator('.related-works a[href="../fibonacci-square-sum/"]').isVisible());
         assert(await page.locator('.related-works a[href="../fibonacci-tilings/"]').isVisible());
         await page.goto(base);
@@ -153,7 +155,9 @@ try {
         await page.locator('[data-tour-filter="moves"][aria-current="true"]').waitFor();
         assert.equal(await page.locator(".work-card:visible").count(), 3);
         await page.locator('.work-card[href="works/domino-tiling-space/"]').click();
+        await page.locator('[data-example="domino-tiling-space"][data-ready="true"]').waitFor();
         await page.locator('.related-works a[href="../hanoi/"]').click();
+        await page.locator('[data-example="hanoi"][data-ready="true"]').waitFor();
         assert(await page.locator('.related-works a[href="../sliding-puzzle-invariant/"]').isVisible());
         for (const id of ids) {
           context = `${engine.name()} ${width}px ${id}`;

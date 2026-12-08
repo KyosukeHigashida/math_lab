@@ -49,7 +49,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
             <figcaption>拡大図</figcaption>
             <canvas data-detail width="264" height="264" aria-label="選んだマスの拡大図。格子の矢印キーでもマスを選択できます。"></canvas>
           </figure>
-          <p id="rain-inspect-${id}" class="rain-inspect" aria-live="polite"></p>
+          <p id="rain-inspect-${id}" class="rain-inspect"></p>
           <label class="rain-edit"><input name="edit" type="checkbox">マスの開閉に介入する</label>
           <p data-edits class="rain-edits"></p>
           <button type="button" data-act="clear" hidden>介入を取り消す</button>
@@ -344,13 +344,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     q('[data-edits]').textContent = editMode.checked
       ? 'マスを押すと開閉を固定。水準を変えても固定は残ります。'
       : edits.size ? `${edits.size} マスを手動で固定中` : '';
-    q('[data-act=clear]').hidden = !edits.size;
+    q('[data-act=clear]').disabled = !edits.size;
+    q('[data-act=clear]').hidden = !editMode.checked && !edits.size;
   }
 
   function setPhase(stage, text) {
-    if (root.dataset.phase === stage && status.textContent === text) return;
     root.dataset.phase = stage;
-    status.textContent = text;
+    if (stage === 'settled' && status.textContent !== text) status.textContent = text;
   }
 
   function settle() {

@@ -81,3 +81,8 @@
 }
 
 .spin-domains .spin-run { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:.4rem; }
+
+.spin-domains .spin-decision[data-empty=true] { visibility: hidden; }
+.spin-domains .spin-observation { min-block-size: 2lh; }
+.spin-domains[data-scale=lens] [data-act=step] { min-inline-size: 8em; }
+.spin-domains [data-act=play] { min-inline-size: 6.3em; }

@@ -19,7 +19,7 @@ export async function check(page, r) {
   const cost = () => r.getAttribute("data-cost");
   const reset = () => r.locator("[data-reset]").click();
 
-  assert.equal(await r.locator('.pc-lab').isHidden(), true);
+  assert(await r.locator('[data-play]').isDisabled());
 
   await dragTo(page,parcel(1),station(2));
   assert.equal(await cost(), "1");
@@ -52,7 +52,7 @@ export async function check(page, r) {
   await r.locator('[data-time]').fill('500');
   assert.match(await r.locator('[data-frame-caption]').textContent(), /1\.00.*1\.50/);
   await r.locator('[data-mode-choice]').selectOption("dual");
-  assert.equal(await r.locator('.pc-lab').isHidden(), true);
+  assert(await r.locator('[data-play]').isDisabled());
   assert.equal(await r.locator('.pc-height-controls').isVisible(), true);
   const height = r.locator('[data-height="1"]');
   const pt = mid(await height.boundingBox());

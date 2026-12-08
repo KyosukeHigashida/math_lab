@@ -208,3 +208,6 @@
 .dt-lab .dt-map [data-latest="true"] { stroke: #bd7d25; stroke-dasharray: 5 3; }
 .dt-lab .dt-board [data-recent] .dt-casing { stroke: #bd7d25; stroke-width: 6; stroke-dasharray: 11 7; }
 .dt-lab .dt-board[data-matching=true] [data-recent] .dt-connection { stroke: #bd7d25; stroke-dasharray: 13 7; }
+
+.dt-lab .dt-note [data-state] { min-block-size: 2lh; }
+.dt-lab .dt-note [data-result] { min-block-size: 2lh; font-variant-numeric: tabular-nums; }

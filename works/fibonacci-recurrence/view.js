@@ -49,14 +49,14 @@ export async function mount(root, {math = window.SiteMath} = {}) {
       <g data-next hidden tabindex="0" role="button" aria-label="次の二本に移す"><rect x="32" y="190" width="577" height="50" rx="8"/><text x="598" y="233" text-anchor="end">次の二本へ →</text></g>
     </svg>
     <p data-status role="status"></p>
-    <div class="fr-history" aria-label="棒の長さの記録"><p><span>今回</span> <output data-history></output></p>
-      <p data-reference hidden><span>残した列</span> <output data-pinned></output></p>
+    <div class="fr-history" aria-label="棒の長さの記録"><p><span>今回</span> <output data-history aria-live="off"></output></p>
+      <p data-reference><span>残した列</span> <output data-pinned aria-live="off">—</output></p>
     </div>
     <div class="fr-controls">
       <button type="button" data-pause hidden>一時停止</button><button type="button" data-reset>最初に戻す</button>
       <button type="button" data-pin hidden>この列を残す</button><button type="button" data-unpin hidden>残した列を消す</button>
     </div>
-    <p class="fr-related" data-related hidden>できた長さの列を記録に残して、初めの二本を変えた列と見比べられます。</p>
+    <p class="fr-related" data-related>初めの長さを変えた列と、残した列を比べられます。</p>
     `;
   const stage = root.querySelector('.fr-stage');
   const art = stage.querySelector('[data-artwork]');
@@ -114,24 +114,22 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     root.dataset.pair = state.pair.join(',');
     root.dataset.grouped = String(displayUnit()<8);
     history.textContent = state.history.join('　·　');
-    root.querySelector('[data-reference]').hidden = !pinned;
-    root.querySelector('[data-pinned]').textContent = pinned?.join('　·　') ?? '';
-    pin.hidden = unstarted() || !['ready','limit'].includes(phase);
+    root.querySelector('[data-pinned]').textContent = pinned?.join('　·　') ?? '—';
+    pin.disabled = unstarted() || !['ready','limit'].includes(phase);
+    pin.hidden = Boolean(pinned);
     unpin.hidden = !pinned;
-    root.querySelector('[data-related]').hidden = state.history.length < 4;
     nextTarget.toggleAttribute('hidden',phase !== 'sum' || !reduced.matches);
     pause.hidden = reduced.matches || !['joining','sum','shifting'].includes(phase);
     pause.textContent = paused ? '続ける' : '一時停止';
     trayTitle.textContent = phase === 'sum' ? `つながって ${next.pair[1]} 片` : '二つをここで合わせる';
-    status.textContent = {
+    const message = {
       ready: unstarted() ? '棒の右端を引いて長さを変えるか、棒を下へ運ぼう。'
         : displayUnit()<8 ? '太い目盛りは五片ずつ。右の数で棒全体の長さを確かめられます。'
         : '右の棒と、今度できる棒が次の二本になります。',
-      joining: 'それぞれの棒を受け皿まで運んでいます。',
-      sum: '前の右の棒と、いま合わせた棒が次の二本になります。',
-      shifting: '次の二本を並べています。',
+      sum: '合わせた棒が、次の長い棒になります。',
       limit: `この展示では ${limit} 番目まで。最初に戻すともう一度試せます。`
     }[phase];
+    if (message && status.textContent !== message) status.textContent = message;
     paint();
   }
 

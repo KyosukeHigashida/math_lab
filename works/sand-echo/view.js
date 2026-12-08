@@ -310,7 +310,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     stepPending = active.size > 0;
     composition = 'sum';
     overlayNote.textContent = stepPending
-      ? '同じ場所の高さを足しました。白金色のマスは四粒以上です。「波を進める」か「一気に安定」で続けられます。'
+      ? '重ねた直後。白いマスは四粒以上。'
       : '同じ場所の高さを足しました。この和はすでに安定しています。';
     note.textContent = '控えた盤を重ねた直後を表示しています。';
     draw();
@@ -409,8 +409,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (!stepPending) {
       markSettled();
       note.textContent = totalDrops ? `安定しました。波 ${waves} 回、外へ出た砂 ${escaped} 粒。` : '地面を押すと砂を落とせます。';
-    } else if (waves === 1 || paused) {
-      note.textContent = '白く縁取ったマスから、上下左右に砂が渡りました。';
     }
     draw();
     if (!paused && !reduced.matches && frontier.length) {
@@ -438,9 +436,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (board[index] >= 4) active.add(index);
     markDeposit(index);
     stepPending = active.size > 0;
-    note.textContent = stepPending
-      ? (paused ? '砂が崩れる高さに達しました。Spaceで一波、または「波を進める」。' : '砂が崩れます。白い波の先を追ってみましょう。')
-      : `このマスは ${board[index]} 粒。四粒になると崩れます。`;
+    if (paused && stepPending) note.textContent = '「波を進める」で次の一波。';
     draw();
     schedule();
   }
@@ -508,7 +504,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const a = Math.max(0, Math.min(side - 1, x + direction[0]));
       const b = Math.max(0, Math.min(side - 1, y + direction[1]));
       cursor = b * side + a;
-      note.textContent = `${b + 1}行${a + 1}列、${board[cursor]} 粒。`;
       draw();
     }
     event.preventDefault();
@@ -533,7 +528,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const job = new Worker(new URL('./media/stabilize-worker.js', import.meta.url), { type: 'module' });
     worker = job;
     fast.textContent = '計算を止める';
-    note.textContent = '崩壊の波を省略して安定した模様を計算中。';
     draw();
     job.onmessage = ({ data }) => {
       if (worker !== job) return;
@@ -547,7 +541,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       stepPending = false;
       markDeposit(-1);
       markSettled();
-      note.textContent = '安定した模様です。さらに砂を足すか、色を崩壊回数に替えて観察できます。';
+      note.textContent = '模様が安定しました。';
       draw();
     };
     job.onerror = () => {
@@ -583,7 +577,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     escaped = 0;
     stepPending = false;
     cursor = Math.floor(board.length / 2);
-    note.textContent = '中央の枠を押し、落とした砂がどこまで届くか試せます。';
+    note.textContent = '地面を押すと砂を落とせます。';
     setPause(reduced.matches);
   }
 

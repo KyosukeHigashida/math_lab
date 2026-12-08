@@ -170,8 +170,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function refresh(message) {
     heading.textContent = mode === 'mix' ? '重ね合わせ' : labels[layer];
-    guide.textContent = mode === 'mix' ? '成分の絵を重ね合わせへ運ぶと足せます。成分の絵を押すとまた描けます。'
-      : '大きな絵をなぞってください。成分の絵はつかんで重ね合わせへ運べます。';
+    guide.textContent = '大きな絵をなぞる。成分の絵を運ぶと重ねられます。';
     const comparison = layer === 'source' && mode !== 'mix' ? selectedType : 'source';
     referenceTitle.textContent = labels[comparison];
     reference.setAttribute('aria-label', labels[comparison]);

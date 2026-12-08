@@ -86,3 +86,15 @@
   .sand-landscape .sand-overlay { grid-template-columns: minmax(0, 1fr); }
   .sand-landscape .sand-overlay figure { width: min(100%, 10.5rem); }
 }
+
+.sand-landscape :is([data-sand-note], [data-overlay-note], [data-focus-info]) {
+  min-block-size: 2lh;
+  font-variant-numeric: tabular-nums;
+}
+.sand-landscape :is([data-fast], [data-pause]) { min-inline-size: 7em; }
+
+.sand-landscape .sand-reading { display: grid; grid-template-columns: minmax(0, 1fr) max-content; }
+.sand-landscape :is([data-order-note], [data-burn-note], [data-group-note]) { min-block-size: 2lh; }
+@media (max-width: 520px) {
+  .sand-landscape .sand-reading { grid-template-columns: 1fr; }
+}

@@ -52,3 +52,11 @@
 .glue-loom .glue-crossing { color: #4c5e66; font-size: .76rem; margin-top: 4px; }
 .glue-loom [data-patch] { cursor: grab; }
 .glue-loom [data-patch]:focus-visible { stroke: #fff; stroke-width: 4; }
+
+.glue-loom .glue-next[hidden] { display: block !important; visibility: hidden; }
+.glue-loom .glue-next { min-block-size: 1lh; }
+.glue-loom .glue-route { min-block-size: 2lh; }
+.glue-loom .seam-note { min-block-size: 2lh; }
+@media (max-width: 520px) {
+  .glue-loom .glue-next, .glue-loom .glue-status { min-block-size: 2lh; }
+}

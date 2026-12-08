@@ -36,7 +36,41 @@ export default async function ({ page, work, assert, browserName, width }) {
   assert.notEqual(await observed(), before);
   assert.equal(await level(), '0.54');
 
-  await setLevel('0.62');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const stability = await work.evaluate(async root => {
+    await document.fonts.ready;
+    const field = root.querySelector('[name=level]');
+    const status = root.querySelector('.rain-status');
+    const nodes = [root.querySelector('[data-map]'), root.querySelector('[data-detail]'),
+      root.querySelector('[data-act=next]'), document.querySelector('.work-interpretation')];
+    const read = () => [...nodes.flatMap(node => {
+      const { x, y, width, height } = node.getBoundingClientRect();
+      return [x, y, width, height];
+    }), scrollY];
+    const baseline = read();
+    let maximum = 0;
+    let updates = 0;
+    const seen = new Set();
+    const mutations = new MutationObserver(() => updates++);
+    mutations.observe(status, { childList: true, subtree: true });
+    for (const value of ['0.60', '0.54', '0.62']) {
+      field.value = value;
+      field.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    const deadline = performance.now() + 6000;
+    do {
+      await new Promise(requestAnimationFrame);
+      seen.add(root.dataset.phase);
+      maximum = Math.max(maximum, ...read().map((value, index) => Math.abs(value - baseline[index])));
+    } while (root.dataset.phase !== 'settled' && performance.now() < deadline);
+    mutations.disconnect();
+    return { maximum, updates, phases: [...seen], end: root.dataset.phase };
+  });
+  assert.equal(stability.end, 'settled');
+  assert(stability.phases.some(phase => phase !== 'settled'), 'sampled the animated transition');
+  assert(stability.maximum <= 1, JSON.stringify(stability));
+  assert.equal(stability.updates, 1, 'announce only the settled water level');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   assert.equal(await work.getAttribute('data-result'), 'true');
   const firstPath = await work.getAttribute('data-first-path');
   assert(Number(firstPath) > 1);
