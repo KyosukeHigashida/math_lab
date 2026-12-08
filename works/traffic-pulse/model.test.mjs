@@ -20,3 +20,18 @@ test('individual car traces follow the forward rule, while jam tails can move ba
   assert.deepEqual(carTrail([step(wrap).row, wrap], 0), [0, 3]);
   assert.deepEqual(jamTails([1, 1, 1, 1]), []);
 });
+
+test('a car selected in a historical snapshot follows its own route to the present', async () => {
+  const { presentCar, carTrail, jamTails } = await import('./model.js');
+  const older = [0, 1, 0, 1, 1, 1, 0, 0];
+  const middle = step(older).row;
+  const newest = step(middle).row;
+  const history = [newest, middle, older];
+  for (const old of [1, 3, 4, 5]) {
+    const current = presentCar(history, 2, old);
+    assert(newest[current]);
+    assert.equal(carTrail(history, current).at(-1), old);
+  }
+  assert.equal(presentCar(history, 2, 2), null);
+  assert.notEqual(presentCar(history, 2, jamTails(older)[0]), jamTails(middle)[0]);
+});

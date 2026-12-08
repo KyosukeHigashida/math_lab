@@ -35,4 +35,21 @@ export default async function ({ page, work, assert }) {
   await road.press('KeyT');
   assert.equal(await work.getAttribute('data-tracked-car'), '12');
   assert.equal(await work.getAttribute('data-track-length'), '1');
+  await road.press('Space');
+  await road.press('Space');
+  await road.scrollIntoViewIfNeeded();
+  const history = await road.boundingBox();
+  await page.mouse.click(history.x + (7.5 / 36) * history.width, history.y + (123 / 368) * history.height);
+  assert.equal(await work.getAttribute('data-probe-age'), '2');
+  assert.equal(await work.getAttribute('data-probe-cell'), '7');
+  assert.equal(await work.getAttribute('data-probe-kind'), 'tail');
+  assert(await work.getAttribute('data-tracked-car'));
+  await road.press('ArrowLeft');
+  assert.equal(await work.getAttribute('data-probe-cell'), '6');
+  assert.equal(await work.getAttribute('data-probe-kind'), 'empty');
+  await road.press('ArrowUp');
+  assert.equal(await work.getAttribute('data-probe-age'), '1');
+  await road.press('ArrowUp');
+  await road.press('ArrowUp');
+  assert.equal(await work.getAttribute('data-probe-age'), '');
 }
