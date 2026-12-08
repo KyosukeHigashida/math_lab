@@ -55,7 +55,22 @@ try {
           } finally { await plain.close(); }
         }
         const fit = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+        await page.goto(base + "exhibition-compare.html");
+        const reference = await page.locator("html").getAttribute("data-theme");
+        assert.equal(await page.locator(".work-card").count(), ids.length);
+        await page.locator(".catalog-filters summary").click();
+        await page.getByRole("searchbox").fill("長方形");
+        assert.equal(await page.locator(".work-card:visible").count(), 1);
+        assert.equal(new URL(page.url()).searchParams.get("q"), "長方形");
         await page.goto(base);
+        const publishedTheme = await page.locator("html").getAttribute("data-theme");
+        assert.notEqual(publishedTheme, reference);
+        if (publishedTheme === "salon") {
+          await page.evaluate(() => document.fonts.ready);
+          assert(await page.evaluate(() => ["Zen Kaku Gothic New", "Cormorant Garamond"].every(
+            family => [...document.fonts].some(font => font.family === family && font.status === "loaded"),
+          )), "salon loads the Japanese and Latin exhibition faces");
+        }
         assert.equal(await page.locator(".work-card").count(), ids.length);
         assert.equal(await page.locator(".work-caption > :not(h3, .work-question, .card-arrow)").count(), 0);
         assert(await fit());

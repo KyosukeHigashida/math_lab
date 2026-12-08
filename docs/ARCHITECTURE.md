@@ -94,3 +94,15 @@ export default async function ({ page, work, assert }) {
 - `mathematicalBackground` は初期閉の「数学的な背景」に入る節の配列。各節は `heading` と `paragraphs` を持つ。段落は文字列と `{"tex":"E=mc^2"}` 形式の表示数式を並べられる。節には説明文を少なくとも一段落含める。文字はHTMLとして扱わず、数式は SiteMath が描画する。
 
 すべての作品で三項目を必須とし、欠落・不正型・空欄は作品ID付きのビルドエラーになる。既存の関連作品の導線と `relatedWorks` に記載した作品は、背景の後にまとめて表示する。ブラウザ試験は順序、開閉、可視性、数式と狭幅を確認し、文章の品質は内容レビューで評価する。
+
+## 展示テーマと作品固有の造形
+
+[作品設計・アートディレクション仕様](WORK_ART_DIRECTION.md) と [コンセプトライブラリ](../production/ART_CONCEPTS.md) を参照する。展示テーマの既定は `scripts/art-direction.mjs` の `selectedTheme`。テーマは `assets/themes/` の CSS を切り替える。`MATH_LAB_THEME=legacy npm run build` で旧展示版を再現できる。`exhibition-compare.html` は別の展示テーマで同じ一覧を開くページ。
+
+作品の `work.json` に `artDirection` を記述する。`concept` は主コンセプトID、`rationale` は作品の構造に即した理由。未移行IDはビルド時に一覧を出す。新作では企画テンプレートで設計し、この二項目を登録する。
+
+役割別トークンは `assets/art-tokens.css` の既定値から始め、コンセプト、作品CSS、代替案の順で必要な値を上書きする。作品は消費する役割だけを参照する。数学モデルを進める時間や定数は作品モデルに置く。判定範囲は画面上のCSSピクセルで測る。
+
+比較する作品は `artworks` に二案以上の `id`、`title`、`note`、比較起点の40桁 `baseline` と、必要なら代替の `concept` を記す。`adopted` が作品URLで表示する案のID。各案の設定と資産は作品CSSや `media/` に置く。レビューには実装リビジョンと資産パスを残す。
+
+比較ページは `works/<id>/compare/`。一つの作品インスタンスで `data-artwork` と `data-art-concept` を切り替え、その時点のモデル・時刻・乱数・視点を使う。時間発展を同時刻で見るには作品の停止機能を使う。比較画面の「公開版に戻す」は現在の操作状態のまま表示案を復元する。恒久採用や旧案への公開復元は `adopted` をPRで変更し、CI後に再公開する。テーマと作品案の切り替えには著者評価を書き換える動作を含めない。

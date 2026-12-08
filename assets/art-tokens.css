@@ -1,0 +1,26 @@
+/* Only works that consume these tokens opt into the role defaults. */
+[data-art-concept] {
+  --art-point-radius: 5px;
+  --art-point-selected-radius: 8px;
+  --art-curve-width: 3px;
+  --art-curve-opacity: 1;
+  --art-handle-visual-radius: 7px;
+  --art-handle-hit-radius: 22; /* CSS pixels, consumed as a number by pointer handlers. */
+  --art-handle-idle-opacity: .8;
+  --art-handle-active-opacity: 1;
+  --art-label-size: 15px;
+  --art-label-opacity: .84;
+  --art-space: .75rem;
+  --art-transition-duration: 150ms;
+}
+[data-art-concept="scientific"] { --art-curve-width: 2.8px; --art-handle-visual-radius: 6px; }
+[data-art-concept="graphic"] { --art-curve-width: 4px; --art-label-opacity: 1; }
+[data-art-concept="craft"] { --art-space: .9rem; --art-label-opacity: .9; }
+[data-art-concept="optical"] { --art-curve-opacity: .88; --art-transition-duration: 210ms; }
+[data-art-concept="sculptural"] { --art-space: 1rem; --art-label-size: 16px; }
+[data-art-concept="organic"] { --art-curve-opacity: .84; --art-transition-duration: 220ms; }
+[data-art-concept="archive"] { --art-space: .55rem; --art-label-size: 14px; }
+[data-art-concept="playful"] { --art-point-radius: 7px; --art-point-selected-radius: 10px; }
+@media (prefers-reduced-motion: reduce) {
+  [data-art-concept] { --art-transition-duration: 0ms !important; }
+}
