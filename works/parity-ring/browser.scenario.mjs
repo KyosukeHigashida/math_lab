@@ -1,11 +1,12 @@
-export default async function ({ page, work, assert, perform }) {
-  await work.locator('[data-action=propagate]').click()
-  await page.waitForSelector('[data-example][data-defects="1"]')
-  await work.locator('[data-edge="2"]').click()
-  await page.waitForSelector('[data-example][data-parity="0"]')
-  await work.locator('[data-action=propagate]').click()
-  await page.waitForSelector('[data-example][data-defects="0"]')
-  await work.locator('[data-action=reset]').click()
-  await page.waitForSelector('[data-example][data-parity="1"]')
-
+export default async function ({ page, work, assert }) {
+  const vertex = work.locator("[data-node='3']");
+  const box = await vertex.boundingBox();
+  await page.mouse.click(box.x + box.width/2, box.y + box.height/2);
+  assert.equal(await work.getAttribute("data-defects"), "1");
+  assert.equal(await work.locator("[data-wire='3']").getAttribute("data-bad"), "true");
+  await work.locator("[data-edge='3']").press("Enter");
+  assert.equal(await work.getAttribute("data-defects"), "0");
+  assert.equal(await work.getAttribute("data-parity"), "0");
+  await work.getByRole("button", {name:"初期状態に戻す"}).click();
+  assert.equal(await work.getAttribute("data-parity"), "1");
 }
