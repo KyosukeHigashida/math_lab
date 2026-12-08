@@ -47,18 +47,16 @@ function page({ title, description, prefix = "", extraHead = "", content }) {
 `;
 }
 
-function card(work) {
+function card(work, index) {
   const href = `works/${work.id}/`;
   const searchable = [work.title, work.description, work.field, ...work.tags, ...work.prerequisites].join(" ");
   return `<li data-field="${escape(work.field)}" data-status="${work.status}" data-tags="${escape(JSON.stringify(work.tags))}" data-search="${escape(searchable)}">
     <a class="work-card" href="${href}">
-      <div class="preview ${work.tone}" aria-hidden="true">${work.preview ? `<img src="${href}preview.png" alt="" width="640" height="400">` : ""}</div>
+      <div class="preview ${work.tone}" aria-hidden="true">${work.preview ? `<img src="${href}preview.png" alt="" width="640" height="400"${index ? ' loading="lazy"' : ''}>` : ""}</div>
       <div class="work-caption">
-        <p class="field">${escape(work.field)}</p>
         <h3>${escape(work.title)}</h3>
-        <p>${escape(work.description)}</p>
-        <p class="work-tags">${work.tags.map(escape).join(" · ")}</p>
-        <p class="work-meta">${STATUS[work.status]} · ${AI[work.aiValidation.status]} · ${AUTHOR[work.authorReview.status]}</p>
+        <p class="work-question">${escape(work.description)}</p>
+        <p class="work-meta">${escape(work.field)} · ${STATUS[work.status]}</p>
         <span class="card-arrow" aria-hidden="true">→</span>
       </div>
     </a>
@@ -79,15 +77,18 @@ function gallery(works) {
   <section id="works" aria-labelledby="works-title">
     <div class="section-header">
       <h2 id="works-title">作品一覧</h2>
+      <details class="catalog-filters">
+      <summary>作品を検索・絞り込む</summary>
       <nav class="filters" aria-label="数学分野"><a href="./#works" data-filter="" aria-current="true">すべて</a>${filters.join("")}</nav>
-    </div>
-    <form class="catalog-controls" role="search" hidden>
+      <form class="catalog-controls" role="search" hidden>
       <label>作品を検索<input type="search" name="q" placeholder="題名・概念・前提知識" autocomplete="off"></label>
       <label>タグ<select name="tag"><option value="">すべてのタグ</option>${tags.map(tag => `<option value="${escape(tag)}">${escape(tag)}</option>`).join("")}</select></label>
       <label>制作状況<select name="status"><option value="">すべての状況</option>${Object.entries(STATUS).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}</select></label>
       <button type="button" data-clear>絞り込みを解除</button>
-    </form>
-    <p class="catalog-count" role="status" data-count></p>
+      </form>
+      <p class="catalog-count" role="status" data-count></p>
+      </details>
+    </div>
     <p data-empty hidden>条件に合う作品はありません。絞り込みを変えてください。</p>
     <ul class="work-grid">${works.map(card).join("\n")}</ul>
     ${works.length ? "" : "<p>作品の準備中です。</p>"}

@@ -55,4 +55,5 @@
   });
   window.addEventListener('popstate', () => { readURL(); apply(); });
   readURL(); apply();
+  if (location.search) document.querySelector('.catalog-filters').open = true;
 })();
