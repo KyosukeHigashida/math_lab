@@ -103,10 +103,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       copy.setAttribute('stroke-dasharray', `${Math.max(0, progress)} 1`);
     });
     const { images, stabilizer, order } = summary;
-    const message = Number.isFinite(reveal) ? (revealFrom ? '回転像を残したまま、鏡映像を重ねます。' : '金の筆跡から、回転像、次に鏡映像が現れます。')
-      : stabilizer > 1 ? `${order}通りの操作で、始点は${images.length}か所。始点が重なっても線はどうでしょう。`
-        : `始点は${images.length}か所。金の点を点線や中心へ運ぶと、像の重なりを調べられます。`;
-    if (observation.textContent !== message) observation.textContent = message;
+    const message = stabilizer > 1 ? `${order}通りの操作で、始点は ${images.length} か所。`
+      : `始点は ${images.length} か所。金の点を軸や中心に運べます。`;
+    if (!Number.isFinite(reveal) && observation.textContent !== message) observation.textContent = message;
   }
 
   function finish() {
