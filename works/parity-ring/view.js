@@ -11,6 +11,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   });
   let state = initial(), gesture;
   let pulses = [];
+  let guess = "";
+  let attempts = [];
   let narration = "";
   let searching = false, index = 0, turns = 0, target = 0, hint = null;
   const middle = i => points[i].map((x,k)=>(x+points[(i+1)%6][k])/2);
@@ -25,14 +27,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         '<circle data-defect-mark="'+i+'" cx="'+a+'" cy="'+b+'" r="12"/>';
     }).join("") + points.map(([x,y],i)=>'<circle data-node="'+i+'" cx="'+x+'" cy="'+y+'" r="16" tabindex="0" role="button"/>').join("") +
     '<text data-figure-count x="180" y="170" text-anchor="middle"></text>' +
-    '<text data-figure-note x="180" y="199" text-anchor="middle"></text>' +
+    '<text data-figure-note x="180" y="199" text-anchor="middle"></text><g data-history aria-hidden="true"></g>' +
     '<circle data-spark="0" r="7" opacity="0"/><circle data-spark="1" r="7" opacity="0"/></svg>' +
     '<p data-cause aria-live="polite"></p>' +
     '<p data-outcome role="status"></p><div class="pr-controls">' +
     '<label>実験 <select data-mode><option value="free">自由に編集</option><option value="repair">最短で二色に塗る</option></select></label>' +
     '<button type="button" data-reset>初期状態に戻す</button>' +
-    '<button type="button" data-help-move hidden>一手のヒント</button><button type="button" data-next hidden>次の配置</button></div>' +
-    '<details><summary>なぜ違反が残る？</summary><p>白・緑は点の二状態。ひし形の辺は両端が逆であることを要求します。印のない辺は一致を要求します。条件が合わない辺は橙の破線と輪印で示します。輪印の移動、二つの合流、二つへの分岐は、裏返した点に接する二辺の変化です。</p><p>違反のある辺に接する点を裏返すと、違反が隣へ移るか、二つの違反が消えます。どの点を裏返しても違反数の偶奇は変わりません。</p><p data-tex="x_i\\oplus x_{i+1}=e_i" data-display="true"></p><p>輪全体の条件を足すと各点が二度現れて相殺されます。「逆」の辺が奇数本なら解はありません。</p></details>';
+    '<label data-guess-controls hidden>最短の予想 <select data-guess><option value="">選ばない</option><option value="1">1 手</option><option value="2">2 手</option><option value="3">3 手</option></select></label>' +
+    '<button type="button" data-undo hidden>一手戻す</button><button type="button" data-help-move hidden>一手のヒント</button><button type="button" data-next hidden>次の配置</button></div>' +
+    '<details><summary>なぜ違反が残る？</summary><p>白・緑は点の二状態。ひし形の辺は両端が逆であることを要求します。印のない辺は一致を要求します。条件が合わない辺は橙の破線と輪印で示します。輪印の移動、二つの合流、二つへの分岐は、裏返した点に接する二辺の変化です。</p><p>違反のある辺に接する点を裏返すと、違反が隣へ移るか、二つの違反が消えます。どの点を裏返しても違反数の偶奇は変わりません。最短修復の ＋ と − は、解までの残り最短手数が一手減ったか増えたかを示します。</p><p data-tex="x_i\\oplus x_{i+1}=e_i" data-display="true"></p><p>輪全体の条件を足すと各点が二度現れて相殺されます。「逆」の辺が奇数本なら解はありません。</p></details>';
   const get = selector => root.querySelector(selector);
   const svg = get("svg");
   function draw() {
@@ -59,13 +62,25 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       : "すべて成立。全ての点を裏返した配置も解です。";
     if (searching) get("[data-outcome]").textContent = count
       ? "辺の条件は固定。"+turns+" 手 · 違反 "+count+" 本"+(hint === null ? "" : " · 金色の点を裏返せます。")
-      : turns+" 手ですべて成立。初期配置からの最短は "+target+" 手。";
+      : turns+" 手ですべて成立。初期配置からの最短は "+target+" 手。" +
+        (guess ? ` 予想は ${guess} 手。${Number(guess) === target ? '的中。' : '試した手順と比べよう。'}` : '');
     get("[data-figure-count]").textContent = searching ? `${turns} 手` : `違反 ${count} 本`;
-    get("[data-figure-note]").textContent = searching ? `初期配置の最短は ${target} 手` : `違反の数は ${count % 2 ? '奇数' : '偶数'}`;
+    get("[data-figure-note]").textContent = searching
+      ? !count ? `最短は ${target} 手` : guess ? `予想 ${guess} 手` : '何手で直せる？'
+      : `違反の数は ${count % 2 ? '奇数' : '偶数'}`;
+    const recent = attempts.slice(-7);
+    get("[data-history]").innerHTML = recent.map(({ improvement }, i) => {
+      const x = 180 + (i - (recent.length - 1) / 2) * 21;
+      return `<circle cx="${x}" cy="220" r="8" data-nearer="${improvement}"/>
+        <text x="${x}" y="224" text-anchor="middle">${improvement ? '+' : '−'}</text>`;
+    }).join("");
     get("[data-cause]").textContent = narration || "点を裏返して、橙の輪印の動きを見る。";
     root.dataset.turns = String(turns);
     get("[data-help-move]").hidden = get("[data-next]").hidden = !searching;
     get("[data-help-move]").disabled = !count;
+    get("[data-guess-controls]").hidden = get("[data-undo]").hidden = !searching;
+    get("[data-undo]").disabled = attempts.length === 0;
+    get("[data-guess]").disabled = attempts.length > 0;
   }
   function stopPulses() {
     for (const pulse of pulses) pulse.cancel();
@@ -85,7 +100,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (node.hasAttribute("data-node")) {
       const i = Number(node.dataset.node), previous = (i + 5) % 6;
       const before = defects(state);
+      const previousState = state;
       state = flip(state, i);
+      if (searching) attempts.push({ previousState, improvement: minimumRepair(state).cost < minimumRepair(previousState).cost });
       turns++;
       if (before[previous] !== before[i]) {
         const from = before[i] ? i : previous;
@@ -103,6 +120,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       state = toggleEdge(state, Number(node.dataset.edge));
       narration = "辺の条件を変えたので、輪全体の偶奇も変わった。";
     }
+    if (searching) narration += attempts.at(-1).improvement ? ' 解に一手近づいた。' : ' 解から一手遠ざかった。';
     draw();
   }
   const targetAt = e => document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-node],[data-edge]");
@@ -136,14 +154,26 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     target = minimumRepair(state)?.cost ?? 0;
     hint = null;
     turns = 0;
+    attempts = [];
     draw();
   }
   get("[data-mode]").addEventListener("change", event => {
     searching = event.target.value === "repair";
+    guess = get("[data-guess]").value = "";
     reset();
   }, {signal});
   get("[data-reset]").addEventListener("click", reset, {signal});
-  get("[data-next]").addEventListener("click", () => { index++; reset(); }, {signal});
+  get("[data-next]").addEventListener("click", () => { index++; guess = get("[data-guess]").value = ""; reset(); }, {signal});
+  get("[data-guess]").addEventListener("change", event => { guess = event.target.value; draw(); }, {signal});
+  get("[data-undo]").addEventListener("click", () => {
+    if (!attempts.length) return;
+    state = attempts.pop().previousState;
+    turns--;
+    hint = null;
+    stopPulses();
+    narration = "一手戻した。別の点を試せます。";
+    draw();
+  }, {signal});
   get("[data-help-move]").addEventListener("click", () => { hint = minimumRepair(state)?.next[0] ?? null; draw(); }, {signal});
   reduced.addEventListener("change",()=>{if(reduced.matches)stopPulses();},{signal});
   draw();

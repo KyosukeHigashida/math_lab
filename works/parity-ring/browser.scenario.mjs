@@ -35,11 +35,21 @@ export default async function ({ page, work, assert, browserName, width }) {
   await work.locator('[data-mode]').selectOption('repair');
   assert.equal(await work.getAttribute('data-defects'), '2');
   assert.equal(await work.locator('[data-edge="0"]').getAttribute('aria-disabled'), 'true');
+  assert.equal(await work.locator('[data-figure-note]').textContent(), '何手で直せる？');
+  await work.locator('[data-guess]').selectOption('2');
+  await work.locator('[data-node="0"]').press('Enter');
+  await work.locator('[data-node="0"]').press('Enter');
+  assert.match(await work.locator('[data-cause]').innerText(), /一手遠ざかった/);
+  assert.equal(await work.locator('[data-history] circle[data-nearer=false]').count(), 1);
+  await work.locator('[data-undo]').click();
+  await work.locator('[data-undo]').click();
+  assert.equal(await work.getAttribute('data-turns'), '0');
+  assert.equal(await work.locator('[data-guess]').inputValue(), '2');
   for (let iteration = 0; iteration < 3; iteration++) {
     await work.getByRole('button',{name:'一手のヒント'}).click();
     await work.locator('[data-node][data-hint=true]').press('Enter');
   }
-  assert.match(await work.locator('[data-outcome]').textContent(), /3 手ですべて成立.*最短は 3 手/);
+  assert.match(await work.locator('[data-outcome]').textContent(), /3 手ですべて成立.*最短は 3 手.*予想は 2 手/);
   await work.getByRole('button',{name:'次の配置'}).click();
   assert.equal(await work.getAttribute('data-turns'), '0');
 }
