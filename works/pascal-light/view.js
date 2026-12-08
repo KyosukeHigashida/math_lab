@@ -54,14 +54,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       </div>
       <figure class="pascal-motif"><figcaption>紫の区画を再生成</figcaption><canvas width="400" height="360" data-motif role="img" aria-label="選んだ進法の桁が決める模様"></canvas></figure>
     </section>
-    <details><summary>親の和と進法で生まれる模様</summary>
-      <p>一つのマスを押すと、値を作った一段上の親まで線が伸びます。その親にも親がいるので、線がさらに分かれます。薄い生成り色は余りがゼロのマスです。色は余りの値を示します。端からはみ出す親はゼロとして扱います。</p>
+    <details><summary>操作と図の読み方</summary>
       <p>マスを選び、図をダブルクリックするか、＋と−でその周りを拡大・縮小できます。キーボードでは＋と−、または拡大ボタンを使えます。同じ色の規則で、小さな区画にも似た模様が現れるか確かめられます。</p>
       <p>矢印キーでマスを選び、Enterで親をたどり直せます。HomeとEndは同じ段の両端へ移ります。上の段へ進むときは同じ列を優先して選びます。</p>
-      <p data-display="true" data-tex="a_{n,k}\\equiv a_{n-1,k-1}+a_{n-1,k}\\pmod{p}"></p>
-      <p>割る数が素数のとき、Lucasの定理で段と列の対応する桁ごとの二項係数を掛けると、マスの余りになります。列の桁が段の桁を超えると、その因子はゼロになります。大きい桁を固定し、小さい桁だけ動かすと、同じ小さな三角形が拡大した区画に繰り返されます。</p>
-      <p data-display="true" data-tex="\\binom{n}{k}\\equiv \\prod_i \\binom{n_i}{k_i}\\pmod{p}"></p>
-      <p>段の番号が割る素数のべきになると、両端を除いて余りはゼロになります。割る数を変えて、どこで大きな空白が始まるか比べられます。</p>
     </details>`;
   await math.ready;
   await math.render(root);
