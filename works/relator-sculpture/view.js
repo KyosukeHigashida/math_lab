@@ -108,10 +108,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       </span>
     </div>
     <details><summary>操作の補足</summary><p id="${markerId}-keys">道の名前か色付きの先端で編集する道を選べます。図にフォーカスし、A / B で進み、Shift + A / B で逆向きへ。Backspace は一歩戻る。1 / 2 で道を切り替えます。「先端に寄る」と、図の空いた場所をドラッグして見回せます。キーボードは + / − で拡大と全景、Shift + 矢印キーで視点を移します。履歴の一歩を選ぶとその地点へ視点が戻ります。図にフォーカスして左右キーで経路を追い、Escape で先端へ戻れます。</p></details>
-    <details><summary>数学の解説</summary>
+    <details><summary>現在の関係式と二本の道</summary>
       <p data-relation></p><p data-image="0"></p><p data-image="1"></p>
-      <p>ケイリーグラフの辺は、右から生成元を掛ける一歩です。関係式を加えると、同じ像をもつ点が合流します。色のついた二本の道は同じ語をたどります。点線の輪郭は直前の場所です。</p>
-      <p>無限の群では、歩く位置を中心に近傍を広げます。文字列の帯には窓の外にある一歩も残ります。語の判定は自由簡約、指数和、剰余、自由積の正規形、置換の積を使います。一般の任意関係式の語問題は扱いません。</p>
     </details>`;
   const svg = root.querySelector(".rs-stage > svg"), art = svg.querySelector("[data-art]");
   const feedback = root.querySelector(".rs-feedback"), condition = root.querySelector(".rs-settings select");
