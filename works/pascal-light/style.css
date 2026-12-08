@@ -1,1 +1,35 @@
-.pascal-light{margin-top:26px;padding:24px;border:1px solid #dedfd6;border-radius:8px}.pascal-light .ph-controls{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin-bottom:18px}.pascal-light label{font-size:.82rem;display:flex;flex-direction:column;gap:5px;min-width:150px;flex:1}.pascal-light input{width:100%;accent-color:#32624f;min-height:32px}.pascal-light button,.pascal-light select{font:inherit;border:1px solid #a2afa1;color:#274b3b;background:#fbfaf6;border-radius:5px;min-height:44px;padding:8px 12px;cursor:pointer}.pascal-light button:hover{background:#e7eddf}.pascal-light canvas{width:100%;height:auto;display:block;border:1px solid #e9e8df;border-radius:4px}.pascal-light .ph-legend{color:#515b51;font-size:.8rem;margin-top:14px}.pascal-light .ph-status{margin-top:18px;padding-top:16px;border-top:1px solid #dedfd6;font-size:.92rem;color:#32624f;min-height:3em}.pascal-light .ph-formula{margin:12px 0}.pascal-light details{font-size:.88rem}.pascal-light summary{cursor:pointer}.pascal-light details p{margin:12px 0}@media(max-width:520px){.pascal-light{padding:14px 10px}.pascal-light .ph-controls{gap:9px}.pascal-light label{min-width:135px}.pascal-light button{font-size:.85rem;padding:8px}.pascal-light canvas{margin-inline:-4px;width:calc(100% + 8px)}}
+.pascal-observatory { margin-top: 1.45rem; color: #34413c; }
+.pascal-observatory .pascal-figures {
+  display: grid;
+  grid-template-columns: minmax(0, 1.66fr) minmax(0, 1fr);
+  gap: clamp(.7rem, 3vw, 1.25rem);
+  align-items: start;
+}
+.pascal-observatory figure { margin: 0; }
+.pascal-observatory figcaption { font-weight: 600; margin-bottom: .38rem; }
+.pascal-observatory canvas {
+  width: 100%;
+  box-sizing: border-box;
+  display: block;
+  border-radius: .15rem;
+  border: 1px solid #d8d2c4;
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.pascal-observatory canvas:focus-visible { outline: 2px solid #326468; outline-offset: .2rem; }
+.pascal-observatory [data-remainder] { margin: .65rem 0; }
+.pascal-observatory .pascal-controls { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; margin-block: 1rem; }
+.pascal-observatory :is(button, select) {
+  font: inherit;
+  color: inherit;
+  border: 1px solid #a7b5ab;
+  background: #f5f1e8;
+  border-radius: .25rem;
+  padding: .35rem .65rem;
+  min-height: 2.55rem;
+}
+.pascal-observatory details { margin-block: 1.15rem; }
+.pascal-observatory summary { cursor: pointer; }
+@media (max-width: 600px) {
+  .pascal-observatory .pascal-figures { grid-template-columns: minmax(0, 1fr); }
+}

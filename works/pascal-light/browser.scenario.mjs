@@ -1,9 +1,24 @@
-export default async function ({ page, work, assert, perform }) {
-  await perform(()=>work.locator('[name=mod]').selectOption('3'))
-  await perform(()=>work.locator('[name=row]').fill('27'))
-  assert((await work.locator('.ph-status').textContent()).includes('マス 2 / 28'))
-  await perform(()=>work.locator('[data-act=next]').press('Enter'))
-  assert.equal(await work.getAttribute('data-result'),'28')
-  await perform(()=>work.locator('[data-act=reset]').click())
-
+export default async function ({ page, work, assert }) {
+  const overview = work.locator('[data-overview]');
+  const lens = work.locator('[data-lens]');
+  const b = await overview.boundingBox();
+  // Select a concrete cell away from the default cursor.
+  const row = 196;
+  const column = 117;
+  await page.mouse.click(b.x + b.width * (340 + 2.52 * (column - row / 2)) / 680,
+    b.y + b.height * (14 + 2.52 * row) / 674);
+  assert.equal(await work.getAttribute('data-row'), String(row));
+  assert.equal(await work.getAttribute('data-column'), String(column));
+  await lens.press('ArrowUp');
+  assert.equal(await work.getAttribute('data-row'), String(row - 1));
+  await lens.press('Home');
+  assert.equal(await work.getAttribute('data-value'), '1');
+  await lens.press('End');
+  assert.equal(await work.getAttribute('data-column'), String(row - 1));
+  await work.getByRole('combobox', { name: '割る数' }).selectOption('3');
+  assert.match(await work.locator('[data-remainder]').textContent(), /端のマス/);
+  await work.getByRole('button', { name: '初めの模様' }).click();
+  assert.equal(await work.getAttribute('data-row'), '128');
+  assert.equal(await work.getAttribute('data-nonzero'), '2');
+  assert.equal(await work.getAttribute('data-trace-depth'), '5');
 }
