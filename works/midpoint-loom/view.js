@@ -84,7 +84,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const spectra = root.querySelector('.loom-spectra');
   const comparisonHint = root.querySelector('.loom-comparison-hint');
   const firstTransfer = root.querySelector('[data-first-transfer]');
-  let firstVertex = 0;
+  let firstVertex = 0, revealTimer = null;
+  function clearFirstTrace() {
+    clearTimeout(revealTimer);
+    revealTimer = null;
+  }
   const direction = root.querySelector('[data-direction]');
   const directionLine = direction.querySelector('line');
   const goal = direction.querySelector('circle');
@@ -132,7 +136,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       for (const [key, value] of Object.entries({ x1, y1, x2, y2 })) directionLine.setAttribute(key, value);
       setPoint(goal, target[focusVertex]);
     }
-    const opening = history.length === 1 && playing && fraction < .55 && !reducedMotion.matches;
+    const opening = !reducedMotion.matches && (revealTimer !== null
+      || (history.length === 1 && playing && fraction < .55));
     const firstVisible = (history.length === 1 && (playing || fraction > 0)) || history.length === 2;
     firstTransfer.toggleAttribute('hidden', !firstVisible);
     if (firstVisible) {
@@ -184,6 +189,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function seek(index, message) {
+    clearFirstTrace();
     if (history.length === 1) firstVertex = focusVertex ?? 0;
     stop();
     history = fullSequence.slice(0, index + 1);
@@ -195,6 +201,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function restart(message) {
+    clearFirstTrace();
     stop();
     current = seed;
     initialModes = modes.map(({k}) => modePair(seed, k));
@@ -286,7 +293,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   time.addEventListener('input', event => seek(Number(event.target.value), '選んだ世代で止めています'), { signal });
   advanceOne.addEventListener('click', () => {
     const next = history.length;
-    if (next < fullSequence.length) seek(next, '一世代進みました');
+    if (next >= fullSequence.length) return;
+    seek(next, '一世代進みました');
+    if (next === 1 && !reducedMotion.matches) {
+      revealTimer = setTimeout(() => { clearFirstTrace(); draw(); }, 320);
+      draw();
+    }
   }, { signal });
   compare.addEventListener('click', () => {
     comparing = !comparing;
@@ -323,6 +335,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   await math.render(root);
   root.dataset.ready = 'true';
   return { destroy() {
+    clearFirstTrace();
     stop();
     events.abort();
     root.replaceChildren();
