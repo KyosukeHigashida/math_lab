@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { enumerate, fits, maximum, occupied, positions } from './model.js';
+import { atlas, enumerate, fits, maximum, occupied, positions } from './model.js';
 
 test('exact Fibonacci counts include one empty tiling and no duplicates', () => {
   const expected = [1, 1, 2, 3, 5, 8, 13, 21];
@@ -35,4 +35,29 @@ test('placement rejects overlaps, edge crossings, fractional cells, and foreign 
   }
   assert.equal(occupied(tiles, 2), tiles[0]);
   assert.equal(occupied(tiles, 0), undefined);
+});
+
+test('atlas matches independent short-board enumerations and preserves identity in both directions', () => {
+  for (let length = 0; length <= maximum; length++) {
+    const { original, groups } = atlas(length);
+    assert.equal(original.length, enumerate(length).length);
+    assert.equal(new Set(original.map(member => member.id)).size, original.length);
+    if (length < 2) {
+      assert.deepEqual(groups, []);
+      continue;
+    }
+    assert.deepEqual(groups.map(group => group.head), [1, 2]);
+    const restored = new Set();
+    for (const group of groups) {
+      assert.deepEqual(new Set(group.members.map(member => member.target)), new Set(group.target));
+      assert.equal(group.members.length, group.target.length);
+      for (const member of group.members) {
+        assert(original.includes(member));
+        assert.deepEqual([group.head, ...member.target], member.tiles);
+        restored.add(member.id);
+      }
+    }
+    assert.deepEqual(restored, new Set(original.map(member => member.id)));
+  }
+  assert.deepEqual(atlas(4).groups.map(group => group.members.length), [3, 2]);
 });
