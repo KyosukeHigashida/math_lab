@@ -106,3 +106,9 @@ export default async function ({ page, work, assert }) {
 比較する作品は `artworks` に二案以上の `id`、`title`、`note`、比較起点の40桁 `baseline` と、必要なら代替の `concept` を記す。`adopted` が作品URLで表示する案のID。各案の設定と資産は作品CSSや `media/` に置く。レビューには実装リビジョンと資産パスを残す。
 
 比較ページは `works/<id>/compare/`。一つの作品インスタンスで `data-artwork` と `data-art-concept` を切り替え、その時点のモデル・時刻・乱数・視点を使う。時間発展を同時刻で見るには作品の停止機能を使う。比較画面の「公開版に戻す」は現在の操作状態のまま表示案を復元する。恒久採用や旧案への公開復元は `adopted` をPRで変更し、CI後に再公開する。テーマと作品案の切り替えには著者評価を書き換える動作を含めない。
+
+## 作品周辺の操作UIと運動
+
+既存の `art-tokens.css` に opt-in の部品役割を置く。配置は `data-control-strip`、ボタンは `data-control="primary|outline|quiet"`、選択は既存の ARIA 属性を使う。ネイティブ要素と44 CSS pxの操作高さを維持し、色と間隔は作品の `--art-control-ink`、`--art-control-line`、`--art-control-gap` で上書きできる。図中の制御点と頻度の低い設定の開閉は作品側の責務とする。
+
+運動は作品側で、モデルの遷移と表示座標の補間を分離する。時間・経路・順序を表示用データや関数に置き、変更しても演算結果が変わらないようにする。案の切り替えは既存の `data-artwork` を使い、一つの状態を共有する。進行中の遷移で案ごとの経路が異なるときは、開始時の案をその一回に固定し、次の操作から新案を適用する。
