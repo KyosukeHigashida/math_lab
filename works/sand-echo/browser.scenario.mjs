@@ -1,10 +1,20 @@
 export default async function ({ page, work, assert }) {
   const field = work.locator('[data-field]');
+  const clickCentre = async () => {
+    await field.scrollIntoViewIfNeeded();
+    const { x, y } = await field.evaluate(canvas => {
+      const box = canvas.getBoundingClientRect();
+      return {
+        x: Math.round(box.left + canvas.clientLeft + canvas.clientWidth / 2),
+        y: Math.round(box.top + canvas.clientTop + canvas.clientHeight / 2),
+      };
+    });
+    // The 257-cell board has very little room for pointer rounding on a narrow screen.
+    await page.mouse.click(x, y);
+  };
   assert.equal(await work.getAttribute('data-side'), '257');
   assert.match(await work.locator('[data-focus-info]').textContent(), /0粒/);
-  await field.scrollIntoViewIfNeeded();
-  const initial = await field.boundingBox();
-  await page.mouse.click(initial.x + initial.width / 2, initial.y + initial.height / 2);
+  await clickCentre();
   const centre = await work.getAttribute('data-deposit-cell');
   assert.equal(centre, String((257 ** 2 - 1) / 2));
   await field.press('Space');
@@ -47,9 +57,7 @@ export default async function ({ page, work, assert }) {
   await work.getByRole('combobox', { name: '地面', exact: true }).selectOption('level');
   await work.getByRole('combobox', { name: '投下量' }).selectOption('1');
   assert.equal(await work.getAttribute('data-side'), '65');
-  await field.scrollIntoViewIfNeeded();
-  const bounds = await field.boundingBox();
-  await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await clickCentre();
   assert.equal(await work.getAttribute('data-drops'), '1');
   assert.equal(await work.getAttribute('data-stable'), 'false');
   assert.match(await work.locator('[data-focus-info]').textContent(), /4粒/);
