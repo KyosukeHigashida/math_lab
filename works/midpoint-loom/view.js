@@ -17,21 +17,28 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const signal = events.signal;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let seed = initial(), current = seed, history = [seed], fraction = 0;
-  let focusMode = 0;
+  let focusMode = 0, focusVertex = null, comparing = false, historyLength = -1;
   let ratio = .5, period = 700, playing = false, frame = null, previousTime = null, drag = null;
   root.classList.add('midpoint-loom');
-  root.innerHTML = `<div class="loom-comparison"><svg data-main viewBox="0 0 520 520" aria-label="五角形と各頂点の軌跡">
+  root.innerHTML = `<div class="loom-controls loom-controls-primary">
+    <button type="button" data-play aria-pressed="false">動きを見る</button>
+    <button type="button" data-reset>初期形に戻す</button>
+    <button type="button" data-compare aria-expanded="false">二つの波を比べる</button>
+  </div>
+  <div class="loom-comparison"><svg data-main viewBox="0 0 520 520" aria-label="五角形と各頂点の軌跡">
     <rect width="520" height="520" rx="20" class="loom-paper"/>
     <g data-grid></g>
+    <polygon data-seed-outline class="loom-seed"/>
     <g data-history></g>
     <polygon data-current class="loom-current"/>
     <polygon data-overlay class="loom-overlay" hidden/>
     <g data-traces>${palette.map(color => `<polyline style="--vertex:${color}"/>`).join('')}</g>
-    <g data-origin>${palette.map((color, index) => `<circle data-vertex="${index}" r="10" tabindex="0" role="button" aria-label="初期頂点${index + 1}。矢印キーで移動" style="--vertex:${color}"/>`).join('')}</g>
+    <g data-direction hidden><line/><circle r="6"/></g>
+    <g data-origin>${palette.map((color, index) => `<circle data-vertex="${index}" r="12" tabindex="0" role="button" aria-label="初期頂点${index + 1}。矢印キーで移動" style="--vertex:${color}"/>`).join('')}</g>
     <g data-moving>${palette.map(color => `<circle r="5" style="--vertex:${color}"/>`).join('')}</g>
     <path data-center d="M-11 0H11M0-11V11" class="loom-center"/>
   </svg>
-  <aside class="loom-spectra" aria-label="二つの波を比べる">
+  <aside class="loom-spectra" aria-label="二つの波を比べる" hidden>
     ${modes.map(({ k, name }) => `<button type="button" data-mode="${k}" aria-pressed="false" aria-label="${name}を大きな図に重ねる">
       <span>${name}</span>
       <svg viewBox="0 0 520 520" aria-hidden="true"><path data-mini-center d="M-16 0H16M0-16V16"/><polygon data-mini-seed/><polygon data-mini-current/></svg>
@@ -39,16 +46,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <small data-amplitude></small><small data-contract></small>
     </button>`).join('')}
   </aside></div>
-  <p class="loom-comparison-hint">小さな図を押すと、その波だけが大きな図に重なります。</p>
+  <p class="loom-comparison-hint" hidden>小さな図を押すと、その波が大きな図に重なります。</p>
   <p class="loom-state" role="status"></p>
   <div class="loom-controls">
-    <button type="button" data-play aria-pressed="false">収束を再生</button>
-    <button type="button" data-reset>初期形に戻す</button>
     <label>隣へ寄せる割合 <input name="alpha" aria-label="隣へ寄せる割合" type="range" min="0" max="1" step=".05" value=".5"></label>
     <label>速さ <select name="speed"><option value="1200">ゆっくり</option><option value="700" selected>標準</option><option value="350">速く</option></select></label>
   </div>
   <details><summary>世代を重ねても十字が動かない理由</summary>
-    <p>各頂点を同時に、次の頂点へ同じ割合だけ寄せます。太い輪郭は動いている頂点、細い輪郭は反復が確定した位置です。十字は頂点の平均で、面積の重心とは区別します。</p>
+    <p>各頂点を同時に、次の頂点へ同じ割合だけ寄せます。頂点に触れると、点線で隣を示し、その上の丸が次の位置を示します。太い輪郭は動いている頂点、細い輪郭は反復が確定した位置です。十字は頂点の平均で、面積の重心とは区別します。</p>
     <div data-tex="v_i^{\\prime}=(1-a)v_i+a v_{i+1}" data-display="true"></div>
     <p>更新式をすべての頂点について加えると、世代前後の和は同じです。割合がゼロなら静止し、一なら頂点の巡回置換になります。その間ではどの頂点も同じ平均へ近づきます。</p>
       <p>輪郭は、頂点平均と二つの波を足したものです。番号を一つ進めるたびに、ゆるやかな波は一周の五分の一、細かな波は五分の二だけ位相が進みます。それぞれ正負の周波数を組にすると、実数の座標で描けます。</p>
@@ -66,6 +71,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const moving = [...root.querySelector('[data-moving]').children];
   const status = root.querySelector('[role=status]');
   const play = root.querySelector('[data-play]');
+  const compare = root.querySelector('[data-compare]');
+  const spectra = root.querySelector('.loom-spectra');
+  const comparisonHint = root.querySelector('.loom-comparison-hint');
+  const direction = root.querySelector('[data-direction]');
+  const directionLine = direction.querySelector('line');
+  const goal = direction.querySelector('circle');
   const overlay = root.querySelector('[data-overlay]');
   const miniatures = [...root.querySelectorAll('[data-mode]')];
   const place = (offsets, center) => offsets.map(point => point.map((value, axis) => value + center[axis]));
@@ -76,10 +87,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const display = current.map((point, i) =>
       point.map((value, axis) => value + fraction * (target[i][axis] - value)));
     root.querySelector('[data-current]').setAttribute('points', polygon(display));
+    if (historyLength !== history.length) {
+      root.querySelector('[data-seed-outline]').setAttribute('points', polygon(seed));
+      historyGroup.innerHTML = history.slice(-12).filter(points => points !== seed).map((points, index, list) =>
+        `<polygon points="${polygon(points)}" opacity="${.14 + .52 * (index + 1) / list.length}"/>`).join('');
+      historyLength = history.length;
+    }
     const center = centroid(seed);
     const transform = `translate(${xy(center).join(' ')})`;
     root.querySelector('[data-center]').setAttribute('transform', transform);
-    miniatures.forEach((panel, i) => {
+    if (comparing) miniatures.forEach((panel, i) => {
       const k = modes[i].k;
       const projected = polygon(place(modePair(display, k), center));
       const initialNorm = modeNorm(initialModes[i]);
@@ -94,15 +111,21 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       panel.setAttribute('aria-pressed', String(focusMode === k));
       if (k === focusMode) overlay.setAttribute('points', projected);
     });
-    overlay.toggleAttribute('hidden', !focusMode);
+    overlay.toggleAttribute('hidden', !comparing || !focusMode);
     overlay.dataset.mode = String(focusMode);
     root.dataset.focusMode = String(focusMode);
-    historyGroup.innerHTML = history.slice(-28).map((points, index, list) =>
-      `<polygon points="${polygon(points)}" opacity="${.16 + .52 * (index + 1) / list.length}"/>`).join('');
+    direction.toggleAttribute('hidden', focusVertex === null);
+    if (focusVertex !== null) {
+      const [x1, y1] = xy(current[focusVertex]);
+      const [x2, y2] = xy(current[(focusVertex + 1) % current.length]);
+      for (const [key, value] of Object.entries({ x1, y1, x2, y2 })) directionLine.setAttribute(key, value);
+      setPoint(goal, target[focusVertex]);
+    }
     origins.forEach((handle, i) => {
       setPoint(handle, seed[i]);
+      handle.dataset.active = String(i === focusVertex);
       setPoint(moving[i], display[i]);
-      traces[i].setAttribute('points', polygon([...history.slice(-28).map(points => points[i]), display[i]]));
+      traces[i].setAttribute('points', polygon([...history.slice(-12).map(points => points[i]), display[i]]));
     });
   }
 
@@ -111,7 +134,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.playing = String(playing);
     const next = `${history.length - 1} 世代 · ${message}`;
     if (status.textContent !== next) status.textContent = next;
-    play.textContent = playing ? '一時停止' : '収束を再生';
+    play.textContent = playing ? '一時停止' : '動きを見る';
     play.setAttribute('aria-pressed', String(playing));
   }
 
@@ -128,6 +151,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     current = seed;
     initialModes = modes.map(({k}) => modePair(seed, k));
     history = [seed];
+    historyLength = -1;
     fraction = 0;
     draw();
     announce(message);
@@ -176,6 +200,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (!handle || event.button !== 0 || drag) return;
     svg.setPointerCapture(event.pointerId);
     drag = { id: event.pointerId, vertex: Number(handle.dataset.vertex) };
+    focusVertex = drag.vertex;
+    draw();
     stop('初期頂点を動かしています');
   }, { signal });
   svg.addEventListener('pointermove', event => {
@@ -186,6 +212,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     svg.addEventListener(event, e => { if (e.pointerId === drag?.id) drag = null; }, { signal });
   }
+  svg.addEventListener('pointerover', event => {
+    const handle = event.target.closest('[data-vertex]');
+    if (handle && !drag) { focusVertex = Number(handle.dataset.vertex); draw(); }
+  }, { signal });
+  svg.addEventListener('pointerleave', () => { if (!drag) { focusVertex = null; draw(); } }, { signal });
+  svg.addEventListener('focusin', event => {
+    const handle = event.target.closest('[data-vertex]');
+    if (handle) { focusVertex = Number(handle.dataset.vertex); draw(); }
+  }, { signal });
+  svg.addEventListener('focusout', () => { focusVertex = null; draw(); }, { signal });
   svg.addEventListener('keydown', event => {
     const directions = { ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1] };
     const handle = event.target.closest('[data-vertex]');
@@ -196,6 +232,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     editVertex(index, ...seed[index].map((value, axis) => value + change[axis] * (event.shiftKey ? .08 : .02)));
   }, { signal });
   play.addEventListener('click', togglePlayback, { signal });
+  compare.addEventListener('click', () => {
+    comparing = !comparing;
+    compare.setAttribute('aria-expanded', String(comparing));
+    spectra.hidden = comparisonHint.hidden = !comparing;
+    root.dataset.comparing = String(comparing);
+    draw();
+  }, { signal });
   miniatures.forEach(panel => panel.addEventListener('click', () => {
     const next = Number(panel.dataset.mode);
     focusMode = focusMode === next ? 0 : next;
@@ -204,6 +247,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.querySelector('[data-reset]').addEventListener('click', () => {
     seed = initial();
     focusMode = 0;
+    focusVertex = null;
     ratio = .5;
     period = 700;
     root.querySelector('[name=alpha]').value = '.5';
@@ -216,7 +260,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }, { signal });
   root.querySelector('[name=speed]').addEventListener('change', event => { period = Number(event.target.value); }, { signal });
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, { signal });
-  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) stop(); }, { signal });
+  reducedMotion.addEventListener('change', () => { if (reducedMotion.matches) { stop(); fraction = 0; draw(); } }, { signal });
   draw();
   announce('十字は頂点の平均位置');
   await math.render(root);

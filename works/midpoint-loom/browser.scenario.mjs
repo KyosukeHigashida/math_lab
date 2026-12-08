@@ -2,6 +2,9 @@ export default async function ({ page, work, assert, width, browserName }) {
   const point = work.locator('[data-vertex="0"]');
   const center = work.locator('[data-center]');
   const first = await center.getAttribute('transform');
+  assert(await work.locator('.loom-spectra').isHidden());
+  await work.locator('[data-compare]').press('Enter');
+  assert(await work.locator('.loom-spectra').isVisible());
   const slow = work.locator('button[data-mode="1"]').first(), fast = work.locator('button[data-mode="2"]').first();
   await fast.press('Space');
   assert.equal(await work.getAttribute('data-focus-mode'), '2');
@@ -26,6 +29,8 @@ export default async function ({ page, work, assert, width, browserName }) {
   await page.mouse.up();
   assert.notEqual(await center.getAttribute('transform'), first);
   await point.press('ArrowUp');
+  assert.equal(await work.locator('[data-direction]').getAttribute('hidden'), null);
+  assert.equal(await point.getAttribute('data-active'), 'true');
   const edited = await center.getAttribute('transform');
   await work.locator('[name=speed]').selectOption('350');
   await work.locator('[data-play]').click();
@@ -41,4 +46,10 @@ export default async function ({ page, work, assert, width, browserName }) {
   assert.equal(await center.getAttribute('transform'), first);
   assert.equal(await work.getAttribute('data-focus-mode'), '0');
   assert.equal(await amplitude(slow), 100);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await work.locator('[data-play]').click();
+  await page.waitForFunction(() => document.querySelector('[data-example]').dataset.playing === 'true');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(() => document.querySelector('[data-example]').dataset.playing === 'false');
+  await work.locator('[data-reset]').click();
 }
