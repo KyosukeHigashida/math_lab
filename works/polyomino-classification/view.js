@@ -45,11 +45,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <p data-wall-caption role="status"></p>
       <div class="polyomino-shelves" data-shelves></div>
     </section>
-    <details>
-      <summary>向きの違いを数える仕組み</summary>
-      <p>辺でつながった正方形の集まりをポリオミノと呼びます。位置だけをそろえるのが固定、回転まで許すのが片面、裏返しまで許すのが自由です。同じ条件でぴったり重なる標本は、同じ棚に集まります。</p>
+    <details><summary>操作と図の読み方</summary>
       <p>手元の標本を押すと四分の一回転し、横になぞると裏返ります。キーボードでは左右矢印で回し、Mキーで裏返せます。重ねる相手を押すと、選んだ条件の範囲で重なるか試します。棚の標本を押すと手元に移り、Shiftと一緒に押すと比較相手にできます。</p>
-      <p>各向きを左上へ平行移動して同じ座標列かを比較します。正方格子の回転と鏡映は、四回の回転と四回の鏡映からなる <span data-tex="D_4"></span> の作用です。裏返すと右手型から左手型になる標本は、回転だけでは一致しません。</p>
     </details>`;
   await math.ready;
   await math.render(root);
