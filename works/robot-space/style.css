@@ -42,3 +42,9 @@
 .robot-space-example[data-grab=center] :is([data-body],[data-center]) { stroke-width: 5; cursor: grabbing; }
 .robot-space-example[data-grab=obstacle] [data-block] { cursor: grabbing; }
 .robot-space-example[data-route=searching] .robot-wave { opacity: .9; }
+
+.robot-space-example [data-expanded-block] { cursor: grab; touch-action: none; }
+.robot-space-example [data-grab=obstacle] [data-expanded-block] { cursor: grabbing; }
+.robot-space-example [data-selected-barrier] { stroke: #8b4b26; stroke-width: 5; }
+.robot-space-example [data-expanded-block][data-selected-barrier] { fill: #e6ad8e; stroke-dasharray: 8 5; }
+.robot-space-example [data-block][data-selected-barrier] { fill: #7a6048; }
