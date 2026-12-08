@@ -18,17 +18,36 @@ export async function dragComponent(page, root, type, target) {
 export async function check(page, root) {
   const board = root.locator('[data-board]');
   await board.scrollIntoViewIfNeeded();
+  assert.equal(await root.getAttribute('data-samples'), '65');
+  const canvasPixels = () => board.evaluate(c => c.toDataURL());
+  const original = await canvasPixels();
   const box = await board.boundingBox();
-  const point = (x, y) => ({ x: box.x + (x + .5) * box.width / 25, y: box.y + (y + .5) * box.height / 25 });
-  const first = point(4, 7), second = point(12, 7);
+  const point = (x, y) => ({ x: box.x + (x + .5) * box.width / 65, y: box.y + (y + .5) * box.height / 65 });
+  const first = point(10, 21), second = point(32, 21);
   await page.mouse.move(first.x, first.y);
   await page.mouse.down();
   await page.mouse.move(second.x, second.y, { steps: 4 });
   await page.mouse.up();
-  assert(+(await root.getAttribute('data-strokes')) >= 8);
+  assert(+(await root.getAttribute('data-strokes')) > 50);
+  assert.notEqual(await canvasPixels(), original);
+  await root.locator('[data-brush]').selectOption('0');
+  await root.locator('[data-width]').selectOption('8');
+  const sampled = () => board.evaluate(c => Array.from(c.getContext('2d').getImageData(c.width*.34,c.height*.33,1,1).data));
+  const painted = await sampled();
+  await board.click({position:{x:box.width * .33,y:box.height * .33}});
+  assert.notDeepEqual(await sampled(), painted);
+  await root.locator('[data-undo]').click();
+  assert.deepEqual(await sampled(), painted);
+  await board.press('Control+z');
+  // A moving selection frame is an overlay independent of the exact reverted pigment.
+  assert.equal(await root.getAttribute('data-error'), '0.00000000');
+  assert(await root.locator('[data-undo]').isDisabled());
+  await root.locator('[data-brush]').selectOption('1');
+  await root.locator('[data-width]').selectOption('1');
 
   await root.locator('[data-layer="A2"]').click();
   await board.press('ArrowDown');
+  await board.press('ArrowRight');
   await board.press('ArrowRight');
   await board.press('Space');
   assert.equal(await root.getAttribute('data-changed'), '8');
