@@ -105,6 +105,18 @@ export function transportFrame(state, assignment, fraction) {
     cost: time * plan.normalized,
   };
 }
+
+// A probability atom may contain several of the equal-mass parcels.
+export function massAtPositions(points) {
+  const atoms = [];
+  for (const [index, point] of points.entries()) {
+    const atom = atoms.find(item => distance(item.point, point) <= 1e-9);
+    if (atom) atom.indices.push(index);
+    else atoms.push({ point, indices: [index] });
+  }
+  return atoms;
+}
+
 export function certificate(state, assignment = optimum(state).assignment) {
   const n = state.points.length,
     src = tokens(state.supply),

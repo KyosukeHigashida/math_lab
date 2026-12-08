@@ -24,9 +24,12 @@
 [data-example="probability-carrier"] .pc-stem,
 [data-example="probability-carrier"] .pc-violation { fill: none; stroke-width: 3; }
 [data-example="probability-carrier"] .pc-route path { opacity: .82; }
-[data-example="probability-carrier"] .pc-route:hover path,
-[data-example="probability-carrier"] .pc-route.chosen path { stroke-width: 5; opacity: 1; }
+[data-example="probability-carrier"] .pc-route:is(:hover,:focus-visible,.chosen) .pc-route-ink { stroke-width: 5; opacity: 1; }
 [data-example="probability-carrier"] .pc-route .pc-line-hit { stroke: transparent; stroke-width: 22; pointer-events: stroke; cursor: pointer; }
+[data-example="probability-carrier"] .pc-map:has(.pc-route:is(:hover,:focus-visible,.chosen))
+  .pc-route:not(:is(:hover,:focus-visible,.chosen)) .pc-route-ink { opacity: .18; }
+[data-example="probability-carrier"] .pc-route-end { display: none; fill: none; stroke-width: 3; pointer-events: none; }
+[data-example="probability-carrier"] .pc-route:is(:hover,:focus-visible,.chosen) .pc-route-end { display: inline; }
 [data-example="probability-carrier"] .pc-best { stroke: #edf1d4; stroke-dasharray: 5 7; opacity: .68; }
 [data-example="probability-carrier"] .pc-stem { stroke: #c5dfcf; }
 [data-example="probability-carrier"] .pc-drag-line { stroke: #d7dfd2; stroke-dasharray: 3 6; }
@@ -71,10 +74,33 @@
 [data-example="probability-carrier"] .pc-timeline input { flex: 1; min-width: 0; }
 [data-example="probability-carrier"] .pc-frame-caption { color: #436459; font-size: .92rem; }
 [data-example="probability-carrier"] .pc-reference-mass {
+  stroke: var(--night);
+  stroke-width: 2;
+  pointer-events: none;
+}
+[data-example="probability-carrier"] .pc-reference-mass.pc-outline {
   stroke: #fff3c0;
   stroke-width: 3;
   stroke-dasharray: 5 3;
   pointer-events: none;
+}
+[data-example="probability-carrier"] .pc-map-hidden { display: none; }
+[data-example="probability-carrier"] .pc-distributions:not([hidden]) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+[data-example="probability-carrier"] .pc-distributions figure {
+  margin: 0; min-width: 0; border: 1px solid #50716e; border-radius: 10px; overflow: hidden;
+}
+[data-example="probability-carrier"] .pc-distributions figcaption {
+  padding: 8px 12px 0; color: var(--light); font-size: .84rem; display: flex; flex-wrap: wrap; justify-content: space-between;
+}
+[data-example="probability-carrier"] :is([data-own-cost],[data-reference-cost]) { color: var(--mint); font-variant-numeric: tabular-nums; }
+[data-example="probability-carrier"] .pc-distributions svg { display: block; width: 100%; }
+[data-example="probability-carrier"] .pc-footprint { stroke: currentColor; fill: none; stroke-width: 2; opacity: .65; }
+[data-example="probability-carrier"] .pc-mass-count {
+  fill: var(--night); text-anchor: middle; dominant-baseline: central; font: 700 16px system-ui;
+}
+[data-example="probability-carrier"] [data-mass-key] { margin-top: 7px; }
+@media(max-width: 590px) {
+  [data-example="probability-carrier"] .pc-distributions:not([hidden]) { grid-template-columns: 1fr; gap: 6px; }
 }
 [data-example="probability-carrier"] [data-edit-plan] { margin: 6px 0 12px; }
 [data-example="probability-carrier"] .pc-frame-caption { min-height: 2em; }

@@ -8,6 +8,8 @@ import {
   dual,
   certificate,
   distance,
+  massAtPositions,
+  transportFrame,
 } from "./model.js";
 const close = (a, b) => assert(Math.abs(a - b) < 1e-8);
 function brute(state) {
@@ -65,10 +67,19 @@ test("DP optimum equals independent exhaustive search; Lipschitz certificate equ
   }
 });
 
-test("two complete plans retain unit mass and interpolate positions at a shared time", async () => {
-  const { examples, transportFrame } = await import("./model.js");
+test("two complete plans retain unit mass and interpolate positions at a shared time", () => {
   const state = examples.greedy;
   assert.deepEqual(transportFrame(state, [3, 2], .5), { points: [[2.5, 2],[3.5, 2]], cost: 1.5 });
   assert.deepEqual(transportFrame(state, [2, 3], .5), { points: [[1.5, 2],[4.5, 2]], cost: 1 });
   assert.throws(() => transportFrame(state, [null, 2], .5), /complete/);
+});
+
+test("coincident parcels form a single atom without losing their mass or identities", () => {
+  const state = examples.garden, assignment = [3, 4, 4, 5];
+  for (const fraction of [0, .25, .5, .75, 1]) {
+    const {points} = transportFrame(state, assignment, fraction);
+    const atoms = massAtPositions(points);
+    assert.deepEqual(atoms.flatMap(atom => atom.indices).sort(), [0, 1, 2, 3]);
+    assert.equal(atoms.length, fraction === 0 || fraction === 1 ? 3 : 4);
+  }
 });
