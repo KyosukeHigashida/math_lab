@@ -43,3 +43,12 @@
 [data-example="traffic-pulse"] .traffic-start { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .85rem; margin-bottom:.25rem; }
 [data-example="traffic-pulse"] .traffic-start span { font-size:.9rem; }
 [data-example="traffic-pulse"] .traffic-start [data-play] { min-height:2.5rem; padding:.35rem .75rem; font:inherit; color:#fff9e9; background:#294b50; border:1px solid #294b50; border-radius:.3rem; cursor:pointer; }
+
+[data-art-concept="graphic"].traffic-workshop {
+  --art-label-size: 16px;
+  --art-curve-width: 3.6px;
+  --traffic-track-ink: #103e65;
+  --traffic-tail-ink: #a23e16;
+}
+[data-art-concept="graphic"] .traffic-legend [data-leg="car"] { color: var(--traffic-track-ink); }
+[data-art-concept="graphic"] .traffic-legend [data-leg="jam"] { color: var(--traffic-tail-ink); }
