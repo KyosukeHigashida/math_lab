@@ -243,3 +243,6 @@
 @media (prefers-reduced-motion: reduce) {
   .slide-lab [data-token] { transition: none; animation: none; }
 }
+
+.slide-lab :is(.slide-board-time,.slide-reading-time) { color: #504574; font-size: .77rem; font-weight: 650; margin: .15rem 0; }
+.slide-lab :is(.slide-tile,[data-token])[data-moved=true] { outline: 2px dashed #693969; outline-offset: -3px; }

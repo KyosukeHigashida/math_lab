@@ -30,3 +30,8 @@
 .pr-lab [data-history] circle[data-nearer=true] { fill: #337066; }
 .pr-lab [data-history] text { fill: #fffefa; font-size: 12px; font-weight: 700; }
 .pr-lab button:disabled { opacity: .48; }
+
+.pr-lab [data-pair-changes] { pointer-events: none; }
+.pr-lab .pr-change :is(circle,rect) { fill: #fcf8e9; stroke: #704e2c; stroke-width: 2; }
+.pr-lab .pr-change[data-edge-change=removed] :is(circle,rect) { stroke-dasharray: 3 2; }
+.pr-lab .pr-change text { fill: #704e2c; font-size: 14px; font-weight: 800; }

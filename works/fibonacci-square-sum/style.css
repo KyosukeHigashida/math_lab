@@ -37,3 +37,8 @@
 .fib-square .fib-square-check > div { display:flex; flex-wrap:wrap; align-items:center; gap:.28rem .55rem; }
 .fib-square .fib-colors { display:inline-flex; gap:2px; }
 .fib-square .fib-colors i { display:block; width:.48rem; height:.48rem; }
+
+.fib-square .fib-fit-tile { opacity: .5; }
+.fib-square :is(.fib-fit-outline,.fib-fit-edge) { fill: none; vector-effect: non-scaling-stroke; pointer-events: none; }
+.fib-square .fib-fit-outline { stroke: #124f46; stroke-width: 3; stroke-dasharray: 6 4; }
+.fib-square .fib-fit-edge { stroke: #79431d; stroke-width: 4; }

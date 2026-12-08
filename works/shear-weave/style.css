@@ -71,3 +71,6 @@
   [data-example="shear-weave"] .shear-surfaces:has(.shear-source:not([hidden])) { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
   [data-example="shear-weave"] .shear-source svg { width: min(55vw, 210px); }
 }
+
+[data-example="shear-weave"] [data-anchor="current"] { fill: #8c5219; stroke: #fff7d2; stroke-width: .035; }
+[data-example="shear-weave"] [data-anchor="reference"] { fill: none; stroke: #fff9e4; stroke-width: .033; stroke-dasharray: .04 .025; }

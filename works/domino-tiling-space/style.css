@@ -204,3 +204,7 @@
   .dt-lab .dt-map { height: clamp(166px, 46vw, 207px); }
   .dt-lab .dt-map [data-vertex] { width: min(23%, 92px); }
 }
+
+.dt-lab .dt-map [data-latest="true"] { stroke: #bd7d25; stroke-dasharray: 5 3; }
+.dt-lab .dt-board [data-recent] .dt-casing { stroke: #bd7d25; stroke-width: 6; stroke-dasharray: 11 7; }
+.dt-lab .dt-board[data-matching=true] [data-recent] .dt-connection { stroke: #bd7d25; stroke-dasharray: 13 7; }

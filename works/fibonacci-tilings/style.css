@@ -212,3 +212,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ft .ft-mini-head, .ft .ft-mini-tail, .ft .ft-mini-origin, .ft .ft-mini-target, .ft .ft-mini-board { transition: none; }
 }
+
+.ft [data-board-head] { outline: 3px solid #84521d; outline-offset: -3px; }
+.ft [data-board-tail] { grid-row: 1; z-index: 1; margin: 2px; border: 2px dashed #774b21; border-radius: 5px; }

@@ -61,6 +61,8 @@ export default async function ({ page, work, assert, browserName, width }) {
   assert.equal(await work.locator('[data-count="0"]').innerText(), '4');
   await tapPair(5, 6);
   assert.equal(await counts(), '3,5');
+  assert.equal(await svg.locator('[data-counted]').count(),8);
+  assert.deepEqual(await svg.locator('[data-consumed]').evaluateAll(nodes => nodes.map(node => node.dataset.consumed)), ['5','6']);
   assert.match(await message(), /一マスずつ/);
   await compare.click();
   assert.match(await balance.innerText(), /黒が 2 マス多い/);

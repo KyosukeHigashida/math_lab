@@ -26,3 +26,6 @@
 .fr-exhibit .fr-history p { display:grid; grid-template-columns:5em 1fr; gap:.3rem; }
 .fr-exhibit .fr-history output { color:#244236; }
 .fr-exhibit .fr-related { font-size:.85rem; color:#435d50; }
+
+.fr-exhibit .fr-grip { fill: #fff1bf; stroke-width: 2.5; }
+.fr-exhibit .fr-grip-ticks { stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

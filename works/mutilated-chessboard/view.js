@@ -173,6 +173,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const [x, y] = center(selected, side);
       marks.push(`<circle cx="${x}" cy="${y}" r="15" class="mc-isolated"/>`);
     }
+    if (colourOpen) cells.forEach((_, cell) => {
+      const [cx, cy] = center(cell, side);
+      const tone = colour(cell, side);
+      if (!board.holes.has(cell) && !occupied.has(cell)) {
+        marks.push('<circle class="mc-counted c'+tone+'" data-counted="'+cell+'" cx="'+cx+'" cy="'+cy+'" r="5"/>');
+      }
+      if (lastPair?.includes(cell) && occupied.has(cell)) {
+        marks.push('<circle class="mc-just-covered c'+tone+'" data-consumed="'+cell+'" cx="'+cx+'" cy="'+cy+'" r="15"/>');
+      }
+    });
     q('[data-marks]').innerHTML = marks.join('');
     if (message) announce.textContent = message;
   }

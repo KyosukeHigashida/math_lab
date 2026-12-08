@@ -35,6 +35,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const { signal } = listeners;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let length = 5, tiles = [], size = 1, drag = null, collection, stage = 0;
+  let removedHead = null;
   let selection, timers = [], specimens = new Map();
   root.innerHTML = `<section class="ft">
     <section class="ft-table" aria-label="自分で敷き詰める">
@@ -110,12 +111,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       cell.setAttribute('aria-label', tile ? `${i + 1}マス目、${tileName(tile.size)}のタイルを外す` : `${i + 1}マス目に置く`);
     });
     const layer = board.querySelector('.ft-board-tiles');
-    if (layer) layer.innerHTML = tiles.map(tile => `<span class="ft-piece ft-piece-${tile.size}" style="grid-column:${tile.start + 1}/span ${tile.size}"></span>`).join('');
     const remaining = length - tiles.reduce((sum, tile) => sum + tile.size, 0);
+    if (layer) layer.innerHTML = tiles.map(tile => `<span class="ft-piece ft-piece-${tile.size}" ${remaining === 0 && tile.start === 0 ? "data-board-head" : ""} style="grid-column:${tile.start + 1}/span ${tile.size}"></span>`).join('');
+    if (layer && removedHead !== null && removedHead < length) {
+      layer.insertAdjacentHTML('beforeend','<span data-board-tail style="grid-column:'+(removedHead+1)+'/span '+(length-removedHead)+'"></span>');
+    }
     root.dataset.remaining = remaining;
     state.textContent = message ?? (remaining
-      ? `あと ${remaining} マス${tiles.length ? '。置いたタイルは押すと外せます。' : ''}`
-      : '隙間なく埋まりました。');
+      ? removedHead !== null ? `先頭を外しました。枠の内側が残りの ${length-removedHead} マスです。` : `あと ${remaining} マス${tiles.length ? '。置いたタイルは押すと外せます。' : ''}`
+      : length ? '隙間なく埋まりました。枠の付いた先頭を押して外してみよう。' : '空の盤です。');
     const completed = remaining === 0 ? signature([...tiles].sort((a,b) => a.start - b.start).map(tile => tile.size)) : null;
     groups.querySelectorAll('[data-tiling]').forEach(row => {
       row.classList.toggle('ft-your-row', row.dataset.tiling === completed);
@@ -125,9 +129,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function place(start, tileSize, canRemove) {
     const existing = occupied(tiles, start);
     if (existing && canRemove) {
+      removedHead = existing.start === 0 && Number(root.dataset.remaining) === 0 ? existing.size : null;
       tiles = tiles.filter(tile => tile !== existing);
       updateBoard();
     } else if (fits(length, tiles, start, tileSize)) {
+      removedHead = null;
       tiles = [...tiles, { start, size: tileSize }];
       updateBoard();
     } else {
@@ -320,9 +326,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (button.matches('[data-cell]')) place(+button.dataset.cell, size, true);
     if (button.matches('[data-reset]')) {
       tiles = [];
+      removedHead = null;
       renderGroups();
     }
     if (button.matches('[data-resize]')) {
+      removedHead = null;
       length += +button.dataset.resize;
       tiles = tiles.filter(tile => tile.start + tile.size <= length);
       resizeControls();

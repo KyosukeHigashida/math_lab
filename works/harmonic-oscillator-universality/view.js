@@ -25,6 +25,7 @@ function card(kind, i) {
     <svg viewBox="0 0 240 121" aria-label="${names[i]}の振幅と開始角" role="group" data-kind="${kind}">
       ${mechanics[i]}
       <path data-amplitude class="guide" />
+      <path data-centre class="osc-centre" d="M120 77l5 5-5 5-5-5z"/>
       <circle data-pivot cx="207" cy="26" r="13" class="rail" />
       <path data-hand class="mechanism"/>
       <circle data-phase-pin r="8"/>
@@ -34,7 +35,9 @@ function card(kind, i) {
 }
 
 const layout = `
+  <p class="osc-first">ばねを引き、同じ色の波がどう変わるか見てみよう。</p>
   <div class="osc-cards">${kinds.map(card).join('')}</div>
+  <nav class="osc-stages" aria-label="波形をそろえる段階">${phases.map((p,i)=>`<button data-stage="${i}">${p}</button>`).join('')}</nav>
   <figure class="osc-record">
     <figcaption class="osc-record-title"><strong>三つの運動の記録</strong><span data-stage-label></span></figcaption>
     <svg data-record viewBox="0 0 640 258" role="img" aria-label="実時間の波形を、中心・振幅・周期・位相の順に変換して重ねる図">
@@ -46,7 +49,6 @@ const layout = `
     <div class="osc-legend"><span class="spring">● ばね</span><span class="pendulum">◆ 振り子</span><span class="circle">▲ 回転の影</span><span data-unit></span></div>
   </figure>
   <div class="osc-transport"><button data-play>記録を再生</button><input data-time type="range" min="0" max="8" step=".01" value="0" aria-label="記録の時刻"><output data-seconds>0.00 秒</output><button data-reset>リセット</button></div>
-  <nav class="osc-stages" aria-label="波形をそろえる段階">${phases.map((p,i)=>`<button data-stage="${i}">${p}</button>`).join('')}</nav>
   <p data-stage-note role="status"></p>
   <details data-compare>
     <summary>大きく振れる振り子と比べる</summary>
@@ -209,6 +211,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     find('stage-note').textContent = desc[display];
     find('unit').textContent = display<3 ? '横軸：秒' : display===3 ? '横軸：それぞれの周回数' : '横軸：右端の山からの周回数';
     root.dataset.stage = goal;
+    root.dataset.studyFocus = ['record','centre','amplitude','period','phase'][display];
   }
 
   function drawNonlinear() {
@@ -444,7 +447,15 @@ export async function mount(root, {math = window.SiteMath} = {}) {
   on(find('time'),'input',()=>{pause();t=Number(find('time').value);updateCards();});
   on(find('reset'),'click',reset);
   on(reduced,'change',()=>{if(reduced.matches && transition)go(goal);});
-  for(const [i,button] of stageButtons.entries())on(button,'click',()=>go(i));
+  for (const [i, button] of stageButtons.entries()) on(button, 'click', () => {
+    go(i);
+    const cards = root.querySelector('.osc-cards');
+    const {top} = cards.getBoundingClientRect();
+    const {bottom} = find('record').getBoundingClientRect();
+    if ((top < 0 || bottom > innerHeight) && bottom - top < innerHeight - 16) {
+      cards.scrollIntoView({block:'start', behavior:'instant'});
+    }
+  });
   on(find('shared-play'),'click',()=>{
     sharedPlaying=!sharedPlaying;
     find('shared-play').textContent=sharedPlaying?'共通の動きを一時停止':'共通の動きを再生';
