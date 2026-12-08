@@ -1,0 +1,40 @@
+.harmonic-study { margin-top: 1.4rem; color: #2e483f; }
+.harmonic-study figure { margin: 0; min-width: 0; }
+.harmonic-pair { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .8rem; }
+.harmonic-study svg { display: block; width: 100%; height: auto; }
+.harmonic-paper { fill: #eef2e8; }
+.harmonic-study svg text { fill: #44645a; font-size: 13px; }
+.harmonic-study figcaption { padding-block: .35rem; font-weight: 680; font-size: .9rem; }
+.harmonic-study figcaption small { display: block; font-weight: 400; color: #516b61; font-size: .77rem; }
+.harmonic-axis { fill: none; stroke: #a1b0a5; stroke-width: 1.4; stroke-dasharray: 4 4; }
+.harmonic-rail,.harmonic-track { fill: none; stroke: #aec1b4; stroke-width: 2; }
+.harmonic-coil { fill: none; stroke: #467367; stroke-width: 3.1; stroke-linecap: round; stroke-linejoin: round; }
+.harmonic-study [data-drag] { fill: #eab46a; stroke: #876032; stroke-width: 2.6; cursor: grab; }
+.harmonic-study [data-stage] { touch-action: none; }
+.harmonic-study [data-held] [data-drag], .harmonic-study [data-drag]:focus-visible { cursor: grabbing; stroke: #4b563e; stroke-width: 4.8; outline: none; }
+.harmonic-mark { fill: none; stroke: #825423; stroke-width: 2; pointer-events: none; }
+.harmonic-orbit,.harmonic-radius,.harmonic-projection { fill: none; stroke: #649083; stroke-width: 2.2; }
+.harmonic-radius { stroke: #5c8577; stroke-width: 1.5; }
+.harmonic-projection { stroke: #a57741; stroke-dasharray: 3 3; }
+.harmonic-position,.harmonic-velocity,.harmonic-now { fill: none; stroke-width: 3.1; stroke-linecap: round; }
+.harmonic-position { stroke: #a57231; }
+.harmonic-velocity { stroke: #735995; stroke-dasharray: 6 4; stroke-width: 2.4; }
+.harmonic-now { stroke: #5d8678; stroke-width: 1.6; }
+.harmonic-toolbar { display: flex; gap: .55rem; align-items: center; flex-wrap: wrap; margin: .6rem 0 .8rem; padding-top: .7rem; border-top: 1px solid #d2dbcf; }
+.harmonic-toolbar button { font: inherit; font-size: .87rem; color: #21483e; border: 1px solid #aabbad; border-radius: .45rem; background: #f7faf1; padding: .4rem .8rem; min-height: 44px; }
+.harmonic-toolbar [data-play] { color: #fffdf6; background: #315f50; }
+.harmonic-toolbar p { font-size: .83rem; }
+.harmonic-plot .position-key { color: #885a20; margin-right: 1rem; }
+.harmonic-plot .velocity-key { color: #654c88; }
+.harmonic-plot figcaption { font-size: .8rem; }
+.harmonic-study details { font-size: .87rem; border-top: 1px solid #d2dbd0; padding-block: .75rem; overflow-x: clip; }
+.harmonic-study details p { margin: .55rem 0; }
+@media(max-width:510px) {
+  .harmonic-pair { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; }
+  .harmonic-pair .harmonic-phase { grid-column: 1/-1; }
+  .harmonic-phase svg { max-width: 230px; margin-inline: auto; }
+  .harmonic-phase figcaption { text-align: center; }
+  .harmonic-toolbar p { flex-basis: 100%; }
+  .harmonic-plot svg text { font-size: 19px; }
+}
+.harmonic-study details [data-tex] { position: relative; }
