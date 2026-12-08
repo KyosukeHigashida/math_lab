@@ -24,5 +24,9 @@
         }
       ]
     }
-  ]
+  ],
+  "artDirection": {
+    "concept": "archive",
+    "rationale": "分類条件が変わっても一枚ずつ追える、棚と台紙のある標本展示。"
+  }
 }
