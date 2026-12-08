@@ -48,6 +48,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     automatic = false,
     speed = 1;
   root.classList.add("holo-studio");
+  const returns = new Map();
   root.innerHTML = `
     <div class="holo-pair">
       <div class="holo-stage"><svg viewBox="48 15 544 420" tabindex="0" aria-label="翡翠色の矢印を閉路の線に沿って運ぶ。球面のとき、図にフォーカスして矢印キーで視点を回します。"></svg></div>
@@ -57,6 +58,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       </figure>
     </div>
     <p class="status" role="status"></p>
+    <figure class="holo-return" hidden>
+      <figcaption>出発点は同じ。向きは？</figcaption>
+      <svg viewBox="0 0 360 122" role="img" aria-label="平面と球面でそれぞれ一周した後の矢印"></svg>
+      <p>各面で最後に一周した結果。金の破線は出発時、翡翠色の実線は一周後。</p>
+    </figure>
     <div class="holo-comparison" hidden>
       <svg data-area-guide viewBox="0 0 150 142" role="img" aria-label="球面積と帰還角の比較"></svg>
       <p>緑の弧は単位球の面積を角度として巻いたもの。金の弧は矢印の帰還差。面積に対応する角が半周を超えると弧が進む向きは違いますが、終点の向きは重なります。</p>
@@ -76,6 +82,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const svg = root.querySelector(".holo-stage svg");
   const tangent = root.querySelector("[data-tangent]");
   const comparison = root.querySelector(".holo-comparison"), guide=root.querySelector("[data-area-guide]");
+  const returnFigure = root.querySelector(".holo-return");
   let patchCache={key:null, projection:""};
   function projectedPatch(points) {
     const key=`${points.flat()}:${yaw}:${pitch}`;
@@ -262,9 +269,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         step === 0 && !running,
       ) + arrow(at, w, "#1b706c");
     const anchor = project(at);
-    if (step < 3) content += `<circle data-drag="carry" data-key="carry" role="button" tabindex="0"
-      aria-label="運ぶ矢印。Enterで次の辺、Shift＋Enterで一周" cx="${anchor[0]}" cy="${anchor[1]}" r="19" fill="#1b706c" fill-opacity=".32" stroke="#1b706c" stroke-width="2"/>`;
-    if (saved?.mode === mode) content += arrow(saved.points[0], saved.result, "#8067a6", .65);
+    if (saved?.mode === mode) content += `<g pointer-events="none">${arrow(saved.points[0], saved.result, "#8067a6", .65)}</g>`;
+    if (step < 3) {
+      const [x, y] = anchor;
+      content += `<g data-drag="carry" data-key="carry" role="button" tabindex="0"
+        aria-label="矢印の根元をつかむ。Enterで次の辺、Shift＋Enterで一周">
+        <circle cx="${x}" cy="${y}" r="32" fill="transparent"/>
+        <circle class="holo-grab-ring" cx="${x}" cy="${y}" r="18" pointer-events="none"/>
+      </g>`;
+      if (step === 0 && !fraction && !running && !drag) {
+        const left = x > 437;
+        content += `<text class="holo-grab-label" x="${x + (left ? -26 : 26)}" y="${y + 33}"
+          text-anchor="${left ? 'end' : 'start'}" pointer-events="none">ここをつかむ</text>`;
+      }
+    }
     svg.innerHTML = content;
     if (focus) svg.querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true });
     root.dataset.step = step;
@@ -275,7 +293,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         ? "出発点に帰りました。出発時と帰還時の矢印が同じ向きです。"
         : "出発点に帰りました。小図の金色の弧が、出発時と帰還時の角度差です。")
       : running || fraction > 0 ? `${step + 1} 辺目。接平面の小図では、進む向きと矢印の角度が一定です。`
-      : "翡翠色の輪をつかんで、太い青緑の辺に沿って運ぶ。";
+      : "翡翠色の輪をつかんで、太い辺に沿って運ぶ。";
     const status = root.querySelector(".status");
     if (status.textContent !== statusText) status.textContent = statusText;
     root.querySelector("[data-pause]").disabled = !running && fraction === 0;
@@ -284,6 +302,33 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.querySelector("[data-save]").textContent = saved ? "比較をこの閉路に更新" : "この閉路を比較に残す";
     root.dataset.fraction = fraction;
     root.dataset.saved = String(saved?.mode === mode);
+  }
+  function returnAngle() {
+    return mode === "sphere"
+      ? Math.atan2(dot(vertices[0], cross(v0, v)), dot(v0, v))
+      : Math.atan2(cross(pv, v)[2], dot(pv, v));
+  }
+
+  function compareReturns() {
+    returnFigure.hidden = returns.size !== 2;
+    if (returnFigure.hidden) return;
+    const sides = [['plane', '平面', 90], ['sphere', '球面', 270]];
+    // Align each starting arrow with the same reference direction.
+    const arrowAt = (x, angle, isStart) => {
+      const length = 42;
+      return `<path class="${isStart ? 'holo-before' : 'holo-after'}"
+        transform="translate(${x} 60) rotate(${-angle * 180 / Math.PI})"
+        d="M0 0 H${length} M${length - 10} -7 L${length} 0 L${length - 10} 7"/>`;
+    };
+    returnFigure.querySelector('svg').innerHTML = sides.map(([surface, label, x]) => {
+      const angle = returns.get(surface);
+      return `<g data-return="${surface}" data-angle="${angle}">
+        <circle cx="${x}" cy="60" r="43" fill="none" stroke="#d0dace"/>
+        ${arrowAt(x, 0, true)}${arrowAt(x, angle, false)}
+        <circle cx="${x}" cy="60" r="3" fill="#405c52"/>
+        <text x="${x}" y="115" text-anchor="middle">${label}</text>
+      </g>`;
+    }).join('');
   }
   function areaComparison(angle) {
     comparison.hidden=mode!=="sphere"||!reveal;
@@ -307,9 +352,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function measure() {
     const output = root.querySelector("[data-result]");
     const key=root.querySelector("[data-result-key]");
-    const angle = mode === "sphere"
-      ? Math.atan2(dot(vertices[0],cross(v0,v)),dot(v0,v))
-      : Math.atan2(cross(pv,v)[2],dot(pv,v));
+    const angle = returnAngle();
     areaComparison(angle);
     if(comparison.hidden)delete root.dataset.areaDifference;
     key.hidden=!saved;
@@ -340,6 +383,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       reveal = true;
       running = false;
       automatic = false;
+      returns.set(mode, returnAngle());
+      compareReturns();
       measure();
     }
   }
@@ -415,10 +460,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   svg.addEventListener(
     "pointerdown",
     (e) => {
-      if (!e.isPrimary || e.button !== 0 || (running && e.target.dataset.drag === "carry")) return;
-      const target = e.target.dataset.drag;
-      if (drag) return;
+      const target = e.target.closest('[data-drag]')?.dataset.drag;
+      if (!e.isPrimary || e.button !== 0 || drag || (running && target === "carry")) return;
       drag = { target, id:e.pointerId, x: e.clientX, y: e.clientY };
+      if (target === "carry") svg.classList.add("holo-carrying");
       svg.setPointerCapture(e.pointerId);
     },
     { signal: events.signal },
@@ -461,7 +506,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         if (drag?.id!==e.pointerId) return;
         const turning=drag.turning;
         drag = null;
-        if(turning) draw();
+        svg.classList.remove("holo-carrying");
+        if (turning || (!step && !fraction && !running)) draw();
       },
       { signal: events.signal },
     );
@@ -539,6 +585,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       pitch = 0.955;
       saved = null;
       memories.clear();
+      returns.clear();
+      compareReturns();
       resetWalk();
     } else return;
     draw();

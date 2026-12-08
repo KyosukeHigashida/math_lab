@@ -56,6 +56,12 @@ try {
         await page.goto(base);
         assert.equal(await page.locator(".work-card").count(), ids.length);
         assert(await fit());
+        assert(await page.locator(".catalog-controls").isHidden());
+        for (const selector of [".preview img", ".work-question"]) {
+          const item = page.locator(selector).first();
+          const bounds = await item.boundingBox();
+          assert(bounds && bounds.y >= 0 && bounds.y + bounds.height <= 700, `First view: ${selector}`);
+        }
         if (screenshots) await page.screenshot({ path: join(screenshots, `gallery-${engine.name()}-${width}.png`), fullPage: true });
         for (const filter of await page.locator("[data-filter]").evaluateAll(
           (items) => items.slice(1).map((item) => [item.href, item.dataset.filter]),
@@ -69,6 +75,7 @@ try {
         }
         await page.getByRole("link", { name: "すべて", exact: true }).click();
         assert.equal(await page.locator(".work-card:visible").count(), ids.length);
+        await page.locator(".catalog-filters summary").click();
         const search = page.getByRole("searchbox", { name: "作品を検索" });
         await search.fill("__no_matching_work__");
         assert.equal(await page.locator(".work-card:visible").count(), 0);

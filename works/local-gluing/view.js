@@ -12,6 +12,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let frame = 0, animation = null, paused = false, speed = 1;
   let selected = [0, 1], trial = null, proofStep = 0, witness = null;
   let seamSource = null;
+  let changes = [], changeTimer = 0, triedTurn = false;
   const colorNames = ['金', '青緑', '藤'];
   root.classList.add('glue-loom');
   root.innerHTML = `
@@ -25,6 +26,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <p class="seam-note" aria-live="polite"></p>
     </section></div>
     <p class="glue-status" role="status"></p>
+    <p class="glue-next" hidden aria-live="polite"></p>
     <p class="glue-route" aria-live="polite"></p>
     <p class="glue-crossing">帯が交差しても、そこに盤がなければつながりません。選んだ帯の色片を重なりへ運ぶと、二枚の現在色がそこで一致します。</p>
     <div class="glue-controls">
@@ -53,12 +55,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const network = root.querySelector('[data-net]');
   const overlay = root.querySelector('[data-trace]');
   const status = root.querySelector('.glue-status');
+  const next = root.querySelector('.glue-next');
   const routeLabel = root.querySelector('.glue-route');
   const pause = root.querySelector('[data-pause]');
   let patchDrag = null;
   const points = () => state.n === 3 ? three : four;
   const findEdge = (u, v) => state.edges.findIndex(([a, b]) => (a === u && b === v) || (a === v && b === u));
   function clearTrace() {
+    clearChanges();
     cancelAnimationFrame(frame);
     animation = null;
     paused = false;
@@ -75,6 +79,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     routeLabel.textContent = '';
     overlay.replaceChildren();
     patchDrag = null;
+  }
+
+  function clearChanges() {
+    clearTimeout(changeTimer);
+    changes = [];
+    network.querySelectorAll('[data-change]').forEach(edge => edge.removeAttribute('data-change'));
   }
 
   function draw() {
@@ -97,10 +107,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const stroke = active ? '#f6cb70' : e ? (bad[index] ? '#f29b8d' : '#81c4b4') : '#74879a';
       const chosen = selected[0] === u && selected[1] === v;
       const attrs = e ? `data-edge="${index}"` : 'data-edge="missing"';
+      const changed = e && changes[index];
       const d = `M ${x + dx * 53},${y + dy * 53} L ${xx - dx * 53},${yy - dy * 53}`;
-      bands.push(`<g ${attrs} data-pair="${u},${v}" data-key="pair-${u}-${v}" tabindex="0" role="button"
+      bands.push(`<g ${attrs} ${changed ? `data-change="${changed}"` : ''} data-pair="${u},${v}" data-key="pair-${u}-${v}" tabindex="0" role="button"
         aria-label="盤 ${from + 1} と ${to + 1} の縫い目、${!e ? '未接続。押してつなぐ' : bad[index] ? '不整合' : '整合'}${e ? `、遷移 ${shift} 目盛り` : ''}">
         <path d="${d}" stroke="transparent" stroke-width="40"/>
+        ${changed ? `<path class="glue-change-path" d="${d}" pointer-events="none"/>
+          <circle class="glue-change-path" cx="${mx}" cy="${my}" r="19" pointer-events="none"/>` : ''}
         ${chosen ? `<path d="${d}" stroke="#d1e1ef" stroke-opacity=".20" stroke-width="17"/>` : ''}
         <path d="${d}" stroke="${stroke}" stroke-width="${e ? 5 : 2}" stroke-dasharray="${e && !bad[index] ? 'none' : '6 7'}"/>
         ${e ? `<path d="M${xx - dx * 82 - dy * 7},${yy - dy * 82 + dx * 7}L${xx - dx * 70},${yy - dy * 70}L${xx - dx * 82 + dy * 7},${yy - dy * 82 - dx * 7}" fill="none" stroke="${stroke}" stroke-width="3"/>
@@ -135,7 +148,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       return `<g data-node="${index}" data-key="node-${index}" tabindex="0" role="button"
           aria-label="盤 ${index + 1}、色 ${shown.x[index]}。Enter で回転、Shift＋Enter で経路に追加"
           transform="translate(${x} ${y})">
-        <circle r="50" fill="#21374b" stroke="${color}" stroke-width="3"/>${sectors}
+        <circle class="glue-dial" r="50" fill="#21374b" stroke="${color}" stroke-width="3"/>${sectors}
         <path d="M-8-60L0-50L8-60Z" fill="#fff7d9"/>
         <circle r="7" fill="${color}"/>
         <text x="${state.n === 4 ? (x < 280 ? -79 : 79) : 0}" y="${state.n === 4 ? 6 : 72}" text-anchor="middle" fill="#e0eaf1" font-size="18">盤 ${index + 1}</text>
@@ -149,8 +162,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       ? `木を合わせたあとに残る不整合は ${count} 本。`
       : gauge
       ? `座標を付け替え中。ずれのある縫い目は ${count} 本。`
-      : count ? `ずれのある縫い目は ${count} 本。盤を回すと隣の縫い目にどう伝わる？`
-      : '今ある縫い目はすべて整合。点線をつなぐとどうなる？';
+      : count ? `まだ合っていない縫い目は ${count} 本。`
+      : '今ある縫い目はすべて合っています。';
+    next.hidden = !triedTurn;
+    const question = state.edges.length < p.length * (p.length - 1) / 2
+      ? '輪を閉じても、全部合わせられる？ 未接続の細い点線を押してみよう。'
+      : '輪を閉じても、全部合わせられる？ 隣の盤へなぞって一周してみよう。';
+    if (triedTurn && next.textContent !== question) next.textContent = question;
     root.querySelector('[data-solutions]').textContent =
       `独立な閉路は ${analysis.cycles.length} 個。整合する割当は ${analysis.solutions} 通り。`;
     drawSeam(shown);
@@ -335,8 +353,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function edit(target) {
     clearTrace();
-    if (target.hasAttribute('data-node')) state = turn(state, Number(target.dataset.node), gauge);
-    else {
+    if (target.hasAttribute('data-node')) {
+      const before = defects(state);
+      state = turn(state, Number(target.dataset.node), gauge);
+      changes = defects(state).map((bad, index) =>
+        bad === before[index] ? null : bad ? 'opened' : 'matched');
+      if (changes.some(Boolean)) {
+        triedTurn = true;
+        changeTimer = setTimeout(clearChanges, 1700);
+      }
+    } else {
       const [u, v] = target.dataset.pair.split(',').map(Number);
       const index = findEdge(u, v);
       if (index < 0) state.edges.push([u, v, 0]);
@@ -473,14 +499,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   });
   on(root.querySelector('[data-preset]'), 'change', event => {
     clearTrace();
+    triedTurn = false;
     state = initial(event.target.value);
     selected = [0, 1];
     draw();
   });
-  on(root.querySelector('[data-gauge]'), 'change', event => { gauge = event.target.checked; draw(); });
+  on(root.querySelector('[data-gauge]'), 'change', event => { clearChanges(); gauge = event.target.checked; draw(); });
   on(root.querySelector('[data-remove]'), 'change', event => { remove = event.target.checked; });
   on(root.querySelector('[data-reset]'), 'click', () => {
     clearTrace();
+    triedTurn = false;
     state = initial();
     gauge = remove = false;
     selected = [0, 1];
@@ -504,5 +532,5 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   draw();
   await math.render(root);
   root.dataset.ready = 'true';
-  return { destroy() { cancelAnimationFrame(frame); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
+  return { destroy() { cancelAnimationFrame(frame); clearTimeout(changeTimer); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
 }

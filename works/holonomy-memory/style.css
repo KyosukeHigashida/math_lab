@@ -35,3 +35,14 @@
 .holo-studio .holo-comparison:not([hidden]) { display: flex; align-items: center; gap: .75rem; background: #f5f5e9; border-radius: .35rem; margin-top: .5rem; }
 .holo-studio .holo-comparison svg { width: 126px; flex: 0 0 auto; }
 .holo-studio .holo-comparison p { font-size: .84rem; max-width: 23rem; padding: .55rem .55rem .55rem 0; color: #35594d; }
+.holo-studio .holo-grab-ring { fill: #f7faf3; fill-opacity: .3; stroke: #1b706c; stroke-width: 3; }
+.holo-studio [data-drag="carry"]:is(:hover,:focus-visible) .holo-grab-ring,
+.holo-studio .holo-carrying .holo-grab-ring { fill: #9ad9c2; fill-opacity: .5; stroke-width: 5; }
+.holo-studio .holo-carrying { cursor: grabbing; }
+.holo-studio .holo-grab-label { fill: #195950; font-size: 17px; font-weight: 700; paint-order: stroke; stroke: #eff2e9; stroke-width: 4; }
+.holo-studio .holo-return { margin: .6rem 0; max-width: 440px; padding: .6rem .8rem; background: #f5f5e9; border-radius: .35rem; }
+.holo-studio .holo-return svg { display: block; width: 100%; }
+.holo-studio .holo-return p { color: #35594d; font-size: .84rem; }
+.holo-studio .holo-return text { fill: #35594d; font-size: 14px; }
+.holo-studio .holo-before { stroke: #ac721d; stroke-width: 6; stroke-dasharray: 5 3; fill: none; }
+.holo-studio .holo-after { stroke: #1b706c; stroke-width: 2.8; fill: none; }
