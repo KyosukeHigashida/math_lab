@@ -40,6 +40,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     </svg><div class="hanoi-board-note"><p data-pivot-caption></p><p data-inspect-caption hidden></p></div></div>
     <div class="hanoi-atlas">
       <svg class="hanoi-graph" viewBox="0 0 500 340" aria-label="配置グラフ。淡い三角は、大きな円盤の位置が同じ配置のまとまり"></svg>
+      <ul class="hanoi-legend" aria-label="グラフの凡例">
+        <li class="key-start">初めの配置</li><li class="key-now">いまの配置</li><li class="key-goal" data-goal-key hidden>目標</li>
+        <li class="key-walk">自分が通った道</li><li class="key-route" data-goal-key hidden>いまの配置から目標まで</li>
+      </ul>
       <div class="hanoi-depth"><p data-depth-caption></p><button data-up type="button">一段戻る</button><button data-deepen type="button">今いる三角へ</button></div>
     </div>
   </div>
@@ -52,7 +56,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   </div>
   <details><summary>配置がグラフになる理由</summary>
     <p>一つの点は円盤すべての置き場所です。一番上の円盤を空いた棒か、自分より大きな円盤の上へ動かせるとき、その点どうしを線で結びます。</p>
-    <p>緑の線は実際に通った道。金色の点線は出発配置から選んだ目標までの最短経路の一例です。どの配置からでも目標を選び直せます。</p>
+    <p>緑の線は実際に通った道。金色の点線はいまの配置から目標までの最短経路の一例です。円盤が移動するたびに、金色の道も現在地から引き直します。</p>
     <p>最大の自由な円盤を固定すると、残りは小さなハノイの塔です。淡い三角の色はその円盤を置いた棒。各組の三角をつなぐ橋は一本だけで、小さい円盤が全部もう一本の棒にあるときにだけ渡れます。</p>
     <p>三角形の余白を押すと、まだ着いていないまとまりにも入れます。点を指すと対応する円盤の配置が盤に点線で重なります。点を選ぶと、その配置を移動の目標にできます。固定範囲の円盤をつかむと、その橋が見える階層まで一時的に引きます。</p>
     <div data-display="true" data-tex="|H_n|=3^n,\\quad d((0,\\ldots,0),(2,\\ldots,2))=2^n-1"></div>
@@ -60,7 +64,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const board = root.querySelector('.hanoi-board'), graph = root.querySelector('.hanoi-graph');
   const layers = root.querySelector('[data-disks-layer]'), ghost = root.querySelector('[data-ghost]');
   const status = root.querySelector('[data-status]'), play = root.querySelector('[data-play]');
-  let reference = [], route = [], routeIndex = 0;
+  let route = [];
   const pivotCaption = root.querySelector("[data-pivot-caption]");
   const inspectionCaption = root.querySelector("[data-inspect-caption]");
   const inspectionMarks = root.querySelector("[data-inspected-disks]");
@@ -132,13 +136,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     graph.innerHTML = `
       ${polygons}
       <g class="hanoi-links">${scope.arcs.map(arc => `<path class="${bridge(arc) ? 'hanoi-bridge' : ''}" ${bridge(arc) ? 'data-bridge' : ''} d="${path(arc.start,arc.end)}"/>`).join('')}</g>
-      <path class="hanoi-route" d="${trace(reference)}"/>
       <path class="hanoi-walked" d="${trace(walked)}"/>
+      <path class="hanoi-route" d="${trace(route)}" data-from="${goal ? key(current) : ''}" data-to="${goal ? key(goal) : ''}"/>
       ${legal.filter(next=>visible.has(key(next))).map(next=>`<path class="hanoi-legal-edge" data-crossing="${changed(current,next)===pivot}" d="${path(current,next)}"/>`).join('')}
       ${scope.states.map(s => {
-        const id = key(s), here = id === key(current), destination = goal && id === key(goal);
+        const id = key(s), here = id === key(current), destination = goal && id === key(goal), initial = id === key(origin);
         const [x,y] = graphPoint(s);
-        return `<g data-node="${id}" data-current="${here}" data-goal="${Boolean(destination)}" data-legal-state="${legalKeys.has(id)}" role="button" tabindex="0" aria-label="${legalKeys.has(id) ? "選んだ円盤を " + names[s[selected]] + " の棒へ置く" : "目標配置 " + id}" transform="translate(${x} ${y})"><circle r="${hitRadius}" fill="transparent"/><circle class="hanoi-dot" r="${here || destination || legalKeys.has(id) ? Math.max(6,nodeRadius) : nodeRadius}"/></g>`;
+        const label = legalKeys.has(id) ? "選んだ円盤を " + names[s[selected]] + " の棒へ置く"
+          : [here && 'いまの配置', destination && '選択した目標', initial && '初めの配置', id].filter(Boolean).join('、');
+        return `<g data-node="${id}" data-current="${here}" data-goal="${Boolean(destination)}" data-start="${initial}" data-legal-state="${legalKeys.has(id)}" role="button" tabindex="0" aria-label="${label}" transform="translate(${x} ${y})">
+          <circle r="${hitRadius}" fill="transparent"/><circle class="hanoi-dot" r="${nodeRadius}"/>
+          ${initial ? '<rect class="hanoi-start-mark" x="-8" y="-8" width="16" height="16"/>' : ''}
+          ${destination ? '<path class="hanoi-goal-mark" d="M0 -15 L15 0 L0 15 L-15 0 Z"/>' : ''}
+          ${here ? '<circle class="hanoi-now-mark" r="11"/>' : ''}
+        </g>`;
       }).join('')}
       <path data-traversed d=""/><circle data-traveller r="7" visibility="hidden"/>`;
     if (active) graph.querySelector(`[data-node="${active}"]`)?.focus({preventScroll:true});
@@ -167,7 +178,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.state = key(current);
     root.dataset.moves = String(walked.length - 1);
     root.dataset.goal = goal ? key(goal) : '';
-    play.disabled = !(route.length > 1 && routeIndex < route.length - 1);
+    play.disabled = route.length < 2;
+    root.querySelectorAll('[data-goal-key]').forEach(item => { item.hidden = !goal; });
     play.setAttribute('aria-pressed', String(playing));
     play.textContent = playing ? '一時停止' : '経路を再生';
     drawDisks();
@@ -195,12 +207,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const crossed = disk > 0 && disk === n - 1 - effectiveDepth();
     current = next;
     walked.push(next);
+    if (goal) route = shortestRoute(current, goal).route;
     selected = null;
     animation = null;
     hideGhost();
     draw();
-    const best = shortestRoute(origin,current).route.length - 1;
-    status.textContent = `${crossed ? names[next[disk]] + "の三角へ橋を渡りました。 " : ""}足跡は ${walked.length - 1} 手 · 出発点から今の配置までの最短は ${best} 手`;
+    const remaining = goal && (route.length === 1 ? '目標に着きました。' : `いまの配置から目標まで最短 ${route.length - 1} 手。`);
+    status.textContent = `${crossed ? names[next[disk]] + "の三角へ橋を渡りました。 " : ""}足跡は ${walked.length - 1} 手。${remaining || ''}`;
   }
 
   function animate(next) {
@@ -246,13 +259,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function routeStep() {
     if (!playing) return;
-    if (routeIndex >= route.length - 1) {
+    if (route.length < 2) {
       pause();
       draw();
       return;
     }
-    routeIndex++;
-    animate(route[routeIndex]);
+    animate(route[1]);
   }
 
   function setGoal(state) {
@@ -261,11 +273,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     selected = null;
     goal = state;
     inspected = state;
-    origin = current;
-    walked = [current];
     const result = shortestRoute(current,goal);
-    reference = route = result.route;
-    routeIndex = 0;
+    route = result.route;
     status.textContent = route.length === 1
       ? 'ここが現在の配置です。別の点を目標に選べます。'
       : `金色は目標までの最短 ${route.length - 1} 手。${result.ways > 1 ? `同じ長さの経路が ${result.ways} 本あります。` : '円盤で別の道を試せます。'}`;
@@ -297,10 +306,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       drawSelection();
       drawGraph();
       return;
-    }
-    if (goal) {
-      route = shortestRoute(next,goal).route;
-      routeIndex = 0;
     }
     animate(next);
   }
@@ -398,7 +403,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     pause(); animation = null; drag = null; hideGhost();
     n = count; depth = 0; focusSuffix = null; inspected = null;
     current = Array(n).fill(0);
-    origin = current; walked = [current]; selected = null; goal = null; reference = []; route = []; routeIndex = 0;
+    origin = current; walked = [current]; selected = null; goal = null; route = [];
     status.textContent = '円盤を動かすと、グラフに足跡が残ります。';
     draw();
   };
