@@ -36,3 +36,31 @@ test('p4m fundamental wedge and its eight transformed representatives tile a uni
   assert(projectFundamental([.1, .3]).every(value => Math.abs(value - .2) < 1e-12));
   assert(projectFundamental([.9, .2]).every((value, i) => Math.abs(value - [.5, .2][i]) < 1e-12));
 });
+
+import { foldWallpaperStroke, p4Region, wallpaperStrokeDistance } from './model.js';
+
+test('p4 uses four proper rotations and one quadrant as its fundamental region', () => {
+  const interior = [.41, .17];
+  const quadrants = new Set();
+  for (let turn = 0; turn < 4; turn++) {
+    const [point, xAxis, yAxis] = wallpaperStroke([interior, [1, 0], [0, 1]], turn, false, 0, 0);
+    quadrants.add(point.map(Math.sign).join(','));
+    assert(Math.abs(xAxis[0] * yAxis[1] - xAxis[1] * yAxis[0] - 1) < 1e-12);
+    assert(wallpaperStroke(p4Region, turn, false, 0, 0).every(p => p.every(v => Math.abs(v) <= .5 + 1e-12)));
+    const b = wallpaperStroke([interior], turn, false, 3, -1)[0];
+    assert(Math.abs(b[0] - point[0] - 3) < 1e-12 && Math.abs(b[1] - point[1] + 1) < 1e-12);
+  }
+  assert.equal(quadrants.size, 4);
+});
+
+test('the p4 to p4m coordinate fold keeps the actual diagonal crossing in the stroke', () => {
+  const original = [[.35, .10], [.10, .35], [.32, .30]];
+  const folded = foldWallpaperStroke(original);
+  assert.equal(folded.length, 5);
+  assert(folded.every(([x,y]) => 0 <= y && y <= x && x <= .5));
+  assert(Math.abs(folded[1][0] - .225) < 1e-12);
+  assert.equal(folded[1][0], folded[1][1]);
+  assert.deepEqual(folded[0], folded[2]);
+  assert.equal(wallpaperStrokeDistance([[.1,.1],[.4,.1]], [.25,.1]), 0);
+  assert(Math.abs(wallpaperStrokeDistance([[.1,.1],[.4,.1]], [.25,.2]) - .1) < 1e-12);
+});

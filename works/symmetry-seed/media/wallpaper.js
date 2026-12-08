@@ -1,7 +1,12 @@
-import { fundamentalRegion, projectFundamental, wallpaperStroke } from '../model.js';
+import { foldWallpaperStroke, fundamentalRegion, p4Region, projectFundamental, wallpaperStroke, wallpaperStrokeDistance } from '../model.js';
 
 let nextMotifId = 0;
-const sample = [[.10,.04],[.14,.04],[.18,.055],[.23,.105],[.28,.16],[.34,.19],[.39,.185],[.43,.16]];
+const inkColors = { amber: '#eac477', mint: '#a9d0ba', rose: '#e79992', cream: '#f6edce' };
+const paperColors = { amber: '#825521', mint: '#276960', rose: '#9a514c', cream: '#4d5142' };
+const sample = () => [
+  { color: 'amber', width: .022, points: [[.10,.04],[.14,.04],[.18,.055],[.23,.105],[.28,.16],[.34,.19],[.39,.185],[.43,.16]] },
+  { color: 'mint', width: .012, points: [[.32,.065],[.38,.074],[.44,.10],[.50,.14]] },
+];
 const editorScale = 520;
 const editorMargin = 18;
 const trace = points => points.map(([x, y]) => `${x.toFixed(4)},${y.toFixed(4)}`).join(' ');
@@ -13,20 +18,27 @@ export function mountWallpaper(section) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const motif = `wallpaper-motif-${++nextMotifId}`;
   section.innerHTML = `
-    <p class="wallpaper-instruction">金色の三角形に線を描こう。同じ筆跡が鏡映と回転で一マスを満たし、そのマスが隣へ続きます。</p>
+    <p class="wallpaper-instruction">金色の領域に描こう。色や太さの違う筆跡を重ねて、つながる壁紙をつくれます。</p>
+    <div class="wallpaper-controls" role="group" aria-label="作画の設定">
+      <label>壁紙群 <select data-wall-group><option value="p4m">p4m · 回転と鏡映</option><option value="p4">p4 · 回転</option></select></label>
+      <label>色 <select data-wall-color><option value="amber">金</option><option value="mint">緑</option><option value="rose">紅</option><option value="cream">白</option></select></label>
+      <label>太さ <select data-wall-width><option value=".012">細</option><option value=".022" selected>中</option><option value=".038">太</option></select></label>
+      <label><input type="checkbox" data-wall-erase> 筆跡を消す</label>
+      <button type="button" data-wall-undo>元に戻す</button>
+    </div><p class="wallpaper-mapping">p4mでは、正方形の対角線より下にある筆跡を上へ折り返して映します。</p>
     <div class="wallpaper-grid">
       <div class="wallpaper-study"><figure><figcaption>基本領域に描く</figcaption>
         <svg viewBox="0 0 296 296" tabindex="0" role="application" aria-label="壁紙の基本領域。矢印で位置を動かし、スペースで描き始め、Enterで描き終えます。" data-wall-editor>
-          <polygon points="${trace(editPoints(fundamentalRegion))}" class="wallpaper-region"/>
-          <polyline data-wall-ink class="wallpaper-ink"/>
+          <polygon data-editor-region class="wallpaper-region"/>
+          <g data-wall-ink class="wallpaper-ink"></g>
           <circle data-wall-cursor class="wallpaper-cursor" r="5"/>
         </svg>
       </figure>
-      <figure><figcaption>鏡映・回転した一マス</figcaption>
+      <figure><figcaption>作用を映した一マス</figcaption>
         <svg viewBox="-.55 -.55 1.1 1.1" role="img" aria-label="一マスの各三角形に映った筆跡" data-wall-study>
           <rect x="-.5" y="-.5" width="1" height="1" class="wallpaper-background"/>
           <path d="M-.5 0H.5M0 -.5V.5M-.5 -.5L.5 .5M-.5 .5L.5 -.5" class="wallpaper-guides"/>
-          <polygon points="${trace(fundamentalRegion)}" class="wallpaper-region-result"/>
+          <polygon data-wall-region class="wallpaper-region-result"/>
           <use href="#${motif}"/><g data-study-tip></g>
         </svg>
       </figure></div>
@@ -36,16 +48,16 @@ export function mountWallpaper(section) {
           <rect x="-2.5" y="-2.5" width="5" height="5" class="wallpaper-background"/>
           <g data-wall-copies></g>
           <rect x="-.5" y="-.5" width="1" height="1" class="wallpaper-square"/>
-          <polygon points="${trace(fundamentalRegion)}" class="wallpaper-region-result"/>
+          <polygon data-wall-region class="wallpaper-region-result"/>
           <g data-wall-tip></g>
         </svg>
       </figure>
     </div>
     <p class="wallpaper-note" role="status">三角形が一つの基本領域。破線の正方形は、同じ模様を平行移動する単位です。</p>
-    <div class="seed-tools"><button type="button" data-wall-replay>広がりを再生</button><label>速さ <select data-wall-speed><option value=".5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label><button type="button" data-wall-reset>初めの筆跡へ</button></div>
+    <div class="seed-tools"><button type="button" data-wall-replay>広がりを再生</button><label>速さ <select data-wall-speed><option value=".5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label><button type="button" data-wall-zoom aria-pressed="false">模様を大きく見る</button><button type="button" data-wall-clear>白紙にする</button><button type="button" data-wall-reset>初めの筆跡へ</button></div>
     <details><summary>壁紙模様の中の数学</summary>
-      <p>正方格子の壁紙群 p4m を使います。横軸での鏡映と4分の1回転で三角形を8か所へ移すと一つの正方形が埋まり、縦横に整数だけ平行移動して平面全体を敷き詰めます。丸い模様の回転・鏡映だけなら軌道は有限ですが、壁紙では平行移動するため、点の軌道は無限です。</p>
-      <p>三角形の内部は平面上の位置の代表を一つずつ取り、辺や頂点では複数の操作の像が重なります。ここに表示している正方形は25マスです。</p>
+      <p>正方格子の壁紙群 p4 は、四分の一回転で小正方形を4か所へ移します。p4m はこれに鏡映を加えるため、三角形の像8つで同じ一マスを埋めます。どちらも縦横に整数だけ平行移動し、平面全体を敷き詰めます。群を切り替えても同じ座標の筆跡を保ち、p4m では対角線からはみ出す側を折り返します。</p>
+      <p>基本領域の内部は平面上の位置の代表を一つずつ取り、境界には像が重なる点があります。表示は25マスの窓ですが、平行移動の軌道は無限です。消す操作は触れた線一本とそのすべての像を取り除きます。</p>
     </details>`;
   const editor = section.querySelector('[data-wall-editor]');
   const unit = section.querySelector('[data-wall-unit]');
@@ -55,10 +67,22 @@ export function mountWallpaper(section) {
   const replay = section.querySelector('[data-wall-replay]');
   const note = section.querySelector('.wallpaper-note');
   const speed = section.querySelector('[data-wall-speed]');
+  const group = section.querySelector('[data-wall-group]');
+  const color = section.querySelector('[data-wall-color]');
+  const width = section.querySelector('[data-wall-width]');
+  const eraser = section.querySelector('[data-wall-erase]');
+  const undo = section.querySelector('[data-wall-undo]');
+  const zoom = section.querySelector('[data-wall-zoom]');
   const stageTime = 790;
   let motifPaths = [];
-  let seed = sample.map(point => [...point]);
-  let cursor = [...seed[0]], pointer = null, sketching = false, frame = 0, elapsed = 0, lastFrame = 0;
+  let strokes = sample(), history = [], active = null;
+  let cursor = [...strokes[0].points[0]], pointer = null, sketching = false, frame = 0, elapsed = 0, lastFrame = 0;
+  const mirrored = () => group.value === 'p4m';
+  const visiblePoints = points => mirrored() ? foldWallpaperStroke(points) : points;
+  const region = () => mirrored() ? fundamentalRegion : p4Region;
+  const constrain = value => Math.min(.5, Math.max(0, value));
+  const restrict = point => mirrored() ? projectFundamental(point) : point.map(constrain);
+  const remember = () => { history.push(strokes); if (history.length > 40) history.shift(); };
   const tiles = [];
   for (let row = -2; row <= 2; row++) for (let column = -2; column <= 2; column++) {
     const node = document.createElementNS('http://www.w3.org/2000/svg', 'use');
@@ -69,9 +93,15 @@ export function mountWallpaper(section) {
   }
 
   function markTip() {
-    const tip = seed.at(-1);
+    const tip = strokes.length ? visiblePoints(strokes.at(-1).points).at(-1) : null;
+    if (!tip) {
+      section.querySelector('[data-study-tip]').replaceChildren();
+      section.querySelector('[data-wall-tip]').replaceChildren();
+      section.dataset.wallBoundary = 'interior';
+      return;
+    }
     const marks = [];
-    for (const reflected of [false, true]) for (let turn = 0; turn < 4; turn++) {
+    for (const reflected of mirrored() ? [false, true] : [false]) for (let turn = 0; turn < 4; turn++) {
       const [[x, y]] = wallpaperStroke([tip], turn, reflected, 0, 0);
       marks.push({ x, y, reflected, boundary: Math.abs(Math.max(Math.abs(x), Math.abs(y)) - .5) < 1e-6 });
     }
@@ -84,34 +114,44 @@ export function mountWallpaper(section) {
     section.dataset.wallBoundary = marks.some(mark => mark.boundary) ? 'shared' : 'interior';
   }
   function draw() {
-    ink.setAttribute('points', trace(editPoints(seed)));
+    section.dataset.wallGroup = group.value;
+    section.dataset.strokeCount = String(strokes.length);
+    undo.disabled = !history.length;
+    editor.querySelector('[data-editor-region]').setAttribute('points', trace(editPoints(region())));
+    section.querySelectorAll('[data-wall-region]').forEach(node => node.setAttribute('points', trace(region())));
+    ink.innerHTML = strokes.map(stroke => `<polyline points="${trace(editPoints(visiblePoints(stroke.points)))}" fill="none" stroke="${paperColors[stroke.color]}" stroke-width="${stroke.width * editorScale}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
     const [x, y] = editPoints([cursor])[0];
     keyCursor.setAttribute('cx', x); keyCursor.setAttribute('cy', y);
     const paths = [];
-    for (const reflected of [false, true]) for (let turn = 0; turn < 4; turn++) {
-      paths.push(`<polyline points="${trace(wallpaperStroke(seed, turn, reflected, 0, 0))}" pathLength="1" fill="none" stroke="${reflected ? '#b5d4ba' : '#f0c879'}" stroke-width=".024" stroke-linecap="round" stroke-linejoin="round"/>`);
+    for (const reflected of mirrored() ? [false, true] : [false]) for (let turn = 0; turn < 4; turn++) {
+      for (const stroke of strokes) {
+        const points = wallpaperStroke(visiblePoints(stroke.points), turn, reflected, 0, 0);
+        paths.push(`<polyline points="${trace(points)}" data-operation="${turn + (reflected ? 4 : 0)}" pathLength="1" fill="none" stroke="${inkColors[stroke.color]}" stroke-width="${stroke.width}" stroke-linecap="round" stroke-linejoin="round"/>`);
+      }
     }
     unit.innerHTML = paths.join('');
     motifPaths = [...unit.children];
     markTip();
   }
   function reveal(time) {
-    const stage = time === Infinity ? 'complete' : time < 390 ? 'rotation' : time < stageTime ? 'mirror' : 'translation';
-    for (const [i, path] of motifPaths.entries()) {
+    const translationStart = mirrored() ? stageTime : 390;
+    const stage = time === Infinity ? 'complete' : time < 390 ? 'rotation' : time < translationStart ? 'mirror' : 'translation';
+    for (const path of motifPaths) {
+      const i = Number(path.dataset.operation);
       const start = i < 4 ? i * 53 : 390 + (i - 4) * 53;
       const progress = i === 0 ? 1 : Math.min(1, Math.max(0, (time - start) / 200));
       path.setAttribute('stroke-dasharray', `${progress} 1`);
       path.setAttribute('opacity', progress > 0 ? '1' : '0');
     }
     for (const tile of tiles) {
-      const progress = tile.order === 0 ? 1 : Math.min(1, Math.max(0, (time - stageTime - (tile.order - 1) * 130) / 140));
+      const progress = tile.order === 0 ? 1 : Math.min(1, Math.max(0, (time - translationStart - (tile.order - 1) * 130) / 140));
       tile.node.setAttribute('opacity', progress);
     }
     section.dataset.wallPhase = stage;
     section.querySelector('[data-study-tip]').style.visibility = stage === 'complete' ? 'visible' : 'hidden';
     section.querySelector('[data-wall-tip]').style.visibility = stage === 'complete' ? 'visible' : 'hidden';
-    const text = stage === 'rotation' ? '元の線から、金色の回転像が生まれます。'
-      : stage === 'mirror' ? '淡緑の鏡映像を加えて、一マスができました。'
+    const text = stage === 'rotation' ? '元の線から、回転像が生まれます。'
+      : stage === 'mirror' ? '鏡映像を加えて、一マスができました。'
         : stage === 'translation' ? '出来上がった一マスを、上下左右へ繰り返します。'
           : section.dataset.wallBoundary === 'shared' ? '筆先がマスの辺にあります。明るい輪の位置で隣のマスの筆先がつながります。'
             : '丸は回転の筆先、四角は鏡映の筆先。白い破線の正方形が繰り返す一マスです。';
@@ -127,7 +167,7 @@ export function mountWallpaper(section) {
     replay.textContent = '一時停止'; reveal(elapsed);
     const next = now => {
       elapsed += (now - lastFrame) * Number(speed.value); lastFrame = now;
-      if (elapsed >= 1340) { finish(); return; }
+      if (elapsed >= (mirrored() ? 1340 : 940)) { finish(); return; }
       reveal(elapsed); frame = requestAnimationFrame(next);
     };
     frame = requestAnimationFrame(next);
@@ -138,38 +178,79 @@ export function mountWallpaper(section) {
   }
   function point(event) {
     const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(editor.getScreenCTM().inverse());
-    return projectFundamental([(p.x - editorMargin) / editorScale, (p.y - editorMargin) / editorScale]);
+    return restrict([(p.x - editorMargin) / editorScale, (p.y - editorMargin) / editorScale]);
+  }
+  function start(point) {
+    if (strokes.length >= 72) { note.textContent = '72本まで描けます。不要な線を消して描き足そう。'; return; }
+    remember();
+    active = { points: [point], color: color.value, width: Number(width.value) };
+    strokes = [...strokes, active];
   }
   function add(point) {
-    if (seed.length >= 600 || Math.hypot(point[0] - seed.at(-1)[0], point[1] - seed.at(-1)[1]) < .002) return;
-    seed.push(point); cursor = point; draw(); reveal(Infinity);
+    if (!active || active.points.length >= 600 || Math.hypot(point[0] - active.points.at(-1)[0], point[1] - active.points.at(-1)[1]) < .002) return;
+    active.points.push(point); cursor = point;
   }
+  function erase(point, save) {
+    const index = strokes.findLastIndex(stroke => wallpaperStrokeDistance(visiblePoints(stroke.points), point) <= stroke.width / 2 + .019);
+    if (index < 0) return false;
+    if (save) remember();
+    strokes = strokes.filter((_, i) => i !== index);
+    return true;
+  }
+  let erasedDuringDrag = false;
   editor.addEventListener('pointerdown', event => {
     if (event.button !== 0 || pointer !== null) return;
     pointer = event.pointerId; editor.setPointerCapture(pointer); editor.focus({ preventScroll: true });
-    cursor = point(event); seed = [cursor]; sketching = false; draw(); finish();
+    cursor = point(event); sketching = false; active = null;
+    erasedDuringDrag = eraser.checked && erase(cursor, true);
+    if (!eraser.checked) start(cursor);
+    draw(); finish();
   }, listen);
-  editor.addEventListener('pointermove', event => { if (pointer === event.pointerId) add(point(event)); }, listen);
+  editor.addEventListener('pointermove', event => {
+    if (pointer !== event.pointerId) return;
+    cursor = point(event);
+    if (eraser.checked) erasedDuringDrag = erase(cursor, !erasedDuringDrag) || erasedDuringDrag;
+    else add(cursor);
+    draw(); reveal(Infinity);
+  }, listen);
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) editor.addEventListener(type, event => {
     if (pointer !== event.pointerId) return;
-    pointer = null; if (seed.length > 1) animate();
+    pointer = null;
+    if (active?.points.length > 1) animate();
+    active = null;
   }, listen);
   editor.addEventListener('keydown', event => {
     const offsets = { ArrowLeft: [-.02, 0], ArrowRight: [.02, 0], ArrowUp: [0, -.02], ArrowDown: [0, .02] };
     if (!Object.hasOwn(offsets, event.key) && ![' ', 'Enter'].includes(event.key)) return;
     event.preventDefault();
-    if (event.key === ' ') { seed = [cursor]; sketching = true; finish(); }
-    else if (event.key === 'Enter') { if (sketching) { sketching = false; animate(); } }
-    else {
+    if (event.key === ' ') {
+      if (eraser.checked) erase(cursor, true);
+      else { start(cursor); sketching = true; }
+      draw(); finish();
+    } else if (event.key === 'Enter') {
+      if (sketching) { sketching = false; active = null; animate(); }
+    } else {
       const [x, y] = offsets[event.key];
-      cursor = projectFundamental([cursor[0] + x, cursor[1] + y]);
+      cursor = restrict([cursor[0] + x, cursor[1] + y]);
       if (sketching) add(cursor);
+      draw(); reveal(Infinity);
     }
-    if (event.key !== 'Enter') { draw(); reveal(Infinity); }
   }, listen);
+  group.addEventListener('change', () => {
+    cursor = restrict(cursor);
+    section.querySelector('.wallpaper-mapping').textContent = mirrored() ? 'p4mでは、正方形の対角線より下にある筆跡を上へ折り返して映します。' : 'p4では同じ座標の筆跡を折り返さず、四分の一回転だけで一マスをつくります。';
+    draw(); finish();
+  }, listen);
+  undo.addEventListener('click', () => { if (history.length) { strokes = history.pop(); active = null; sketching = false; draw(); finish(); } }, listen);
+  zoom.addEventListener('click', () => {
+    const enlarged = section.classList.toggle('wallpaper-enlarged');
+    zoom.setAttribute('aria-pressed', String(enlarged));
+    zoom.textContent = enlarged ? '制作に戻る' : '模様を大きく見る';
+  }, listen);
+  section.querySelector('[data-wall-clear]').addEventListener('click', () => { remember(); strokes = []; active = null; sketching = false; draw(); finish(); }, listen);
   replay.addEventListener('click', () => { if (frame) pause(); else animate(); }, listen);
   section.querySelector('[data-wall-reset]').addEventListener('click', () => {
-    seed = sample.map(point => [...point]); cursor = seed[0]; sketching = false; draw(); finish();
+    remember(); strokes = sample(); cursor = strokes[0].points[0]; active = null; sketching = false; draw(); finish();
   }, listen);
   motion.addEventListener('change', finish, listen);
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }, listen);
