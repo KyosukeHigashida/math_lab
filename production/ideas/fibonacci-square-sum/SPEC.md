@@ -1,7 +1,7 @@
 # 正方形の二乗和
 
 - ID `fibonacci-square-sum`
-- status: ready
+- status: implemented
 - 制作順 第1期の最初の5作品に続くバッチ
 - シリーズ fibonacci、数え上げと識別
 
@@ -30,4 +30,6 @@
 - [二つの数から始める](../fibonacci-recurrence/SPEC.md)
 - [タイル埋め](../fibonacci-tilings/SPEC.md)
 
-初期の二つの同じ正方形を区別する配色と表示する世代数を調整する。
+初期の二枚を深緑と赤土色で区別し、狭い画面にも境界が残る8枚までを展示する。
+
+[作品の制作レポート](../../../works/fibonacci-square-sum/REPORT.md)

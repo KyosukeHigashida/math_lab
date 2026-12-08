@@ -1,7 +1,7 @@
 # 二乗でどこへ行く？
 
 - ID `quadratic-residues`
-- status: ready
+- status: implemented
 - 制作順 第1期の最初の5作品に続くバッチ
 - シリーズ 数論
 
@@ -30,3 +30,7 @@
 - [棒を重ねる互除法](../multi-euclidean-algorithm/SPEC.md)
 
 狭幅での点の間隔に応じて、最大素数と行内配置を決める。
+
+## 実装記録
+
+割る数は5・7・11・13。横七点までとし、11・13では上と下をそれぞれ二列に分ける。調べた余りには到着した印の個数を残す。動きを減らす設定では道と到着印を一度に表示する。[作品の制作レポート](../../../works/quadratic-residues/REPORT.md)

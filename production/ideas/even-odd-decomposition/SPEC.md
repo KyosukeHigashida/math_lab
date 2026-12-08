@@ -1,7 +1,8 @@
 # 鏡の中点
 
-status: implemented
-slug: even-odd-decomposition
+- ID: even-odd-decomposition
+- status: implemented
+- 対象: [鏡の中点](../../../works/even-odd-decomposition/REPORT.md)
 
 ## 数学的主題と目的
 

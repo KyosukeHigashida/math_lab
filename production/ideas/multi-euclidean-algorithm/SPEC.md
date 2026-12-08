@@ -1,9 +1,9 @@
 # 棒を重ねる互除法
 
 - ID `multi-euclidean-algorithm`
-- status: ready
+- status: implemented
 - 制作順 第1期の最初の5作品に続くバッチ
-- シリーズ 数論、不変量
+- シリーズ `数論`、`invariants`
 
 ## 数学的着想
 
@@ -29,4 +29,6 @@
 
 - [二乗でどこへ行く？](../quadratic-residues/SPEC.md)
 
-係数の表示を常設するか、数直線上の特定点を選んだときだけ出すか試す。
+整数係数は、正の棒の長さがすべて同じになった段階で表示する。画面上で実際に着いた点は丸、証明した全到達点の表示範囲内の部分は目盛りで区別する。
+
+[実装と検証の記録](../../../works/multi-euclidean-algorithm/REPORT.md)

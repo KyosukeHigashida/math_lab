@@ -31,4 +31,10 @@ export default async function ({ page, work, assert }) {
   await work.getByRole('button', { name: '初めの標本' }).click();
   assert.equal(await work.getAttribute('data-class-count'), '7');
   assert.equal(await work.getAttribute('data-selected'), before);
+  const explanation = work.locator('details');
+  await explanation.locator('summary').click();
+  const formula = explanation.locator('mjx-container svg').first();
+  await formula.waitFor({ state: 'visible' });
+  assert.equal(await formula.evaluate(svg => getComputedStyle(svg).display), 'inline');
+  await explanation.locator('summary').click();
 }

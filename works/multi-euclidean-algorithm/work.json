@@ -1,0 +1,13 @@
+{
+  "title": "棒を重ねる互除法",
+  "field": "数論",
+  "description": "長さの違う棒がぴたりと重なるまで切っていく。残った一切れで、数直線のどこまで行けるだろう。",
+  "action": "短い棒をつかみ、長い棒へ重ねます。重なった分を切ると、余りだけが同じ列に残ります。",
+  "date": "2026-12-08",
+  "tone": "sand",
+  "tags": ["数論", "invariants", "不変量", "最大公約数", "整数係数", "棒の重ね合わせ", "生成部分群"],
+  "series": ["数論", "invariants"],
+  "prerequisites": ["正負の整数", "整数の引き算"],
+  "status": "complete",
+  "relatedWorks": ["mutilated-chessboard", "quadratic-residues", "parity-ring"]
+}

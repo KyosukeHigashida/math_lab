@@ -1,0 +1,12 @@
+{
+  "title": "同じ波で動く三つのもの",
+  "field": "解析・物理",
+  "description": "物体、振り子、円の点。姿が違っても、一つの波の位置と速度を共有する。",
+  "action": "物体か重りを引くか、円の点をつかんでください。離して再生すると、三つの図が一緒に動きます。",
+  "date": "2026-12-08",
+  "tone": "sage",
+  "tags": ["単振動", "微分方程式", "位相空間"],
+  "prerequisites": ["正弦・余弦"],
+  "status": "complete",
+  "relatedWorks": ["motion-functions", "midpoint-loom"]
+}

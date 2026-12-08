@@ -1,0 +1,17 @@
+{
+  "id": "fibonacci-tilings",
+  "title": "先頭のタイルを外す",
+  "field": "離散数学",
+  "description": "一列を埋め、先頭を一枚外す。残りもまた敷き詰めになる。",
+  "action": "タイルをつかんで列に置く。タイルを選んで空きマスを押しても置けます。",
+  "date": "2026-12-08",
+  "tone": "sand",
+  "status": "complete",
+  "tags": ["fibonacci", "数え上げと識別", "タイリング", "全単射"],
+  "prerequisites": ["足し算"],
+  "relatedWorks": ["fibonacci-recurrence", "mutilated-chessboard"],
+  "experience": "自分の敷き詰めを探し、先頭を外して短い列の敷き詰めと対応させる。",
+  "interactions": ["ドラッグで配置", "キーやタップで配置", "全配置の列挙", "対応のアニメーション"],
+  "validation": "REPORT.md",
+  "knownIssues": ["全配置を読めるよう、盤の長さは最大7に固定。"]
+}

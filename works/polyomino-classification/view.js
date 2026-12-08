@@ -16,7 +16,7 @@ function stencil(cells, color = INK) {
     `<rect x="${left + x * pitch}" y="${top + y * pitch}" width="${pitch}" height="${pitch}" fill="${color}" stroke="${color}" stroke-width=".3"></rect>`).join('');
   const traces = cells.map(([x, y]) =>
     `<rect x="${left + x * pitch + 2}" y="${top + y * pitch + 2}" width="11" height="11" fill="none" stroke="#fff8e5" stroke-opacity=".36" stroke-width=".65"></rect>`).join('');
-  return `<svg viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true" focusable="false">${faces}${traces}</svg>`;
+  return `<svg data-specimen-svg viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true" focusable="false">${faces}${traces}</svg>`;
 }
 
 export async function mount(root, { math = window.SiteMath } = {}) {
