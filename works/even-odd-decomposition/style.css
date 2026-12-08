@@ -6,9 +6,9 @@
 .eo .eo-board { margin:0; padding:clamp(.65rem,2vw,1.15rem); background:var(--eo-surface); border:1px solid var(--eo-rule); border-radius:.45rem; }
 .eo .eo-stage-name { display:flex; justify-content:space-between; align-items:baseline; gap:1rem; padding-inline:.2rem; font-family:var(--serif,serif); font-weight:700; font-size:1.13rem; }
 .eo .eo-index { font:500 .78rem/1.3 system-ui,sans-serif; font-variant-numeric:tabular-nums; color:#4c6a62; }
-.eo svg { display:block; width:100%; aspect-ratio:640 / 329; overflow:visible; }
-.eo svg:focus-visible { outline:2px solid #845b2f; outline-offset:2px; }
-.eo svg > path, .eo .eo-grid path { vector-effect:non-scaling-stroke; fill:none; stroke-linecap:round; }
+.eo .eo-board > svg { display:block; width:100%; aspect-ratio:640 / 329; overflow:visible; }
+.eo .eo-board > svg:focus-visible { outline:2px solid #845b2f; outline-offset:2px; }
+.eo .eo-board > svg > path, .eo .eo-grid path { vector-effect:non-scaling-stroke; fill:none; stroke-linecap:round; }
 .eo .eo-grid { stroke:#d8e1d9; stroke-width:1; }
 .eo .eo-axis { stroke:#859e90; stroke-width:1.35; }
 .eo .eo-source { stroke:var(--eo-source); stroke-width:3; }
@@ -43,7 +43,7 @@
 .eo details summary { cursor:pointer; }
 .eo details p { margin:.75rem 0; }
 @media(max-width:500px) {
-  .eo svg { aspect-ratio:5 / 3; }
+  .eo .eo-board > svg { aspect-ratio:5 / 3; }
   .eo figcaption p { font-size:.83rem; }
   .eo .eo-board { padding:.7rem .4rem; }
   .eo .eo-stage-name { padding-inline:.2rem; }

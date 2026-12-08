@@ -49,4 +49,14 @@ export default async function ({ page, work, assert, width, browserName }) {
   await work.locator('[data-reset]').click();
   assert.equal(await work.getAttribute('data-stage'),'0');
   assert.equal(await source.getAttribute('d'), original);
+  await work.getByText('曲線を分けられる理由', { exact: true }).click();
+  const mathSvg = work.locator('[data-tex] svg');
+  assert.equal(await mathSvg.count(), 4);
+  for (const aspectRatio of await mathSvg.evaluateAll(svg => svg.map(node => getComputedStyle(node).aspectRatio))) {
+    assert.equal(aspectRatio, 'auto');
+  }
+  for (const span of await work.locator('[data-display]').evaluateAll(elements => elements.map(node => node.scrollWidth - node.clientWidth))) {
+    assert(span <= 1, 'The expanded formula should fit without internal horizontal scrolling');
+  }
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
