@@ -26,3 +26,5 @@
 .robot-space-example details { margin-top: 1rem; padding-block: .8rem; border-top: 1px solid #ccd6cd; }
 .robot-space-example details p { margin: .65rem 0; }
 @media(min-width: 660px) { .robot-space-example .robot-maps {grid-template-columns: 1fr 1fr;} }
+
+.robot-space-example svg { touch-action: none; }
