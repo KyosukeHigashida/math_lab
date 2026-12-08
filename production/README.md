@@ -4,6 +4,8 @@ GPTは着想・数学的体験・参照試作を担当し、Codexは仕様の実
 1. AGENTS.md と docs/DESIGN_GUIDELINES.md
 2. production/QUALITY.md
 3. 対象企画と対象作品の批評のみ（全企画を毎回読む必要はない）
+
+操作や演出の発想を探すときは、[全18作品の改修から引き継ぐ設計アイデア](ideas/2026-12-08-overhaul-patterns.md)へ。実例の動画と個別企画を参照できる。
 ## ディレクトリ
 - ideas/<id>/SPEC.md: 着想から制作仕様まで。同一IDを維持し、移動せず status を更新。
 - ideas/<id>/prototype/: 任意の参照HTML、画像、コード。出典と再現手順を添える。
