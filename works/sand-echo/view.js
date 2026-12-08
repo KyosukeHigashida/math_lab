@@ -37,7 +37,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <figure class="sand-lens"><figcaption>選んだ場所の近く</figcaption>
       <canvas width="${LOCAL_SIDE * LOCAL_PITCH * 2}" height="${LOCAL_SIDE * LOCAL_PITCH * 2}" data-lens aria-label="選んだマス周辺の拡大図。押すと砂を置けます。"></canvas>
       <p data-focus-info></p>
-      <p class="sand-caption">白枠は崩れた場所。最も近い一マスから粒の行き先を追えます。</p>
+      <p class="sand-caption">○は落点、◇はその投下で最初に崩れたマス。白枠は直前の波です。</p>
     </figure></div>
     <div class="sand-reading">
       <p role="status" data-sand-note></p>
@@ -153,6 +153,35 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let stepPending = false;
   let frontCells = new Set();
   let lastDeposit = -1;
+  let firstTopple = -1;
+  let waitingForTopple = false;
+  let firstTimer = 0;
+
+  function markDeposit(index) {
+    clearTimeout(firstTimer);
+    lastDeposit = index;
+    firstTopple = -1;
+    waitingForTopple = index >= 0 && active.has(index);
+  }
+
+  function drawMark(ctx, x, y, radius, diamond) {
+    ctx.beginPath();
+    if (diamond) {
+      ctx.moveTo(x, y - radius);
+      ctx.lineTo(x + radius, y);
+      ctx.lineTo(x, y + radius);
+      ctx.lineTo(x - radius, y);
+      ctx.closePath();
+    } else {
+      ctx.arc(x, y, radius, 0, 2 * Math.PI);
+    }
+    ctx.strokeStyle = '#223439';
+    ctx.lineWidth = radius * .29;
+    ctx.stroke();
+    ctx.strokeStyle = diamond ? '#ffd783' : '#fffefa';
+    ctx.lineWidth = radius * .13;
+    ctx.stroke();
+  }
   let fluxStarted = 0;
   let lensFrame = 0;
 
@@ -231,6 +260,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         }
       }
     }
+    for (const [index, diamond] of [[lastDeposit, false], [firstTopple, true]]) {
+      if (index < 0) continue;
+      const x = index % side - windowLeft, y = Math.floor(index / side) - windowTop;
+      if (x >= 0 && x < LOCAL_SIDE && y >= 0 && y < LOCAL_SIDE) {
+        drawMark(lensContext, (x + .5) * LOCAL_PITCH, (y + .5) * LOCAL_PITCH, diamond ? 9 : 5.8, diamond);
+      }
+    }
     focusInfo.textContent = `${row + 1}行${col + 1}列 · ${board[cursor]}粒 · 崩壊${counts[cursor]}回`;
   }
 
@@ -271,7 +307,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     map.value = 'surface';
     frontier = [];
     frontCells.clear();
-    lastDeposit = -1;
+    markDeposit(-1);
     saved.board.forEach((height, index) => {
       board[index] += height;
       if (board[index] >= 4) active.add(index);
@@ -308,14 +344,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if (x === 0) context.fillRect(0, y * PITCH + 2, 5, PITCH - 4);
       if (x === side - 1) context.fillRect(edge - 5, y * PITCH + 2, 5, PITCH - 4);
     }
-    if (lastDeposit >= 0) {
-      const x = (lastDeposit % side + .5) * PITCH, y = (Math.floor(lastDeposit / side) + .5) * PITCH;
-      context.strokeStyle = '#26353a';
-      context.lineWidth = 2.3;
-      context.beginPath();
-      context.arc(x, y, 5, 0, 2 * Math.PI);
-      context.stroke();
-    }
     context.strokeStyle = '#fff';
     context.lineWidth = canvas.matches(':focus-visible') ? 3 : 1;
     const x = cursor % side * PITCH;
@@ -333,6 +361,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     context.lineWidth = 2 * pen;
     context.strokeStyle = WINDOW_COLOR;
     context.strokeRect(a * PITCH + 1, b * PITCH + 1, width * PITCH - 2, height * PITCH - 2);
+    for (const [index, diamond] of [[lastDeposit, false], [firstTopple, true]]) {
+      if (index < 0) continue;
+      const cx = (index % side + .5) * PITCH, cy = (Math.floor(index / side) + .5) * PITCH;
+      drawMark(context, cx, cy, (diamond ? 32 : 19) / scaleFactor, diamond);
+    }
+    root.dataset.depositCell = lastDeposit < 0 ? '' : String(lastDeposit);
+    root.dataset.firstTopple = firstTopple < 0 ? '' : String(firstTopple);
     peek();
     root.dataset.focusCell = String(cursor);
     root.dataset.wave = String(waves);
@@ -368,7 +403,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       frontCells = active;
       const result = advanceSparseWave(board, side, active, counts);
       active = result.next;
-      lastDeposit = -1;
+      if (waitingForTopple && frontCells.has(lastDeposit)) {
+        waitingForTopple = false;
+        firstTopple = lastDeposit;
+        firstTimer = setTimeout(() => { firstTopple = -1; draw(); }, 850);
+      }
       escaped += result.lost;
       waves++;
     }
@@ -398,12 +437,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function deposit(index) {
     if (worker) endWorker();
     cursor = index;
-    lastDeposit = index;
     const quantity = Number(amount.value);
     composition = '';
     board[index] += quantity;
     totalDrops += quantity;
     if (board[index] >= 4) active.add(index);
+    markDeposit(index);
     stepPending = active.size > 0;
     note.textContent = stepPending
       ? (paused ? '砂が崩れる高さに達しました。Spaceで一波、または「波を進める」。' : '砂が崩れます。白い波の先を追ってみましょう。')
@@ -414,8 +453,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function point(event) {
     const box = canvas.getBoundingClientRect();
-    const col = Math.floor((event.clientX - box.left) * side / box.width);
-    const row = Math.floor((event.clientY - box.top) * side / box.height);
+    const col = Math.floor((event.clientX - box.left - canvas.clientLeft) * side / canvas.clientWidth);
+    const row = Math.floor((event.clientY - box.top - canvas.clientTop) * side / canvas.clientHeight);
     return row >= 0 && row < side && col >= 0 && col < side ? row * side + col : null;
   }
 
@@ -444,7 +483,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if (board[cell] >= 4) active.add(cell);
     }
     cursor = index;
-    lastDeposit = index;
+    markDeposit(index);
     stepPending = active.size > 0;
     draw();
     schedule();
@@ -453,8 +492,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (event.button !== 0) return;
     const bounds = lens.getBoundingClientRect();
     const middle = Math.floor(LOCAL_SIDE / 2);
-    const a = cursor % side + Math.floor((event.clientX - bounds.left) * LOCAL_SIDE / bounds.width) - middle;
-    const b = Math.floor(cursor / side) + Math.floor((event.clientY - bounds.top) * LOCAL_SIDE / bounds.height) - middle;
+    const a = cursor % side + Math.floor((event.clientX - bounds.left - lens.clientLeft) * LOCAL_SIDE / lens.clientWidth) - middle;
+    const b = Math.floor(cursor / side) + Math.floor((event.clientY - bounds.top - lens.clientTop) * LOCAL_SIDE / lens.clientHeight) - middle;
     if (a >= 0 && a < side && b >= 0 && b < side) deposit(b * side + a);
   }, { signal: events.signal });
   canvas.addEventListener('lostpointercapture', () => { painting = null; }, { signal: events.signal });
@@ -512,7 +551,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       frontier = [];
       frontCells.clear();
       stepPending = false;
-      lastDeposit = -1;
+      markDeposit(-1);
       markSettled();
       note.textContent = '安定した模様です。さらに砂を足すか、色を崩壊回数に替えて観察できます。';
       draw();
@@ -543,7 +582,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     scale.textContent = `地面全体 · ${side}行${side}列`;
     frontier = [];
     frontCells = new Set();
-    lastDeposit = -1;
+    markDeposit(-1);
     stopLens();
     waves = 0;
     totalDrops = 0;
@@ -570,5 +609,5 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const stopGroup = groupLaboratory(root, events.signal, reduced);
   root.dataset.ready = 'true';
 
-  return { destroy() { endWorker(); stopLens(); clearTimeout(timer); stopOrder(); stopGroup(); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
+  return { destroy() { endWorker(); stopLens(); clearTimeout(timer); clearTimeout(firstTimer); stopOrder(); stopGroup(); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
 }
