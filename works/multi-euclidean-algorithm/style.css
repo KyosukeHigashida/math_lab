@@ -211,8 +211,6 @@
 [data-example="multi-euclidean-algorithm"] .eu-signs button + button { border-left: 1px solid var(--eu-color); }
 [data-example="multi-euclidean-algorithm"] .eu-signs button:hover { background: #fff7; }
 [data-example="multi-euclidean-algorithm"] .eu-signs button:focus-visible { outline-offset: -3px; }
-[data-example="multi-euclidean-algorithm"] .eu-math { margin: .7rem 0 0; font-size: .86rem; }
-[data-example="multi-euclidean-algorithm"] .eu-math summary { cursor: pointer; }
 @media (max-width: 760px) {
   [data-example="multi-euclidean-algorithm"] .eu-panes { grid-template-columns: minmax(0, 1fr); }
 }

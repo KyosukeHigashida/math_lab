@@ -94,10 +94,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <p class="eu-status" data-walk-status aria-live="polite">現在地 <span data-walk-tex></span></p>
     </section>
   </div>
-  <details class="eu-math"><summary>切っても残るもの</summary>
-    <p>棒の差を作ることは、数直線で片方の長さだけ進み、もう片方だけ戻ることです。逆に、差に短い棒の長さを足すと元の長い棒へ戻ります。ですから、作れる整数全体はどの一手でも変わりません。</p>
-    <p>毎回、棒の長さの総和が減ります。残った正の棒がすべて同じ長さになったら、その長さが最大公約数です。元の棒はどれもその倍数で、最大公約数そのものも元の棒の整数係数で作れます。全到達点はその正負の倍数で、画面に見える金色の目盛りはその一部です。</p>
-  </details>`;
+  `;
   const get = attr => root.querySelector(`[data-${attr}]`);
   const board = get("board");
   const rows = get("rows");
