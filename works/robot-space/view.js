@@ -3,6 +3,7 @@ import { room, initial, isAllowed, forbiddenGeometry, findRoute } from './model.
 const clamp = (value,min,max) => Math.min(max,Math.max(min,value));
 const worldX = point => point.x * 100;
 const worldY = point => (room.height-point.y) * 100;
+const initialCursor = { x: 5.35, y: 1 };
 const locations = [
   { x: 2.35, y: 1.0, width: .72, height: 4.0 },
   { x: 4.42, y: 2.8, width: 1, height: 1.15 },
@@ -21,6 +22,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let state = {...initial}, barriers = locations.map(rect=>({...rect}));
   let drag = null, frame = null, path = [], scanned = [];
+  let cursor = { ...initialCursor };
   let elapsed = 0, last = null, running = false, speed = 1;
   root.classList.add('robot-space-example');
   root.innerHTML = `<div class="robot-maps">
@@ -32,12 +34,13 @@ export async function mount(root,{math=window.SiteMath}={}) {
       <circle data-body-center r="4" pointer-events="none"/>
     </svg></figure>
     <figure><figcaption>中心だけの地図 <small>地図上で行き先を選ぶ</small></figcaption>
-    <svg data-map viewBox="0 0 600 500" tabindex="0" role="button" aria-label="中心の配置空間。Enterで右側への経路を探す">
+    <svg data-map viewBox="0 0 600 500" tabindex="0" role="group" aria-label="中心の配置空間。矢印キーで行き先を動かし、Enterで経路を探す">
       <rect width="600" height="500" rx="10" class="robot-forbidden"/>
       <rect data-inset class="robot-free"/>
       <g data-buffers></g><g data-wave></g>
       <polyline data-route/>
       <circle data-goal r="11" class="robot-goal"/>
+      <path data-cursor aria-hidden="true" d="M-14 0H14 M0 -14V14 M-10 -10H10V10H-10Z"/>
       <circle data-center tabindex="0" role="button" aria-label="円盤の中心。矢印キーで移動" r="10"/>
     </svg></figure>
   </div>
@@ -50,7 +53,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
   </div>
   <details><summary>円盤の移動を、点の移動に変える</summary>
     <p>円盤の半径だけ障害物を外に広げ、壁の内側を同じ距離だけ縮めます。桃色に中心を置くと円盤が接触し、緑の部分に置くと接触しません。</p>
-    <p>地図の点模様は格子上で調べた位置です。青緑の線は、円盤が端から端まで壁と障害物から離れて通れる線分をつないだ道です。格子で道が見つからない場合も、連続空間で不可能とは限りません。</p>
+    <p>地図にフォーカスすると、矢印キーで十字の行き先を動かせます。Shiftを押すと移動幅が広がり、Enterでその点への経路を調べます。地図の点模様は格子上で調べた位置です。青緑の線は、円盤が端から端まで壁と障害物から離れて通れる線分をつないだ道です。格子で道が見つからない場合も、連続空間で不可能とは限りません。</p>
     <p>初期配置の下の通路の幅は一です。円盤の直径が通路幅以上になると接触なしには通れません。壁との接触と障害物との接触はどちらも禁止です。</p>
     <div data-display="true" data-tex="d(p, O)>r"></div>
   </details>`;
@@ -115,6 +118,14 @@ export async function mount(root,{math=window.SiteMath}={}) {
     route.removeAttribute('points');
     destination.style.visibility='hidden';
     root.dataset.route='empty';
+  }
+  function drawCursor(announce = false) {
+    root.querySelector('[data-cursor]').setAttribute('transform',
+      `translate(${worldX(cursor)} ${worldY(cursor)})`);
+    if (announce) {
+      const placement = isAllowed({...cursor,r:state.r},barriers) ? '中心を置けます' : '接触します';
+      say(`行き先の候補。横 ${cursor.x.toFixed(2)}、縦 ${cursor.y.toFixed(2)}。 ${placement}。`);
+    }
   }
   function talkPosition() {
     say(root.dataset.allowed === 'true'
@@ -219,7 +230,11 @@ export async function mount(root,{math=window.SiteMath}={}) {
       if(event.pointerId!==drag?.id) return;
       const handle=drag.handle;
       drag=null;
-      if(svg===graph&&!handle) chooseGoal(toWorld(event,svg));
+      if(svg===graph&&!handle) {
+        cursor=toWorld(event,svg);
+        drawCursor();
+        chooseGoal(cursor);
+      }
     },{signal});
     for (const name of ['pointercancel','lostpointercapture']) {
       svg.addEventListener(name,event=>{if(event.pointerId===drag?.id)drag=null;},{signal});
@@ -227,16 +242,23 @@ export async function mount(root,{math=window.SiteMath}={}) {
     svg.addEventListener('keydown',event=>{
       const block=event.target.closest('[data-block]');
       const handle=event.target.closest('[data-body],[data-center]');
-      if (event.target===graph && ['Enter',' '].includes(event.key)) {
-        event.preventDefault();
-        const stepX=state.x<room.width/2?room.width-.65:.65;
-        chooseGoal({x:stepX,y:state.y});return;
-      }
       const direction={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[event.key];
+      const scale=event.shiftKey?.35:.1;
+      if (event.target===graph) {
+        if (['Enter',' '].includes(event.key)) {
+          event.preventDefault();
+          chooseGoal(cursor);
+        } else if (direction) {
+          event.preventDefault();
+          cursor={x:clamp(cursor.x+direction[0]*scale,0,room.width),
+            y:clamp(cursor.y+direction[1]*scale,0,room.height)};
+          drawCursor(true);
+        }
+        return;
+      }
       if(!direction||(!block&&!handle)) return;
       event.preventDefault();
       const index=block?Number(block.dataset.block):null, source=block?barriers[index]:state;
-      const scale=event.shiftKey?.35:.1;
       move({x:source.x+direction[0]*scale,y:source.y+direction[1]*scale},index);
     },{signal});
   }
@@ -253,6 +275,8 @@ export async function mount(root,{math=window.SiteMath}={}) {
   root.querySelector('[data-reset]').addEventListener('click',()=>{
     clearPlan();
     state={...initial};
+    cursor={...initialCursor};
+    drawCursor();
     barriers=locations.map(rect=>({...rect}));
     root.querySelector('[name=radius]').value=String(state.r);
     drawObstacles();drawPosition();talkPosition();
@@ -261,7 +285,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
   motion.addEventListener('change',()=>{
     if(motion.matches&&running){elapsed=650+Math.max(0,path.length)*70;last=null;tick(0);}
   },{signal});
-  clearPlan();drawObstacles();drawPosition();talkPosition();
+  clearPlan();drawObstacles();drawPosition();drawCursor();talkPosition();
   await math.render(root);
   root.dataset.ready='true';
   return {destroy(){suspend();events.abort();root.replaceChildren();delete root.dataset.ready;}};

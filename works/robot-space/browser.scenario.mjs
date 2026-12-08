@@ -22,6 +22,17 @@ export default async function ({ page, work, assert }) {
   await page.getByText('到着。',{exact:false}).waitFor();
   assert.equal(await work.getAttribute('data-allowed'),'true');
   await work.locator('[data-reset]').click();
+  const cursor = work.locator('[data-cursor]');
+  const oldCursor = await cursor.getAttribute('transform');
+  await map.press('Shift+ArrowUp');
+  await map.press('ArrowLeft');
+  const nextCursor = await cursor.getAttribute('transform');
+  assert.notEqual(nextCursor,oldCursor);
+  await map.press('Enter');
+  await page.waitForSelector('[data-example][data-route="found"]');
+  await page.getByText('到着。',{exact:false}).waitFor();
+  assert.equal(await work.getAttribute('data-position'),'5.250,1.350');
+  await work.locator('[data-reset]').click();
   await work.locator('[name=radius]').fill('0.55');
   await map.press('Enter');
   await page.waitForSelector('[data-example][data-route="not-found"]');

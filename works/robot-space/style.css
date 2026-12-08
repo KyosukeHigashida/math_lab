@@ -28,3 +28,6 @@
 @media(min-width: 660px) { .robot-space-example .robot-maps {grid-template-columns: 1fr 1fr;} }
 
 .robot-space-example svg { touch-action: none; }
+
+.robot-space-example [data-cursor] { visibility: hidden; fill: none; stroke: #274564; stroke-width: 2.5; pointer-events: none; }
+.robot-space-example [data-map]:focus-visible [data-cursor] { visibility: visible; }
