@@ -74,13 +74,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <p data-hint>目印を見ると、どこを開けば貫通するかが分かります。</p>
         <button type="button" data-act="hint">要のマスを示す</button>
       </details>
-      <details class="rain-math">
-        <summary>水準と臨界確率</summary>
-        <p>各マスの高さは地形ごとに固定した一様乱数です。介入をしていないとき、四近傍を伝う水準の実験では、各マスは水準より低いと開きます。</p>
-        <div data-tex="U_{ij}<p"></div>
-        <p>開通、成分の合流、上端からの探索、最短経路を順に表示します。探索のアニメーションは最短のマス数をたどる手順で、水が流れる時間の模型ではありません。大きな成分は水準を変えても、重なりの大きい成分の色を引き継ぎます。成分を押すと白い輪郭とその大きさが現れます。同じ色だけでは連結かどうかは判定できません。合流・分裂では、開閉したマスから新しい輪郭へ切り替わります。</p>
-        <p>ヒントの水準はこの有限な地形を上端から下端まで通す値です。無限の正方格子で無限成分が現れる確率の閾値とは別です。手動介入は高さを残したまま開閉を固定し、独立な確率模型の条件を変更します。</p>
-      </details>
+
     </section>`;
   const q = selector => root.querySelector(selector);
   const canvas = q('[data-map]');

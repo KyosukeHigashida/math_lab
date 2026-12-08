@@ -31,7 +31,7 @@
 .rain-connect button, .rain-connect select { font: inherit; font-size: .82rem; min-height: 44px; color: inherit; background: #fafbf8; border: 1px solid #9aafbb; border-radius: 4px; padding: 5px 9px; }
 .rain-connect button:not(:disabled), .rain-connect summary { cursor: pointer; }
 .rain-connect button:disabled { opacity: .55; }
-.rain-controls label, .rain-hints, .rain-math { font-size: .84rem; }
+.rain-controls label, .rain-hints { font-size: .84rem; }
 .rain-connect details { margin-top: 12px; }
 .rain-connect details p, .rain-connect details button { margin-block: 7px; }
 @media (max-width: 640px) {
