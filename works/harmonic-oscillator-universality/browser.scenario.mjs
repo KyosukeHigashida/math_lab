@@ -92,10 +92,10 @@ export default async function ({ page, work, assert, width, browserName, settle 
   const background = page.locator('.work-background');
   await background.locator('summary').click();
   await settle();
-  const inlineMathFits=await background.locator('[data-tex] svg').evaluateAll(nodes=>
-    nodes.every(node=>node.getBoundingClientRect().height<45),
-  );
-  assert(inlineMathFits);
+  const formulas = background.locator('.work-formula svg');
+  assert.equal(await formulas.count(), 3);
+  for (const svg of await formulas.all()) assert(await svg.isVisible());
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await background.locator('summary').click();
 
   await page.emulateMedia({reducedMotion:'no-preference'});
