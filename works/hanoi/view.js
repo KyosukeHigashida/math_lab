@@ -30,6 +30,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const events = new AbortController(), signal = events.signal;
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let n = 3, current = [0, 0, 0], origin = current, selected = null, goal = null;
+  let growth = null, growthFrame = null;
   let depth = 0, inspected = null, focusSuffix = null, walked = [current], drag = null, animation = null, frame = null, playing = false, speed = 1;
   root.classList.add('hanoi-example');
   root.innerHTML = `<div class="hanoi-field">
@@ -51,6 +52,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   <div class="hanoi-settings">
     <label>円盤 <select data-count aria-label="円盤の枚数"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
     <button type="button" data-play aria-pressed="false" disabled>経路を再生</button>
+    <button type="button" data-growth-control hidden></button>
     <label>速さ <select data-speed aria-label="再生速度"><option value="0.65">ゆっくり</option><option value="1" selected>標準</option><option value="1.6">速く</option></select></label>
     <button type="button" data-reset>最初に戻す</button>
   </div>
@@ -58,12 +60,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <p>一つの点は円盤すべての置き場所です。一番上の円盤を空いた棒か、自分より大きな円盤の上へ動かせるとき、その点どうしを線で結びます。</p>
     <p>緑の線は実際に通った道。金色の点線はいまの配置から目標までの最短経路の一例です。円盤が移動するたびに、金色の道も現在地から引き直します。</p>
     <p>最大の自由な円盤を固定すると、残りは小さなハノイの塔です。淡い三角の色はその円盤を置いた棒。各組の三角をつなぐ橋は一本だけで、小さい円盤が全部もう一本の棒にあるときにだけ渡れます。</p>
-    <p>三角形の余白を押すと、まだ着いていないまとまりにも入れます。点を指すと対応する円盤の配置が盤に点線で重なります。点を選ぶと、その配置を移動の目標にできます。固定範囲の円盤をつかむと、その橋が見える階層まで一時的に引きます。</p>
+    <p>三角形の余白を押すと、まだ着いていないまとまりにも入れます。点を指すと対応する円盤の配置が盤に点線で重なります。点を選ぶと、一手で着ける点へは円盤が動き、そのほかの点は目標になります。隣の点も Shift を押しながら選べば目標にできます。固定範囲の円盤をつかむと、その橋が見える階層まで一時的に引きます。</p>
+    <p>円盤を一枚増やすと、今までのグラフは新しい大円盤の置き場所ごとに三つに現れます。続いて、大円盤を動かせる三本の橋がつながります。</p>
     <div data-display="true" data-tex="|H_n|=3^n,\\quad d((0,\\ldots,0),(2,\\ldots,2))=2^n-1"></div>
   </details>`;
   const board = root.querySelector('.hanoi-board'), graph = root.querySelector('.hanoi-graph');
   const layers = root.querySelector('[data-disks-layer]'), ghost = root.querySelector('[data-ghost]');
   const status = root.querySelector('[data-status]'), play = root.querySelector('[data-play]');
+  const growthControl = root.querySelector("[data-growth-control]");
   let route = [];
   const pivotCaption = root.querySelector("[data-pivot-caption]");
   const inspectionCaption = root.querySelector("[data-inspect-caption]");
@@ -106,8 +110,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       ? `大きい順に ${[...suffix].reverse().map(peg => names[peg]).join(" → ")} に固定 · ${visible.size} 配置`
       : `全体の ${visible.size} 配置 · ${scope.free > 1 ? "三つの小三角" : "三本の棒"}`;
     deepen.textContent = focusSuffix ? "現在の三角へ戻る" : "今いる三角へ";
-    deepen.disabled = (!focusSuffix && depth >= n - 1) || Boolean(animation);
-    up.disabled = depth === 0 || Boolean(animation);
+    deepen.disabled = (!focusSuffix && depth >= n - 1) || Boolean(animation || growth);
+    up.disabled = depth === 0 || Boolean(animation || growth);
     const [xs, ys] = [0,1].map(k => scope.states.map(s => position(s)[k]));
     const [minX, minY] = [Math.min(...xs), Math.min(...ys)];
     const width = Math.max(...xs) - minX;
@@ -123,8 +127,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     ).join("");
     const bridge = arc => arc.disk === pivot;
     const nodeRadius = scope.free >= 5 ? 2.3 : scope.free === 4 ? 3.2 : 5;
-    const hitRadius = scope.free >= 5 ? 5 : scope.free === 4 ? 8 : 14;
-    const legal = selected === null ? [] : moves(current).filter(next => changed(current,next) === selected);
+    const hitRadius = scope.free >= 5 ? 2.7 : scope.free === 4 ? 6 : 13;
+    const neighbors = moves(current);
+    const adjacent = new Set(neighbors.map(key));
+    const legal = selected === null ? [] : neighbors.filter(next => changed(current,next) === selected);
     const legalKeys = new Set(legal.map(key));
     graph.style.setProperty("--carried-ink", colors[selected ?? pivot]);
     const polygons = scope.free < 2 ? "" : [0,1,2].map(peg => {
@@ -143,11 +149,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         const id = key(s), here = id === key(current), destination = goal && id === key(goal), initial = id === key(origin);
         const [x,y] = graphPoint(s);
         const label = legalKeys.has(id) ? "選んだ円盤を " + names[s[selected]] + " の棒へ置く"
+          : (adjacent.has(id) && selected === null) ? "一手で移動できる配置 " + id
           : [here && 'いまの配置', destination && '選択した目標', initial && '初めの配置', id].filter(Boolean).join('、');
-        return `<g data-node="${id}" data-current="${here}" data-goal="${Boolean(destination)}" data-start="${initial}" data-legal-state="${legalKeys.has(id)}" role="button" tabindex="0" aria-label="${label}" transform="translate(${x} ${y})">
+        return `<g data-node="${id}" data-current="${here}" data-goal="${Boolean(destination)}" data-start="${initial}" data-adjacent="${adjacent.has(id) && selected === null}" data-legal-state="${legalKeys.has(id)}" role="button" tabindex="0" aria-label="${label}" transform="translate(${x} ${y})">
           <circle r="${hitRadius}" fill="transparent"/><circle class="hanoi-dot" r="${nodeRadius}"/>
           ${initial ? '<rect class="hanoi-start-mark" x="-8" y="-8" width="16" height="16"/>' : ''}
           ${destination ? '<path class="hanoi-goal-mark" d="M0 -15 L15 0 L0 15 L-15 0 Z"/>' : ''}
+          ${adjacent.has(id) && selected === null && !playing ? `<circle class="hanoi-adjacent-mark" r="${nodeRadius+3}"/>` : ""}
           ${here ? '<circle class="hanoi-now-mark" r="11"/>' : ''}
         </g>`;
       }).join('')}
@@ -178,12 +186,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.state = key(current);
     root.dataset.moves = String(walked.length - 1);
     root.dataset.goal = goal ? key(goal) : '';
-    play.disabled = route.length < 2;
+    play.disabled = Boolean(growth) || route.length < 2;
     root.querySelectorAll('[data-goal-key]').forEach(item => { item.hidden = !goal; });
     play.setAttribute('aria-pressed', String(playing));
     play.textContent = playing ? '一時停止' : '経路を再生';
     drawDisks();
     drawGraph();
+    if (growth) drawGrowth();
   }
 
   function hideGhost() { ghost.style.visibility = 'hidden'; }
@@ -282,7 +291,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function chooseDisk(disk) {
-    if (animation || current.indexOf(current[disk]) !== disk) return false;
+    if (animation || growth || current.indexOf(current[disk]) !== disk) return false;
     pause();
     selected = disk;
     focusSuffix = null;
@@ -352,6 +361,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function activate(event) {
     if (event.type === 'keydown' && !['Enter',' '].includes(event.key)) return;
+    if (growth) return;
     const node = event.target.closest('[data-node]');
     const peg = event.target.closest('[data-peg]');
     const disk = event.target.closest('[data-disk]');
@@ -373,8 +383,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (event.type === 'keydown') event.preventDefault();
     if (node) {
       const id = node.dataset.node;
+      const destination = [...id].map(Number);
       if (selected !== null && node.dataset.legalState === "true") place(Number(id[selected]));
-      else setGoal([...id].map(Number));
+      else if (selected === null && node.dataset.adjacent === "true" && !event.shiftKey && !animation) {
+        pause();
+        animate(destination);
+      } else setGoal(destination);
       graph.querySelector(`[data-node="${id}"]`)?.focus({preventScroll:true});
     } else if (peg) place(Number(peg.dataset.peg));
     else if (event.type === 'keydown') chooseDisk(Number(disk.dataset.disk));
@@ -391,6 +405,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.addEventListener('keydown', activate,{signal});
 
   play.addEventListener('click', () => {
+    if (growth) return;
     if (playing) { pause(); return; }
     if (!goal) return;
     playing = true;
@@ -400,15 +415,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     else routeStep();
   },{signal});
   const reset = count => {
+    stopGrowth();
     pause(); animation = null; drag = null; hideGhost();
-    n = count; depth = 0; focusSuffix = null; inspected = null;
+    n = count; root.querySelector('[data-count]').value = String(n); depth = 0; focusSuffix = null; inspected = null;
     current = Array(n).fill(0);
     origin = current; walked = [current]; selected = null; goal = null; route = [];
     status.textContent = '円盤を動かすと、グラフに足跡が残ります。';
     draw();
   };
   function changeDepth(delta) {
-    if (animation || drag) return;
+    if (animation || drag || growth) return;
     if (delta > 0 && focusSuffix) focusSuffix = null;
     else {
       depth = Math.max(0,Math.min(n-1,depth+delta));
@@ -423,10 +439,133 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   deepen.addEventListener('click', () => changeDepth(1),{signal});
   up.addEventListener('click', () => changeDepth(-1),{signal});
   root.querySelector('[data-reset]').addEventListener('click', () => reset(n),{signal});
-  root.querySelector('[data-count]').addEventListener('change', event => reset(Number(event.target.value)),{signal});
+  root.querySelector('[data-count]').addEventListener('change', event => {
+    const amount = Number(event.target.value);
+    if (amount > n) {
+      stopGrowth();
+      pause();
+      animation = null;
+      drag = null;
+      selected = null;
+      hideGhost();
+      growOne(amount);
+    } else reset(amount);
+  },{signal});
   root.querySelector('[data-speed]').addEventListener('change', event => {speed=Number(event.target.value);},{signal});
+  // All visible paths in this transition come from the two actual Hanoi graphs.
+  const fitFullGraph = ([x,y]) => [(x-250)*414/440+250, (y-165)*414/440+169];
+  function drawGrowth() {
+    const step = growth;
+    if (!step) return;
+    const timing = motion.matches ? 1 : Math.min(1, step.elapsed / 850);
+    const eased = timing * timing * (3 - 2 * timing);
+    const stroke = motion.matches ? 1 : Math.max(0, Math.min(1, (step.elapsed - 1000) / 550));
+    const interpolate = (before, after) => before.map((value, i) => value + (after[i] - value) * eased);
+    function point(state) {
+      const [before, after] = step.coordinates.get(key(state));
+      return interpolate(before, after);
+    }
+    const track = (start, end) => `M${point(start)} L${point(end)}`;
+    const vertices = Math.min(5, 19 / n);
+    graph.innerHTML = `
+      ${step.copies.map((copy, peg) => {
+        const cornerPoints = [0,1,2].map(rod => point([...Array(n-1).fill(rod), peg]));
+        return `<g data-growing-copy="${peg}" opacity="${peg ? .15 + .85 * eased : 1}">
+          <polygon class="copy-${peg}" points="${cornerPoints.map(p=>p.join(",")).join(" ")}" opacity=".8"/>
+          <g class="hanoi-links">${copy.arcs.map(({start,end}) => `<path d="${track(start,end)}"/>`).join("")}</g>
+          ${copy.states.map(state => {
+            const [x,y] = point(state);
+            return `<circle class="hanoi-dot" cx="${x}" cy="${y}" r="${vertices}"/>`;
+          }).join("")}
+        </g>`;
+      }).join("")}
+      ${step.phase === "bridges" ? `<g class="hanoi-links">${step.bridges.map(({start,end}) =>
+        `<path data-growing-bridge class="hanoi-bridge" d="${track(start,end)}" pathLength="1" stroke-dasharray="1" stroke-dashoffset="${1-stroke}"/>`).join("")}</g>` : ""}
+      <circle class="hanoi-now-mark" cx="${point(current)[0]}" cy="${point(current)[1]}" r="11"/>`;
+    if (root.dataset.growth === step.phase && step.displayedPaused === step.paused && step.displayedReduced === motion.matches) return;
+    step.displayedPaused = step.paused;
+    step.displayedReduced = motion.matches;
+    root.dataset.growth = step.phase;
+    caption.textContent = step.phase === "copies"
+      ? `${n-1}枚の配置図が三つに分かれます`
+      : `${n}枚の配置図を三本の橋がつなぎます`;
+    status.textContent = step.phase === "copies"
+      ? "新しい大円盤の置き場所ごとに、前と同じ配置図が一つずつあります。"
+      : "小さい円盤が別の棒にそろうと、大円盤を動かせます。それを結ぶのが橋です。";
+    growthControl.hidden = false;
+    growthControl.textContent = motion.matches
+      ? (step.phase === "copies" ? "橋をつなぐ" : n < step.target ? "次の円盤を加える" : "探索に戻る")
+      : step.paused ? "構造の再生を再開" : "構造の再生を停止";
+  }
+  function stopGrowth() {
+    cancelAnimationFrame(growthFrame);
+    growthFrame = null;
+    growth = null;
+    root.dataset.growth = "ready";
+    growthControl.hidden = true;
+  }
+  function growOne(target) {
+    const embed = state => [...state, 0];
+    n++;
+    current = embed(current);
+    origin = embed(origin);
+    walked = walked.map(embed);
+    goal = goal ? embed(goal) : null;
+    route = goal ? shortestRoute(current,goal).route : [];
+    depth = 0;
+    focusSuffix = null;
+    inspected = null;
+    const copies = [0,1,2].map(peg => subgraph(n,[peg]));
+    const coordinates = new Map(copies.flatMap(copy => copy.states.map(state =>
+      [key(state), [fitFullGraph(position(state.slice(0,-1))), fitFullGraph(position(state))]],
+    )));
+    growth = {
+      target, phase: "copies", elapsed: 0, last: null, paused: false,
+      copies, coordinates,
+      bridges: subgraph(n).arcs.filter(arc => arc.disk === n-1),
+    };
+    draw();
+    if (!motion.matches) growthFrame = requestAnimationFrame(growthTick);
+  }
+  function finishGrowth() {
+    const target = growth.target;
+    stopGrowth();
+    if (n < target) growOne(target);
+    else {
+      draw();
+      status.textContent = "輪の隣で光る点を押すと、円盤が一手動きます。";
+    }
+  }
+  function growthTick(now) {
+    if (!growth || growth.paused) return;
+    if (growth.last !== null) growth.elapsed += Math.min(40,now-growth.last) * speed;
+    growth.last = now;
+    if (growth.elapsed >= 1650) { finishGrowth(); return; }
+    if (growth.elapsed >= 1000) growth.phase = "bridges";
+    drawGrowth();
+    growthFrame = requestAnimationFrame(growthTick);
+  }
+  growthControl.addEventListener("click", () => {
+    if (!growth) return;
+    if (motion.matches) {
+      if (growth.phase === "copies") { growth.phase = "bridges"; drawGrowth(); }
+      else finishGrowth();
+      return;
+    }
+    growth.paused = !growth.paused;
+    growth.last = null;
+    cancelAnimationFrame(growthFrame);
+    if (!growth.paused) growthFrame = requestAnimationFrame(growthTick);
+    drawGrowth();
+  }, {signal});
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) return;
+    if (growth && !motion.matches) {
+      growth.paused = true;
+      growth.last = null;
+      cancelAnimationFrame(growthFrame);
+      drawGrowth();
+    }
     if (playing) pause();
     else if (animation && !goal) {
       pause();
@@ -434,6 +573,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
   },{signal});
   motion.addEventListener('change', () => {
+    if (growth) {
+      cancelAnimationFrame(growthFrame);
+      growth.last = null;
+      growth.paused = false;
+      if (!motion.matches) growthFrame = requestAnimationFrame(growthTick);
+      drawGrowth();
+    }
     if (motion.matches && animation) {
       pause();
       applyMove(animation.next);
@@ -444,6 +590,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.dataset.ready = 'true';
   return { destroy() {
     pause();
+    stopGrowth();
     events.abort();
     root.replaceChildren();
     delete root.dataset.ready;

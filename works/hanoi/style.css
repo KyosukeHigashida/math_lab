@@ -29,7 +29,7 @@
 .hanoi-example .hanoi-legend .key-route::before { width: 1.4em; height: 0; border: 0; border-top: 2px solid #21806d; }
 .hanoi-example .hanoi-legend .key-route::before { border-top: 2px dashed #995016; }
 .hanoi-example [data-node] { cursor: crosshair; }
-.hanoi-example .hanoi-dot { fill: #617e6b; stroke: #eef3eb; stroke-width: 1.5; }
+.hanoi-example .hanoi-dot { fill: #617e6b; stroke: #eef3eb; stroke-width: 1.5; pointer-events: none; }
 .hanoi-example [data-current=true] .hanoi-dot { fill: #255745; }
 .hanoi-example [data-goal=true] .hanoi-dot { fill: #ac652b; }
 .hanoi-example [data-node]:focus-visible .hanoi-dot { stroke: #281610; stroke-width: 3; }
@@ -87,3 +87,8 @@
 .hanoi-example [data-inspected-disks] { pointer-events: none; }
 .hanoi-example [data-inspect-caption] { font-size: .79rem; color: #4b3f66; border-inline-start: 2px dashed #5e4d7c; padding-inline-start: .45rem; }
 .hanoi-example .hanoi-board-note { min-height: 2.5em; }
+.hanoi-example .hanoi-adjacent-mark { fill: none; stroke: #3c7159; stroke-width: 1.5; pointer-events: none; }
+.hanoi-example .hanoi-graph [data-adjacent=true] { cursor: pointer; }
+.hanoi-example .hanoi-graph [data-adjacent=true]:hover .hanoi-adjacent-mark,
+.hanoi-example .hanoi-graph [data-adjacent=true]:focus-visible .hanoi-adjacent-mark { stroke: #1b4436; stroke-width: 3; }
+.hanoi-example .hanoi-graph [data-growing-copy] { pointer-events: none; }

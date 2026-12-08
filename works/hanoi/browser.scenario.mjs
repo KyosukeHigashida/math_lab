@@ -57,7 +57,19 @@ export default async function ({ page, work, assert }) {
   assert.equal(await work.getAttribute('data-view-depth'),'1');
   assert(await work.locator('[data-node="112"][data-current=true]').isVisible());
   await work.locator('[data-count]').selectOption('5');
+  const growth = work.locator('[data-growth-control]');
+  for (const count of [4,5]) {
+    assert.equal(await work.getAttribute('data-growth'),'copies');
+    assert.equal(await work.locator('[data-growing-copy]').count(),3);
+    assert.equal(await work.locator('[data-growing-bridge]').count(),0);
+    assert.equal((await work.getAttribute('data-state')).length,count);
+    await growth.click();
+    assert.equal(await work.getAttribute('data-growth'),'bridges');
+    assert.equal(await work.locator('[data-growing-bridge]').count(),3);
+    await growth.click();
+  }
   assert.equal(await work.getAttribute('data-visible'),'243');
+  assert.equal(await work.getAttribute('data-state'),'11200');
   for(let i=0;i<4;i++) await work.locator('[data-deepen]').click();
   assert.equal(await work.getAttribute('data-visible'),'3');
   await work.locator('[data-up]').click();
@@ -79,4 +91,27 @@ export default async function ({ page, work, assert }) {
   await page.waitForSelector('[data-example][data-state="222"]');
   assert.equal(await work.getAttribute('data-inspected'),'');
   await work.locator('[data-reset]').click();
+  const before = work.locator('[data-node="100"]');
+  assert.equal(await before.getAttribute('data-adjacent'),'true');
+  await before.click();
+  await page.waitForSelector('[data-example][data-state="100"]');
+  assert.equal(await work.getAttribute('data-goal'),'');
+  assert.equal(await work.getAttribute('data-moves'),'1');
+  await work.locator('[data-node="200"]').press('Shift+Enter');
+  assert.equal(await work.getAttribute('data-state'),'100');
+  assert.equal(await work.getAttribute('data-goal'),'200');
+  await work.locator('[data-count]').selectOption('4');
+  assert.equal(await work.getAttribute('data-growth'),'copies');
+  await growth.click();
+  await growth.click();
+  assert.equal(await work.getAttribute('data-goal'),'2000');
+  await work.locator('[data-node="2000"]').click();
+  await page.waitForSelector('[data-example][data-state="2000"]');
+  await work.locator('[data-count]').selectOption('3');
+  await work.locator('[data-count]').selectOption('5');
+  await work.locator('[data-reset]').click();
+  assert.equal(await work.getAttribute('data-growth'),'ready');
+  assert.equal(await work.getAttribute('data-state'),'0000');
+  assert.equal(await work.locator('[data-count]').inputValue(),'4');
+  await work.locator('[data-count]').selectOption('3');
 }
