@@ -3,7 +3,7 @@
   "title": "確率の運搬屋",
   "field": "最適輸送",
   "description": "同じ荷物を同じ場所へ。運び方だけで費用が変わる。",
-  "action": "丸い荷物を四角い届け先へドラッグしてください。",
+  "action": "色のついた荷物をつまみ、四角い届け先へ運ぼう。二本の線を選ぶと行先を交換できる。",
   "date": "2026-12-08",
   "tone": "sage",
   "productionSpec": "docs/production/2026-12-08/05-optimal-transport.md",
@@ -22,9 +22,6 @@
     "status": "unreviewed"
   },
   "aiValidation": {
-    "status": "passed",
-    "date": "2026-12-08",
-    "revision": "dceb27ea82f535bb4283c00f1b6db322d8a8bddd",
-    "note": "npm test・build、Chromium 1360px/390pxの共通・作品別シナリオに成功。390pxのタッチ入力、キーボード、数式、リセット、独立マウントを確認。著者評価とは別の記録。"
+    "status": "unverified"
   }
 }

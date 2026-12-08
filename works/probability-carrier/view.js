@@ -1,290 +1,390 @@
-import {
-  examples,
-  tokens,
-  planInfo,
-  optimum,
-  dual,
-  certificate,
-  distance,
-} from "./model.js";
+import { examples, tokens, planInfo, optimum, dual, certificate, distance } from "./model.js";
+
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+const origin = [72, 382];
+const unit = 76;
+const position = ([x, y]) => [origin[0] + x * unit, origin[1] - y * unit];
+let mountId = 0;
+const colors = ["#f3be7b", "#9ce0c8", "#f9de8e", "#b6c7ff"];
+
 export async function mount(root, { math = window.SiteMath } = {}) {
   await math.ready;
-  const events = new AbortController();
-  let state = structuredClone(examples.greedy),
-    assignment = [null, null],
-    saved = null,
-    compare = false,
-    showDual = false,
-    f = Array(4).fill(0),
-    selected = [],
-    edit = false,
-    disposed = false,
-    queue = Promise.resolve(),
-    drag = null,
+  const events = new AbortController(), signal = events.signal;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const helpId = `pc-keys-${++mountId}`;
+  let scenario = "greedy", mode = "cargo";
+  let state, assignment, heights, best, drag, chosenCargo, chosenRoute, notice, saved;
+  let disposed = false, frame = 0, motion = null, queue = Promise.resolve();
+  let progress = 1, velocity = 1;
+  root.innerHTML = `
+    <div class="pc-stage">
+      <svg viewBox="0 0 606 444" role="group" aria-label="荷物と届け先。Tabで点を選びEnterで操作。" aria-describedby="${helpId}">
+        <g data-map></g><g data-motion></g><g data-prompt></g>
+      </svg>
+      <div class="pc-legend"><span class="origin-key">出発点</span><span class="dest-key">届け先</span><span>破線は比較する計画</span></div>
+    </div>
+    <p class="pc-feedback" role="status"></p>
+    <div class="pc-controls">
+      <label>題材 <select data-scenario><option value="greedy">直線の配達</option><option value="garden">庭の配達</option></select></label>
+      <label>触る対象 <select data-mode-choice><option value="cargo">荷物と輸送線</option><option value="position">点の位置</option><option value="dual">ポテンシャルの高さ</option></select></label>
+      <button data-reset>リセット</button>
+    </div>
+    <details class="pc-lab">
+      <summary>比較と再生</summary><div class="pc-controls">
+        <label><input type="checkbox" data-compare> 最適な割当を重ねる</label>
+        <button data-play>輸送を再生</button>
+        <label>速さ <select data-speed><option value=".5">ゆっくり</option><option value="1" selected>通常</option><option value="2">速く</option></select></label>
+        <button data-save>計画を保存</button><button data-restore>保存した計画に戻す</button>
+        <button data-certificate>最適性を示す高さの例</button>
+      </div>
+    </details>
+    <details><summary>操作の補足</summary><p id="${helpId}">荷物は届け先からも動かせます。出発点に戻すと割当を取り消せます。線を二本選ぶと行先を交換します。キーボードは Tab で荷物・届け先・線を選び、Enter または Space。位置や高さの編集では矢印キーで動かせます。</p></details>
+    <details><summary>数学の解説</summary>
+      <p>曲線は割当を読むための案内です。輸送の再生では荷物が直線を移動し、費用も直線距離で測ります。未完成の費用は分布間の距離ではありません。近い荷物を先に運ぶと、残りが遠回りすることがあります。</p>
+      <p data-tex="W_1(\\mu,\\nu)=\\min_{\\pi}\\sum_{ij}d_{ij}\\pi_{ij}"></p>
+      <p data-tex="|f_i-f_j|\\le d_{ij},\\qquad\\sum_i f_i(\\mu_i-\\nu_i)\\le W_1"></p>
+      <p>高さの画面は見やすさのための投影です。制約は画面の傾きではなく、数式の通り実際の点間距離と高さの差で判定します。荷物一個の質量は全荷物数の逆数です。</p>
+      <p data-result></p>
+    </details>`;
+  const svg = root.querySelector("svg"), map = svg.querySelector("[data-map]");
+  const motionLayer = svg.querySelector("[data-motion]"), prompt = svg.querySelector("[data-prompt]");
+  const feedback = root.querySelector(".pc-feedback");
+  const source = () => tokens(state.supply);
+
+  function reset() {
+    stopMotion();
+    state = structuredClone(examples[scenario]);
+    assignment = source().map(() => null);
+    heights = state.points.map(() => 0);
+    best = optimum(state);
+    chosenCargo = chosenRoute = null;
+    drag = saved = null;
     notice = "";
-  root.innerHTML = `<div class="toolbar"><button data-example="greedy">直線の配達</button><button data-example="garden">庭の配達</button><button data-edit aria-pressed="false">点の位置を編集</button><button data-reset>リセット</button></div><div class="stage"><svg viewBox="0 0 660 420" aria-label="荷物を届け先へ運ぶ共通の座標空間"></svg><p class="legend">丸：供給 ／ 四角：需要。丸から四角へドラッグ。位置編集では点そのものを動かせます。弧は割当の案内線で、費用は点間の直線距離。実線は自分、破線は最適計画。</p></div><div class="status" aria-live="polite"></div><div class="panels"><section class="panel"><h3>自分の配達計画</h3><div data-list></div><div class="actions"><button data-swap>選んだ二本の行先を交換</button><button data-save>計画を保存</button><button data-restore>保存した計画へ戻す</button></div><label>荷物 <select data-token aria-label="運ぶ荷物"></select></label><label>届け先 <select data-destination aria-label="届け先"></select></label><button data-assign>届ける</button><div class="actions"><button data-compare>最適計画と比較する</button></div><p data-saved class="legend"></p></section><section class="panel"><h3>位置を動かす・下界を作る</h3><label>点 <select data-point aria-label="編集する点"></select></label><div class="actions"><button data-move="left">左へ</button><button data-move="right">右へ</button><button data-move="up">上へ</button><button data-move="down">下へ</button></div><button data-dual>費用の下界を作る</button><div data-dual-panel hidden><p>各点の高さを変え、傾きの制約を保つと下界になります。</p><div data-potentials></div><button data-certificate>最適性の証明例を試す</button><p data-dual-status></p></div></section></div><div data-result class="formula"></div><details><summary>運んだあとで：確率と輸送</summary><p>完成した計画だけを比較します。近い届け先から選ぶと、残りの荷物が遠回りすることがあります。二本の行先を交換して比べてください。線が交差するだけで非最適とは断定できません。</p><p data-tex="W_1(\\mu,\\nu)=\\min_{\\pi}\\sum_{ij}d_{ij}\\pi_{ij}"></p><p data-tex="|f_i-f_j|\\le d_{ij},\\qquad\\sum_i f_i(\\mu_i-\\nu_i)\\le W_1"></p><p>荷物一個の質量は全荷物数の逆数。費用の総和をその個数で割り、確率分布の輸送費に正規化します。最適解は複数あることもあります。</p></details>`;
-  const svg = root.querySelector("svg");
-  svg.style.touchAction = "none";
-  const pos = (p) => [80 + p[0] * 80, 380 - p[1] * 80];
-  function draw() {
-    if (disposed) return;
-    const src = tokens(state.supply),
-      info = planInfo(state, assignment),
-      best = optimum(state),
-      d = dual(state, f);
-    let drawing = "";
-    for (let i = 0; i <= 6; i++)
-      drawing += `<path d="M${80 + i * 80} 25V365" stroke="#e0e4d9"/>`;
-    function lines(a, ghost) {
-      const groups = new Map();
-      a.forEach((j, i) => {
-        if (j !== null) {
-          const k = src[i] + "," + j;
-          groups.set(k, (groups.get(k) || 0) + 1);
-        }
-      });
-      return [...groups]
-        .map(([k, n]) => {
-          const [i, j] = k.split(",").map(Number),
-            p = pos(state.points[i]),
-            q = pos(state.points[j]);
-          const bend = (ghost ? 1 : -1) * (48 + 12 * i),
-            c = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + bend],
-            dx = q[0] - p[0],
-            dy = q[1] - p[1],
-            len = Math.hypot(dx, dy) || 1,
-            m = [(p[0] + 2 * c[0] + q[0]) / 4, (p[1] + 2 * c[1] + q[1]) / 4];
-          return `<path d="M${p}Q${c} ${q}" fill="none" stroke="${ghost ? "#b66a47" : "#307c71"}" stroke-width="${(8 * n) / src.length}" ${ghost ? 'stroke-dasharray="7 6"' : ""}/><path d="M${m[0] - (dx / len) * 8 - (dy / len) * 5},${m[1] - (dy / len) * 8 + (dx / len) * 5}L${m[0]},${m[1]}L${m[0] - (dx / len) * 8 + (dy / len) * 5},${m[1] - (dy / len) * 8 - (dx / len) * 5}" fill="none" stroke="${ghost ? "#b66a47" : "#307c71"}" stroke-width="2"/>`;
-        })
-        .join("");
+    mode = "cargo";
+    root.querySelector("[data-mode-choice]").value = mode;
+    root.querySelector("[data-compare]").checked = false;
+  }
+
+  function stations() {
+    return state.points.map(position);
+  }
+  function raised(i) {
+    const [x, y] = position(state.points[i]);
+    return [x, y - heights[i] * 16];
+  }
+  function parcelPosition(index, pointIndex = assignment[index] ?? source()[index]) {
+    const [x, y] = position(state.points[pointIndex]);
+    const peers = source().map((_, i) => i)
+      .filter(i => (assignment[i] ?? source()[i]) === pointIndex);
+    const rank = peers.indexOf(index);
+    return [x + (rank < 0 ? 0 : (rank - (peers.length - 1) / 2) * 20), y - 38];
+  }
+  function routePath(i, destination, comparison = false) {
+    const p = position(state.points[source()[i]]), q = position(state.points[destination]);
+    const bend = (comparison ? 1 : -1) * (22 + i * 15);
+    return `M${p}Q${(p[0] + q[0]) / 2},${(p[1] + q[1]) / 2 + bend} ${q}`;
+  }
+  function violations() {
+    const failures = [];
+    for (let i = 0; i < heights.length; i++)
+      for (let j = 0; j < i; j++) {
+        const delta = Math.abs(heights[i] - heights[j]);
+        const bound = distance(state.points[i], state.points[j]);
+        if (delta > bound + 1e-8) failures.push({ i, j, delta, bound });
+      }
+    return failures.sort((a, b) => (b.delta - b.bound) - (a.delta - a.bound));
+  }
+  function drawMap() {
+    const active = document.activeElement?.dataset.focus, positions = stations();
+    const routes = mode === "dual" ? "" : assignment.map((dest, i) => dest === null ? "" :
+      `<g role="button" tabindex="0" aria-label="荷物${i + 1}の行先を選ぶ" data-focus="route-${i}" data-route="${i}" class="pc-route ${chosenRoute === i ? "chosen" : ""}"><path d="${routePath(i, dest)}" stroke="${colors[i]}"/><path class="pc-line-hit" d="${routePath(i, dest)}"/></g>`).join("");
+    const ghost = mode !== "dual" && root.querySelector("[data-compare]").checked
+      ? best.assignment.map((dest, i) => `<path class="pc-best" d="${routePath(i, dest, true)}"/>`).join("") : "";
+    const heightScene = mode === "dual" ? `
+      ${positions.map((p, i) => `<path class="pc-stem" d="M${p}L${raised(i)}"/>`).join("")}
+      ${violations().map(({i, j}) => `<path class="pc-violation" d="M${positions[i]}L${positions[j]}M${raised(i)}L${raised(j)}"/>`).join("")}
+      ${positions.map((_, i) => `<g data-height="${i}" data-focus="height-${i}" tabindex="0" role="button" aria-label="点${i+1}の高さ ${heights[i].toFixed(2)}。上下矢印で調整">
+        <circle class="pc-handle" cx="${raised(i)[0]}" cy="${raised(i)[1]}" r="14"/>
+        <text x="${raised(i)[0]}" y="${raised(i)[1]-19}" class="pc-y-value">${heights[i].toFixed(1)}</text>
+      </g>`).join("")}` : "";
+    map.innerHTML = `
+      <path class="pc-grid" d="${Array.from({length: 7}, (_, i) => `M${origin[0] + i * unit},44V396`).join("")} ${Array.from({length:5},(_,i)=>`M53,${origin[1] - i*unit}H554`).join("")}"/>
+      ${ghost}${routes}
+      ${positions.map(([x, y], i) => {
+        const supply = state.supply[i] > 0;
+        const capacity = state.supply[i] || state.demand[i];
+        return `<g data-station="${i}" data-focus="station-${i}" ${mode === "dual" ? "" : 'tabindex="0" role="button"'}
+          aria-label="${supply ? "出発点" : "届け先"} ${i+1}、容量 ${capacity}">
+          ${supply
+            ? `<circle class="pc-supply" cx="${x}" cy="${y}" r="20"/>`
+            : `<rect class="pc-dest" x="${x-20}" y="${y-20}" width="40" height="40" rx="7"/>`}
+          <text class="pc-name" x="${x}" y="${y+39}">${supply ? "出発" : "届け先"}${i+1}</text>
+          <text class="pc-capacity" x="${x}" y="${y+5}">${capacity}</text>
+        </g>`;
+      }).join("")}
+      ${heightScene}
+      ${mode === "cargo" ? assignment.map((_, i) => {
+        const [x, y] = parcelPosition(i);
+        return `<g data-parcel="${i}" data-focus="parcel-${i}" tabindex="0" role="button" aria-label="荷物${i+1}、${assignment[i] === null ? "未配達" : "届け先"+(assignment[i]+1)}">
+          <circle class="pc-touch" cx="${x}" cy="${y}" r="19"/>
+          <circle class="pc-parcel ${chosenCargo === i ? "chosen" : ""}" cx="${x}" cy="${y}" r="11" fill="${colors[i]}"/>
+        </g>`;
+      }).join("") : ""}`;
+    if (active) map.querySelector(`[data-focus="${active}"]`)?.focus({ preventScroll: true });
+    drawMotion();
+  }
+  function drawMotion() {
+    const sourceIds = source();
+    if (motion?.docking) {
+      const t = clamp(progress * 3, 0, 1);
+      motionLayer.innerHTML = motion.docking.map(({ i, from }) => {
+        const [x, y] = parcelPosition(i);
+        return `<circle class="pc-moving" cx="${from[0] + (x-from[0])*t}" cy="${from[1] + (y-from[1])*t}" r="11" fill="${colors[i]}"/>`;
+      }).join("");
+      return;
     }
-    if (compare) drawing += lines(best.assignment, true);
-    drawing += lines(assignment, false);
-    if (showDual)
-      for (let i = 0; i < f.length; i++)
-        for (let j = 0; j < i; j++)
-          if (
-            Math.abs(f[i] - f[j]) >
-            distance(state.points[i], state.points[j]) + 1e-8
-          )
-            drawing += `<path d="M${pos(state.points[i])}L${pos(state.points[j])}" stroke="#bd4b3d" stroke-width="2" stroke-dasharray="2 3"/>`;
-    state.points.forEach((p, i) => {
-      const [x, y] = pos(p),
-        supply = state.supply[i] > 0,
-        remaining = supply
-          ? src.filter((u, k) => u === i && assignment[k] === null).length
-          : state.demand[i] - info.used[i];
-      drawing += `<g data-point-node="${i}" role="button" tabindex="0" aria-label="${supply ? "供給" : "需要"}点${i + 1}、残り${remaining}">${supply ? `<circle cx="${x}" cy="${y}" r="24" fill="#d5e6db" stroke="#286759" stroke-width="2"/>` : `<rect x="${x - 24}" y="${y - 24}" width="48" height="48" rx="5" fill="#f1ddbf" stroke="#9e7034" stroke-width="2"/>`}<text x="${x}" y="${y + 5}" text-anchor="middle" font-size="15">${remaining}</text><text x="${x}" y="${y - 32}" text-anchor="middle" font-size="13">点${i + 1}</text></g>`;
-    });
-    if (drag && !edit && drag.source !== undefined)
-      drawing += `<path d="M${pos(state.points[drag.source])}L${drag.x},${drag.y}" stroke="#34766c" stroke-width="4" stroke-dasharray="4 4"/>`;
-    svg.innerHTML = drawing;
-    root.querySelector(".status").textContent =
-      `${assignment.filter((x) => x !== null).length}/${src.length}個を配達。${info.complete ? "計画が完成しました。別の割当と比べてみよう。" : "まだ途中です。これは完成した分布間の距離ではありません。"} ${notice}`;
+    motionLayer.innerHTML = motion ? assignment.map((dest, i) => {
+      if (dest === null) return "";
+      const [ax, ay] = position(state.points[sourceIds[i]]);
+      const [bx, by] = position(state.points[dest]);
+      const duration = Math.max(.08, distance(state.points[sourceIds[i]], state.points[dest]) / Math.hypot(6, 4.4));
+      const t = Math.min(1, progress / duration);
+      return `<circle class="pc-moving" cx="${ax + (bx - ax)*t}" cy="${ay + (by - ay)*t}" r="11" fill="${colors[i]}"/>`;
+    }).join("") : "";
+  }
+  function stopMotion() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    motion = null;
+    motionLayer?.replaceChildren();
+    root.querySelector("[data-play]").textContent = "輸送を再生";
+    root.classList.remove("pc-playing");
+  }
+  function tick(now) {
+    if (!motion || motion.paused || disposed) return;
+    if (motion.previous !== null) progress += Math.min(now-motion.previous, 60) * velocity / 1700;
+    motion.previous = now;
+    drawMotion();
+    if (progress >= (motion.docking ? 1/3 : 1)) { stopMotion(); draw(); return; }
+    frame = requestAnimationFrame(tick);
+  }
+  function play() {
+    if (reduced.matches) {
+      notice = "動きを減らす設定です。輸送線の始点と終点を比較できます。";
+      draw();
+      return;
+    }
+    if (motion) {
+      motion.paused = !motion.paused;
+      motion.previous = null;
+      cancelAnimationFrame(frame);
+      if (!motion.paused) frame = requestAnimationFrame(tick);
+    } else {
+      if (!assignment.some(i => i !== null)) return;
+      progress = 0;
+      motion = { paused: false, previous: null };
+      root.classList.add("pc-playing");
+      frame = requestAnimationFrame(tick);
+    }
+    root.querySelector("[data-play]").textContent = motion.paused ? "再開" : "一時停止";
+  }
+
+  function draw({renderMath = true} = {}) {
+    drawMap();
+    const info = planInfo(state, assignment), value = dual(state, heights);
+    const failure = mode === "dual" ? violations()[0] : null;
+    const checked = root.querySelector("[data-compare]").checked;
+    const placed = assignment.filter(i=>i !== null).length;
+    const optimal = Math.abs(value.value - best.normalized) < 1e-7 && value.feasible;
     root.dataset.complete = String(info.complete);
-    root.dataset.cost = info.cost;
-    root.dataset.optimum = best.cost;
-    root.querySelector("[data-list]").innerHTML = assignment
-      .map(
-        (j, i) =>
-          `<div class="actions"><button data-select="${i}" aria-pressed="${selected.includes(i)}">荷物${i + 1}：点${src[i] + 1} → ${j === null ? "未配達" : "点" + (j + 1)}</button><button data-remove="${i}" ${j === null ? "disabled" : ""}>割当解除</button></div>`,
-      )
-      .join("");
-    const keepToken = root.querySelector("[data-token]").value,
-      keepDest = root.querySelector("[data-destination]").value,
-      keepPoint = root.querySelector("[data-point]").value;
-    root.querySelector("[data-token]").innerHTML = src
-      .map((p, i) => `<option value="${i}">荷物${i + 1}（点${p + 1}）</option>`)
-      .join("");
-    root.querySelector("[data-destination]").innerHTML = state.demand
-      .flatMap((n, i) =>
-        n ? [`<option value="${i}">点${i + 1}</option>`] : [],
-      )
-      .join("");
-    root.querySelector("[data-point]").innerHTML = state.points
-      .map((_, i) => `<option value="${i}">点${i + 1}</option>`)
-      .join("");
-    if (keepToken !== "" && src[+keepToken] !== undefined)
-      root.querySelector("[data-token]").value = keepToken;
-    if (state.demand[+keepDest])
-      root.querySelector("[data-destination]").value = keepDest;
-    if (keepPoint !== "" && state.points[+keepPoint])
-      root.querySelector("[data-point]").value = keepPoint;
+    root.dataset.cost = String(info.cost);
+    root.dataset.optimum = String(best.cost);
+    root.dataset.dualFeasible = String(value.feasible);
+    root.dataset.dualOptimal = String(optimal);
+    feedback.textContent = mode === "dual"
+      ? failure
+        ? `点${failure.i+1}と点${failure.j+1}：高さの差 ${failure.delta.toFixed(2)} が距離 ${failure.bound.toFixed(2)} を超えています。`
+        : `距離の制約を満たす高さです。下界 ${value.value.toFixed(2)}${optimal ? " は最適費用と一致します。" : "。"}`
+      : `${placed}/${assignment.length} 個を配達 · ${info.complete ? "費用" : "ここまでの費用"} ${info.normalized.toFixed(2)}${checked ? ` · 最適 ${best.normalized.toFixed(2)}` : ""}。${notice ? " " + notice : ""}`;
+    root.querySelector("[data-play]").disabled = !placed || mode === "dual";
     root.querySelector("[data-save]").disabled = !info.complete;
     root.querySelector("[data-restore]").disabled = !saved;
-    root.querySelector("[data-compare]").disabled = !info.complete;
-    root.querySelector("[data-swap]").disabled =
-      selected.length !== 2 || selected.some((i) => assignment[i] === null);
-    root.querySelector("[data-dual]").disabled = !compare;
-    root.querySelector("[data-dual-panel]").hidden = !showDual;
-    root
-      .querySelector("[data-edit]")
-      .setAttribute("aria-pressed", String(edit));
-    root.querySelector("[data-saved]").textContent = saved
-      ? `保存した計画の費用総和：${planInfo(state, saved).cost.toFixed(3)}。今の計画と同じ座標で比較。`
-      : "";
-    root.querySelector("[data-potentials]").innerHTML = f
-      .map(
-        (v, i) =>
-          `<div class="actions"><span>点${i + 1}：${v.toFixed(2)}</span><button data-f="${i},-0.25" aria-label="点${i + 1}の高さを下げる">−</button><button data-f="${i},0.25" aria-label="点${i + 1}の高さを上げる">＋</button></div>`,
-      )
-      .join("");
-    root.querySelector("[data-dual-status]").textContent = d.feasible
-      ? `制約を満たしています。下界 ${d.value.toFixed(4)}${Math.abs(d.value - best.normalized) < 1e-7 ? " は最適費用と一致。これで証明できました。" : ""}`
-      : `制約違反 ${d.violation.toFixed(4)}：赤い点線の二点の高低差が大きすぎます。下界として使えません。`;
-    const tex = `\\text{費用総和}=${info.cost.toFixed(2)},\\quad\\text{正規化費用}=${info.normalized.toFixed(2)}${compare ? `\\quad W_1=${best.normalized.toFixed(2)}` : ""}`;
-    queue = queue.then(async () => {
-      if (disposed) return;
-      await math.setTex(root.querySelector("[data-result]"), tex);
-      if (!disposed) await math.render(root);
-    });
+    root.querySelector("[data-result]").dataset.tex = `\\text{費用総和}=${info.cost.toFixed(2)},\\quad W_1=${best.normalized.toFixed(2)}`;
+    if (renderMath) queue = queue.then(() => disposed ? undefined : math.render(root));
   }
-  function assign(i, j) {
+  function dock(docking) {
+    if (reduced.matches) return;
+    stopMotion();
+    progress = 0;
+    motion = { paused: false, previous: null, docking };
+    root.classList.add("pc-playing");
+    root.querySelector("[data-play]").textContent = "一時停止";
+    drawMotion();
+    frame = requestAnimationFrame(tick);
+  }
+  function assign(index, destination, from = parcelPosition(index)) {
+    stopMotion();
     const next = [...assignment];
-    next[i] = j;
-    if (planInfo(state, next).valid) {
+    next[index] = destination;
+    const info = planInfo(state, next);
+    if (info.valid) {
       assignment = next;
-      notice = "";
-    } else notice = "届け先の必要量を超えています。先の割当を解除してみよう。";
+      notice = destination === null ? "荷物を出発点に戻しました。" : "";
+    } else notice = "届け先がいっぱいです。二本の輸送線を選ぶと行先を交換できます。";
+    chosenCargo = chosenRoute = null;
+    draw();
+    if (info.valid) dock([{ i: index, from }]);
   }
-  function changed() {
-    compare = false;
-    showDual = false;
-    f = Array(state.points.length).fill(0);
-    notice = "座標を変更。保存した計画も同じ座標で再計算します。";
+  function routeChoice(index) {
+    stopMotion();
+    if (chosenRoute === index) chosenRoute = null;
+    else if (chosenRoute === null) {
+      chosenRoute = index;
+      notice = "交換するもう一本の線を選んでください。";
+    } else {
+      const previous = [index, chosenRoute].map(i => ({ i, from: parcelPosition(i) }));
+      [assignment[index], assignment[chosenRoute]] = [assignment[chosenRoute], assignment[index]];
+      chosenRoute = null;
+      notice = "二本の線の行先を交換しました。";
+      draw();
+      dock(previous);
+      return;
+    }
+    draw();
   }
-  svg.addEventListener(
-    "pointerdown",
-    (e) => {
-      const b = e.target.closest("[data-point-node]");
-      if (!b) return;
-      const i = +b.dataset.pointNode;
-      if (edit) drag = { point: i };
-      else {
-        const k = tokens(state.supply).findIndex(
-          (s, k) => s === i && assignment[k] === null,
-        );
-        if (k < 0) return;
-        const p = pos(state.points[i]);
-        drag = { source: i, token: k, x: p[0], y: p[1] };
-      }
-      svg.setPointerCapture(e.pointerId);
-    },
-    { signal: events.signal },
-  );
-  svg.addEventListener(
-    "pointermove",
-    (e) => {
-      if (!drag) return;
-      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(
-        svg.getScreenCTM().inverse(),
-      );
-      if (edit) {
-        state.points[drag.point] = [
-          Math.max(0, Math.min(6, (p.x - 80) / 80)),
-          Math.max(0, Math.min(4.3, (380 - p.y) / 80)),
-        ];
-        changed();
-      } else {
-        drag.x = p.x;
-        drag.y = p.y;
-      }
+  function setPoint(index, x, y) {
+    state.points[index] = [clamp(x,0,6), clamp(y,0,4.4)];
+    heights.fill(0);
+    best = optimum(state);
+  }
+  function coords(event) {
+    const p = new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    return [p.x,p.y];
+  }
+  function drawPrompt(point) {
+    const [x,y] = parcelPosition(drag.index);
+    prompt.innerHTML = `<path class="pc-drag-line" d="M${x},${y}L${point}"/><circle class="pc-moving" cx="${point[0]}" cy="${point[1]}" r="11" fill="${colors[drag.index]}"/>`;
+  }
+  svg.addEventListener("pointerdown", event => {
+    if (event.button !== 0 || drag) return;
+    const item = event.target.closest("[data-parcel], [data-height], [data-station]");
+    if (!item) return;
+    let index;
+    if (mode === "cargo" && item.dataset.parcel !== undefined) index = Number(item.dataset.parcel);
+    if (mode === "position" && item.dataset.station !== undefined) index = Number(item.dataset.station);
+    if (mode === "dual" && item.dataset.height !== undefined) index = Number(item.dataset.height);
+    if (index === undefined) return;
+    stopMotion();
+    const point = coords(event);
+    drag = { index, id: event.pointerId, at: point, startHeight: heights[index], moved: false };
+    if (mode === "cargo") drawPrompt(point);
+    svg.setPointerCapture(drag.id);
+    event.preventDefault();
+  }, {signal});
+  svg.addEventListener("pointermove", event => {
+    if (drag?.id !== event.pointerId) return;
+    const point = coords(event);
+    if (distance(point, drag.at) > 5) drag.moved = true;
+    if (!drag.moved) return;
+    if (mode === "cargo") drawPrompt(point);
+    else if (mode === "position") {
+      setPoint(drag.index, (point[0]-origin[0])/unit, (origin[1]-point[1])/unit);
+      draw({renderMath: false});
+    } else {
+      setHeight(drag.index, drag.startHeight + (drag.at[1]-point[1])/16);
+      draw({renderMath: false});
+    }
+  }, {signal});
+  svg.addEventListener("pointerup", event => {
+    if (drag?.id !== event.pointerId) return;
+    const { index, moved } = drag;
+    drag = null;
+    prompt.replaceChildren();
+    if (mode !== "cargo") { draw(); return; }
+    if (!moved) {
+      chosenCargo = chosenCargo === index ? null : index;
+      notice = chosenCargo === null ? "" : "届け先を選んでください。";
       draw();
-    },
-    { signal: events.signal },
-  );
-  svg.addEventListener(
-    "pointerup",
-    (e) => {
-      if (drag && !edit) {
-        const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(
-            svg.getScreenCTM().inverse(),
-          ),
-          i = state.points.findIndex(
-            (q, j) =>
-              state.demand[j] > 0 &&
-              Math.hypot(pos(q)[0] - p.x, pos(q)[1] - p.y) < 32,
-          );
-        if (i >= 0) assign(drag.token, i);
-      }
-      drag = null;
+      return;
+    }
+    const point = coords(event);
+    const candidates = stations().map((p, i) => ({ i, d: distance(p,point) }))
+      .filter(({i,d}) => d < 27 && (state.demand[i] || source()[index] === i)).sort((a,b)=>a.d-b.d);
+    const destination = candidates[0]?.i;
+    if (destination !== undefined) assign(index, state.demand[destination] ? destination : null, point);
+  }, {signal});
+  svg.addEventListener("pointercancel", () => { drag = null; prompt.replaceChildren(); }, {signal});
+  function setHeight(index, value) {
+    const [,y] = position(state.points[index]);
+    heights[index] = clamp(value, (y - 406) / 16, (y - 32) / 16);
+  }
+  function activate(item) {
+    if (item.dataset.route !== undefined) routeChoice(Number(item.dataset.route));
+    else if (mode === "cargo" && item.dataset.parcel !== undefined) {
+      chosenCargo = Number(item.dataset.parcel);
+      notice = "届け先を選んでください。";
       draw();
-    },
-    { signal: events.signal },
-  );
-  svg.addEventListener(
-    "pointercancel",
-    () => {
-      drag = null;
+    } else if (mode === "cargo" && chosenCargo !== null && item.dataset.station !== undefined) {
+      const i = Number(item.dataset.station);
+      if (state.demand[i]) assign(chosenCargo,i);
+      else if (source()[chosenCargo] === i) assign(chosenCargo,null);
+    }
+  }
+  svg.addEventListener("click", e => {
+    const item = e.target.closest("[data-route], [data-station]");
+    if (item) activate(item);
+  }, {signal});
+  svg.addEventListener("keydown", e => {
+    const item = e.target.closest("[data-focus]");
+    if (!item) return;
+    if (e.key === "Enter" || e.key === " ") activate(item);
+    else if (mode === "dual" && item.dataset.height !== undefined && ["ArrowUp","ArrowDown"].includes(e.key)) {
+      const i = Number(item.dataset.height);
+      setHeight(i, heights[i] + (e.key === "ArrowUp" ? .25 : -.25));
       draw();
-    },
-    { signal: events.signal },
-  );
-  root.addEventListener(
-    "click",
-    (e) => {
-      const b = e.target.closest("button");
-      if (!b) return;
-      if (b.dataset.example || b.hasAttribute("data-reset")) {
-        state = structuredClone(examples[b.dataset.example || "greedy"]);
-        assignment = tokens(state.supply).map(() => null);
-        saved = null;
-        compare = false;
-        showDual = false;
-        f = state.points.map(() => 0);
-        selected = [];
-        edit = false;
-        notice = "";
-      } else if (b.hasAttribute("data-edit")) edit = !edit;
-      else if (b.dataset.remove !== undefined)
-        assignment[+b.dataset.remove] = null;
-      else if (b.dataset.select !== undefined) {
-        const i = +b.dataset.select;
-        selected = selected.includes(i)
-          ? selected.filter((j) => j !== i)
-          : [...selected.slice(-1), i];
-      } else if (b.hasAttribute("data-swap")) {
-        const [i, j] = selected;
-        [assignment[i], assignment[j]] = [assignment[j], assignment[i]];
-      } else if (b.hasAttribute("data-save")) saved = [...assignment];
-      else if (b.hasAttribute("data-restore")) assignment = [...saved];
-      else if (b.hasAttribute("data-assign"))
-        assign(
-          +root.querySelector("[data-token]").value,
-          +root.querySelector("[data-destination]").value,
-        );
-      else if (b.hasAttribute("data-compare")) compare = true;
-      else if (b.hasAttribute("data-dual")) showDual = true;
-      else if (b.dataset.f) {
-        const [i, d] = b.dataset.f.split(",").map(Number);
-        f[i] += d;
-      } else if (b.hasAttribute("data-certificate")) f = certificate(state);
-      else if (b.dataset.move) {
-        const i = +root.querySelector("[data-point]").value,
-          d = {
-            left: [-0.15, 0],
-            right: [0.15, 0],
-            up: [0, 0.15],
-            down: [0, -0.15],
-          }[b.dataset.move];
-        state.points[i] = state.points[i].map((x, j) =>
-          Math.max(0, Math.min(j ? 4.3 : 6, x + d[j])),
-        );
-        changed();
-      } else return;
+    } else if (mode === "position" && item.dataset.station !== undefined && e.key.startsWith("Arrow")) {
+      const i = Number(item.dataset.station), [x,y] = state.points[i];
+      setPoint(i, x + (e.key === "ArrowRight" ? .15 : e.key === "ArrowLeft" ? -.15 : 0),
+        y + (e.key === "ArrowUp" ? .15 : e.key === "ArrowDown" ? -.15 : 0));
       draw();
-    },
-    { signal: events.signal },
-  );
+    } else return;
+    e.preventDefault();
+  }, {signal});
+  root.addEventListener("change", e => {
+    if (e.target.hasAttribute("data-speed")) { velocity = Number(e.target.value); return; }
+    if (e.target.hasAttribute("data-scenario")) { scenario = e.target.value; reset(); }
+    if (e.target.hasAttribute("data-mode-choice")) { mode = e.target.value; stopMotion(); }
+    draw();
+  }, {signal});
+  root.addEventListener("click", e => {
+    const item = e.target.closest("button");
+    if (!item) return;
+    if (item.hasAttribute("data-play")) { play(); return; }
+    stopMotion();
+    if (item.hasAttribute("data-reset")) reset();
+    else if (item.hasAttribute("data-save")) { saved = [...assignment]; notice = "今の計画を保存しました。"; }
+    else if (item.hasAttribute("data-restore")) assignment = [...saved];
+    else if (item.hasAttribute("data-certificate")) {
+      mode = "dual";
+      root.querySelector("[data-mode-choice]").value = mode;
+      heights = certificate(state);
+      const lower = Math.max(...heights.map((h,i)=>(position(state.points[i])[1]-406)/16-h));
+      const upper = Math.min(...heights.map((h,i)=>(position(state.points[i])[1]-32)/16-h));
+      if (lower<=upper) heights = heights.map(h=>h+clamp(0,lower,upper));
+    }
+    draw();
+  }, {signal});
+  reduced.addEventListener("change", () => { if (reduced.matches) { stopMotion(); draw(); } }, {signal});
+  document.addEventListener("visibilitychange", () => { if (document.hidden && motion && !motion.paused) play(); }, {signal});
+  reset();
   draw();
   await queue;
   root.dataset.ready = "true";
-  return {
-    destroy() {
-      disposed = true;
-      events.abort();
-      root.replaceChildren();
-      delete root.dataset.ready;
-    },
-  };
+  return { destroy() {
+    disposed = true;
+    stopMotion();
+    events.abort();
+    root.replaceChildren();
+    delete root.dataset.ready;
+  }};
 }
