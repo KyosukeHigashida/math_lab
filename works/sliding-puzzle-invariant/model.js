@@ -45,6 +45,27 @@ export function inversionChanges(before, after) {
   };
 }
 
+// Read one legal move as adjacent exchanges in the row-major sequence.
+export function readingTrace(board, source) {
+  const next = slide(board, source);
+  if (!next) return null;
+  const tile = board[source];
+  const start = reading(board);
+  const target = reading(next).indexOf(tile);
+  let order = start;
+  const exchanges = [];
+  for (let index = start.indexOf(tile); index !== target;) {
+    const neighbor = index + Math.sign(target - index);
+    const withTile = order[neighbor];
+    const after = [...order];
+    [after[index], after[neighbor]] = [after[neighbor], after[index]];
+    exchanges.push({ withTile, order: after, changes: inversionChanges(order, after) });
+    order = after;
+    index = neighbor;
+  }
+  return { next, tile, start, exchanges };
+}
+
 export function arrowSource(blank, arrow) {
   const shift = {ArrowUp: -width, ArrowLeft: -1, ArrowRight: 1, ArrowDown: width};
   const source = blank + shift[arrow];

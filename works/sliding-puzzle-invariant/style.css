@@ -100,23 +100,20 @@
   padding-top: .35rem;
   font-size: clamp(.7rem, 1.8vw, .85rem);
 }
-.slide-lab .slide-caption h3 { font: inherit; margin: 0; }
 .slide-lab .slide-parity { font-variant-numeric: tabular-nums; font-weight: 600; color: #164e46; }
 .slide-lab .slide-parity[data-parity="1"] { color: #663a73; }
-.slide-lab .slide-arcs { display: block; width: 100%; height: clamp(2rem, 8vw, 4.8rem); overflow: visible; }
 .slide-lab .slide-arcs path { stroke: #647a8c; stroke-width: 1.4; fill: none; vector-effect: non-scaling-stroke; }
 .slide-lab .slide-arcs path[data-kind=added] { stroke: var(--slide-add); stroke-width: 2.3; }
 .slide-lab .slide-arcs path[data-kind=removed] { stroke: var(--slide-remove); stroke-width: 2; stroke-dasharray: 4 3; }
 .slide-lab .slide-arcs path[data-linked=true] { stroke-width: 3; }
 .slide-lab .slide-arcs path[data-muted=true] { opacity: .22; }
-.slide-lab .slide-order { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; }
 .slide-lab [data-chip] {
   position: relative;
   display: grid;
   place-items: center;
   cursor: pointer;
   min-width: 0;
-  min-height: 1.75rem;
+  min-height: var(--token-height);
   border: 1px solid #bac8cf;
   border-radius: .21rem;
   background: #eff3f3;
@@ -151,4 +148,98 @@
   .slide-lab .slide-pair { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
   .slide-lab .slide-change { min-height: 0; }
   .slide-lab .slide-caption { min-height: 0; }
+}
+
+.slide-lab .slide-reading {
+  --token-height: clamp(1.37rem, 3.5vw, 1.76rem);
+  --reading-height: clamp(4.7rem, 9vw, 6.3rem);
+}
+.slide-lab .slide-graph {
+  position: relative;
+  height: var(--reading-height);
+}
+.slide-lab .slide-arcs {
+  display: block;
+  overflow: visible;
+  width: 100%;
+  position: absolute;
+  inset: 0 0 var(--token-height);
+  height: calc(100% - var(--token-height));
+}
+.slide-lab .slide-order {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 2px;
+}
+.slide-lab .slide-order[hidden] { display: none; }
+.slide-lab .slide-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.slide-lab [data-reading-phase="ready"] .slide-stage { visibility: hidden; }
+.slide-lab [data-token] {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: calc(100% - .5 * var(--token-height));
+  width: calc(12.5% - 2px);
+  height: var(--token-height);
+  transform: translate(-50%, -50%);
+  border: 1px solid #bac8cf;
+  border-radius: .22rem;
+  background: #eff3f3;
+  font-size: clamp(.73rem, 2vw, .96rem);
+  font-variant-numeric: tabular-nums;
+  transition: left 360ms ease, top 390ms ease, opacity 150ms ease;
+}
+.slide-lab [data-token] b { font-weight: 500; }
+.slide-lab [data-token="0"] {
+  border-style: dashed;
+  border-color: #73888b;
+  background: #e4ebeb;
+}
+.slide-lab [data-token][data-gone=true] { opacity: 0; }
+.slide-lab [data-reading-phase="grid"] [data-token] {
+  top: calc((var(--row) + .5) * var(--token-height) + var(--row) * 2px);
+  transition: none;
+}
+.slide-lab [data-reading-phase="line"] [data-token] {
+  width: calc(100% / 9 - 2px);
+  transition-delay: calc(var(--row) * 110ms);
+}
+.slide-lab [data-reading-phase="omit"] [data-token] { width: calc(100% / 9 - 2px); }
+.slide-lab [data-token][data-focus=true] {
+  background: #ebddf1;
+  border-color: #775b84;
+}
+.slide-lab [data-token][data-hop=true] {
+  z-index: 1;
+  animation: slide-crossing 390ms ease both;
+}
+@keyframes slide-crossing {
+  0%, 100% { transform: translate(-50%, -50%); }
+  50% { transform: translate(-50%, -125%); }
+}
+.slide-lab :is([data-next], [data-unfold]) {
+  font: inherit;
+  color: #244a53;
+  background: transparent;
+  cursor: pointer;
+  padding: 0 .1rem;
+  border: 0;
+  min-height: 32px;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.slide-lab [data-next] { font-size: .8rem; min-height: 44px; }
+.slide-lab .slide-speech { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.slide-lab :is([data-next], [data-unfold]):focus-visible {
+  outline: 2px solid #332450;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .slide-lab [data-token] { transition: none; animation: none; }
 }
