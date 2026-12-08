@@ -10,3 +10,7 @@
 - 動画は操作部分を撮った短い記録。波、左右の盤、境界判定の順に場面を切り替えている。実際の着色と動きは動画と画像を確認。全体盤の粒を示す色は4粒以上をまとめ、拡大窓の数値は正確な高さを出す。再帰盤の編集は一粒加えて直ちに安定化する。逆元を構成する操作は用意していない。
 
 [改修前 1280px](evidence/post-overhaul/before-1280.png) · [改修後 1280px](evidence/post-overhaul/after-1280.png) · [改修前 390px](evidence/post-overhaul/before-390.png) · [改修後 390px](evidence/post-overhaul/after-390.png) · [操作動画](evidence/post-overhaul/operation.mp4)
+
+## 統合時の狭幅確認
+
+320pxでは燃焼判定の選択欄が右に張り出した。盤と設定を縦に積むよう変更し、初期表示と個別操作の後にページ幅が320pxに収まることを確認した。[修正後の320px画面](evidence/post-overhaul/after-320.jpg)
