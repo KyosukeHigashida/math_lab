@@ -37,3 +37,16 @@ test("tangency and norm at every intermediate point; Gauss–Bonnet for varied t
   }
   assert.throws(() => transport([1, 0, 0], [-1, 0, 0], [0, 1, 0]));
 });
+
+test("A heading relative to a great-circle course frame stays constant along the edge", async () => {
+  const {courseFrame, arc, transport, dot, norm}=await import('./model.js');
+  const a=[1,0,0], b=[0,1,0], h=[0,.6,.8];
+  for(const fraction of [0,.21,.5,.89,1]){
+    const at=arc(a,b,fraction), moved=transport(a,b,h,fraction);
+    const {forward,left}=courseFrame(a,b,at);
+    assert(Math.abs(dot(moved,forward)-.6)<1e-10);
+    assert(Math.abs(dot(moved,left)-.8)<1e-10);
+    assert(Math.abs(dot(at,forward))<1e-10);
+    assert(Math.abs(norm(left)-1)<1e-10);
+  }
+});

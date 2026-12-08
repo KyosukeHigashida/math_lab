@@ -1,6 +1,6 @@
 .holo-studio { margin-top: 18px; }
 .holo-studio .holo-stage { background: #eff2e9; border-radius: 6px; }
-.holo-studio svg { display: block; width: min(100%, 105svh); height: auto; margin: auto; user-select: none; }
+.holo-studio .holo-stage svg { display: block; width: min(100%, 105svh); height: auto; margin: auto; user-select: none; }
 .holo-studio svg [data-drag] { cursor: grab; }
 .holo-studio svg [role=button]:focus-visible { outline: 3px solid #996d28; outline-offset: 2px; }
 .holo-studio .toolbar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 10px 0; }
@@ -13,3 +13,15 @@
 .holo-studio details p { margin-block: 8px; }
 .holo-studio .formula { margin-block: 10px; }
 @media (max-width: 520px) { .holo-studio svg text { font-size: 21px; } }
+
+.holo-studio .holo-pair { display: grid; gap: .55rem; grid-template-columns: minmax(0,1fr) 160px; align-items: start; }
+.holo-studio .holo-local { margin: 0; background: #f9f8ed; border: 1px solid #d1dbd1; border-radius: .35rem; overflow: hidden; }
+.holo-studio .holo-local svg { display: block; width: 100%; height: auto; }
+.holo-studio .holo-local figcaption { padding: .2rem .5rem .55rem; font-size: .82rem; color: #32574d; }
+.holo-studio .holo-local small { color: #53635b; }
+.holo-studio .formula { overflow-x: auto; }
+@media (max-width: 570px) {
+  .holo-studio .holo-pair { grid-template-columns: 1fr; }
+  .holo-studio .holo-local { display: flex; align-items: center; }
+  .holo-studio .holo-local svg { width: 116px; flex: 0 0 auto; }
+}

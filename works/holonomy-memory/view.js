@@ -10,6 +10,7 @@ import {
   arc,
   area,
   holonomy,
+  courseFrame,
   wrap,
   validTriangle,
 } from "./model.js";
@@ -42,12 +43,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     queue = Promise.resolve(),
     drag = null,
     saved = null,
+    memories = new Map(),
     automatic = false,
     speed = 1;
   root.classList.add("holo-studio");
   root.innerHTML = `
-    <div class="holo-stage"><svg viewBox="48 15 544 420" aria-label="翡翠色の矢印を閉路の線に沿って運ぶ。頂点や金色の矢先をドラッグして編集。"></svg></div>
+    <div class="holo-pair">
+      <div class="holo-stage"><svg viewBox="48 15 544 420" aria-label="翡翠色の矢印を閉路の線に沿って運ぶ。頂点や金色の矢先をドラッグして編集。"></svg></div>
+      <figure class="holo-local">
+        <svg data-tangent viewBox="0 0 180 150" role="img" aria-label="進行方向を基準に見た、現在の接平面"></svg>
+        <figcaption>現在の接平面<br><small>右がその辺を進む向き</small></figcaption>
+      </figure>
+    </div>
     <p class="status" role="status"></p>
+    <div class="formula" data-result></div>
     <div class="toolbar">
       <label>台 <select data-mode><option value="plane">平面</option><option value="sphere">球面</option></select></label>
       <label>再生速度 <select data-speed><option value="1">標準</option><option value="0.5">ゆっくり</option><option value="2">速い</option></select></label>
@@ -55,12 +64,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <button data-save disabled>この閉路を比較に残す</button><button data-reset>初めに戻す</button>
     </div>
     <p class="legend">翡翠色の矢印の根元を線に沿ってドラッグ。金の矢先で初期方向を調整。球の余白は視点だけを回します。キーボードは頂点で矢印キー、運ぶ矢印で Enter（次の辺）または Shift＋Enter（一周）。</p>
-    <div class="formula" data-result></div>
     <details><summary>閉路が残す向きの差</summary>
-    <p>球面上では接平面も場所ごとに変わります。各辺に沿う平行移動は、大円を運ぶ三次元回転そのものです。薄い金の矢印を出発点に残し、戻った矢印と比較します。紫の破線は比較に残した閉路です。</p>
+    <p>球面上では接平面も場所ごとに変わります。同じ辺を進む間、矢印と進行方向のなす角は一定です。頂点で次の辺へ向きを変えると、基準にする進行方向が切り替わります。帰ったところでは、出発時と同じ辺を基準に比較します。紫の破線は保存した閉路です。</p>
     <p data-tex="\\theta\\equiv\\operatorname{Area}_{signed}(\\triangle)\\pmod{2\\pi}"></p>
     <p>球は単位球。辺は短い大円弧です。頂点の一致・ほぼ対蹠・ほぼ一直線の三角形は編集できません。領域は向き付きの小さい側を用い、角度は一周を同一視します。</p></details>`;
-  const svg = root.querySelector("svg");
+  const svg = root.querySelector(".holo-stage svg");
+  const tangent = root.querySelector("[data-tangent]");
   svg.style.touchAction = "none";
   function camera(p) {
     const x = p[0] * Math.cos(yaw) - p[1] * Math.sin(yaw),
@@ -110,6 +119,44 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     for (let i = 0; i < 3; i++)
       for (let j = 0; j <= 48; j++) points.push(project(position(vs, i, j / 48)));
     return points.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join("") + "Z";
+  }
+  function drawTangent(vs, i, at, w) {
+    let forward, left;
+    if (mode === "sphere") {
+      ({ forward, left } = courseFrame(vs[i], vs[(i + 1) % 3], at));
+    } else {
+      const direction = add(vs[(i + 1) % 3], scale(vs[i], -1));
+      forward = norm(direction) < 1e-12 ? [1,0,0] : unit(direction);
+      left = [-forward[1], forward[0], 0];
+    }
+    const components = vector => [dot(vector,forward),dot(vector,left)];
+    const arrow2D = (vector, color, dashed = false) => {
+      const [x,y] = components(vector);
+      const line = `86,70  ${86+45*x},${70-45*y}`;
+      const arrowX = 86+45*x, arrowY = 70-45*y;
+      return `<polyline points="${line}" fill="none" stroke="${color}" stroke-width="3"
+        ${dashed ? 'stroke-dasharray="5 4"' : ''}/><path d="M${arrowX-10*x-5*y} ${arrowY+10*y-5*x}
+        L${arrowX} ${arrowY}L${arrowX-10*x+5*y} ${arrowY+10*y+5*x}" stroke="${color}" fill="none" stroke-width="2"/>`;
+    };
+    const [x,y] = components(w);
+    const angle = Math.atan2(y,x);
+    const steps=Array.from({length:25},(_,k)=>{
+      const a=angle*k/24;
+      return `${86+23*Math.cos(a)},${70-23*Math.sin(a)}`;
+    });
+    tangent.dataset.heading=angle.toFixed(5);
+    const original = mode === "sphere" ? v0 : pv;
+    tangent.innerHTML = `<rect x="3" y="3" width="174" height="144" rx="7" fill="#f9f8ed" />
+      <path d="M20 70H157 M86 17V125" stroke="#97a99d" stroke-width="1.5"/>
+      <path d="M149 66L157 70L149 74" fill="none" stroke="#97a99d" stroke-width="1.5"/>
+      <text x="119" y="89" font-size="11" fill="#586f66">進む向き</text>
+      <polyline points="${steps.join(' ')}" fill="none" stroke="#57968c" stroke-width="2"/>
+      ${step===3 ? arrow2D(original,'#9f661e',true) : ''}
+      ${arrow2D(w,'#1b706c')}
+      <circle cx="86" cy="70" r="3.5" fill="#1b706c"/>
+      <text x="90" y="122" font-size="11" fill="#3c6158">${step===3?'出発と帰還':`${i+1} 辺目`}</text>`;
+    const degrees=Math.round(angle*180/Math.PI);
+    tangent.setAttribute("aria-label",`現在の接平面。進行方向に対して矢印は ${degrees} 度`);
   }
   function draw() {
     if (disposed) return;
@@ -164,6 +211,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         fraction && mode === "sphere"
           ? transport(vs[i], vs[(i + 1) % 3], v, fraction)
           : v;
+    drawTangent(vs,i,at,w);
     if (mode === "sphere") {
       const side = cross(at, w),
         corners = [
@@ -193,29 +241,40 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.step = step;
     root.dataset.mode = mode;
     root.dataset.angle = mode === "sphere" ? holonomy(vertices, v0) : 0;
-    const statusText = step === 3 ? "出発点に帰った。金色と翡翠色の矢印を比べよう。"
-      : running || fraction > 0 ? `${step + 1} 辺目を運ぶ。矢印は動く接平面に乗っています。`
+    const statusText = step === 3 ? "出発点に帰りました。同じ接平面で金色の出発矢印と比べられます。"
+      : running || fraction > 0 ? `${step + 1} 辺目。接平面の小図では、進む向きと矢印の角度が一定です。`
       : "翡翠色の輪をつかんで、太い青緑の辺に沿って運ぶ。";
     const status = root.querySelector(".status");
     if (status.textContent !== statusText) status.textContent = statusText;
     root.querySelector("[data-pause]").disabled = !running && fraction === 0;
     root.querySelector("[data-pause]").textContent = running ? "一時停止" : "続きを運ぶ";
     root.querySelector("[data-save]").disabled = step < 3;
+    root.querySelector("[data-save]").textContent = saved ? "比較をこの閉路に更新" : "この閉路を比較に残す";
     root.dataset.fraction = fraction;
     root.dataset.saved = String(saved?.mode === mode);
   }
   function measure() {
     const output = root.querySelector("[data-result]");
-    if (!reveal) {
+    if (!reveal && !saved) {
       delete output.dataset.tex;
       output.replaceChildren();
       return;
     }
-    const angle = mode === "sphere" ? holonomy(vertices, v0) : 0;
     const degrees = value => ((value * 180) / Math.PI).toFixed(2);
-    const previous = saved?.mode === mode ? `,\\quad \\theta_{\\text{比較}}=${degrees(saved.angle)}^\\circ` : "";
-    output.dataset.tex = `\\theta=${degrees(angle)}^\\circ${previous}`;
-    queue = queue.then(() => disposed || !reveal ? undefined : math.render(root));
+    const signed = value => value.toFixed(3);
+    const measured = reveal ? (() => {
+      const angle = mode === "sphere"
+        ? Math.atan2(dot(vertices[0],cross(v0,v)),dot(v0,v))
+        : Math.atan2(cross(pv,v)[2],dot(pv,v));
+      return mode === "sphere"
+        ? `\\text{今回}\\quad A=${signed(area(vertices))}\\;\\mathrm{sr},\\quad \\theta=${degrees(angle)}^\\circ`
+        : `\\text{今回}\\quad \\theta=${degrees(angle)}^\\circ`;
+    })() : "";
+    const previous = saved ? (mode === "sphere"
+      ? `\\text{保存}\\quad A=${signed(saved.area)}\\;\\mathrm{sr},\\quad \\theta=${degrees(saved.angle)}^\\circ`
+      : `\\text{保存}\\quad \\theta=${degrees(saved.angle)}^\\circ`) : "";
+    output.dataset.tex = `\\begin{array}{l}${[measured,previous].filter(Boolean).join("\\\\")}\\end{array}`;
+    queue = queue.then(() => disposed || !output.dataset.tex ? undefined : math.render(output));
   }
   function arrive() {
     if (mode === "sphere") v = transport(vertices[step % 3], vertices[(step + 1) % 3], v);
@@ -302,7 +361,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     (e) => {
       if (!e.isPrimary || e.button !== 0 || (running && e.target.dataset.drag === "carry")) return;
       const target = e.target.dataset.drag;
-      drag = { target, x: e.clientX, y: e.clientY };
+      if (drag) return;
+      drag = { target, id:e.pointerId, x: e.clientX, y: e.clientY };
       svg.setPointerCapture(e.pointerId);
     },
     { signal: events.signal },
@@ -310,7 +370,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   svg.addEventListener(
     "pointermove",
     (e) => {
-      if (!drag) return;
+      if (drag?.id!==e.pointerId) return;
       const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(
         svg.getScreenCTM().inverse(),
       );
@@ -337,11 +397,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     },
     { signal: events.signal },
   );
-  for (const t of ["pointerup", "pointercancel"])
+  for (const t of ["pointerup", "pointercancel", "lostpointercapture"])
     svg.addEventListener(
       t,
-      () => {
-        drag = null;
+      e => {
+        if (drag?.id===e.pointerId) drag = null;
       },
       { signal: events.signal },
     );
@@ -358,7 +418,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     { signal: events.signal },
   );
   const on = (target, type, handler) => target.addEventListener(type, handler, { signal: events.signal });
-  on(root.querySelector("[data-mode]"), "change", e => { mode = e.target.value; resetWalk(); draw(); measure(); });
+  on(root.querySelector("[data-mode]"), "change", e => { mode = e.target.value; saved = memories.get(mode) ?? null; resetWalk(); draw(); measure(); });
   on(root.querySelector("[data-speed]"), "change", e => { speed = Number(e.target.value); });
   on(svg, "keydown", e => {
     const target = e.target.dataset.drag;
@@ -394,7 +454,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       [plane[1], plane[2]] = [plane[2], plane[1]];
       resetWalk();
     } else if (button.hasAttribute("data-save")) {
-      saved = { mode, points: (mode === "sphere" ? vertices : plane).map(p => [...p]), result: [...v], angle: mode === "sphere" ? holonomy(vertices, v0) : 0 };
+      saved = {
+        mode, points: (mode === "sphere" ? vertices : plane).map(p => [...p]),
+        result: [...v], angle: mode === "sphere" ? holonomy(vertices, v0) : 0,
+        area: mode === "sphere" ? area(vertices) : null,
+      };
+      memories.set(mode,saved);
       resetWalk();
     } else if (button.hasAttribute("data-reset")) {
       vertices = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
@@ -406,6 +471,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       yaw = Math.PI / 4;
       pitch = 0.955;
       saved = null;
+      memories.clear();
       resetWalk();
     } else return;
     draw();
