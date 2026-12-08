@@ -59,12 +59,9 @@ export async function mount(root, {math = window.SiteMath} = {}) {
       <button type="button" data-back>一枚はがす</button>
       <button type="button" data-reset>最初の一枚</button>
     </div>
-    <details>
-      <summary>長方形の面積で何が分かる？</summary>
-      <p>長い辺に同じ長さの正方形を添えると、短かった辺に正方形の一辺が足されます。長い辺の反対側に置いても、同じ二辺になります。最初の正方形では、四辺が同じ長さです。</p>
-      <p data-display="true" data-tex="F_1^2+F_2^2+\\cdots+F_n^2=F_nF_{n+1}"></p>
+    <details><summary>操作と図の読み方</summary>
       <p>手元の正方形はEnterで選べます。長方形の辺を押すか、選択中に矢印キーで方向を決めます。最後の一枚を図からはがして、足した長さを引く操作も試せます。</p>
-      <p><a href="../multi-euclidean-algorithm/">棒を重ねる互除法</a>では、同じように長さの差を取り出します。</p>
+
     </details>`;
   const q = selector => root.querySelector(selector);
   const board = q('[data-board]'), world = q('[data-world]'), dock = q('[data-rack]'), measures = q('[data-measures]');
