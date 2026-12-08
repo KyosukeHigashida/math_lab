@@ -1,43 +1,28 @@
-.robot-space-example {
-  margin: 24px 0;
-  padding: 20px;
-  border: 1px solid #dce1db;
-  border-radius: 6px;
-}
-.robot-space-example h4 {
-  margin: 0;
-  font-size: 18px;
-}
-.robot-space-example p {
-  font-size: 14px;
-}
-.robot-space-example > svg {
-  width: 100%;
-  display: block;
-  border: 2px solid #636c65;
-  max-width: 480px;
-  margin: 16px auto;
-}
-.robot-space-example .robot-controls {
-  display: grid;
-  gap: 10px;
-}
-.robot-space-example label {
-  display: grid;
-  grid-template-columns: 8em 1fr;
-  align-items: center;
-  font-size: 14px;
-  gap: 12px;
-}
-.robot-space-example input {
-  width: 100%;
-  min-width: 0;
-  accent-color: #32624f;
-}
-.robot-space-example [data-status] {
-  padding: 8px 12px;
-  border-left: 3px solid #32624f;
-}
-.robot-space-example[data-allowed="false"] [data-status] {
-  border-color: #ba542f;
-}
+.robot-space-example { margin-top: 1.4rem; }
+.robot-space-example .robot-maps { display: grid; gap: 1rem; }
+.robot-space-example figure { margin: 0; min-width: 0; }
+.robot-space-example figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .65rem; align-items: baseline; color: #304b43; font-size: .95rem; margin-bottom: .4rem; }
+.robot-space-example figcaption small { color: #57665e; font-size: .76rem; }
+.robot-space-example svg { display: block; width: 100%; border-radius: .65rem; }
+.robot-space-example [data-map] { cursor: crosshair; }
+.robot-space-example .robot-paper { fill: #f3eee4; stroke: #a3957d; stroke-width: 4; }
+.robot-space-example .robot-forbidden { fill: #eed1c4; }
+.robot-space-example .robot-free { fill: #e0ede0; }
+.robot-space-example [data-blocks] rect { fill: #617068; stroke: #4f5d55; stroke-width: 2; rx: 4px; cursor: grab; touch-action: none; }
+.robot-space-example [data-body] { fill: #77a7a3a8; stroke: #295b59; stroke-width: 3; cursor: grab; touch-action: none; }
+.robot-space-example [data-allowed=false] [data-body], .robot-space-example[data-allowed=false] [data-body] { fill: #d17965a9; stroke: #a5392f; }
+.robot-space-example :is([data-body-center],[data-center]) { fill: #163d41; }
+.robot-space-example [data-center] { stroke: #fbf8ea; stroke-width: 3; cursor: grab; touch-action: none; }
+.robot-space-example :is([data-center],[data-body],[data-block]):focus-visible { outline: none; stroke: #ae554a; stroke-width: 6; }
+.robot-space-example [data-wave] { fill: #689f96; opacity: .65; pointer-events: none; }
+.robot-space-example [data-route] { fill: none; stroke: #187478; stroke-width: 5; stroke-linejoin: round; pointer-events: none; }
+.robot-space-example .robot-goal { fill: #fff3d7; stroke: #a4662e; stroke-width: 3; pointer-events: none; }
+.robot-space-example .robot-status { margin: .7rem 0; min-height: 2.7em; font-size: .88rem; color: #33574b; }
+.robot-space-example .robot-settings { display: flex; align-items: center; flex-wrap: wrap; gap: .7rem; font-size: .86rem; }
+.robot-space-example .robot-settings label { display: flex; gap: .4rem; align-items: center; }
+.robot-space-example .robot-settings input { width: 6rem; accent-color: #32624f; }
+.robot-space-example .robot-settings :is(button,select) { font: inherit; min-height: 42px; padding: .35rem .6rem; border-radius: .4rem; border: 1px solid #a4b5aa; background: #f6f8f1; color: #23483e; }
+.robot-space-example .robot-settings button:disabled { opacity: .5; }
+.robot-space-example details { margin-top: 1rem; padding-block: .8rem; border-top: 1px solid #ccd6cd; }
+.robot-space-example details p { margin: .65rem 0; }
+@media(min-width: 660px) { .robot-space-example .robot-maps {grid-template-columns: 1fr 1fr;} }

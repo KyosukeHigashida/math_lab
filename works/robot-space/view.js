@@ -1,91 +1,268 @@
-import {
-  room,
-  obstacles,
-  initial,
-  isAllowed,
-  forbiddenGeometry,
-} from "./model.js";
-export async function mount(root, { math = window.SiteMath } = {}) {
+import { room, initial, isAllowed, forbiddenGeometry, findRoute } from './model.js';
+
+const clamp = (value,min,max) => Math.min(max,Math.max(min,value));
+const worldX = point => point.x * 100;
+const worldY = point => (room.height-point.y) * 100;
+const locations = [
+  { x: 2.35, y: 1.0, width: .72, height: 4.0 },
+  { x: 4.42, y: 2.8, width: 1, height: 1.15 },
+];
+function rectSVG(rect, extra = '') {
+  return `<rect x="${worldX(rect)}" y="${worldY({y:rect.y+rect.height})}" width="${rect.width*100}" height="${rect.height*100}" ${extra}/>`;
+}
+function circle(element, point) {
+  element.setAttribute('cx',worldX(point));
+  element.setAttribute('cy',worldY(point));
+}
+
+export async function mount(root,{math=window.SiteMath}={}) {
   await math.ready;
-  const events = new AbortController();
-  let state = { ...initial },
-    disposed = false,
-    queue = Promise.resolve();
-  root.classList.add("robot-space-example");
-  root.innerHTML = `<h4>ロボットの中心をどこに置ける？</h4><p>赤い帯・角の丸い領域は禁止位置、残った薄緑色が置ける中心位置です。灰色は実物の障害物。ロボットは青い円、中心は黒い点です。</p><svg viewBox="0 0 600 500" role="img" aria-label="部屋とロボットの中心の配置空間"><g transform="translate(0 500) scale(100 -100)"><rect width="6" height="5" fill="#f7dddd"/><rect data-interior fill="#edf5ed"/><g data-forbidden></g>${obstacles.map((o) => `<rect x="${o.x}" y="${o.y}" width="${o.width}" height="${o.height}" fill="#828a86"/>`).join("")}<circle data-robot fill="#527bb144" stroke="#31588c" stroke-width=".03"/><circle data-center r=".045" fill="#202b26"/></g></svg><div class="robot-controls">${[
-    ["x", "中心の横位置", 0, room.width],
-    ["y", "中心の縦位置", 0, room.height],
-    ["r", "半径", 0.1, 0.8],
-  ]
-    .map(
-      ([key, label, min, max]) =>
-        `<label>${label}<input type="range" data-coordinate="${key}" min="${min}" max="${max}" step="0.05" value="${initial[key]}" aria-label="${label}"></label>`,
-    )
-    .join(
-      "",
-    )}</div><div data-values data-display="true"></div><p data-status role="status"></p><p>壁・障害物への接触は禁止です。半径を広げると禁止領域も広がります。置けることと、出発点から連続して移動できることは別で、この図は経路の到達判定をしません。</p>`;
-  async function update(next) {
-    if (disposed) return;
-    state = next;
-    const { x, y, r } = state,
-      geo = forbiddenGeometry(r);
-    const inner = root.querySelector("[data-interior]");
-    for (const [k, v] of Object.entries({
-      x: r,
-      y: r,
-      width: room.width - 2 * r,
-      height: room.height - 2 * r,
-    }))
-      inner.setAttribute(k, v);
-    root.querySelector("[data-forbidden]").innerHTML = geo.rounded
-      .map(
-        (o) =>
-          `<rect x="${o.x}" y="${o.y}" width="${o.width}" height="${o.height}" rx="${o.radius}" fill="#f7dddd"/>`,
-      )
-      .join("");
-    for (const selector of ["[data-robot]", "[data-center]"]) {
-      const e = root.querySelector(selector);
-      e.setAttribute("cx", x);
-      e.setAttribute("cy", y);
-    }
-    root.querySelector("[data-robot]").setAttribute("r", r);
-    const allowed = isAllowed(state);
-    root.dataset.allowed = String(allowed);
-    root.dataset.radius = String(r);
-    root.querySelector("[data-status]").textContent = allowed
-      ? "置けます：円盤は壁・障害物に触れていません。"
-      : "置けません：円盤が壁・障害物に接触、または重なっています。";
-    await math.setTex(
-      root.querySelector("[data-values]"),
-      `p=(${x.toFixed(2)},${y.toFixed(2)}),\\quad r=${r.toFixed(2)},\\quad p ${allowed ? "\\in" : "\\notin"} F_r`,
-    );
+  const events = new AbortController(), signal = events.signal;
+  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let state = {...initial}, barriers = locations.map(rect=>({...rect}));
+  let drag = null, frame = null, path = [], scanned = [];
+  let elapsed = 0, last = null, running = false, speed = 1;
+  root.classList.add('robot-space-example');
+  root.innerHTML = `<div class="robot-maps">
+    <figure><figcaption>部屋 <small>円盤と障害物をつかむ</small></figcaption>
+    <svg data-room viewBox="0 0 600 500" aria-label="実空間の部屋">
+      <rect width="600" height="500" rx="10" class="robot-paper"/>
+      <g data-blocks>${barriers.map((rect,i)=>rectSVG(rect,`tabindex="0" role="button" aria-label="障害物 ${i+1}。矢印キーで移動" data-block="${i}"`)).join('')}</g>
+      <circle data-body tabindex="0" role="button" aria-label="円盤。矢印キーで移動"/>
+      <circle data-body-center r="4" pointer-events="none"/>
+    </svg></figure>
+    <figure><figcaption>中心だけの地図 <small>地図上で行き先を選ぶ</small></figcaption>
+    <svg data-map viewBox="0 0 600 500" tabindex="0" role="button" aria-label="中心の配置空間。Enterで右側への経路を探す">
+      <rect width="600" height="500" rx="10" class="robot-forbidden"/>
+      <rect data-inset class="robot-free"/>
+      <g data-buffers></g><g data-wave></g>
+      <polyline data-route/>
+      <circle data-goal r="11" class="robot-goal"/>
+      <circle data-center tabindex="0" role="button" aria-label="円盤の中心。矢印キーで移動" r="10"/>
+    </svg></figure>
+  </div>
+  <p class="robot-status" role="status"></p>
+  <div class="robot-settings">
+    <label>円盤の半径 <input type="range" name="radius" aria-label="半径" min=".15" max=".8" step=".05" value=".4"></label>
+    <button type="button" data-pause aria-pressed="false" disabled>停止</button>
+    <label>観察の速さ <select name="speed"><option value=".6">ゆっくり</option><option value="1" selected>標準</option><option value="1.7">速く</option></select></label>
+    <button type="button" data-reset>最初に戻す</button>
+  </div>
+  <details><summary>円盤の移動を、点の移動に変える</summary>
+    <p>円盤の半径だけ障害物を外に広げ、壁の内側を同じ距離だけ縮めます。桃色に中心を置くと円盤が接触し、緑の部分に置くと接触しません。</p>
+    <p>地図の点模様は格子上で調べた位置です。青緑の線は、円盤が端から端まで壁と障害物から離れて通れる線分をつないだ道です。格子で道が見つからない場合も、連続空間で不可能とは限りません。</p>
+    <p>初期配置の下の通路の幅は一です。円盤の直径が通路幅以上になると接触なしには通れません。壁との接触と障害物との接触はどちらも禁止です。</p>
+    <div data-display="true" data-tex="d(p, O)>r"></div>
+  </details>`;
+  const roomMap=root.querySelector('[data-room]'), graph=root.querySelector('[data-map]');
+  const disk=root.querySelector('[data-body]'), center=root.querySelector('[data-center]');
+  const inset=root.querySelector('[data-inset]'), wave=root.querySelector('[data-wave]');
+  const route=root.querySelector('[data-route]'), destination=root.querySelector('[data-goal]');
+  const status=root.querySelector('[role=status]'), pauseButton=root.querySelector('[data-pause]');
+  const blockNodes=[...root.querySelectorAll('[data-block]')];
+
+  function say(text) { if(status.textContent!==text) status.textContent=text; }
+
+  function drawPosition() {
+    circle(disk,state);
+    circle(center,state);
+    circle(root.querySelector('[data-body-center]'),state);
+    disk.setAttribute('r',state.r*100);
+    root.dataset.allowed=String(isAllowed(state,barriers));
+    root.dataset.position=[state.x.toFixed(3),state.y.toFixed(3)].join(',');
+    root.dataset.radius=String(state.r);
   }
-  await update(state);
-  root.addEventListener(
-    "input",
-    (e) => {
-      if (!e.target.matches("[data-coordinate]")) return;
-      const next = Object.fromEntries(
-        [...root.querySelectorAll("input")].map((el) => [
-          el.dataset.coordinate,
-          Number(el.value),
-        ]),
-      );
-      queue = queue
-        .then(() => update(next))
-        .catch(() => {
-          root.dataset.ready = "error";
-        });
-    },
-    { signal: events.signal },
-  );
-  root.dataset.ready = "true";
-  return {
-    destroy() {
-      disposed = true;
-      events.abort();
-      root.replaceChildren();
-      delete root.dataset.ready;
-    },
-  };
+
+  function drawObstacles() {
+    inset.setAttribute('x',state.r*100);
+    inset.setAttribute('y',state.r*100);
+    inset.setAttribute('width',(room.width-2*state.r)*100);
+    inset.setAttribute('height',(room.height-2*state.r)*100);
+    root.querySelector('[data-buffers]').innerHTML=forbiddenGeometry(state.r,barriers).rounded
+      .map(rect=>rectSVG(rect,`rx="${rect.radius*100}" class="robot-forbidden"`)).join('');
+    blockNodes.forEach((element,i)=>{
+      element.setAttribute('x',worldX(barriers[i]));
+      element.setAttribute('y',worldY({y:barriers[i].y+barriers[i].height}));
+    });
+  }
+
+  let drawn=0;
+  function drawWave(count) {
+    if(count===drawn) return;
+    wave.innerHTML=scanned.slice(0,count).map(point=>`<circle cx="${worldX(point)}" cy="${worldY(point)}" r="3"/>`).join('');
+    drawn=count;
+  }
+
+  function playback(text,locked=false) {
+    pauseButton.textContent=text;
+    pauseButton.disabled=locked;
+    pauseButton.setAttribute('aria-pressed',String(running));
+  }
+  function suspend() {
+    running=false;
+    cancelAnimationFrame(frame);
+    frame=null;
+    last=null;
+  }
+  function clearPlan() {
+    suspend();
+    playback('停止',true);
+    path=[];
+    scanned=[];
+    elapsed=0;
+    wave.replaceChildren();
+    drawn=0;
+    route.removeAttribute('points');
+    destination.style.visibility='hidden';
+    root.dataset.route='empty';
+  }
+  function talkPosition() {
+    say(root.dataset.allowed === 'true'
+      ? '円盤と地図の点は、同じ場所を示しています。'
+      : '円盤は壁か障害物に触れています。地図の桃色は中心を置けない場所です。');
+  }
+
+  function tick(timestamp) {
+    if (!running) return;
+    if (last!==null) elapsed+=Math.min(70,timestamp-last)*speed;
+    last=timestamp;
+    const inspection=650;
+    drawWave(Math.min(scanned.length, Math.floor(scanned.length*elapsed/inspection)));
+    if (elapsed>=inspection) {
+      root.dataset.route = path.length ? 'found' : 'not-found';
+      route.setAttribute('points',path.map(p=>[worldX(p),worldY(p)].join(',')).join(' '));
+      if (!path.length) {
+        suspend();
+        playback('停止',true);
+        say('この格子では道が見つかりません。半径を縮めるか、障害物を動かしてみてください。');
+        return;
+      }
+      const travel=(elapsed-inspection)/70;
+      const index=Math.floor(travel);
+      if (index>=path.length-1) {
+        state={...path.at(-1),r:state.r};
+        drawPosition();
+        suspend();
+        playback('停止',true);
+        say('到着。円盤は壁にも障害物にも触れず、線のとおりに通りました。');
+        return;
+      }
+      const a=path[index],b=path[index+1],t=travel-index;
+      state={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,r:state.r};
+      drawPosition();
+      say('探索でつながった道を、円盤と中心点が同時にたどります。');
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  function chooseGoal(point) {
+    clearPlan();
+    circle(destination,point);
+    destination.style.visibility='visible';
+    if (!isAllowed({...point,r:state.r},barriers)) {
+      root.dataset.route='blocked';
+      say('この点に円盤の中心を置くと接触します。緑の場所を選んでください。');
+      return;
+    }
+    if (!isAllowed(state,barriers)) {
+      root.dataset.route='blocked';
+      say('出発位置が障害物に触れています。先に円盤を自由な場所へ動かしてください。');
+      return;
+    }
+    ({path,scanned}=findRoute(state,point,state.r,barriers));
+    root.dataset.route='searching';
+    say('中心を置ける場所を、出発点から順に調べています。');
+    running=true;
+    playback('停止');
+    if (motion.matches) {
+      elapsed=650+Math.max(0,path.length)*70;
+      tick(0);
+      return;
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  function move(point, block = null) {
+    clearPlan();
+    if (block===null) {
+      state={x:clamp(point.x,0,room.width),y:clamp(point.y,0,room.height),r:state.r};
+    } else {
+      const rect=barriers[block];
+      rect.x=clamp(point.x,0,room.width-rect.width);
+      rect.y=clamp(point.y,0,room.height-rect.height);
+      drawObstacles();
+    }
+    drawPosition();
+    talkPosition();
+  }
+
+  function toWorld(event, svg) {
+    const p=new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    return {x:p.x/100,y:room.height-p.y/100};
+  }
+  for(const svg of [roomMap,graph]) {
+    svg.addEventListener('pointerdown',event=>{
+      if(event.button!==0||drag) return;
+      const block=event.target.closest('[data-block]');
+      const handle=event.target.closest('[data-body],[data-center]');
+      const pointer=toWorld(event,svg);
+      const index=block?Number(block.dataset.block):null;
+      const source=block?barriers[index]:state;
+      svg.setPointerCapture(event.pointerId);
+      drag={id:event.pointerId,index,svg,handle:Boolean(handle||block),
+        offset:{x:pointer.x-source.x,y:pointer.y-source.y}};
+    },{signal});
+    svg.addEventListener('pointermove',event=>{
+      if (event.pointerId!==drag?.id || !drag.handle) return;
+      const p=toWorld(event,svg);
+      move({x:p.x-drag.offset.x,y:p.y-drag.offset.y},drag.index);
+    },{signal});
+    svg.addEventListener('pointerup',event=>{
+      if(event.pointerId!==drag?.id) return;
+      const handle=drag.handle;
+      drag=null;
+      if(svg===graph&&!handle) chooseGoal(toWorld(event,svg));
+    },{signal});
+    for (const name of ['pointercancel','lostpointercapture']) {
+      svg.addEventListener(name,event=>{if(event.pointerId===drag?.id)drag=null;},{signal});
+    }
+    svg.addEventListener('keydown',event=>{
+      const block=event.target.closest('[data-block]');
+      const handle=event.target.closest('[data-body],[data-center]');
+      if (event.target===graph && ['Enter',' '].includes(event.key)) {
+        event.preventDefault();
+        const stepX=state.x<room.width/2?room.width-.65:.65;
+        chooseGoal({x:stepX,y:state.y});return;
+      }
+      const direction={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[event.key];
+      if(!direction||(!block&&!handle)) return;
+      event.preventDefault();
+      const index=block?Number(block.dataset.block):null, source=block?barriers[index]:state;
+      const scale=event.shiftKey?.35:.1;
+      move({x:source.x+direction[0]*scale,y:source.y+direction[1]*scale},index);
+    },{signal});
+  }
+
+  root.querySelector('[name=radius]').addEventListener('input',event=>{
+    clearPlan();state.r=Number(event.target.value);
+    drawObstacles();drawPosition();talkPosition();
+  },{signal});
+  root.querySelector('[name=speed]').addEventListener('change',event=>{speed=Number(event.target.value);},{signal});
+  pauseButton.addEventListener('click',()=>{
+    if(running) { suspend();playback('再開'); }
+    else { running=true;playback('停止');frame=requestAnimationFrame(tick); }
+  },{signal});
+  root.querySelector('[data-reset]').addEventListener('click',()=>{
+    clearPlan();
+    state={...initial};
+    barriers=locations.map(rect=>({...rect}));
+    root.querySelector('[name=radius]').value=String(state.r);
+    drawObstacles();drawPosition();talkPosition();
+  },{signal});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){suspend();playback('再開');}},{signal});
+  motion.addEventListener('change',()=>{
+    if(motion.matches&&running){elapsed=650+Math.max(0,path.length)*70;last=null;tick(0);}
+  },{signal});
+  clearPlan();drawObstacles();drawPosition();talkPosition();
+  await math.render(root);
+  root.dataset.ready='true';
+  return {destroy(){suspend();events.abort();root.replaceChildren();delete root.dataset.ready;}};
 }
