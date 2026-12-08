@@ -1,5 +1,30 @@
 import assert from 'node:assert/strict';
-export async function check(page){const root=page.locator('[data-example="torus-threads"]');await page.waitForSelector('[data-ready="true"]');assert.equal(await root.getAttribute('data-components'),'1');await root.getByRole('button',{name:'二本の輪',exact:true}).click();assert.equal(await root.getAttribute('data-components'),'2');await root.getByRole('button',{name:'三本の輪',exact:true}).click();assert.equal(await root.getAttribute('data-components'),'3');await root.locator('select').selectOption('1');await root.locator('[data-tilt]').fill('80');assert.equal(await root.getAttribute('data-components'),'3');await root.locator('[data-p]').fill('8');await root.locator('[data-q]').fill('8');assert.equal(await root.getAttribute('data-components'),'8');await root.getByRole('button',{name:'リセット'}).click();assert.equal(await root.getAttribute('data-windings'),'2,3');}
+export async function check(page) {
+  const root = page.locator('[data-example="torus-threads"]');
+  await root.locator('[data-cover]').waitFor();
+  assert.equal(await root.getAttribute('data-components'), '1');
+  const cover = root.locator('[data-cover]');
+  await cover.scrollIntoViewIfNeeded();
+  const box = await cover.boundingBox();
+  const at = (p, q) => ({ x: box.x + (17 + 15.5*p)*box.width/160, y: box.y + (143 - 15.5*q)*box.height/160 });
+  const from = at(2,3), to = at(2,4);
+  await page.mouse.move(from.x,from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x,to.y,{steps:6});
+  await page.mouse.up();
+  assert.equal(await root.getAttribute('data-components'), '2');
+  await cover.press('ArrowRight');
+  await cover.press('ArrowUp');
+  await cover.press('ArrowUp');
+  assert.equal(await root.getAttribute('data-windings'), '3,6');
+  const torus = root.locator('[data-torus]');
+  await torus.press('Enter');
+  assert.equal(await root.getAttribute('data-selected'), '0');
+  await torus.press('ArrowUp');
+  assert.equal(await root.getAttribute('data-components'), '3');
+  await root.locator('[data-reset]').click();
+  assert.equal(await root.getAttribute('data-windings'), '2,3');
+}
 
 // Standalone regression runner; start the built site on port 3000 first.
 if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file:').href) {
