@@ -1,4 +1,4 @@
-export default async function ({ page, work, assert, width, browserName }) {
+export default async function ({ page, work, assert, width, browserName, workURL }) {
   const knob = work.locator('[data-handle="4"]');
   const source = work.locator('[data-source]');
   const original = await source.getAttribute('d');
@@ -62,4 +62,53 @@ export default async function ({ page, work, assert, width, browserName }) {
   }
   await background.locator('summary').click();
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+
+  await page.goto(workURL + 'compare/');
+  const stage = page.locator('[data-example][data-ready=true]');
+  await stage.waitFor();
+  const target = stage.locator('[data-handle="4"]');
+  const control = target.locator('.eo-knob');
+  const selection = page.getByRole('combobox', { name: '表現', exact: true });
+  const radius = () => control.evaluate(node => getComputedStyle(node).r);
+  const hit = () => stage.evaluate(node => getComputedStyle(node).getPropertyValue('--art-handle-hit-radius').trim());
+  const originalRadius = await radius();
+  const originalHit = await hit();
+  await target.press('ArrowUp');
+  await stage.locator('[data-next]').click();
+  const changed = await stage.locator('[data-source]').getAttribute('d');
+  const animatedStep = await stage.getAttribute('data-stage');
+  await selection.selectOption('blueprint');
+  assert.notEqual(await radius(), originalRadius);
+  assert.equal(await hit(), originalHit);
+  assert.equal(await stage.getAttribute('data-stage'), animatedStep);
+  assert.equal(await stage.locator('[data-source]').getAttribute('d'), changed);
+
+  await control.scrollIntoViewIfNeeded();
+  const point = await control.boundingBox();
+  const centerX = point.x + point.width / 2, centerY = point.y + point.height / 2;
+  const beforeDrag = await target.getAttribute('aria-valuenow');
+  if (browserName === 'chromium' && width === 390) {
+    const input = await page.context().newCDPSession(page);
+    try {
+      await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{x: centerX, y: centerY + 14}] });
+      await input.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{x: centerX, y: centerY - 14}] });
+      await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } finally { await input.detach(); }
+  } else {
+    await page.mouse.move(centerX, centerY + 14);
+    await page.mouse.down();
+    await page.mouse.move(centerX, centerY - 14, {steps: 4});
+    await page.mouse.up();
+  }
+  assert.notEqual(await target.getAttribute('aria-valuenow'), beforeDrag, 'the larger hit target catches a drag outside the visible ring');
+  assert.equal(await target.getAttribute('data-grabbed'), null);
+  const dragged = await stage.locator('[data-source]').getAttribute('d');
+  await selection.selectOption('original');
+  assert.equal(await stage.locator('[data-source]').getAttribute('d'), dragged);
+  await page.getByRole('button', { name: '公開版に戻す' }).click();
+  assert.equal(await selection.inputValue(), 'field-notes');
+  assert.equal(await radius(), originalRadius);
+  assert.equal(await stage.locator('[data-source]').getAttribute('d'), dragged);
+  await page.goto(workURL);
+  await work.waitFor();
 }

@@ -156,19 +156,37 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function local(event) {
     return new DOMPoint(event.clientX,event.clientY).matrixTransform(graph.getScreenCTM().inverse());
   }
+  function handleAt(event) {
+    const matrix = graph.getScreenCTM();
+    if (!matrix) return -1;
+    const radius = Number(getComputedStyle(root).getPropertyValue('--art-handle-hit-radius')) || 22;
+    let nearest = -1, distance = radius;
+    for (let i = 0; i < points.length; i++) {
+      const center = new DOMPoint(X(points[i]), Y(values[i])).matrixTransform(matrix);
+      const gap = Math.hypot(center.x - event.clientX, center.y - event.clientY);
+      if (gap < distance) { nearest = i; distance = gap; }
+    }
+    return nearest;
+  }
   graph.addEventListener('pointerdown', event => {
     if (event.button !== 0 || pointer) return;
-    const handle = event.target.closest('[data-handle]');
-    if (!handle) { setProbe((local(event).x - 320)/90); return; }
-    pointer = { id:event.pointerId, index:Number(handle.dataset.handle) };
+    const index = handleAt(event);
+    if (index < 0) { setProbe((local(event).x - 320)/90); return; }
+    pointer = { id:event.pointerId, index };
     graph.setPointerCapture(event.pointerId);
-    setProbe(points[pointer.index]);
+    handles[index].dataset.grabbed = 'true';
+    handles[index].focus({ preventScroll: true });
+    setProbe(points[index]);
   }, { signal });
   graph.addEventListener('pointermove', event => {
     if (event.pointerId === pointer?.id) edit(pointer.index,(164-local(event).y)/55);
   }, { signal });
   for (const type of ['pointerup','pointercancel','lostpointercapture']) {
-    graph.addEventListener(type,event => { if (pointer?.id === event.pointerId) pointer = null; },{signal});
+    graph.addEventListener(type,event => {
+      if (pointer?.id !== event.pointerId) return;
+      delete handles[pointer.index].dataset.grabbed;
+      pointer = null;
+    },{signal});
   }
   graph.addEventListener('focusin',event => {
     if (event.target.hasAttribute('data-handle')) setProbe(points[Number(event.target.dataset.handle)]);
