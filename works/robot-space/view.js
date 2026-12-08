@@ -56,12 +56,9 @@ export async function mount(root,{math=window.SiteMath}={}) {
     <label>観察の速さ <select name="speed"><option value=".6">ゆっくり</option><option value="1" selected>標準</option><option value="1.7">速く</option></select></label>
     <button type="button" data-reset>最初に戻す</button>
   </div>
-  <details><summary>円盤の移動を、点の移動に変える</summary>
-    <p>障害物と、その丸い禁止領域は同じ物体を表します。どちらをつかんでも、もう一方が同時に動きます。円盤をつかむと、点線が最も近い壁や障害物と円周の間隔を指します。中心の地図では、同じ長さの点線が、その壁や障害物を膨らませた境目を指します。半径を変えると、地図に直前の境目が破線、その移動が金色の線で残ります。円盤の半径だけ障害物を外に広げ、壁の内側を同じ距離だけ縮めます。桃色に中心を置くと円盤が接触し、緑の部分に置くと接触しません。</p>
-    <p>地図にフォーカスすると、矢印キーで十字の行き先を動かせます。Shiftを押すと移動幅が広がり、Enterでその点への経路を調べます。地図の点模様は格子上で調べた位置です。青緑の線は、円盤が端から端まで壁と障害物から離れて通れる線分をつないだ道です。格子で道が見つからない場合も、連続空間で不可能とは限りません。</p>
-    <p>初期配置の下の通路の幅は一です。円盤の直径が通路幅以上になると接触なしには通れません。壁との接触と障害物との接触はどちらも禁止です。</p>
-    <div data-display="true" data-tex="d(p, O)>r"></div>
-  </details>`;
+  <details><summary>操作と図の読み方</summary>
+      <p>地図にフォーカスすると、矢印キーで十字の行き先を動かせます。Shiftを押すと移動幅が広がり、Enterでその点への経路を調べます。地図の点模様は格子上で調べた位置です。青緑の線は、円盤が端から端まで壁と障害物から離れて通れる線分をつないだ道です。格子で道が見つからない場合も、連続空間で不可能とは限りません。</p>
+    </details>`;
   const roomMap=root.querySelector('[data-room]'), graph=root.querySelector('[data-map]');
   const disk=root.querySelector('[data-body]'), center=root.querySelector('[data-center]');
   const inset=root.querySelector('[data-inset]');
