@@ -17,3 +17,8 @@
 .motion-workbench button, .motion-workbench select { font: inherit; padding: 7px 11px; color: inherit; background: transparent; border: 1px solid #8f9c91; border-radius: 5px; min-height: 40px; }
 .motion-workbench [data-observation] { margin: 14px 0; font-size: .94rem; }
 .motion-workbench details { border-top: 1px solid #d8dfd4; padding-top: 12px; }
+
+.motion-workbench [data-affected-band] { fill: #f3e8bb; opacity: .45; }
+.motion-workbench [data-edit-before] { fill: none; stroke: #7c5941; stroke-width: 2.5; stroke-dasharray: 5 5; }
+.motion-workbench [data-edit-delta] { fill: none; stroke: #995a25; stroke-width: 3; }
+.motion-workbench [data-edit-label] { fill: #824419; stroke: #fff9e8; stroke-width: 4; paint-order: stroke; font-size: 18px; }

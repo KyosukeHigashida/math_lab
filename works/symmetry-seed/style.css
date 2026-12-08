@@ -68,3 +68,14 @@
 [data-example="symmetry-seed"] .wallpaper-enlarged .wallpaper-study { display: none; }
 [data-example="symmetry-seed"] .wallpaper-enlarged [data-wall-result] { max-height: min(900px, 92vh); background: #164640; }
 @media (max-width: 420px) { [data-example="symmetry-seed"] .wallpaper-controls { gap: .2rem .45rem; } }
+
+[data-example="symmetry-seed"] .seed-disk-layout { display:grid; grid-template-columns:minmax(0,2fr) minmax(12rem,1fr); align-items:center; gap:1rem; }
+[data-example="symmetry-seed"] .seed-disk-controls { min-width:0; }
+[data-example="symmetry-seed"] .seed-stage { width:min(100%, 570px, 68svh); }
+[data-example="symmetry-seed"] [data-stroke-tips] { pointer-events:none; fill:#fff8df; stroke-width:2; }
+.seed-tip-original { stroke:#b57616; }
+.seed-tip-rotation { stroke:#197e79; }
+.seed-tip-reflection { stroke:#7859a3; }
+@media (max-width: 710px) {
+  [data-example="symmetry-seed"] .seed-disk-layout { grid-template-columns:minmax(0,1fr); gap:.35rem; }
+}

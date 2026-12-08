@@ -19,7 +19,6 @@ const field = index => `
       <label><span>${index === 0 ? '観察盤' : '比較盤'}の温度 <output>${defaults[index].toFixed(1)}</output></span>
         <input type="range" name="temp-${index}" min="0" max="5" step="0.1" value="${defaults[index]}" aria-label="${index === 0 ? '観察盤' : '比較盤'}の温度">
       </label>
-      ${index === 0 ? '<button type="button" data-act="play">再生</button>' : ''}
     </figcaption>
     <div class="spin-surface">
       <canvas width="${N}" height="${N}" tabindex="0" role="application"
@@ -44,6 +43,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <canvas width="${N}" height="${N}" tabindex="0" role="application" aria-label="拡大位置の見取り図" aria-description="クリックか矢印キーで、拡大する位置を移します。比較盤も同じ位置を表示します。"></canvas>
       <p>小さな見取り図で場所を選び、拡大盤で一マスずつ描けます。</p>
     </section>
+    <div class="spin-run" role="group" aria-label="時間操作">
+      <button type="button" data-act="play">再生</button>
+      <button type="button" data-act="step">一掃進める</button>
+    </div>
     <div class="spin-fields">${field(0)}${field(1)}</div>
     <p class="spin-observation" role="status"></p>
     <div class="spin-secondary">    <div class="spin-primary" role="group" aria-label="筆の設定">
@@ -55,7 +58,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     </div>
 </div>
     <div class="spin-transport" role="group" aria-label="時間発展の設定">
-      <button type="button" data-act="step">一掃進める</button>
       <label>速さ <select name="speed"><option value="0.5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label>
       <button type="button" data-act="reset">初期状態へ</button>
     </div>
@@ -89,6 +91,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const brushWidth = root.querySelector('[data-brush-width]');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let boards, rng, proposals, temperatures, point, center, pending, inspection;
+  let sweep = null, sweepTimer;
+  function clearSweep() {
+    clearTimeout(sweepTimer);
+    sweep = null;
+    delete root.dataset.sweepChanged;
+  }
   let compare = false, zoomed = false, stroke = null, playing = false, frame = 0, lastStep = 0;
 
   function report(message) { if (observation.textContent !== message) observation.textContent = message; }
@@ -168,6 +176,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if (f.canvas.width !== dims) { f.canvas.width = dims; f.canvas.height = dims; }
       if (zoomed) drawLens(f.ctx, boards[i], inspection?.results[i]);
       else { fillImage(f.image, boards[i]); f.ctx.putImageData(f.image, 0, 0); }
+      if (!zoomed && sweep) {
+        f.ctx.fillStyle = '#ffcf81';
+        for (const index of sweep[i]) f.ctx.fillRect(index % N + .15, Math.floor(index / N) + .15, .7, .7);
+      }
       const cursor = point && (zoomed ? inLens(point.y * N + point.x) : point);
       f.reticle.hidden = !cursor;
       if (cursor) {
@@ -232,6 +244,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     frame = requestAnimationFrame(tick);
   }
   function playback(next) {
+    clearSweep();
     playing = next && !document.hidden;
     root.dataset.playing = String(playing);
     play.textContent = playing ? '一時停止' : '再生';
@@ -278,7 +291,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
   function stepOnce() {
     playback(false);
-    if (zoomed) inspect(); else { advance(N * N); hint(); }
+    if (zoomed) inspect();
+    else {
+      const previous = boards.map(board => board.slice());
+      advance(N * N);
+      sweep = boards.map((board, i) => board.flatMap((spin, index) => spin === previous[i][index] ? [] : [index]));
+      root.dataset.sweepChanged = sweep.map(cells => cells.length).join(',');
+      const counts = sweep.map(cells => `${(cells.length / (N * N) * 100).toFixed(1)}%`);
+      report(`直前の一掃で向きが変わったマス ${counts[0]}${compare ? `／比較盤 ${counts[1]}` : ''}。金色の点で示します。`);
+      sweepTimer = setTimeout(() => { clearSweep(); draw(); }, 1350);
+    }
     draw();
   }
   for (const [i, f] of figures.entries()) {

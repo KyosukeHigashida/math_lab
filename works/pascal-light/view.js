@@ -121,6 +121,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
   }
 
+  function markCell(context, x, y, radius) {
+    context.strokeStyle = '#fff9ea';
+    context.lineWidth = radius * .38;
+    context.strokeRect(x - radius, y - radius, 2 * radius, 2 * radius);
+    context.strokeStyle = MARK;
+    context.lineWidth = radius * .15;
+    context.strokeRect(x - radius, y - radius, 2 * radius, 2 * radius);
+    context.fillStyle = MARK;
+    context.beginPath();
+    context.arc(x, y, radius * .21, 0, 2 * Math.PI);
+    context.fill();
+  }
+
   function drawOverview() {
     const { zoom, left, top } = camera;
     overviewContext.resetTransform();
@@ -158,18 +171,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       paint.restore();
     }
     const [x, y] = overviewPoint(selected.row, selected.column);
-    overviewContext.strokeStyle = '#fbf8f0';
-    overviewContext.lineWidth = 5 / zoom;
-    const radius = Math.max(15 / zoom, STEP * .64);
-    overviewContext.strokeRect(x - radius, y - radius, radius * 2, radius * 2);
-    overviewContext.strokeStyle = MARK;
-    overviewContext.lineWidth = 1.6 / zoom;
-    overviewContext.strokeRect(x - radius, y - radius, radius * 2, radius * 2);
-    overviewContext.fillStyle = MARK;
-    overviewContext.beginPath();
-    overviewContext.arc(x, y, 2.3 / zoom, 0, 2 * Math.PI);
-    overviewContext.fill();
+    markCell(overviewContext, x, y, Math.max(15 / zoom, STEP * .64));
   }
+
 
   function follow(instant = false) {
     cancelAnimationFrame(cameraFrame);
@@ -242,12 +246,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       }
     }
     const [x, y] = lensPoint(selected.row, selected.column);
-    paint.strokeStyle = '#fff';
-    paint.lineWidth = 5;
-    paint.strokeRect(x - 14.5, y - 14.5, 29, 29);
-    paint.strokeStyle = MARK;
-    paint.lineWidth = 2;
-    paint.strokeRect(x - 15, y - 15, 30, 30);
+    markCell(paint, x, y, 15);
     if (visible > 0) {
       for (const parent of parentCells(selected.row, selected.column)) {
         const [px, py] = lensPoint(parent.row, parent.column);
@@ -325,6 +324,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     motifContext.lineTo(left - size * pitch / 2, top + size * pitch);
     motifContext.closePath();
     motifContext.stroke();
+    const localRow = selected.row - rowStart, localCol = selected.column - columnStart;
+    markCell(motifContext, left + (localCol - localRow / 2 + .5) * pitch,
+      top + (localRow + .5) * pitch, Math.max(3.5, Math.min(15, pitch * .45)));
     root.dataset.blockShown = String(showBlock);
     root.dataset.digitWeight = String(size);
     root.dataset.digitMultiplier = String(multiplier);

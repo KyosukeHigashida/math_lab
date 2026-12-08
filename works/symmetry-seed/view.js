@@ -15,22 +15,23 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   let n = 6, mirror = true, seed = original.map(point => [...point]);
   let gesture = null, sketchKeys = false, cursor = [...original[0]];
-  let frame = 0, elapsed = 0, lastFrame = 0;
+  let frame = 0, elapsed = 0, lastFrame = 0, revealFrom = 0;
   root.innerHTML = `
     <nav class="seed-mode" aria-label="模様の種類">
       <button type="button" data-seed-mode="radial" aria-pressed="true">円盤の模様</button>
       <button type="button" data-seed-mode="wallpaper" aria-pressed="false">壁紙の模様</button>
     </nav>
     <section data-radial>
+    <div class="seed-disk-layout">
     <svg viewBox="-275 -275 550 550" class="seed-stage" tabindex="0" role="application" aria-label="対称模様を描く円盤。矢印で位置を動かし、スペースで描き始め、Enterで描き終えます。">
       <g data-plane transform="scale(1 -1)">
-        <circle r="265" class="seed-disk"/><g data-axes></g><g data-clones></g><g data-centers></g>
+        <circle r="265" class="seed-disk"/><g data-axes></g><g data-clones></g><g data-stroke-tips aria-hidden="true"></g><g data-centers></g>
         <path data-source class="seed-source"/><path data-source-hit class="seed-source-hit"/>
         <circle data-anchor class="seed-anchor" r="10"/><path data-cursor class="seed-cursor"/>
         <circle r="2.3" class="seed-origin"/>
       </g>
     </svg>
-    <p class="seed-observation" aria-live="polite"></p>
+    <div class="seed-disk-controls">
     <div class="seed-tools">
       <label>回転の分割数 <input data-n type="range" min="2" max="24" value="6"><output data-n-output>6</output></label>
       <label><input type="checkbox" data-mirror checked> 鏡映も映す</label>
@@ -38,7 +39,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <label>速さ <select data-speed><option value=".5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label>
       <button type="button" data-reset>初期状態へ</button>
     </div>
-    <p class="seed-guide">金の線が元の筆跡。青緑は回転、紫は鏡映後の回転です。金の点を中心や点線に重ねてみよう。</p>
+    <p class="seed-guide">金の線が元の筆跡。青緑は回転、紫は鏡映後の回転です。金の点を中心や点線に重ねてみよう。菱形は筆跡の末端です。</p>
+    <p class="seed-observation" aria-live="polite"></p>
+    </div></div>
     <details><summary>紋様の中の数学</summary>
       <p>筆跡のどの点にも同じ回転や鏡映を施します。丸印は筆跡の始点です。始点の像が重なっても、筆跡全体が重なるとは限りません。軸上に始点を置き、軸をまたぐ非対称な線を描くとその違いが見えます。</p>
       <div data-display="true" data-tex="|Gx|\\,|G_x|=|G|"></div>
@@ -49,6 +52,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const plane = root.querySelector('[data-plane]');
   const axes = root.querySelector('[data-axes]');
   const cloneLayer = root.querySelector('[data-clones]');
+  const tips = root.querySelector('[data-stroke-tips]');
   const centers = root.querySelector('[data-centers]');
   const ink = root.querySelector('[data-source]');
   const inkHit = root.querySelector('[data-source-hit]');
@@ -71,13 +75,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         return `<path d="${line([endpoint.map(value => -value), endpoint])}"/>`;
       }).join('') : '');
       const paths = [];
+      const diamond = ([x, y], kind) => `<path class="seed-tip-${kind}" d="M${x} ${y-5}l5 5-5 5-5-5Z"/>`;
+      const marks = [diamond(seed.at(-1), 'original')];
       for (const reflected of mirror ? [false, true] : [false]) {
         for (let turn = 0; turn < n; turn++) {
           if (turn === 0 && !reflected) continue;
           const points = transformStroke(seed, n, turn, reflected);
+          marks.push(diamond(points.at(-1), reflected ? 'reflection' : 'rotation'));
           paths.push(`<path class="${reflected ? 'seed-reflection' : 'seed-rotation'}" d="${line(points)}" pathLength="1"/>`);
         }
       }
+      tips.innerHTML = marks.join('');
       cloneLayer.innerHTML = paths.join('');
       copies = [...cloneLayer.children];
       centers.innerHTML = summary.images.map(point => {
@@ -93,12 +101,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.reveal = Number.isFinite(reveal) ? reveal.toFixed(3) : 'complete';
     centers.style.visibility = Number.isFinite(reveal) ? 'hidden' : 'visible';
     copies.forEach((copy, i) => {
-      const progress = Math.min(1, reveal - i * .15);
+      const progress = i < revealFrom ? 1 : Math.min(1, reveal - (i - revealFrom) * .15);
+      tips.children[i + 1].style.visibility = progress < 1 ? 'hidden' : 'visible';
       copy.style.visibility = progress <= 0 ? 'hidden' : 'visible';
       copy.setAttribute('stroke-dasharray', `${Math.max(0, progress)} 1`);
     });
     const { images, stabilizer, order } = summary;
-    const message = Number.isFinite(reveal) ? '金の筆跡から、回転像、次に鏡映像が現れます。'
+    const message = Number.isFinite(reveal) ? (revealFrom ? '回転像を残したまま、鏡映像を重ねます。' : '金の筆跡から、回転像、次に鏡映像が現れます。')
       : stabilizer > 1 ? `${order}通りの操作で、始点は${images.length}か所。始点が重なっても線はどうでしょう。`
         : `始点は${images.length}か所。金の点を点線や中心へ運ぶと、像の重なりを調べられます。`;
     if (observation.textContent !== message) observation.textContent = message;
@@ -106,6 +115,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function finish() {
     cancelAnimationFrame(frame); frame = 0; elapsed = 0;
+    revealFrom = 0;
     replay.textContent = '順に映す';
     draw();
   }
@@ -125,7 +135,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       lastFrame = now;
       const reveal = elapsed / 345;
       const copyCount = n * (mirror ? 2 : 1) - 1;
-      if (reveal >= (copyCount - 1) * .15 + 1) { finish(); return; }
+      if (reveal >= (copyCount - revealFrom - 1) * .15 + 1) { finish(); return; }
       draw(reveal, false);
       frame = requestAnimationFrame(next);
     };
@@ -214,9 +224,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
   }, listen);
   root.querySelector('[data-n]').addEventListener('input', event => {
-    n = Number(event.target.value); root.querySelector('[data-n-output]').value = n; elapsed = 0; animate();
+    n = Number(event.target.value); root.querySelector('[data-n-output]').value = n; elapsed = revealFrom = 0; animate();
   }, listen);
-  root.querySelector('[data-mirror]').addEventListener('change', event => { mirror = event.target.checked; elapsed = 0; animate(); }, listen);
+  root.querySelector('[data-mirror]').addEventListener('change', event => {
+    mirror = event.target.checked;
+    if (!mirror) { finish(); return; }
+    elapsed = 0;
+    revealFrom = n - 1;
+    animate();
+  }, listen);
   root.querySelector('[data-reset]').addEventListener('click', () => {
     seed = original.map(point => [...point]); cursor = [...original[0]];
     n = 6; mirror = true; setSketching(false);

@@ -72,3 +72,7 @@
 .midpoint-loom .loom-time input { width:clamp(7rem, 25vw, 14rem); min-height:44px; }
 .midpoint-loom .loom-time output { min-width:3.2rem; color:#36584e; font-variant-numeric:tabular-nums; }
 .midpoint-loom .loom-time button { min-height:44px; border:1px solid #94ac9f; border-radius:.35rem; font:inherit; color:#234641; background:#f7faf5; padding:.35rem .55rem; cursor:pointer; }
+
+[data-example="midpoint-loom"] [data-first-transfer] { stroke:#7c460d; fill:none; stroke-width:3.5; }
+[data-example="midpoint-loom"] [data-first-transfer] line { stroke-dasharray:6 4; }
+[data-example="midpoint-loom"] [data-first-transfer] circle:last-child { fill:#ffe0a5; }

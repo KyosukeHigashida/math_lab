@@ -43,9 +43,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     ctx.beginPath();
     ctx.moveTo(x, y-radius); ctx.lineTo(x+radius, y);
     ctx.lineTo(x, y+radius); ctx.lineTo(x-radius, y); ctx.closePath();
+    ctx.save();
+    ctx.setLineDash(filled ? [] : [3, 2]);
     ctx.fillStyle=filled?'#d88b35':'#fffefa';
     ctx.fill();
     ctx.strokeStyle='#94461e';ctx.lineWidth=2.4;ctx.stroke();
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle='#bf8036';ctx.lineWidth=1.6;
+    ctx.setLineDash([3,2]);
+    ctx.beginPath();ctx.arc(x,y,radius+4,0,TAU);ctx.stroke();
+    ctx.restore();
   }
   function renderCover() {
     const ctx = base(cover), origin = [17,143], space = 15.5;

@@ -118,7 +118,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const q = mode === "sphere" ? camera(p) : p;
     return [320 + 185 * q[0], 220 - 185 * q[1], q[2]];
   }
+  let crossingTimer;
+  let crossing = false;
   function resetWalk() {
+    clearTimeout(crossingTimer);
+    crossing = false;
     running = false;
     cancelAnimationFrame(raf);
     step = 0;
@@ -174,6 +178,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const a=originAngle+difference*k/24;
       return `${86+27*Math.cos(a)},${70-27*Math.sin(a)}`;
     });
+    tangent.dataset.crossing = String(crossing);
     tangent.dataset.heading=angle.toFixed(5);
     tangent.dataset.arc=returning?'return':'course';
     tangent.dataset.difference=difference.toFixed(5);
@@ -183,7 +188,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <text x="119" y="89" font-size="11" fill="#586f66">進む向き</text>
       <polyline points="${steps.join(' ')}" fill="none" stroke="${returning?'#a86a27':'#57968c'}" stroke-width="2.5"/>
       ${step===3 ? arrow2D(original,'#9f661e',true) : ''}
+      ${crossing ? '<circle cx="86" cy="70" r="10" fill="none" stroke="#b47729" stroke-width="2.5" stroke-dasharray="3 2"/>' : ''}
       ${arrow2D(w,'#1b706c')}
+      <text x="20" y="118" font-size="11" fill="#435e51">${Math.round(difference * 180 / Math.PI)}°</text>
       <circle cx="86" cy="70" r="3.5" fill="#1b706c"/>
       <text x="90" y="122" font-size="11" fill="#3c6158">${step===3?'出発と帰還':`${i+1} 辺目`}</text>`;
     const degrees=Math.round(difference*180/Math.PI);
@@ -269,6 +276,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         step === 0 && !running,
       ) + arrow(at, w, "#1b706c");
     const anchor = project(at);
+    if (crossing) {
+      content += `<circle data-crossing-ring cx="${anchor[0]}" cy="${anchor[1]}" r="23" fill="none" stroke="#b47729" stroke-width="3" stroke-dasharray="4 3" pointer-events="none"/>`;
+    }
     if (saved?.mode === mode) content += `<g pointer-events="none">${arrow(saved.points[0], saved.result, "#8067a6", .65)}</g>`;
     if (step < 3) {
       const [x, y] = anchor;
@@ -379,6 +389,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (mode === "sphere") v = transport(vertices[step % 3], vertices[(step + 1) % 3], v);
     step++;
     fraction = 0;
+    clearTimeout(crossingTimer);
+    crossing = true;
+    crossingTimer = setTimeout(() => {
+      crossing = false;
+      if (!disposed) draw();
+    }, 520);
     if (step === 3) {
       reveal = true;
       running = false;
@@ -598,6 +614,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   return {
     destroy() {
       disposed = true;
+      clearTimeout(crossingTimer);
       running = false;
       cancelAnimationFrame(raf);
       events.abort();

@@ -49,3 +49,7 @@
   .eo .eo-stage-name { padding-inline:.2rem; }
   .eo .eo-toolbar button { font-size:.84rem; }
 }
+
+.eo-mirror-pair { fill:none; stroke:#865222; stroke-width:2.6; pointer-events:none; }
+.eo-mirror-pair path { stroke-dasharray:5 5; }
+.eo-mirror-pair rect { stroke-width:3; }

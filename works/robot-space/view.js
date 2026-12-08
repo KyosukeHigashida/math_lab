@@ -22,6 +22,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   let state = {...initial}, barriers = locations.map(rect=>({...rect}));
   let drag = null, frame = null, path = [], scanned = [];
+  let priorRadius = null;
   let cursor = { ...initialCursor };
   let elapsed = 0, last = null, running = false, speed = 1;
   root.classList.add('robot-space-example');
@@ -44,7 +45,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
       <circle data-goal r="11" class="robot-goal"/>
       <path data-cursor aria-hidden="true" d="M-14 0H14 M0 -14V14 M-10 -10H10V10H-10Z"/>
       <circle data-center tabindex="0" role="button" aria-label="円盤の中心。矢印キーで移動" r="10"/>
-      <path class="robot-gap" data-map-gap/><circle class="robot-contact" data-map-contact r="6"/>
+      <path data-prior-boundary pointer-events="none"/><path data-boundary-delta pointer-events="none"/><path class="robot-gap" data-map-gap/><circle class="robot-contact" data-map-contact r="6"/>
     </svg></figure>
   </div>
   <p class="robot-clearance"></p>
@@ -56,7 +57,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
     <button type="button" data-reset>最初に戻す</button>
   </div>
   <details><summary>円盤の移動を、点の移動に変える</summary>
-    <p>障害物と、その丸い禁止領域は同じ物体を表します。どちらをつかんでも、もう一方が同時に動きます。円盤をつかむと、点線が最も近い壁や障害物と円周の間隔を指します。中心の地図では、同じ長さの点線が、その壁や障害物を膨らませた境目を指します。円盤の半径だけ障害物を外に広げ、壁の内側を同じ距離だけ縮めます。桃色に中心を置くと円盤が接触し、緑の部分に置くと接触しません。</p>
+    <p>障害物と、その丸い禁止領域は同じ物体を表します。どちらをつかんでも、もう一方が同時に動きます。円盤をつかむと、点線が最も近い壁や障害物と円周の間隔を指します。中心の地図では、同じ長さの点線が、その壁や障害物を膨らませた境目を指します。半径を変えると、地図に直前の境目が破線、その移動が金色の線で残ります。円盤の半径だけ障害物を外に広げ、壁の内側を同じ距離だけ縮めます。桃色に中心を置くと円盤が接触し、緑の部分に置くと接触しません。</p>
     <p>地図にフォーカスすると、矢印キーで十字の行き先を動かせます。Shiftを押すと移動幅が広がり、Enterでその点への経路を調べます。地図の点模様は格子上で調べた位置です。青緑の線は、円盤が端から端まで壁と障害物から離れて通れる線分をつないだ道です。格子で道が見つからない場合も、連続空間で不可能とは限りません。</p>
     <p>初期配置の下の通路の幅は一です。円盤の直径が通路幅以上になると接触なしには通れません。壁との接触と障害物との接触はどちらも禁止です。</p>
     <div data-display="true" data-tex="d(p, O)>r"></div>
@@ -100,11 +101,27 @@ export async function mount(root,{math=window.SiteMath}={}) {
       const dx=(point.x-state.x)/distance*state.r;
       const dy=(point.y-state.y)/distance*state.r;
       const boundary = {x:point.x-dx,y:point.y-dy};
+      const old = priorRadius === null ? null : {
+        x: point.x - (point.x-state.x)*priorRadius/distance,
+        y: point.y - (point.y-state.y)*priorRadius/distance,
+      };
+      const tick = root.querySelector('[data-prior-boundary]');
+      const delta = root.querySelector('[data-boundary-delta]');
+      if (old) {
+        const tx = (point.y-state.y)/distance*.19, ty = -(point.x-state.x)/distance*.19;
+        tick.setAttribute('d','M'+toScreen({x:old.x-tx,y:old.y-ty})+'L'+toScreen({x:old.x+tx,y:old.y+ty}));
+        delta.setAttribute('d','M'+toScreen(old)+'L'+toScreen(boundary));
+      } else {
+        tick.removeAttribute('d');
+        delta.removeAttribute('d');
+      }
       circle(contacts[0],point);
       circle(contacts[1],boundary);
       roomGap.setAttribute('d',`M${toScreen({x:state.x+dx,y:state.y+dy})}L${toScreen(point)}`);
       mapGap.setAttribute('d',`M${toScreen(state)}L${toScreen(boundary)}`);
     } else {
+      root.querySelector('[data-prior-boundary]').removeAttribute('d');
+      root.querySelector('[data-boundary-delta]').removeAttribute('d');
       roomGap.removeAttribute('d');
       mapGap.removeAttribute('d');
     }
@@ -244,6 +261,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
     frame=requestAnimationFrame(tick);
   }
   function move(point, block = null) {
+    priorRadius = null;
     if (root.dataset.route!=='empty') clearPlan();
     if (block===null) {
       state={x:clamp(point.x,0,room.width),y:clamp(point.y,0,room.height),r:state.r};
@@ -326,7 +344,9 @@ export async function mount(root,{math=window.SiteMath}={}) {
   }
 
   root.querySelector('[name=radius]').addEventListener('input',event=>{
-    clearPlan();state.r=Number(event.target.value);
+    const next = Number(event.target.value);
+    if (next !== state.r) priorRadius = state.r;
+    clearPlan();state.r=next;
     drawObstacles();drawPosition();talkPosition();
   },{signal});
   root.querySelector('[name=speed]').addEventListener('change',event=>{speed=Number(event.target.value);},{signal});
@@ -335,6 +355,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
     else { running=true;playback('停止');frame=requestAnimationFrame(tick); }
   },{signal});
   root.querySelector('[data-reset]').addEventListener('click',()=>{
+    priorRadius = null;
     clearPlan();
     highlightBarrier(null);
     state={...initial};

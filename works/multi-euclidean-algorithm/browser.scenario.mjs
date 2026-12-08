@@ -31,9 +31,12 @@ export default async function ({ page, work, assert, settle, width, browserName 
     await page.mouse.up();
   }
   await waitLengths('12,30,18');
+  assert.equal(await work.locator('[data-remainder-guide] text').textContent(), '12');
+  assert.equal(await work.locator('[data-row="0"][data-cut-remainder]').count(), 1);
 
   await tapKey(2, 1);
   await waitLengths('12,12,18');
+  assert.equal(await work.locator('[data-row="1"][data-cut-remainder]').count(), 1);
   await tapKey(0, 2);
   await waitLengths('12,12,6');
   await tapKey(2, 0);

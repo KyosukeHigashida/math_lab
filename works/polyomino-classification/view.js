@@ -103,10 +103,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function highlights() {
     const activeKey = canonical(active, rule);
+    const selected = key(active);
+    for (const shelf of view.shelves.children) shelf.toggleAttribute('data-selected-shelf', shelf.contains(tiles.get(selected)));
     for (const [index, shape] of list.entries()) {
       const tile = tiles.get(shape.id);
       tile.dataset.related = String(canonical(shape.cells, rule) === activeKey);
-      tile.setAttribute('aria-pressed', String(shape.id === key(active)));
+      tile.setAttribute('aria-pressed', String(shape.id === selected));
       tile.title = `標本 ${index + 1}${tile.dataset.related === 'true' ? '、同じ棚' : ''}`;
     }
   }
@@ -131,7 +133,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if (!previous.has(id)) continue;
       const first = previous.get(id), last = tile.getBoundingClientRect();
       const x = first.x - last.x, y = first.y - last.y;
-      if (Math.hypot(x,y) > 2) animate(tile, [{ transform: `translate(${x}px,${y}px)` }, { transform: 'translate(0,0)' }], 420);
+      if (Math.hypot(x,y) <= 2) continue;
+      const firstFrame = { transform: `translate(${x}px,${y}px)` };
+      const frames = id === key(active) ? [firstFrame] : [firstFrame, { ...firstFrame, offset: .23 }];
+      animate(tile, [...frames, { transform: 'translate(0,0)' }], 490);
     }
     for (const button of root.querySelectorAll('[data-rule]')) {
       button.setAttribute('aria-pressed', String(button.dataset.rule === rule));
