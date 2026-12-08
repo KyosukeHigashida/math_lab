@@ -3,7 +3,7 @@
   "title": "関係式の彫刻",
   "field": "群論",
   "description": "異なる道を刻み、関係式で同じ場所へ折り重ねる。",
-  "action": "二つの道を作り、関係式を一枚ずつ加えてください。",
+  "action": "青緑か琥珀の点をつかんで、光る辺に沿って隣の点へ進もう。",
   "date": "2026-12-08",
   "tone": "sage",
   "productionSpec": "docs/production/2026-12-08/02-relator-sculpture.md",
@@ -21,9 +21,6 @@
     "status": "unreviewed"
   },
   "aiValidation": {
-    "status": "passed",
-    "date": "2026-12-08",
-    "revision": "82f65d2a4841a77677bf13e583ef714284fb58af",
-    "note": "npm test・build、Chromium 1360px/390pxの共通・作品別シナリオに成功。390pxのタッチ入力、キーボード、数式、リセット、独立マウントを確認。著者評価とは別の記録。"
+    "status": "unverified"
   }
 }

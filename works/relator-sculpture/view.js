@@ -1,232 +1,350 @@
-import { letters, normal, key, equal, graph, tex, wordTex } from "./model.js";
-const titles = {
-  free: "自由な道",
-  abelian: "可換な世界",
-  torus: "九つの場所",
-  product: "三回転と折り返し",
-  s3: "六つの場所",
+import { graph, key, normal, tex, wordTex, equal, inverse } from "./model.js";
+
+const worlds = {
+  free: ["自由な道", "F(a,b)"],
+  abelian: ["交換を許す", "ab=ba"],
+  torus: ["交換と三周期", "ab=ba,\\quad a^3=b^3=e"],
+  product: ["三回転と折り返し", "a^3=b^2=e"],
+  s3: ["交互二回で閉じる", "a^3=b^2=(ab)^2=e"],
 };
+const nextWorlds = { free: ["abelian", "product"], abelian: ["torus"], product: ["s3"], torus: [], s3: [] };
+const startWords = () => [["a", "b"], ["b", "a"]];
+const labels = { a: "a", A: "a⁻¹", b: "b", B: "b⁻¹" };
+const radius = 3;
+const centre = 246;
+let mountId = 0;
+
+function makeMap(mode) {
+  const data = graph(mode, radius);
+  const byKey = new Map(data.nodes.map((node, index) => [node.key, index]));
+  const edges = data.nodes.map(() => new Map());
+  data.edges.forEach(edge => edges[edge.from].set(edge.letter, edge));
+  const pos = data.nodes.map((node) => {
+    if (mode === "abelian" || mode === "torus") {
+      const [x, y] = normal(node.word, mode);
+      return mode === "torus"
+        ? [centre + (x - 1) * 114, centre - (y - 1) * 114]
+        : [centre + x * 66, centre - y * 66];
+    }
+    if (mode === "s3") {
+      const left = [[], ["a"], ["a", "a"]].findIndex(word => key(word, mode) === node.key);
+      const right = [["b"], ["b", "a"], ["b", "a", "a"]].findIndex(word => key(word, mode) === node.key);
+      const angle = ((left >= 0 ? left : right) * 2 * Math.PI) / 3 - Math.PI / 2;
+      return [(left >= 0 ? 124 : 368) + 88 * Math.cos(angle), centre + 124 * Math.sin(angle)];
+    }
+    if (!node.distance) return [centre, centre];
+    const first = ["a", "b", "A", "B"].indexOf(node.word[0]);
+    let angle = -Math.PI / 2 + first * Math.PI / 2;
+    node.word.slice(1).forEach((letter, index) => {
+      const allowed = ["a", "b", "A", "B"].filter(c => c !== inverse([node.word[index]])[0]);
+      angle += (allowed.indexOf(letter) - 1) * (index ? 0.16 : 0.5);
+    });
+    const length = [0, 85, 153, 216][node.distance];
+    return [centre + length * Math.cos(angle), centre + length * Math.sin(angle)];
+  });
+  return { ...data, pos, byKey, edgesFrom: edges, mode };
+}
+
+function segment(map, edge, positions = map.pos) {
+  const [x, y] = positions[edge.from], [u, v] = positions[edge.to];
+  const len = Math.hypot(u - x, v - y);
+  if (len < 0.1) return `M${x},${y}h.01`;
+  const wrap = map.mode === "torus" && len > 150;
+  const bend = wrap ? (edge.letter === edge.letter.toLowerCase() ? 69 : -69) : 0;
+  return `M${x},${y}Q${(x + u) / 2 + (v - y) / len * bend},${(y + v) / 2 - (u - x) / len * bend} ${u},${v}`;
+}
+
 export async function mount(root, { math = window.SiteMath } = {}) {
   await math.ready;
-  const events = new AbortController();
-  let mode = "free",
-    words = [
-      ["a", "b"],
-      ["b", "a"],
-    ],
-    locked = [false, false],
-    prediction = null,
-    old = null,
-    fold = false,
-    disposed = false,
-    queue = Promise.resolve();
-  root.innerHTML = `<div class="toolbar"><button data-mode="abelian">交換の関係を加える</button><button data-mode="torus">三周期を加える</button><button data-mode="product">別の枝：三回転と折り返し</button><button data-mode="s3">交互二回の関係を加える</button><button data-reset>最初に戻る</button></div><div class="panels" data-builders></div><div class="toolbar"><span>関係を加えたら二つの道の終点は？</span><button data-predict="same">同じ</button><button data-predict="different">違う</button><button data-layout>同一視のあとで配置を整える</button></div><div class="stage"><svg viewBox="0 0 640 430" role="img" aria-label="語の道と関係式による同一視"></svg><p class="legend" data-legend></p></div><div class="status" aria-live="polite"></div><div class="formula" data-relation></div><details><summary>道を試したあとで：関係式と商</summary><p>関係式は、その場の一つの道だけでなく、どの道の途中に挟んでも同じ場所へ戻れるという約束です。輪郭の点線は直前の場所。まず同じ像を番号で示し、それから配置を整えます。</p><p>無限の群は半径二の範囲だけを表示します。外へ続く道を群の端とは呼びません。語は八文字まで作れ、描画範囲外でも判定は正確です。一般の任意関係式の語問題は扱いません。</p></details>`;
-  function position(g, m) {
-    if (m === "abelian" || m === "torus")
-      return g.nodes.map((n) => {
-        const [x, y] = normal(n.word, m);
-        return [
-          320 + (m === "torus" ? x - 1 : x) * 85,
-          210 + (m === "torus" ? y - 1 : y) * 85,
-        ];
-      });
-    if (m === "s3")
-      return g.nodes.map((_, i) => [
-        320 + 155 * Math.cos((i * Math.PI) / 3),
-        210 + 155 * Math.sin((i * Math.PI) / 3),
-      ]);
-    const counts = {};
-    g.nodes.forEach(
-      (n) => (counts[n.distance] = (counts[n.distance] || 0) + 1),
-    );
-    const used = {};
-    return g.nodes.map((n) => {
-      if (!n.distance) return [320, 210];
-      const j = used[n.distance] || 0;
-      used[n.distance] = j + 1;
-      const a = (2 * Math.PI * j) / counts[n.distance] - 0.5 * Math.PI;
-      return [
-        320 + n.distance * 85 * Math.cos(a),
-        210 + n.distance * 85 * Math.sin(a),
-      ];
-    });
+  const events = new AbortController(), signal = events.signal;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const markerId = `rs-tip-${++mountId}`;
+  let map = makeMap("free"), words = startWords(), selected = 0;
+  let fold = null, ghost = null, frame = 0, speed = 1, paused = false, lastTime, disposed = false;
+  let queue = Promise.resolve(), drag = null, fresh = null;
+  root.innerHTML = `
+    <div class="rs-stage">
+      <svg viewBox="0 0 492 492" tabindex="0" aria-label="ケイリーグラフ。道の先端から光る辺を選びます。" aria-describedby="${markerId}-keys">
+        <defs><marker id="${markerId}" orient="auto" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" refX="6" refY="4"><path d="M0,0 L8,4 L0,8Z" fill="#f4e2af"/></marker></defs>
+        <g data-art></g>
+      </svg>
+      <div class="rs-routes" aria-label="編集する道">
+        <button data-route="0"><span>青緑の道</span><span data-word="0"></span></button>
+        <button data-route="1"><span>琥珀の道</span><span data-word="1"></span></button>
+      </div>
+    </div>
+    <p class="rs-feedback" role="status"></p>
+    <div class="rs-settings">
+      <label>関係式 <select aria-label="関係式を加える"></select></label>
+      <button data-clear>選択中の道を消す</button>
+      <button data-reset>最初に戻る</button>
+      <span class="rs-playback" hidden>
+        <button data-pause>一時停止</button>
+        <label>速さ <select data-speed aria-label="同一視の速さ"><option value=".5">ゆっくり</option><option value="1" selected>通常</option><option value="2">速く</option></select></label>
+      </span>
+    </div>
+    <details><summary>操作の補足</summary><p id="${markerId}-keys">道の名前か色付きの先端で編集する道を選べます。図にフォーカスし、A / B で進み、Shift + A / B で逆向きへ。Backspace は一歩戻る。1 / 2 で道を切り替えます。表示外へ続く辺があります。</p></details>
+    <details><summary>数学の解説</summary>
+      <p data-relation></p><p data-image="0"></p><p data-image="1"></p>
+      <p>ケイリーグラフの辺は、右から生成元を掛ける一歩です。関係式を加えると、同じ像をもつ点が合流します。色のついた二本の道は同じ語をたどります。点線の輪郭は直前の場所です。</p>
+      <p>無限の群は語長半径三だけを表示します。語の判定は自由簡約、指数和、剰余、自由積の正規形、置換の積を使います。一般の任意関係式の語問題は扱いません。</p>
+    </details>`;
+  const svg = root.querySelector("svg"), art = svg.querySelector("[data-art]");
+  const feedback = root.querySelector(".rs-feedback"), condition = root.querySelector(".rs-settings select");
+  const playback = root.querySelector(".rs-playback"), pause = root.querySelector("[data-pause]");
+  const clear = root.querySelector("[data-clear]");
+
+  const indexOf = (m, word) => m.byKey.get(key(word, m.mode));
+  function route(m, word, positions) {
+    let markup = "";
+    for (let i = 0; i < word.length; i++) {
+      const from = indexOf(m, word.slice(0, i));
+      const edge = m.edgesFrom[from]?.get(word[i]);
+      if (edge) markup += `<path d="${segment(m, edge, positions)}"/>`;
+    }
+    return markup;
   }
+
+  function drawArt() {
+    const current = fold?.old ?? map;
+    const { pos } = current;
+    const displayed = fold?.positions ?? pos;
+    const stage = fold?.phase ?? "ready";
+    const active = indexOf(current, words[selected]);
+    const ambient = current.edges.filter(({ letter }) => letter === letter.toLowerCase())
+      .filter((edge) => !(edge.letter === "b" && ["product", "s3"].includes(current.mode) && edge.from > edge.to));
+    const endpoint = (i, word) => {
+      const [x, y] = displayed[indexOf(current, word)] ?? [];
+      if (x === undefined) return "";
+      const other = indexOf(current, words[1 - i]);
+      const samePlace = other === indexOf(current, word);
+      return `<circle class="cursor route-${i}" data-endpoint="${i}" cx="${x}" cy="${y}" r="${(samePlace ? 10 + i * 6 : 12) + (i === selected ? 2 : 0)}"><title>${i ? "琥珀" : "青緑"}の道の先端</title></circle>`;
+    };
+    const rendezvous = fold
+      ? fold.groups.flatMap(group => group.slice(1).map(i => {
+          const [a, b] = displayed[group[0]], [x, y] = displayed[i];
+          return `<path class="seam" d="M${a},${b}L${x},${y}"/>`;
+        })).join("")
+      : "";
+    const outgoing = fold ? [] : [...(current.edgesFrom[active]?.values() ?? [])];
+    art.innerHTML = `
+      ${ghost ? `<g class="former">${ghost.pos.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6"/>`).join("")}
+        ${words.map(w => route(ghost, w, ghost.pos)).join("")}</g>` : ""}
+      <g class="base-edges">${ambient.map(edge => `<path class="generator-${edge.letter}" d="${segment(current, edge, displayed)}"/>`).join("")}</g>
+      ${rendezvous}
+      ${words.map((w, i) => `<g class="trail route-${i}">${route(current, w, displayed)}</g>`).join("")}
+      ${fresh && !fold ? `<path class="arrival route-${selected}" pathLength="1" d="${segment(current, fresh)}"/>` : ""}
+      ${displayed.map(([x, y], i) => `<circle class="station ${i === 0 ? "origin" : ""}" data-station="${i}" cx="${x}" cy="${y}" r="${i ? 5.5 : 8}"/>`).join("")}
+      <g class="options">${outgoing.map(edge => {
+        const d = segment(current, edge);
+        const [x, y] = pos[edge.from], [u, v] = pos[edge.to];
+        const dx = u - x, dy = v - y, len = Math.hypot(dx, dy);
+        const fraction = edge.letter === "B" && ["product", "s3"].includes(current.mode) ? 0.66 : 0.42;
+        const wrap = current.mode === "torus" && len > 150;
+        const bend = wrap ? 2 * fraction * (1 - fraction) * (edge.letter === edge.letter.toLowerCase() ? 69 : -69) : 0;
+        const px = x + fraction * dx + dy / len * (bend + (fraction > .5 ? -11 : 11));
+        const py = y + fraction * dy - dx / len * (bend + (fraction > .5 ? -11 : 11));
+        return `<g data-step="${edge.letter}" data-next="${edge.to}"><title>${labels[edge.letter]} の辺をたどる</title>
+          <path class="option-line" d="${d}"/>
+          <path class="option-tip" d="M${px - dx / len * 8},${py - dy / len * 8}L${px + dx / len * 3},${py + dy / len * 3}" marker-end="url(#${markerId})"/>
+          <text class="option-text" x="${px + dy / len * 9}" y="${py - dx / len * 9}">${labels[edge.letter]}</text>
+          <path class="edge-hit" d="${d}"/><circle class="edge-hit-label" cx="${px}" cy="${py}" r="12"/>
+        </g>`;
+      }).join("")}</g>
+      ${words.map((w, i) => endpoint(i, w)).join("")}
+      ${fold && stage === "group" ? fold.groups.flatMap((group, ordinal) => group.map(i => `<text class="class-number" x="${displayed[i][0]}" y="${displayed[i][1] - 13}">${ordinal + 1}</text>`)).join("") : ""}
+      ${drag?.point ? `<path class="rubber route-${selected}" d="M${pos[active]}L${drag.point}"/>` : ""}
+    `;
+  }
+
   function draw() {
-    if (disposed) return;
-    const focus = document.activeElement?.dataset.focus;
-    const g = fold ? old.g : graph(mode),
-      pos = fold ? old.pos : position(g, mode);
-    function mini(w, j) {
-      let d = "",
-        last = -1;
-      for (let i = 0; i <= w.length; i++) {
-        const k = key(w.slice(0, i), fold ? old.mode : mode),
-          idx = g.nodes.findIndex((n) => n.key === k);
-        if (idx < 0) {
-          last = -1;
-          continue;
-        }
-        d += `${last < 0 ? "M" : "L"}${pos[idx]}`;
-        last = idx;
-      }
-      return `<svg viewBox="0 0 640 430" aria-label="道${j + 1}の軌跡">${g.nodes.map((n, i) => `<circle cx="${pos[i][0]}" cy="${pos[i][1]}" r="7" fill="#bccabd"/>`).join("")}<path d="${d}" fill="none" stroke="${j ? "#b26383" : "#256f70"}" stroke-width="7" ${j ? 'stroke-dasharray="10 6"' : ""}/></svg>`;
-    }
-    root.querySelector("[data-builders]").innerHTML = words
-      .map(
-        (w, i) =>
-          `<section class="panel"><h3>道 ${i + 1}</h3><div class="actions">${letters.map((c) => `<button data-add="${i},${c}" data-focus="${i}-${c}" ${locked[i] || w.length >= 8 ? "disabled" : ""}><span data-tex="${wordTex([c])}"></span></button>`).join("")}<button data-back="${i}" ${locked[i] ? "disabled" : ""}>一歩戻す</button><button data-pin="${i}" aria-pressed="${locked[i]}">ピン留め</button></div><div data-tex="${wordTex(w)}\\mapsto ${tex(w, mode)}" class="formula"></div>${mini(w, i)}</section>`,
-      )
-      .join("");
-    const groupKeys = [...new Set(g.nodes.map((n) => key(n.word, mode)))];
-    const palette = [
-      "#537e72",
-      "#ad7952",
-      "#7d70a2",
-      "#497f9e",
-      "#968436",
-      "#a55e76",
-      "#6b8d49",
-      "#6a7c91",
-      "#926448",
-    ];
-    let drawing = "";
-    if (old && !fold)
-      drawing += old.pos
-        .map(
-          ([x, y]) =>
-            `<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#b9c5bb" stroke-dasharray="3 4"/>`,
-        )
-        .join("");
-    function edgePath(from, to) {
-      const p = pos[from],
-        q = pos[to],
-        dx = q[0] - p[0],
-        dy = q[1] - p[1],
-        bend = !fold && mode === "torus" && Math.hypot(dx, dy) > 100 ? 38 : 0;
-      return `M${p}Q${(p[0] + q[0]) / 2 + (dy ? bend : 0)},${(p[1] + q[1]) / 2 + (dx ? bend : 0)} ${q}`;
-    }
-    if (old && !fold)
-      for (const w of old.words) {
-        let path = "";
-        for (let i = 0; i <= w.length; i++) {
-          const idx = old.g.nodes.findIndex(
-            (n) => n.key === key(w.slice(0, i), old.mode),
-          );
-          if (idx < 0) break;
-          path += `${i ? "L" : "M"}${old.pos[idx]}`;
-        }
-        drawing += `<path d="${path}" fill="none" stroke="#a5b4a8" stroke-width="3" stroke-dasharray="4 6"/>`;
-      }
-    drawing += g.edges
-      .filter((e) => e.letter === e.letter.toLowerCase())
-      .map((e) => {
-        const p = pos[e.from],
-          q = pos[e.to],
-          dx = q[0] - p[0],
-          dy = q[1] - p[1],
-          len = Math.hypot(dx, dy) || 1;
-        return `<path d="${edgePath(e.from, e.to)}" fill="none" stroke="${e.letter === "a" ? "#93b4a8" : "#cfb396"}" stroke-width="2"/><path d="M${q[0] - (dx / len) * 20 - (dy / len) * 4},${q[1] - (dy / len) * 20 + (dx / len) * 4}L${q[0] - (dx / len) * 13},${q[1] - (dy / len) * 13}L${q[0] - (dx / len) * 20 + (dy / len) * 4},${q[1] - (dy / len) * 20 - (dx / len) * 4}" fill="none" stroke="#6a887a"/>`;
-      })
-      .join("");
-    words.forEach((w, j) => {
-      let last = 0;
-      w.forEach((_, i) => {
-        const idx = g.nodes.findIndex(
-          (n) => n.key === key(w.slice(0, i + 1), fold ? old.mode : mode),
-        );
-        if (idx >= 0 && last >= 0)
-          drawing += `<path d="${edgePath(last, idx)}" stroke="${j ? "#b26383" : "#256f70"}" stroke-width="${j ? 3 : 6}" ${j ? 'stroke-dasharray="7 4"' : ""} fill="none"/>`;
-        last = idx;
-      });
-    });
-    drawing += g.nodes
-      .map(
-        (n, i) =>
-          `<circle cx="${pos[i][0]}" cy="${pos[i][1]}" r="${i ? 11 : 16}" fill="${palette[groupKeys.indexOf(key(n.word, mode)) % palette.length]}" stroke="#fffefa" stroke-width="2"/><text x="${pos[i][0]}" y="${pos[i][1] + 4}" text-anchor="middle" font-size="11" fill="white">${groupKeys.indexOf(key(n.word, mode)) + 1}</text>`,
-      )
-      .join("");
-    root.querySelector(".stage>svg").innerHTML = drawing;
-    root.querySelector("[data-legend]").textContent =
-      `${titles[mode]}。青緑の実線：道1、赤紫の破線：道2。${fold ? "同じ番号は新しい世界で同じ元。位置はまだ元のまま。" : "薄い青緑の辺は最初の生成元、茶色は二つ目。無限例は半径二まで。"}`;
-    const same = equal(...words, mode);
-    root.dataset.equal = String(same);
-    root.dataset.mode = mode;
-    root.querySelector(".status").textContent =
-      `二つの道の終点は${same ? "同じ" : "異なる"}場所です。${prediction ? ((prediction === "same") === same ? "予想と一致しました。" : "予想と違いました。逆元や関係式を試してみよう。") : ""}`;
-    root.querySelector("[data-layout]").disabled = !fold;
-    root.querySelectorAll("[data-mode]").forEach((b) => {
-      b.disabled =
-        fold ||
-        !{
-          abelian: ["free"],
-          torus: ["abelian"],
-          product: ["free"],
-          s3: ["product"],
-        }[b.dataset.mode].includes(mode);
-    });
-    root
-      .querySelectorAll("[data-predict]")
-      .forEach((b) =>
-        b.setAttribute(
-          "aria-pressed",
-          String(b.dataset.predict === prediction),
-        ),
-      );
-    root.querySelector("[data-relation]").dataset.tex = {
-      free: "F(a,b)",
-      abelian: "ab=ba",
-      torus: "ab=ba,\\quad a^3=b^3=e",
-      product: "a^3=b^2=e",
-      s3: "a^3=b^2=(ab)^2=e",
-    }[mode];
-    if (focus) root.querySelector(`[data-focus="${focus}"]`)?.focus();
-    queue = queue.then(() => (disposed ? undefined : math.render(root)));
+    drawArt();
+    root.dataset.mode = map.mode;
+    root.dataset.equal = String(equal(...words, map.mode));
+    root.dataset.phase = fold?.phase ?? "ready";
+    root.dataset.activeRoute = String(selected);
+    root.dataset.words = words.map(word => word.join("")).join("|");
+    root.querySelectorAll("[data-route]").forEach((b, i) => b.setAttribute("aria-pressed", String(i === selected)));
+    root.querySelectorAll("[data-word]").forEach((node, i) => { node.dataset.tex = wordTex(words[i]); });
+    root.querySelectorAll("[data-image]").forEach((node, i) => { node.dataset.tex = `${wordTex(words[i])}\\mapsto ${tex(words[i], map.mode)}`; });
+    root.querySelector("[data-relation]").dataset.tex = worlds[map.mode][1];
+    const options = nextWorlds[map.mode];
+    condition.replaceChildren(new Option(worlds[map.mode][0], ""));
+    for (const mode of options) condition.add(new Option(worlds[mode][0], mode));
+    condition.disabled = Boolean(fold) || !options.length;
+    clear.disabled = Boolean(fold) || !words[selected].length;
+    playback.hidden = !fold;
+    playback.querySelector("label").hidden = reduced.matches;
+    pause.textContent = reduced.matches ? "合流結果を見る" : paused ? "再開" : "一時停止";
+    feedback.textContent = fold
+      ? fold.phase === "group" ? "同じ番号の点を糸で結びました。" : "糸で結ばれた点が、同じ場所に合流します。"
+      : root.dataset.equal === "true" ? "二つの道は同じ場所に着きます。" : "二つの道は別の場所に着きます。";
+    queue = queue.then(() => disposed ? undefined : math.render(root));
   }
-  root.addEventListener(
-    "click",
-    (e) => {
-      const b = e.target.closest("button");
-      if (!b) return;
-      if (b.dataset.add) {
-        const [i, c] = b.dataset.add.split(",");
-        words[+i].push(c);
-      } else if (b.dataset.back !== undefined) words[+b.dataset.back].pop();
-      else if (b.dataset.pin !== undefined)
-        locked[+b.dataset.pin] = !locked[+b.dataset.pin];
-      else if (b.dataset.mode) {
-        const g = graph(mode);
-        old = {
-          g,
-          pos: position(g, mode),
-          mode,
-          words: words.map((w) => [...w]),
-        };
-        mode = b.dataset.mode;
-        fold = true;
-      } else if (b.dataset.predict) {
-        prediction = b.dataset.predict;
-      } else if (b.hasAttribute("data-layout")) fold = false;
-      else if (b.hasAttribute("data-reset")) {
-        mode = "free";
-        words = [
-          ["a", "b"],
-          ["b", "a"],
-        ];
-        locked = [false, false];
-        old = null;
-        fold = false;
-        prediction = null;
-      } else return;
+
+  function cancelAnimation() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    lastTime = undefined;
+  }
+  function endFold() {
+    cancelAnimation();
+    if (!fold) return;
+    ghost = fold.old;
+    fold = null;
+    paused = false;
+    draw();
+  }
+  function tick(now) {
+    if (disposed || !fold || paused) return;
+    fold.elapsed += lastTime === undefined ? 0 : Math.min(now - lastTime, 40) * speed;
+    lastTime = now;
+    if (fold.elapsed >= 2200) { endFold(); return; }
+    if (fold.elapsed >= 1150) {
+      const t = (fold.elapsed - 1150) / 1050;
+      const eased = t * t * (3 - 2 * t);
+      fold.positions = fold.old.pos.map(([x, y], i) => {
+        const [u, v] = map.pos[fold.targets[i]];
+        return [x + (u - x) * eased, y + (v - y) * eased];
+      });
+      if (fold.phase !== "merge") {
+        fold.phase = "merge";
+        draw();
+      } else drawArt();
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  function addCondition(mode) {
+    if (fold || !nextWorlds[map.mode].includes(mode)) return;
+    const old = map, grouping = new Map();
+    map = makeMap(mode);
+    const targets = old.nodes.map((node, i) => {
+      const target = indexOf(map, node.word);
+      if (!grouping.has(target)) grouping.set(target, []);
+      grouping.get(target).push(i);
+      return target;
+    });
+    const groups = [...grouping.values()].filter(group => group.length > 1);
+    fresh = null;
+    fold = { old, targets, groups, elapsed: 0, phase: "group" };
+    draw();
+    if (!reduced.matches) frame = requestAnimationFrame(tick);
+  }
+  function step(letter) {
+    if (fold || words[selected].length >= 24) return;
+    const index = indexOf(map, words[selected]), edge = map.edgesFrom[index]?.get(letter);
+    if (!edge) return;
+    words[selected].push(letter);
+    fresh = edge;
+    draw();
+  }
+  function choose(i) {
+    selected = i;
+    fresh = null;
+    draw();
+  }
+  function local(event) {
+    const matrix = svg.getScreenCTM();
+    if (!matrix) return null;
+    const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+    return [p.x, p.y];
+  }
+  svg.addEventListener("pointerdown", event => {
+    const node = event.target.closest("[data-endpoint]");
+    const start = local(event);
+    if (!node || !start || fold || event.button !== 0) return;
+    choose(Number(node.dataset.endpoint));
+    drag = { id: event.pointerId, start, point: null };
+    svg.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  }, { signal });
+  svg.addEventListener("pointermove", event => {
+    if (drag?.id !== event.pointerId) return;
+    drag.point = local(event);
+    drawArt();
+  }, { signal });
+  svg.addEventListener("pointerup", event => {
+    if (drag?.id !== event.pointerId) return;
+    const end = local(event), start = drag.start;
+    drag = null;
+    if (end && Math.hypot(end[0] - start[0], end[1] - start[1]) > 14) {
+      const index = indexOf(map, words[selected]);
+      const edge = [...map.edgesFrom[index].values()].find(({ to }) => {
+        const [x, y] = map.pos[to];
+        return Math.hypot(x - end[0], y - end[1]) < 25;
+      });
+      if (edge) { step(edge.letter); return; }
+    }
+    drawArt();
+  }, { signal });
+  svg.addEventListener("pointercancel", () => { drag = null; drawArt(); }, { signal });
+  svg.addEventListener("click", event => {
+    const edge = event.target.closest("[data-step]");
+    if (edge) step(edge.dataset.step);
+  }, { signal });
+  svg.addEventListener("keydown", event => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key in labels) step(event.key);
+    else if (event.key === "1" || event.key === "2") choose(Number(event.key) - 1);
+    else if (event.key === "Backspace" && !fold) {
+      words[selected].pop();
+      fresh = null;
       draw();
-    },
-    { signal: events.signal },
-  );
+    } else return;
+    event.preventDefault();
+  }, { signal });
+  condition.addEventListener("change", () => addCondition(condition.value), { signal });
+  root.querySelector("[data-speed]").addEventListener("change", event => { speed = Number(event.target.value); }, { signal });
+  root.addEventListener("click", event => {
+    const b = event.target.closest("button");
+    if (!b) return;
+    if (b.hasAttribute("data-route")) choose(Number(b.dataset.route));
+    if (b.hasAttribute("data-clear") && !fold) { words[selected] = []; fresh = null; draw(); }
+    if (b.hasAttribute("data-reset")) {
+      cancelAnimation();
+      map = makeMap("free");
+      words = startWords();
+      selected = 0;
+      fold = null;
+      ghost = null;
+      drag = null;
+      fresh = null;
+      paused = false;
+      draw();
+    }
+    if (b.hasAttribute("data-pause") && fold) {
+      if (reduced.matches) { endFold(); return; }
+      paused = !paused;
+      if (paused) cancelAnimation();
+      else frame = requestAnimationFrame(tick);
+      pause.textContent = paused ? "再開" : "一時停止";
+    }
+  }, { signal });
+  reduced.addEventListener("change", () => {
+    if (fold && reduced.matches) {
+      cancelAnimation();
+      paused = true;
+      pause.textContent = "合流結果を見る";
+    } else if (fold && paused) {
+      pause.textContent = "再開";
+    }
+    playback.querySelector("label").hidden = reduced.matches;
+  }, { signal });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && fold && !reduced.matches) {
+      paused = true;
+      cancelAnimation();
+      pause.textContent = "再開";
+    }
+  }, { signal });
+
   draw();
   await queue;
   root.dataset.ready = "true";
   return {
     destroy() {
       disposed = true;
+      cancelAnimation();
       events.abort();
       root.replaceChildren();
       delete root.dataset.ready;
