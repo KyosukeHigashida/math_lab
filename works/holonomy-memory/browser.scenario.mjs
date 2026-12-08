@@ -28,9 +28,25 @@ export default async function ({ page, work, settle, width, browserName, assert 
   }
   assert.equal(await work.getAttribute("data-step"), "1");
   await settle();
-  await work.locator('[data-mode]').selectOption('sphere');
   await work.locator('[data-drag="carry"]').press('Shift+Enter');
   await page.waitForSelector('[data-example][data-step="3"]');
+  await work.locator('[data-mode]').selectOption('sphere');
+  await work.locator('.holo-stage svg').scrollIntoViewIfNeeded();
+  const grid = work.locator('.holo-stage svg > path').first();
+  const perspective = await grid.getAttribute('d');
+  const grip = await point('carry'), destination = await point(1);
+  await page.mouse.move(grip.x, grip.y);
+  await page.mouse.down();
+  await page.mouse.move(destination.x, destination.y, { steps: 12 });
+  await page.mouse.up();
+  assert.equal(await work.getAttribute('data-step'), '1');
+  assert.equal(await grid.getAttribute('d'), perspective);
+  assert.equal(await work.locator('.holo-carrying').count(), 0);
+  await work.locator('[data-drag="carry"]').press('Shift+Enter');
+  await page.waitForSelector('[data-example][data-step="3"]');
+  assert(await work.locator('.holo-return').isVisible());
+  assert.equal(Number(await work.locator('[data-return="plane"]').getAttribute('data-angle')), 0);
+  assert(Math.abs(Number(await work.locator('[data-return="sphere"]').getAttribute('data-angle'))-Math.PI/2)<1e-9);
   await settle();
   assert.match(await work.locator('[data-result]').getAttribute('data-tex'),/1.571.*90.00/);
   assert.equal(await work.locator('[data-tangent]').getAttribute('data-arc'),'return');
@@ -46,6 +62,7 @@ export default async function ({ page, work, settle, width, browserName, assert 
   await page.waitForSelector('[data-example][data-step="3"]');
   await settle();
   assert.match(await work.locator('[data-result]').getAttribute('data-tex'),/-1.571.*-90.00.*1.571.*90.00/);
+  assert(Math.abs(Number(await work.locator('[data-return="sphere"]').getAttribute('data-angle'))+Math.PI/2)<1e-9);
   assert(Math.abs(Number(await work.locator('[data-tangent]').getAttribute('data-difference'))+Math.PI/2)<1e-5);
   assert.match(await work.locator('[data-result-key]').textContent(),/下：保存した紫/);
   await work.locator('[data-mode]').selectOption('plane');
@@ -55,6 +72,7 @@ export default async function ({ page, work, settle, width, browserName, assert 
   assert.equal(await work.getAttribute('data-saved'),'true');
   await settle();
   await work.locator('[data-reset]').click();
+  assert(await work.locator('.holo-return').isHidden());
   await page.emulateMedia({reducedMotion:'no-preference'});
   await work.locator('[data-drag="carry"]').press('Enter');
   await page.waitForFunction(() => Number(document.querySelector('[data-example]').dataset.fraction)>.05);
