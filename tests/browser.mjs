@@ -66,10 +66,12 @@ try {
         const publishedTheme = await page.locator("html").getAttribute("data-theme");
         assert.notEqual(publishedTheme, reference);
         if (publishedTheme === "salon") {
-          await page.evaluate(() => document.fonts.ready);
-          assert(await page.evaluate(() => ["Zen Kaku Gothic New", "Cormorant Garamond"].every(
-            family => [...document.fonts].some(font => font.family === family && font.status === "loaded"),
-          )), "salon loads the Japanese and Latin exhibition faces");
+          const faces = await page.evaluate(async () => {
+            const japanese = await document.fonts.load('400 24px "Zen Kaku Gothic New"', '数学');
+            const latin = await document.fonts.load('500 24px "Cormorant Garamond"', 'math_lab');
+            return [japanese.length, latin.length];
+          });
+          assert.deepEqual(faces, [1, 1], "salon loads the Japanese and Latin exhibition faces");
         }
         assert.equal(await page.locator(".work-card").count(), ids.length);
         assert.equal(await page.locator(".work-caption > :not(h3, .work-question, .card-arrow)").count(), 0);
