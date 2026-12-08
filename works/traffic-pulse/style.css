@@ -24,3 +24,14 @@
 }
 .traffic-workshop details { margin-block-start: 1.3rem; }
 .traffic-workshop summary { cursor: pointer; }
+
+.traffic-workshop .traffic-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+  font-weight: 600;
+  font-size: .91rem;
+  margin-block: .7rem .25rem;
+}
+.traffic-workshop [data-leg="car"] { color: #17496b; }
+.traffic-workshop [data-leg="jam"] { color: #963e18; }
