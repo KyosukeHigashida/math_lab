@@ -42,3 +42,8 @@
 .fib-square :is(.fib-fit-outline,.fib-fit-edge) { fill: none; vector-effect: non-scaling-stroke; pointer-events: none; }
 .fib-square .fib-fit-outline { stroke: #124f46; stroke-width: 3; stroke-dasharray: 6 4; }
 .fib-square .fib-fit-edge { stroke: #79431d; stroke-width: 4; }
+
+[data-example="fibonacci-square-sum"] [data-note] { min-block-size: 2lh; }
+
+.fib-square .fib-square-check { display: grid; grid-template-columns: 1fr; }
+.fib-square .fib-square-check > div { min-inline-size: 0; overflow-x: auto; white-space: nowrap; }
