@@ -66,7 +66,7 @@ export default async function ({page,work,assert,browserName,width,settle}) {
   assert.match(await work.locator('[data-pinned]').textContent(),/2.+3.+5.+8/);
   assert(await work.locator('[data-reference]').isVisible());
   await work.locator('[data-unpin]').click();
-  assert(await work.locator('[data-reference]').isHidden());
+  assert.equal(await work.locator('[data-pinned]').textContent(), '—');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await rods.first().press('Enter');
   await rods.first().press('Enter');
