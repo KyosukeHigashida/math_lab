@@ -80,7 +80,15 @@ export default async function ({ page, work, assert, width, browserName }) {
   await details.locator('summary').click();
   await work.locator('[data-reset]').click();
 
+  const motionChange = await page.evaluateHandle(() => {
+    const preference = matchMedia('(prefers-reduced-motion: reduce)');
+    return { notified: new Promise(resolve => {
+      preference.addEventListener('change', () => resolve(preference.matches), {once:true});
+    }) };
+  });
   await page.emulateMedia({reducedMotion:'no-preference'});
+  assert.equal(await motionChange.evaluate(({notified}) => notified), false);
+  await motionChange.dispose();
   await candidate(1).press('Enter');
   await press(1,'ArrowRight');
   assert.equal(await work.getAttribute('data-phase'),'move');
