@@ -12,6 +12,9 @@ const startWords = () => [["a", "b"], ["b", "a"]];
 const labels = { a: "a", A: "a⁻¹", b: "b", B: "b⁻¹" };
 const radius = 3;
 const centre = 246;
+const span = centre * 2;
+const closeSpan = 280;
+const finite = mode => mode === "torus" || mode === "s3";
 let mountId = 0;
 
 function makeMap(mode, origin = []) {
@@ -70,10 +73,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let map = makeMap("free"), words = startWords(), selected = 0, reviewed = null;
   let fold = null, ghost = null, frame = 0, speed = 1, paused = false, lastTime, disposed = false;
   let queue = Promise.resolve(), drag = null, fresh = null, cameraMoved = false;
+  let cameraMode = "overview", camera = [centre, centre], pan = null;
   root.innerHTML = `
     <div class="rs-stage">
       <div class="rs-caption">
-        <span data-window-caption></span>
+        <span data-window-caption></span><span class="world-title" data-world-title></span>
         <span class="rs-legend"><span class="step-a" data-tex="a"></span><span class="step-b" data-tex="b"></span><span>点線は逆向き</span></span>
         <ol class="rs-phases" aria-label="同一視の段階" hidden>
           <li data-fold-stage="group">点の対応</li><li data-fold-stage="edges">辺の対応</li><li data-fold-stage="merge">融合</li>
@@ -83,6 +87,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <defs>${["a", "b"].map(letter => `<marker id="${markerId}-${letter}" orient="auto" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5"><path class="ink-${letter}" d="M0,1 L9,5 L0,9Z"/></marker>`).join("")}</defs>
         <g data-art></g>
       </svg>
+      <div class="rs-camera" aria-label="地図の見方">
+        <button type="button" data-camera="overview">窓の全景</button>
+        <button type="button" data-camera="local">先端に寄る</button>
+      </div>
       <div class="rs-routes" aria-label="編集する道">
         <button data-route="0"><span>青緑の道</span><span data-word="0"></span></button>
         <button data-route="1"><span>琥珀の道</span><span data-word="1"></span></button>
@@ -99,7 +107,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <label>速さ <select data-speed aria-label="同一視の速さ"><option value=".5">ゆっくり</option><option value="1" selected>通常</option><option value="2">速く</option></select></label>
       </span>
     </div>
-    <details><summary>操作の補足</summary><p id="${markerId}-keys">道の名前か色付きの先端で編集する道を選べます。図にフォーカスし、A / B で進み、Shift + A / B で逆向きへ。Backspace は一歩戻る。1 / 2 で道を切り替えます。文字列の一歩を選ぶとその地点へ視点が戻ります。図にフォーカスして左右キーで経路を追い、Escape で先端へ戻れます。</p></details>
+    <details><summary>操作の補足</summary><p id="${markerId}-keys">道の名前か色付きの先端で編集する道を選べます。図にフォーカスし、A / B で進み、Shift + A / B で逆向きへ。Backspace は一歩戻る。1 / 2 で道を切り替えます。「先端に寄る」と、図の空いた場所をドラッグして見回せます。キーボードは + / − で拡大と全景、Shift + 矢印キーで視点を移します。履歴の一歩を選ぶとその地点へ視点が戻ります。図にフォーカスして左右キーで経路を追い、Escape で先端へ戻れます。</p></details>
     <details><summary>数学の解説</summary>
       <p data-relation></p><p data-image="0"></p><p data-image="1"></p>
       <p>ケイリーグラフの辺は、右から生成元を掛ける一歩です。関係式を加えると、同じ像をもつ点が合流します。色のついた二本の道は同じ語をたどります。点線の輪郭は直前の場所です。</p>
@@ -112,7 +120,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   const indexOf = (m, word) => m.byKey.get(key(word, m.mode));
   function refocus(word, force = false) {
-    if (["torus", "s3"].includes(map.mode)) return;
+    if (finite(map.mode)) return;
     const index = indexOf(map, word);
     if (force || index === undefined || map.nodes[index].distance >= radius) {
       map = makeMap(map.mode, word);
@@ -120,6 +128,34 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       fresh = null;
       ghost = null;
     }
+  }
+  const cameraButtons = [...root.querySelectorAll("[data-camera]")];
+  function setCamera(nextMode, focusTip = true) {
+    cameraMode = finite(map.mode) ? "overview" : nextMode;
+    if (focusTip && cameraMode === "local") {
+      const word = reviewed === null ? words[selected] : words[selected].slice(0, reviewed);
+      camera = map.pos[indexOf(map, word)] ?? [centre, centre];
+    } else if (cameraMode === "overview") camera = [centre, centre];
+    drawCamera();
+  }
+  function drawCamera() {
+    const localView = !fold && cameraMode === "local";
+    const width = localView ? closeSpan : span;
+    const limit = value => Math.max(width / 2, Math.min(span - width / 2, value));
+    const [x, y] = camera.map(limit);
+    if (localView) camera = [x, y];
+    svg.setAttribute("viewBox", `${x-width/2} ${y-width/2} ${width} ${width}`);
+    root.dataset.camera = localView ? "local" : "overview";
+    for (const button of cameraButtons) {
+      button.disabled = Boolean(fold) || finite(map.mode);
+      button.setAttribute("aria-pressed", String(button.dataset.camera === root.dataset.camera));
+    }
+    cameraButtons[0].textContent = finite(map.mode) ? "全体図" : "窓の全景";
+    cameraButtons[1].hidden = finite(map.mode);
+  }
+  function shiftCamera(dx, dy) {
+    camera = [camera[0] + dx, camera[1] + dy];
+    drawCamera();
   }
   function route(m, word, positions, identifier) {
     let markup = "";
@@ -224,12 +260,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function draw() {
     drawArt();
     drawWalk();
+    drawCamera();
     const caption = root.querySelector("[data-window-caption]");
-    const mapCaption = ["torus", "s3"].includes(map.mode) ? "全体図"
-      : reviewed !== null ? `${reviewed}歩目を観察`
-        : key(map.origin, map.mode) === key([], map.mode) ? "出発点のまわり"
-          : "先端を追う窓";
-    caption.textContent = mapCaption;
+    const shown = fold?.old ?? map;
+    const scope = finite(shown.mode) ? `有限群の全 ${shown.nodes.length} 点` : "無限群の観察窓 · 半径3";
+    const selectedStep = reviewed === null ? "" : ` · ${reviewed}歩目`;
+    caption.textContent = scope + selectedStep;
+    const title = root.querySelector("[data-world-title]");
+    title.textContent = fold ? `${worlds[fold.old.mode][0]} → ${worlds[map.mode][0]}` : worlds[map.mode][0];
     root.querySelector(".rs-legend").hidden = Boolean(fold);
     root.querySelector(".rs-phases").hidden = !fold;
     for (const item of root.querySelectorAll("[data-fold-stage]")) {
@@ -276,6 +314,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     ghost = fold.old;
     fold = null;
     paused = false;
+    setCamera(cameraMode);
     draw();
   }
   function tick(now) {
@@ -331,14 +370,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     words[selected].push(letter);
     refocus(words[selected]);
     fresh = map.edgesFrom[indexOf(map, previous)]?.get(letter);
+    setCamera(cameraMode);
     draw();
   }
-  function choose(i) {
+  function choose(i, follow = true) {
     selected = i;
     cameraMoved = false;
     reviewed = null;
     fresh = null;
-    if (!fold) refocus(words[selected]);
+    if (!fold) {
+      refocus(words[selected]);
+      if (follow) setCamera(cameraMode);
+    }
     draw();
   }
   function inspectStep(index) {
@@ -349,6 +392,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const prefix = words[selected].slice(0, index);
     if (reviewed === null) refocus(prefix);
     else if (indexOf(map, prefix) === undefined || (index > 0 && indexOf(map, prefix.slice(0, -1)) === undefined)) refocus(prefix, true);
+    setCamera(cameraMode);
     draw();
   }
   function local(event) {
@@ -360,18 +404,32 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   svg.addEventListener("pointerdown", event => {
     const node = event.target.closest("[data-endpoint]");
     const start = local(event);
-    if (!node || !start || fold || event.button !== 0) return;
-    choose(Number(node.dataset.endpoint));
+    if (!start || fold || event.button !== 0) return;
+    if (!node) {
+      if (cameraMode !== "local" || event.target.closest("[data-step]")) return;
+      pan = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      svg.setPointerCapture(event.pointerId);
+      return;
+    }
+    choose(Number(node.dataset.endpoint), false);
     drag = { id: event.pointerId, start, point: null };
     svg.setPointerCapture(event.pointerId);
     event.preventDefault();
   }, { signal });
   svg.addEventListener("pointermove", event => {
+    if (pan?.id === event.pointerId) {
+      const gain = closeSpan / svg.getBoundingClientRect().width;
+      shiftCamera((pan.x - event.clientX) * gain, (pan.y - event.clientY) * gain);
+      pan.x = event.clientX;
+      pan.y = event.clientY;
+      return;
+    }
     if (drag?.id !== event.pointerId) return;
     drag.point = local(event);
     drawArt();
   }, { signal });
   svg.addEventListener("pointerup", event => {
+    if (pan?.id === event.pointerId) pan = null;
     if (drag?.id !== event.pointerId) return;
     const end = local(event), start = drag.start;
     drag = null;
@@ -385,13 +443,24 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     drawArt();
   }, { signal });
-  svg.addEventListener("pointercancel", () => { drag = null; drawArt(); }, { signal });
+  svg.addEventListener("pointercancel", () => { drag = null; pan = null; drawArt(); }, { signal });
   svg.addEventListener("click", event => {
     const edge = event.target.closest("[data-step]");
     if (edge) step(edge.dataset.step);
   }, { signal });
   svg.addEventListener("keydown", event => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!fold && (event.key === "+" || event.key === "=" || event.key === "-")) {
+      setCamera(event.key === "-" ? "overview" : "local");
+      event.preventDefault();
+      return;
+    }
+    const arrows = { ArrowLeft: [-24,0], ArrowRight: [24,0], ArrowUp: [0,-24], ArrowDown: [0,24] };
+    if (!fold && cameraMode === "local" && event.shiftKey && event.key in arrows) {
+      shiftCamera(...arrows[event.key]);
+      event.preventDefault();
+      return;
+    }
     if (event.key in labels) step(event.key);
     else if (event.key === "1" || event.key === "2") choose(Number(event.key) - 1);
     else if (event.key === "ArrowLeft") inspectStep(Math.max(0, (reviewed ?? words[selected].length) - 1));
@@ -400,6 +469,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     else if (event.key === "Backspace" && !fold && reviewed === null) {
       words[selected].pop();
       refocus(words[selected]);
+      setCamera(cameraMode);
       fresh = null;
       draw();
     } else return;
@@ -410,9 +480,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.addEventListener("click", event => {
     const b = event.target.closest("button");
     if (!b) return;
+    if (b.hasAttribute("data-camera")) setCamera(b.dataset.camera);
     if (b.hasAttribute("data-walk-index")) inspectStep(Number(b.dataset.walkIndex));
     if (b.hasAttribute("data-route")) choose(Number(b.dataset.route));
-    if (b.hasAttribute("data-clear") && !fold) { words[selected] = []; reviewed = null; refocus([]); fresh = null; draw(); }
+    if (b.hasAttribute("data-clear") && !fold) { words[selected] = []; reviewed = null; refocus([]); setCamera(cameraMode); fresh = null; draw(); }
     if (b.hasAttribute("data-reset")) {
       cancelAnimation();
       map = makeMap("free");
@@ -423,6 +494,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       fold = null;
       ghost = null;
       drag = null;
+      pan = null;
+      setCamera("overview");
       fresh = null;
       paused = false;
       draw();
