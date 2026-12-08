@@ -1,6 +1,9 @@
 export default async function ({ page, work, assert }) {
   const start = await work.getAttribute('data-matrix');
-  const x = work.getByRole('slider', { name: '横ずれを調整' });
+  const initialOrder = await work.getAttribute('data-order');
+  const stage = work.locator('.shear-cloth');
+  const x = work.getByRole('slider', { name: /横ずれを調整/ });
+  await stage.scrollIntoViewIfNeeded();
   const bounds = await x.boundingBox();
   await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   await page.mouse.down();
@@ -8,21 +11,24 @@ export default async function ({ page, work, assert }) {
   await page.mouse.up();
   const moved = await work.getAttribute('data-matrix');
   assert.notEqual(moved, start);
-  const tile = work.locator('[data-tile="0"]');
-  await tile.scrollIntoViewIfNeeded();
-  const first = await tile.boundingBox();
-  const second = await work.locator('[data-tile="1"]').boundingBox();
-  await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
+  await work.getByRole('button', { name: '今の織り目を基準にする' }).click();
+  assert.equal(await work.getAttribute('data-reference'), moved);
+  await work.getByRole('button', { name: '横ずれを足す' }).click();
+  await work.getByRole('button', { name: '縦ずれを足す' }).click();
+  assert.equal(await work.getAttribute('data-order'), initialOrder + 'xy');
+  assert.equal(await work.getAttribute('data-reference'), moved);
+  const first = work.locator('[data-tile="0"]'), last = work.locator('[data-tile="3"]');
+  await first.scrollIntoViewIfNeeded();
+  const a = await first.boundingBox(), b = await last.boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
   await page.mouse.down();
-  await page.mouse.move(second.x + second.width / 2, second.y + second.height / 2, { steps: 4 });
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 });
   await page.mouse.up();
-  assert.equal(await work.getAttribute('data-order'), 'yx');
-  assert.notEqual(await work.getAttribute('data-matrix'), moved);
-  await x.press('Home');
-  assert.equal(await work.locator('[data-unit]').getAttribute('points'), await work.locator('[data-other]').getAttribute('points'));
-  await tile.press('ArrowRight');
-  assert.equal(await work.getAttribute('data-order'), 'xy');
-  assert.equal(await work.locator('[data-unit]').getAttribute('points'), await work.locator('[data-other]').getAttribute('points'));
+  assert.equal(await work.getAttribute('data-order'), 'yxyx');
+  await work.locator('[data-tile="3"]').press('ArrowLeft');
+  assert.equal(await work.getAttribute('data-order'), 'yxxy');
+  await work.getByRole('button', { name: '選んだずれを外す' }).click();
+  assert.equal(await work.getAttribute('data-order'), 'yxy');
   await work.getByRole('button', { name: '初期状態へ' }).click();
   assert.equal(await work.getAttribute('data-matrix'), start);
 }
