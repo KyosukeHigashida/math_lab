@@ -2,14 +2,22 @@ import { check } from './browser-check.mjs';
 
 export default async function ({ page, work, settle, width, browserName, assert }) {
   const dial = work.locator('[data-node="1"] .glue-dial');
-  const marks = () => work.locator('[data-change]').evaluateAll(edges =>
+  const marks = () => work.locator('[data-pair][data-change]').evaluateAll(edges =>
     edges.map(edge => [edge.dataset.pair, edge.dataset.change]));
   assert(await work.locator('.glue-next').isHidden());
   await dial.click();
   assert.deepEqual(await marks(), [['0,1', 'matched']]);
-  assert.match(await work.locator('.glue-next').innerText(), /輪を閉じても/);
+  assert(await work.locator('.glue-next').isHidden());
+  assert.match(await work.locator('.seam-note').innerText(), /今の回転で整合/);
   await dial.click();
   assert.deepEqual(await marks(), [['0,1', 'opened'], ['1,2', 'matched']]);
+  const unjoined = work.locator('[data-pair="0,3"][data-candidate] circle');
+  await unjoined.waitFor();
+  assert.match(await work.locator('.glue-next').innerText(), /輪を閉じても/);
+  const marker = await unjoined.boundingBox();
+  await page.mouse.click(marker.x + marker.width / 2, marker.y + marker.height / 2);
+  assert.deepEqual(await marks(), [['0,3', 'joined']]);
+  assert.match(await work.locator('.seam-title').innerText(), /盤 1 → 盤 4/);
   await work.locator('[data-reset]').click();
   assert.deepEqual(await marks(), []);
   await check(page, work);

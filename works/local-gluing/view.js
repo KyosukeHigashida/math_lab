@@ -13,9 +13,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let selected = [0, 1], trial = null, proofStep = 0, witness = null;
   let seamSource = null;
   let changes = [], changeTimer = 0, triedTurn = false;
+  const changeLabels = { matched: '✓ 今の回転で整合', opened: '× 今の回転で不整合', joined: '＋ 今つないだ縫い目' };
   const colorNames = ['金', '青緑', '藤'];
   root.classList.add('glue-loom');
   root.innerHTML = `
+    <p class="glue-first">盤を押して回し、変わる縫い目を見てみよう。</p>
     <div class="glue-diagrams"><svg class="glue-graph" viewBox="0 0 560 440" aria-label="局所領域を結ぶ縫い目。盤を押して回転。盤から盤へなぞって閉路を調べる。">
       <rect width="560" height="440" rx="6" fill="#152638"/>
       <g data-net></g><g data-trace pointer-events="none"></g>
@@ -49,6 +51,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     </details>`;
   const svg = root.querySelector('.glue-graph');
   const seam = root.querySelector('.seam-graphic');
+  const seamPanel = root.querySelector('.glue-seam');
   const seamTitle = root.querySelector('.seam-title');
   const seamNote = root.querySelector('.seam-note');
   const prove = root.querySelector('[data-prove]');
@@ -94,6 +97,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const bad = defects(shown);
     const analysis = analyze(state.n, state.edges);
     const bands = [], patches = [];
+    const highlighting = changes.some(Boolean);
     for (let u = 0; u < p.length; u++) for (let v = u + 1; v < p.length; v++) {
       const index = findEdge(u, v);
       const e = state.edges[index];
@@ -108,14 +112,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const chosen = selected[0] === u && selected[1] === v;
       const attrs = e ? `data-edge="${index}"` : 'data-edge="missing"';
       const changed = e && changes[index];
+      const candidate = !e && triedTurn && !highlighting;
       const d = `M ${x + dx * 53},${y + dy * 53} L ${xx - dx * 53},${yy - dy * 53}`;
-      bands.push(`<g ${attrs} ${changed ? `data-change="${changed}"` : ''} data-pair="${u},${v}" data-key="pair-${u}-${v}" tabindex="0" role="button"
+      bands.push(`<g ${attrs} ${changed ? `data-change="${changed}"` : ''} ${candidate ? 'data-candidate' : ''} data-pair="${u},${v}" data-key="pair-${u}-${v}" tabindex="0" role="button"
         aria-label="盤 ${from + 1} と ${to + 1} の縫い目、${!e ? '未接続。押してつなぐ' : bad[index] ? '不整合' : '整合'}${e ? `、遷移 ${shift} 目盛り` : ''}">
         <path d="${d}" stroke="transparent" stroke-width="40"/>
         ${changed ? `<path class="glue-change-path" d="${d}" pointer-events="none"/>
           <circle class="glue-change-path" cx="${mx}" cy="${my}" r="19" pointer-events="none"/>` : ''}
         ${chosen ? `<path d="${d}" stroke="#d1e1ef" stroke-opacity=".20" stroke-width="17"/>` : ''}
         <path d="${d}" stroke="${stroke}" stroke-width="${e ? 5 : 2}" stroke-dasharray="${e && !bad[index] ? 'none' : '6 7'}"/>
+        ${candidate ? `<circle class="glue-candidate" cx="${mx}" cy="${my}" r="12"/>
+          <text class="glue-candidate-plus" x="${mx}" y="${my + 5}" text-anchor="middle">＋</text>` : ''}
         ${e ? `<path d="M${xx - dx * 82 - dy * 7},${yy - dy * 82 + dx * 7}L${xx - dx * 70},${yy - dy * 70}L${xx - dx * 82 + dy * 7},${yy - dy * 82 - dx * 7}" fill="none" stroke="${stroke}" stroke-width="3"/>
         <circle cx="${xx - dx * 94 - dy * 12}" cy="${yy - dy * 94 + dx * 12}" r="7" fill="${colors[mod(shown.x[from] + shift)]}"/>
         <circle cx="${xx - dx * 94 + dy * 12}" cy="${yy - dy * 94 - dx * 12}" r="7" fill="${colors[shown.x[to]]}"/>
@@ -164,7 +171,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       ? `座標を付け替え中。ずれのある縫い目は ${count} 本。`
       : count ? `まだ合っていない縫い目は ${count} 本。`
       : '今ある縫い目はすべて合っています。';
-    next.hidden = !triedTurn;
+    next.hidden = !triedTurn || highlighting;
     const question = state.edges.length < p.length * (p.length - 1) / 2
       ? '輪を閉じても、全部合わせられる？ 未接続の細い点線を押してみよう。'
       : '輪を閉じても、全部合わせられる？ 隣の盤へなぞって一周してみよう。';
@@ -178,6 +185,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function drawSeam(shown, pass) {
     const index = findEdge(...selected);
     const existing = state.edges[index];
+    const change = changes[index];
+    seamPanel.dataset.change = change ?? '';
     seamTitle.textContent = existing ? `盤 ${existing[0] + 1} → 盤 ${existing[1] + 1} の縫い目` : '縫い目を選ぶ';
     if (!existing) {
       seam.replaceChildren();
@@ -216,7 +225,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       : '';
     seamNote.textContent = pass
       ? `${direction}${colorNames[pass.input]} → ${colorNames[pass.output]}。`
-      : `${colorNames[lhs]} → 要求色 ${colorNames[demand]}。盤は ${colorNames[rhs]}。${demand === rhs ? ' 一致。' : ' 不一致。'}`;
+      : `${change ? changeLabels[change] + '。 ' : ''}${colorNames[lhs]} → 要求色 ${colorNames[demand]}。盤は ${colorNames[rhs]}。${demand === rhs ? ' 一致。' : ' 不一致。'}`;
   }
 
   function setSeam(from, to) {
@@ -351,6 +360,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     else frame = requestAnimationFrame(animate);
   }
 
+  function finishHighlight() {
+    clearChanges();
+    draw();
+  }
+
   function edit(target) {
     clearTrace();
     if (target.hasAttribute('data-node')) {
@@ -360,12 +374,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         bad === before[index] ? null : bad ? 'opened' : 'matched');
       if (changes.some(Boolean)) {
         triedTurn = true;
-        changeTimer = setTimeout(clearChanges, 1700);
+        const matched = changes.indexOf('matched');
+        const changed = matched >= 0 ? matched : changes.indexOf('opened');
+        selected = state.edges[changed].slice(0, 2).sort((a, b) => a - b);
+        changeTimer = setTimeout(finishHighlight, 1000);
       }
     } else {
       const [u, v] = target.dataset.pair.split(',').map(Number);
       const index = findEdge(u, v);
-      if (index < 0) state.edges.push([u, v, 0]);
+      if (index < 0) {
+        changes[state.edges.length] = 'joined';
+        state.edges.push([u, v, 0]);
+        changeTimer = setTimeout(finishHighlight, 1000);
+      }
       else if (remove) state.edges.splice(index, 1);
       selected = [u, v];
       seamSource = null;
