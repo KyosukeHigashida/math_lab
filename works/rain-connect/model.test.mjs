@@ -52,3 +52,12 @@ test('成分の合流では最大の重なりの色を残し、分裂では主�
  assert.deepEqual(componentColors(before, 3, merge, [2]), [2, 0]);
  assert.deepEqual(componentColors(before, 3), [0, 1]);
 });
+
+test('連結の変化と起点を正しく対応付ける', async () => {
+ const { topologyChange } = await import('./model.js');
+ const open = components([true, true, true, false, false, false, false, false, true], 3);
+ const split = components([true, false, true, false, false, false, false, false, true], 3);
+ assert.deepEqual(topologyChange(open, split), { kind:'split', oldIds:[0], newIds:[0,1], changes:[1] });
+ assert.deepEqual(topologyChange(split, open), { kind:'merge', oldIds:[0,1], newIds:[0], changes:[1] });
+ assert.equal(topologyChange(open, open), null);
+});

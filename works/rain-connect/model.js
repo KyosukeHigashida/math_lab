@@ -138,3 +138,22 @@ export function componentColors(next, paletteSize, previous, previousColors) {
   }
   return colors;
 }
+
+// The reverse of a merge is a split. Cell indices record the locations
+// whose state changed inside the highlighted old/new component.
+export function topologyChange(before, after) {
+  const merged = largestMerge(before, after);
+  const split = largestMerge(after, before);
+  const useSplit = split && (!merged || before.sizes[split.id] > after.sizes[merged.id]);
+  const kind = useSplit ? 'split' : merged ? 'merge' : null;
+  if (!kind) return null;
+  const oldIds = useSplit ? [split.id] : [...merged.parents];
+  const newIds = useSplit ? [...split.parents] : [merged.id];
+  const changes = [];
+  for (let cell = 0; cell < after.labels.length; cell++) {
+    const oldId = before.labels[cell], newId = after.labels[cell];
+    if (useSplit ? oldId === split.id && newId < 0 : oldId < 0 && newId === merged.id)
+      changes.push(cell);
+  }
+  return { kind, oldIds, newIds, changes };
+}
