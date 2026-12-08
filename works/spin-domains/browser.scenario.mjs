@@ -4,7 +4,7 @@ export default async function ({ page, work, assert }) {
   const snapshot = target => target.evaluate(node => node.toDataURL());
   const choose = async name => {
     const radio = work.getByRole('radio', { name, exact: true });
-    await work.locator('.spin-setting label').filter({ has: radio }).click();
+    await work.locator('.spin-setting label').filter({ has: page.getByRole('radio', { name, exact: true }) }).click();
     assert(await radio.isChecked());
   };
   assert.equal(await work.getAttribute('data-mode'), 'one');
