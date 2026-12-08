@@ -1,4 +1,4 @@
-import { act, decompose, editComponent, recompose, sum, types } from './model.js';
+import { act, decompose, editComponent, projectedBrush, recompose, sum, types } from './model.js';
 
 const size = 25;
 const count = size ** 2;
@@ -39,7 +39,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     </section>
     <aside class="ss-comparison" aria-label="同じ場所を比べる">
       <figure><canvas width="300" height="300" data-reference role="img"></canvas><figcaption data-reference-title></figcaption></figure>
-      <figure data-drop="add"><button type="button" data-mix-view aria-pressed="false" aria-label="重ね合わせを大きく表示"><canvas width="300" height="300" data-composition aria-hidden="true"></canvas></button><figcaption>重ね合わせ · 成分をここへ</figcaption></figure>
+      <figure data-drop="add"><button type="button" data-mix-view aria-pressed="false" aria-label="重ね合わせを大きく表示"><canvas width="300" height="300" data-composition aria-hidden="true"></canvas></button><figcaption>重ね合わせ・成分をここへ</figcaption></figure>
     </aside>
   </section>
   <p data-guide></p>
@@ -75,28 +75,35 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   dragGhost.className = 'ss-drag-ghost';
   dragGhost.hidden = true;
   root.append(dragGhost);
-  let frame = 0, pulse = null, disposed = false;
+  let frame = 0, disposed = false;
+  const transitions = new Map();
 
-  function drawGrid(canvas, values, progress = 1, edit = null, focus = -1) {
+  function atTime(change, now) {
+    const linear = Math.max(0, Math.min(1, (now - change.begin) / (change.end - change.begin)));
+    return change.from + (change.to - change.from) * (linear * linear * (3 - 2 * linear));
+  }
+
+  function drawGrid(canvas, values, type, focus = -1, now = performance.now()) {
     const ctx = canvas.getContext('2d'), step = canvas.width / size;
-    ctx.fillStyle = '#f8f8f8';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const changes = transitions.get(type);
     values.forEach((value, i) => {
-      const x = i % size, y = Math.floor(i / size);
-      const original = edit?.before[i] ?? value;
-      const changed = Math.abs(value - original) > 1e-9;
-      const radius = edit ? (edit.index < 0 ? 0 : Math.hypot(x - edit.index % size, y - Math.floor(edit.index / size))) : 0;
-      const weight = Math.min(1, Math.max(0, 1.8 * progress - radius / 44));
-      ctx.fillStyle = color(original + (value - original) * weight);
-      ctx.fillRect(x * step, y * step, step + .05, step + .05);
-      if (changed && weight > 0 && progress < 1) {
-        ctx.strokeStyle = `rgba(124,72,24,${.75 * (1 - progress)})`;
-        ctx.strokeRect(x * step + 1, y * step + 1, step - 2, step - 2);
+      const x = i % size * step, y = Math.floor(i / size) * step;
+      const change = changes?.get(i);
+      ctx.fillStyle = color(change ? atTime(change, now) : value);
+      ctx.fillRect(x, y, step, step);
+      if (change && now >= change.begin && now < change.end) {
+        ctx.strokeStyle = `rgba(136,78,28,${.8 * (change.end - now) / (change.end - change.begin)})`;
+        const pad = step * .14;
+        ctx.lineWidth = Math.max(1, step * .08);
+        ctx.strokeRect(x + pad, y + pad, step - 2 * pad, step - 2 * pad);
       }
     });
     if (focus !== -1) {
-      ctx.strokeStyle = '#1d2d2e'; ctx.lineWidth = 2;
-      ctx.strokeRect((focus % size) * step + 1, Math.floor(focus / size) * step + 1, step - 2, step - 2);
+      const x = focus % size * step, y = Math.floor(focus / size) * step;
+      ctx.strokeStyle = '#fffefa'; ctx.lineWidth = Math.max(1.5, step * .2);
+      ctx.strokeRect(x + 1, y + 1, step - 2, step - 2);
+      ctx.strokeStyle = '#162e2b'; ctx.lineWidth = Math.max(1, step * .07);
+      ctx.strokeRect(x + 1, y + 1, step - 2, step - 2);
     }
   }
 
@@ -104,17 +111,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const composition = () => recompose(parts, gains);
   const mixView = root.querySelector('[data-mix-view]');
   const snapshot = () => ({ source, ...parts, mix: composition() });
-  const pulseFor = type => pulse?.old[type] ? { index: pulse.index, before: pulse.old[type] } : null;
-  function draw(progress = 1) {
+  function draw(now = performance.now()) {
     if (disposed) return;
     const combined = mode === 'mix';
     const value = composition();
     const comparison = layer === 'source' && !combined ? selectedType : 'source';
-    drawGrid(main, combined ? value : readLayer(layer), progress, layer === 'source' && !combined ? null : pulseFor(combined ? 'mix' : layer), cursor);
-    drawGrid(reference, readLayer(comparison), progress, comparison === 'source' ? null : pulseFor(comparison), cursor);
-    drawGrid(mixed, value, progress, pulseFor('mix'), cursor);
+    drawGrid(main, combined ? value : readLayer(layer), combined ? 'mix' : layer, cursor, now);
+    drawGrid(reference, readLayer(comparison), comparison, cursor, now);
+    drawGrid(mixed, value, 'mix', cursor, now);
     for (const [type, button] of tiles) {
-      drawGrid(button.querySelector('canvas'), readLayer(type), progress, pulseFor(type));
+      drawGrid(button.querySelector('canvas'), readLayer(type), type, -1, now);
     }
   }
 
@@ -143,7 +149,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function changeGain(type, value, announce = true) {
-    const old = pulse?.old.mix ? pulse.old : snapshot();
+    const old = snapshot();
     selectedType = type;
     gains = { ...gains, [type]: value };
     refresh(announce ? value === 0 ? 'この成分を重ね合わせから外しました。原画と成分はそのままです。'
@@ -151,21 +157,36 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     animate(old, -1);
   }
 
+  function tick(now) {
+    for (const [type, cells] of transitions) {
+      for (const [i, change] of cells) if (now >= change.end) cells.delete(i);
+      if (!cells.size) transitions.delete(type);
+    }
+    draw(now);
+    frame = transitions.size ? requestAnimationFrame(tick) : 0;
+    root.dataset.animating = String(Boolean(frame));
+  }
+
   function animate(old, index) {
-    cancelAnimationFrame(frame);
     const duration = Number(root.querySelector('[data-speed]').value);
     if (motion.matches || !duration) { stop(); draw(); return; }
-    root.dataset.animating = 'true';
-    pulse = { old, index };
-    const start = performance.now();
-    function tick(now) {
-      const progress = Math.max(0, Math.min(1, (now - start) / duration));
-      draw(progress);
-      if (progress < 1) frame = requestAnimationFrame(tick);
-      else stop();
+    const now = performance.now();
+    const next = snapshot();
+    for (const type of [...types, 'mix']) {
+      if (next[type] === old[type]) continue;
+      const changes = transitions.get(type) ?? new Map();
+      for (let i = 0; i < count; i++) {
+        if (Math.abs(next[type][i] - old[type][i]) < 1e-10) continue;
+        const existing = changes.get(i);
+        const from = existing ? atTime(existing, now) : old[type][i];
+        const distance = index < 0 ? 0 : Math.hypot(i % size - index % size, Math.floor(i / size) - Math.floor(index / size));
+        const begin = existing && existing.begin < now ? now : now + duration * distance / 82;
+        changes.set(i, { from, to: next[type][i], begin, end: begin + duration * .65 });
+      }
+      if (changes.size) transitions.set(type, changes);
     }
-    draw(0);
-    frame = requestAnimationFrame(tick);
+    if (!frame) frame = requestAnimationFrame(tick);
+    root.dataset.animating = 'true';
   }
 
   function paint(index) {
@@ -174,13 +195,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const brush = +root.querySelector('[data-brush]').value;
     if (layer === 'source') {
       if (source[index] === brush) return;
+      const delta = brush - source[index];
       source = source.map((value, i) => i === index ? brush : value);
-      parts = decompose(source);
+      for (const type of types) parts = editComponent(parts, type, index, delta);
     } else {
       let delta = brush * .55;
       if (!brush) {
-        const basis = editComponent(Object.fromEntries(types.map(type => [type, Array(count).fill(0)])), layer, index, 1)[layer];
-        delta = basis[index] ? -parts[layer][index] / basis[index] : 0;
+        const diagonal = projectedBrush(count, layer, index).get(index);
+        delta = diagonal ? -parts[layer][index] / diagonal : 0;
       }
       parts = editComponent(parts, layer, index, delta);
       source = sum(Object.values(parts));
@@ -192,7 +214,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       : changed ? `一筆が ${changed} マスに現れました。変わったのはこの成分と原画です。` : 'ここでは対称性によって筆が打ち消されます。別の場所を試してください。';
     if (status.textContent !== message) status.textContent = message;
     root.dataset.error = Math.max(...source.map((value, i) => Math.abs(value - composition()[i]))).toFixed(8);
-    animate(pulse?.old.source ? pulse.old : old, index);
+    animate(old, index);
   }
 
   function indexAt(event) {
@@ -230,7 +252,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const index = indexAt(event);
     if (index >= 0 && cursor !== index) {
       cursor = index;
-      if (!pulse) draw();
+      if (!frame) draw();
     }
   }, { signal });
   main.addEventListener('focus', () => { if (cursor < 0) cursor = Math.floor(count / 2); draw(); }, { signal });
@@ -248,7 +270,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     event.preventDefault();
   }, { signal });
 
-  function stop() { cancelAnimationFrame(frame); pulse = null; root.dataset.animating = 'false'; }
+  function stop() { cancelAnimationFrame(frame); frame = 0; transitions.clear(); root.dataset.animating = 'false'; }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { stop(); draw(); } }, { signal });
   motion.addEventListener('change', () => { stop(); draw(); }, { signal });
   root.querySelector('[data-speed]').addEventListener('change', () => { stop(); draw(); }, { signal });
   gain.addEventListener('input', event => changeGain(selectedType, Number(event.target.value), false), { signal });
