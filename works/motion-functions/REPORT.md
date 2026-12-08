@@ -13,3 +13,7 @@
 ## 第2次の再評価
 
 現行操作の実ブラウザ確認と、公開一覧からの除外候補としての理由を[個別レビュー](../../production/reviews/motion-functions/2026-12-08-quality2.md)に記録した。
+
+## 第3次の確認
+
+公開一覧の除外候補として、現行版の体験と限界を再確認した。[六軸の観察と動画](../../production/reviews/motion-functions/2026-12-08-polish3.md)を参照。
