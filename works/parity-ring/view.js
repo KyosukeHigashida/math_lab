@@ -34,8 +34,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     '<label>実験 <select data-mode><option value="free">自由に編集</option><option value="repair">最短で二色に塗る</option></select></label>' +
     '<button type="button" data-reset>初期状態に戻す</button>' +
     '<label data-guess-controls hidden>最短の予想 <select data-guess><option value="">選ばない</option><option value="1">1 手</option><option value="2">2 手</option><option value="3">3 手</option></select></label>' +
-    '<button type="button" data-undo hidden>一手戻す</button><button type="button" data-help-move hidden>一手のヒント</button><button type="button" data-next hidden>次の配置</button></div>' +
-    '<details><summary>なぜ違反が残る？</summary><p>白・緑は点の二状態。ひし形の辺は両端が逆であることを要求します。印のない辺は一致を要求します。条件が合わない辺は橙の破線と輪印で示します。輪印の移動、二つの合流、二つへの分岐は、裏返した点に接する二辺の変化です。</p><p>違反のある辺に接する点を裏返すと、違反が隣へ移るか、二つの違反が消えます。どの点を裏返しても違反数の偶奇は変わりません。最短修復の ＋ と − は、解までの残り最短手数が一手減ったか増えたかを示します。</p><p data-tex="x_i\\oplus x_{i+1}=e_i" data-display="true"></p><p>輪全体の条件を足すと各点が二度現れて相殺されます。「逆」の辺が奇数本なら解はありません。</p></details>';
+    '<button type="button" data-undo hidden>一手戻す</button><button type="button" data-help-move hidden>一手のヒント</button><button type="button" data-next hidden>次の配置</button></div>';
   const get = selector => root.querySelector(selector);
   const svg = get("svg");
   function draw() {
