@@ -24,3 +24,31 @@
 @media (prefers-reduced-motion: reduce) {
   [data-art-concept] { --art-transition-duration: 0ms !important; }
 }
+
+/* Opt-in controls for the artwork perimeter. Geometry and internal marks
+   stay with each work. The same roles work on light and dark surfaces. */
+[data-example] [data-control-strip] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--art-control-gap, .25rem .7rem);
+}
+[data-example] [data-control] {
+  font: 400 .9rem/1.25 var(--shell-ja, system-ui);
+  min-height: 44px;
+  padding: .35rem .55rem;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+}
+[data-example] [data-control="outline"] { border-color: var(--art-control-line, var(--salon-line, #a0a49b)); }
+[data-example] [data-control="primary"] { color: #fff; background: var(--art-control-ink, #365751); }
+[data-example] [data-control][aria-pressed="true"] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: .3em;
+}
+[data-example] [data-control]:not(:disabled):hover { text-decoration: underline; text-underline-offset: .3em; }
+[data-example] [data-control]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+[data-example] [data-control]:disabled { opacity: .5; cursor: default; }
