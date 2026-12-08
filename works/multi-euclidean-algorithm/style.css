@@ -222,3 +222,7 @@
 [data-example="multi-euclidean-algorithm"] .eu-remainder-guide { fill:#ffdc91; stroke:#6c4318; stroke-width:1.6; }
 [data-example="multi-euclidean-algorithm"] .eu-remainder-guide path:first-child { fill:none; stroke-dasharray:3 2; }
 [data-example="multi-euclidean-algorithm"] .eu-remainder-guide text { fill:#6c4318; stroke:none; font:11px system-ui; }
+
+[data-example="multi-euclidean-algorithm"] .eu-status { min-block-size: 2lh; }
+[data-example="multi-euclidean-algorithm"] [data-witness] { min-block-size: 1lh; }
+[data-example="multi-euclidean-algorithm"] [data-witness][hidden] { display: block !important; visibility: hidden; }
