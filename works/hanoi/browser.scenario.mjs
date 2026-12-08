@@ -42,4 +42,20 @@ export default async function ({ page, work, assert }) {
   await work.locator('[data-up]').click();
   assert.equal(await work.getAttribute('data-visible'),'9');
   await work.locator('[data-count]').selectOption('3');
+  await work.getByRole('button',{name:'右の小三角を拡大'}).press('Enter');
+  assert.equal(await work.getAttribute('data-scope'),'2');
+  assert.equal(await work.getAttribute('data-state'),'000');
+  assert.equal(await work.locator('[data-current=true]').count(),0);
+  assert.equal(await work.locator('[data-active-copy=true]').count(),0);
+  const comparison = work.locator('[data-node="222"]');
+  await comparison.focus();
+  assert.equal(await work.getAttribute('data-inspected'),'222');
+  assert.equal(await work.locator('.inspection-disk').count(),3);
+  await comparison.press('Enter');
+  assert.equal(await work.getAttribute('data-state'),'000');
+  assert.equal(await work.getAttribute('data-goal'),'222');
+  await work.locator('[data-play]').click();
+  await page.waitForSelector('[data-example][data-state="222"]');
+  assert.equal(await work.getAttribute('data-inspected'),'');
+  await work.locator('[data-reset]').click();
 }
