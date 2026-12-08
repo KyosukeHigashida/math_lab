@@ -25,3 +25,9 @@
   .holo-studio .holo-local { display: flex; align-items: center; }
   .holo-studio .holo-local svg { width: 116px; flex: 0 0 auto; }
 }
+
+.holo-studio .holo-local { border-color: #adbfb2; }
+.holo-studio [data-result-key] { font-size: .82rem; color: #655079; margin-bottom: .25rem; }
+@media (max-width: 570px) {
+  .holo-studio .holo-local svg { width: 140px; }
+}

@@ -56,7 +56,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       </figure>
     </div>
     <p class="status" role="status"></p>
-    <div class="formula" data-result></div>
+    <div class="formula"><p data-result-key hidden></p><div data-result></div></div>
     <div class="toolbar">
       <label>台 <select data-mode><option value="plane">平面</option><option value="sphere">球面</option></select></label>
       <label>再生速度 <select data-speed><option value="1">標準</option><option value="0.5">ゆっくり</option><option value="2">速い</option></select></label>
@@ -138,25 +138,33 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         ${dashed ? 'stroke-dasharray="5 4"' : ''}/><path d="M${arrowX-10*x-5*y} ${arrowY+10*y-5*x}
         L${arrowX} ${arrowY}L${arrowX-10*x+5*y} ${arrowY+10*y+5*x}" stroke="${color}" fill="none" stroke-width="2"/>`;
     };
+    const original = mode === "sphere" ? v0 : pv;
+    const originalComponents = components(original);
     const [x,y] = components(w);
     const angle = Math.atan2(y,x);
+    const returning=step===3;
+    const originAngle=returning?Math.atan2(originalComponents[1],originalComponents[0]):0;
+    const difference=wrap(angle-originAngle);
     const steps=Array.from({length:25},(_,k)=>{
-      const a=angle*k/24;
-      return `${86+23*Math.cos(a)},${70-23*Math.sin(a)}`;
+      const a=originAngle+difference*k/24;
+      return `${86+27*Math.cos(a)},${70-27*Math.sin(a)}`;
     });
     tangent.dataset.heading=angle.toFixed(5);
-    const original = mode === "sphere" ? v0 : pv;
+    tangent.dataset.arc=returning?'return':'course';
+    tangent.dataset.difference=difference.toFixed(5);
     tangent.innerHTML = `<rect x="3" y="3" width="174" height="144" rx="7" fill="#f9f8ed" />
       <path d="M20 70H157 M86 17V125" stroke="#97a99d" stroke-width="1.5"/>
       <path d="M149 66L157 70L149 74" fill="none" stroke="#97a99d" stroke-width="1.5"/>
       <text x="119" y="89" font-size="11" fill="#586f66">進む向き</text>
-      <polyline points="${steps.join(' ')}" fill="none" stroke="#57968c" stroke-width="2"/>
+      <polyline points="${steps.join(' ')}" fill="none" stroke="${returning?'#a86a27':'#57968c'}" stroke-width="2.5"/>
       ${step===3 ? arrow2D(original,'#9f661e',true) : ''}
       ${arrow2D(w,'#1b706c')}
       <circle cx="86" cy="70" r="3.5" fill="#1b706c"/>
       <text x="90" y="122" font-size="11" fill="#3c6158">${step===3?'出発と帰還':`${i+1} 辺目`}</text>`;
-    const degrees=Math.round(angle*180/Math.PI);
-    tangent.setAttribute("aria-label",`現在の接平面。進行方向に対して矢印は ${degrees} 度`);
+    const degrees=Math.round(difference*180/Math.PI);
+    tangent.setAttribute("aria-label", returning
+      ? `出発と帰還の接平面。金の矢印から翡翠色への角度差は ${degrees} 度`
+      : `現在の接平面。進行方向に対して矢印は ${degrees} 度`);
   }
   function draw() {
     if (disposed) return;
@@ -241,7 +249,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.step = step;
     root.dataset.mode = mode;
     root.dataset.angle = mode === "sphere" ? holonomy(vertices, v0) : 0;
-    const statusText = step === 3 ? "出発点に帰りました。同じ接平面で金色の出発矢印と比べられます。"
+    const statusText = drag?.turning ? "視点を回しています。接平面での角度は同じです。"
+      : step === 3 ? (Math.abs(Number(tangent.dataset.difference))<1e-5
+        ? "出発点に帰りました。出発時と帰還時の矢印が同じ向きです。"
+        : "出発点に帰りました。小図の金色の弧が、出発時と帰還時の角度差です。")
       : running || fraction > 0 ? `${step + 1} 辺目。接平面の小図では、進む向きと矢印の角度が一定です。`
       : "翡翠色の輪をつかんで、太い青緑の辺に沿って運ぶ。";
     const status = root.querySelector(".status");
@@ -255,6 +266,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
   function measure() {
     const output = root.querySelector("[data-result]");
+    const key=root.querySelector("[data-result-key]");
+    key.hidden=!saved;
+    key.textContent=reveal ? "上：今回の閉路　下：保存した紫の閉路" : "保存した紫の閉路";
     if (!reveal && !saved) {
       delete output.dataset.tex;
       output.replaceChildren();
@@ -387,6 +401,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       } else if (drag.target !== undefined)
         editVertex(+drag.target, [pt.x, pt.y]);
       else if (mode === "sphere") {
+        drag.turning=true;
         yaw += (e.clientX - drag.x) * 0.008;
         pitch += (e.clientY - drag.y) * 0.008;
         drag.x = e.clientX;
@@ -401,7 +416,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     svg.addEventListener(
       t,
       e => {
-        if (drag?.id===e.pointerId) drag = null;
+        if (drag?.id!==e.pointerId) return;
+        const turning=drag.turning;
+        drag = null;
+        if(turning) draw();
       },
       { signal: events.signal },
     );
