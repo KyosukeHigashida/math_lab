@@ -22,9 +22,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <path d="M1 .5Q1.5 -.13 2 .5Q1.5 1.13 1 .5ZM0 1.5Q.5 .87 1 1.5Q.5 2.13 0 1.5Z" fill="#b78452"/>
         <path d="M.5 0Q1.09 .5 .5 1Q-.09 .5 .5 0ZM1.5 0Q2.09 .5 1.5 1Q.91 .5 1.5 0ZM.5 1Q1.09 1.5 .5 2Q-.09 1.5 .5 1ZM1.5 1Q2.09 1.5 1.5 2Q.91 1.5 1.5 1Z" fill="none" stroke="#fffdf5" stroke-width=".025"/>
         <path d="M1 0V2M0 1H2" fill="none" stroke="#71806e" stroke-width=".009"/>
+      </pattern><pattern id="${patternId}-compare" width="1" height="1" patternUnits="userSpaceOnUse">
+        <path d="M0 0H1V1H0ZM0 .5Q.5 -.13 1 .5Q.5 1.13 0 .5Z" fill="none" stroke="#fcf4d8" stroke-width=".036" stroke-opacity=".78"/>
       </pattern></defs>
       <g data-plane transform="translate(345 278) scale(103 -103)">
         <rect data-fabric x="-512" y="-512" width="1024" height="1024" fill="url(#${patternId})"/>
+        <rect data-comparison x="-512" y="-512" width="1024" height="1024" fill="url(#${patternId}-compare)" style="display:none"/>
         <polygon data-other class="shear-other"/>
         <polygon data-unit class="shear-unit"/>
         <path data-link class="shear-link"/>
@@ -32,14 +35,22 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <g data-handle tabindex="0" role="slider" aria-label="選んだずれを調整" aria-valuemin="-1" aria-valuemax="1"><circle class="shear-hit" r=".24"/><circle r=".12" class="shear-grip"/><path data-grip/></g>
       </g>
     </svg>
-    <p class="shear-observation" aria-live="polite"></p>
+    <div class="shear-reading">
+      <div><p class="shear-observation" aria-live="polite"></p><label class="shear-overlay"><input type="checkbox" data-overlay> 比較の織り目を重ねる</label></div>
+      <figure class="shear-section"><svg viewBox="0 0 180 106" role="img" aria-label="せん断する前後で線の長さが同じ断面図">
+        <g transform="translate(74 68) scale(32 -32)">
+          <polygon class="shear-section-base" points="0,0 1,0 1,1 0,1"/>
+          <polygon class="shear-section-now" data-section/>
+          <path class="shear-section-lines" data-sections/>
+        </g></svg><figcaption data-section-caption></figcaption></figure>
+    </div>
     <div class="shear-sequence" role="group" aria-label="せん断の合成順。図形を選ぶか、別の位置へドラッグ。矢印キーでも移動できます。"></div>
     <div class="shear-tools shear-edit" role="group" aria-label="手順の編集">
       <button type="button" data-add="x">横ずれを足す</button><button type="button" data-add="y">縦ずれを足す</button>
       <button type="button" data-remove>選んだずれを外す</button><button type="button" data-pin>今の織り目を基準にする</button>
     </div>
     <div class="shear-tools"><button type="button" data-replay>順に見る</button><label>速さ <select data-speed><option value=".5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label><button type="button" data-reset>初期状態へ</button></div>
-    <p class="shear-key">金の枠が現在の一マス。白い破線は、保存した一マスか逆順の一マスです。小さな図を選び、織り目の持ち手を引いてその手だけを変えられます。</p>
+    <p class="shear-key">小さな図をつまんで手順を入れ替えられます。選んだ手は織り目の持ち手で調整できます。</p>
     <details><summary>織り目の中の数学</summary>
       <p>横ずれは高さに比例し、縦ずれは横位置に比例します。二番目のずれは、一番目で変更された座標を使います。どの手も面積を保ちます。同じ向きのずれを続けると量が足し合わさりますが、横と縦は一般に順序を交換できません。</p>
       <div data-display="true" data-tex="\\det(S_y S_x)=\\det(S_x S_y)=1"></div>
@@ -47,6 +58,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const svg = root.querySelector('.shear-cloth');
   const plane = root.querySelector('[data-plane]');
   const fabric = root.querySelector('[data-fabric]');
+  const comparison = root.querySelector('[data-comparison]');
+  const overlay = root.querySelector('[data-overlay]');
+  const section = root.querySelector('[data-section]');
+  const sectionLines = root.querySelector('[data-sections]');
+  const sectionCaption = root.querySelector('[data-section-caption]');
   const observation = root.querySelector('.shear-observation');
   const strip = root.querySelector('.shear-sequence');
   const handle = root.querySelector('[data-handle]');
@@ -73,10 +89,21 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.phase = progress < operations.length ? String(Math.floor(progress)) : '';
     const [xx, xy, yx, yy] = current;
     fabric.setAttribute('transform', `matrix(${xx} ${yx} ${xy} ${yy} 0 0)`);
+    const [rx, rxy, ryx, ry] = other;
+    comparison.setAttribute('transform', `matrix(${rx} ${ryx} ${rxy} ${ry} 0 0)`);
     root.querySelector('[data-unit]').setAttribute('points', polygon(cell(current)));
     root.querySelector('[data-other]').setAttribute('points', polygon(cell(other)));
     root.querySelector('[data-link]').setAttribute('d', `M${apply(other, [1, 1]).join(' ')}L${apply(current, [1, 1]).join(' ')}`);
     const active = progress >= operations.length;
+    const stepIndex = active ? selected : Math.floor(progress);
+    const operation = operations[stepIndex];
+    const shown = { ...operation, amount: operation.amount * (active ? 1 : progress - stepIndex) };
+    const sliceMatrix = composeShears([shown]);
+    section.setAttribute('points', polygon(cell(sliceMatrix)));
+    const sections = [.18, .39, .61, .82].map(offset => shown.axis === 'x' ? [[0, offset], [1, offset]] : [[offset, 0], [offset, 1]]);
+    sectionLines.setAttribute('d', sections.map(([from, to]) => `M${apply(sliceMatrix, from).join(' ')}L${apply(sliceMatrix, to).join(' ')}`).join(' '));
+    const caption = shown.axis === 'x' ? '横にずらしても、横断面の長さは同じ' : '縦にずらしても、縦断面の長さは同じ';
+    if (sectionCaption.textContent !== caption) sectionCaption.textContent = caption;
     handle.style.visibility = guide.style.visibility = active ? 'visible' : 'hidden';
     if (active) {
       const target = operations[selected];
@@ -178,17 +205,26 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     strip.setPointerCapture(event.pointerId);
     tile.classList.add('moving');
   }, listen);
+  strip.addEventListener('pointermove', event => {
+    if (sequenceDrag?.id !== event.pointerId) return;
+    const tile = strip.querySelector('.moving');
+    if (tile) tile.style.transform = `translate(${event.clientX - sequenceDrag.x}px, ${event.clientY - sequenceDrag.y}px)`;
+  }, listen);
+  function releaseTile() {
+    const tile = strip.querySelector('.moving');
+    if (tile) { tile.classList.remove('moving'); tile.style.removeProperty('transform'); }
+  }
   strip.addEventListener('pointerup', event => {
     if (sequenceDrag?.id !== event.pointerId) return;
     const { from, x, y } = sequenceDrag; sequenceDrag = null;
     const drop = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-tile]');
-    strip.querySelector('.moving')?.classList.remove('moving');
+    releaseTile();
     if (drop && strip.contains(drop) && Number(drop.dataset.tile) !== from) relocate(from, Number(drop.dataset.tile));
     else if (Math.hypot(event.clientX - x, event.clientY - y) < 7) select(from);
   }, listen);
   for (const type of ['pointercancel', 'lostpointercapture']) strip.addEventListener(type, event => {
     if (sequenceDrag?.id !== event.pointerId) return;
-    sequenceDrag = null; strip.querySelector('.moving')?.classList.remove('moving');
+    sequenceDrag = null; releaseTile();
   }, listen);
   strip.addEventListener('keydown', event => {
     const tile = event.target.closest('[data-tile]');
@@ -208,9 +244,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (operations.length <= 1) return;
     operations.splice(selected, 1); selected = Math.min(selected, operations.length - 1); changeSequence();
   }, listen);
+  overlay.addEventListener('change', () => { comparison.style.display = overlay.checked ? '' : 'none'; }, listen);
   pin.addEventListener('click', () => { saved = saved ? null : composeShears(operations); fit(); drawStrip(); finish(); }, listen);
   replay.addEventListener('click', () => { if (frame) pause(); else animate(elapsed === 0); }, listen);
-  root.querySelector('[data-reset]').addEventListener('click', () => { operations = initial(); saved = null; selected = 0; fit(); drawStrip(); finish(); }, listen);
+  root.querySelector('[data-reset]').addEventListener('click', () => { operations = initial(); saved = null; selected = 0; overlay.checked = false; comparison.style.display = 'none'; fit(); drawStrip(); finish(); }, listen);
   motion.addEventListener('change', finish, listen);
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }, listen);
   await math.render(root);

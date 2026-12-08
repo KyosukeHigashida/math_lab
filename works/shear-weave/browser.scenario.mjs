@@ -13,6 +13,9 @@ export default async function ({ page, work, assert }) {
   assert.notEqual(moved, start);
   await work.getByRole('button', { name: '今の織り目を基準にする' }).click();
   assert.equal(await work.getAttribute('data-reference'), moved);
+  const overlay = work.getByRole('checkbox', {name:'比較の織り目を重ねる'});
+  await overlay.check();
+  assert(await work.locator('[data-comparison]').isVisible());
   await work.getByRole('button', { name: '横ずれを足す' }).click();
   await work.getByRole('button', { name: '縦ずれを足す' }).click();
   assert.equal(await work.getAttribute('data-order'), initialOrder + 'xy');
@@ -25,10 +28,12 @@ export default async function ({ page, work, assert }) {
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 });
   await page.mouse.up();
   assert.equal(await work.getAttribute('data-order'), 'yxyx');
+  assert.match(await work.locator('[data-section-caption]').textContent(), /横断面/);
   await work.locator('[data-tile="3"]').press('ArrowLeft');
   assert.equal(await work.getAttribute('data-order'), 'yxxy');
   await work.getByRole('button', { name: '選んだずれを外す' }).click();
   assert.equal(await work.getAttribute('data-order'), 'yxy');
   await work.getByRole('button', { name: '初期状態へ' }).click();
   assert.equal(await work.getAttribute('data-matrix'), start);
+  assert(!(await overlay.isChecked()));
 }

@@ -42,3 +42,19 @@
 [data-example="shear-weave"] .shear-unit { vector-effect: non-scaling-stroke; stroke-width: 2.5px; }
 [data-example="shear-weave"] .shear-other { vector-effect: non-scaling-stroke; stroke-width: 2px; stroke-dasharray: 6 4; }
 [data-example="shear-weave"] .shear-link { vector-effect: non-scaling-stroke; stroke-width: 1px; stroke-dasharray: 3 3; }
+
+[data-example="shear-weave"] .shear-reading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(155px, 255px); gap: .75rem 1.25rem; align-items: center; border-bottom: 1px solid #c7d1c6; margin-bottom: 1rem; }
+[data-example="shear-weave"] .shear-reading .shear-observation { min-height: unset; margin: .6rem 0 .3rem; }
+[data-example="shear-weave"] .shear-overlay { display: inline-flex; gap: .4rem; align-items: center; min-height: 44px; font-size: .82rem; }
+[data-example="shear-weave"] .shear-overlay input { accent-color: #245b53; }
+[data-example="shear-weave"] .shear-section { margin: 0; color: #4b5d54; text-align: center; font-size: .76rem; }
+[data-example="shear-weave"] .shear-section svg { display: block; width: min(100%, 180px); margin: auto; }
+[data-example="shear-weave"] .shear-section-base { fill: none; stroke: #455f56; stroke-width: .028; stroke-dasharray: .08 .046; }
+[data-example="shear-weave"] .shear-section-now { fill: #f2d59e; fill-opacity: .63; stroke: #845726; stroke-width: .032; }
+[data-example="shear-weave"] .shear-section-lines { fill: none; stroke: #855c36; stroke-width: .019; }
+[data-example="shear-weave"] .shear-sequence { user-select: none; overflow: clip; padding: 3px; margin: -3px; }
+[data-example="shear-weave"] [data-tile].moving { position: relative; z-index: 1; pointer-events: none; }
+@media (max-width: 500px) {
+  [data-example="shear-weave"] .shear-reading { grid-template-columns: minmax(0, 1fr) minmax(0, .7fr); gap: .4rem; }
+  [data-example="shear-weave"] .shear-section { padding-bottom: .45rem; text-align: left; }
+}
