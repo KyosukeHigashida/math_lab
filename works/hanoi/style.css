@@ -49,3 +49,21 @@
 .hanoi-example .hanoi-peg[data-peg="0"] rect { fill: #dee5d4; }
 .hanoi-example .hanoi-peg[data-peg="1"] rect { fill: #f0e2ca; }
 .hanoi-example .hanoi-peg[data-peg="2"] rect { fill: #dce6ed; }
+
+.hanoi-example .hanoi-physical { display: grid; gap: .45rem; min-width: 0; }
+.hanoi-example [data-pivot-caption] { font-size: .79rem; color: #454e44; padding-inline: .15rem; }
+.hanoi-example [data-pivot-caption]::before {
+  content: ''; display: inline-block; width: .95em; height: .63em; border-radius: 50px;
+  margin-right: .42em; background: var(--pivot-ink); vertical-align: .025em;
+}
+.hanoi-example .hanoi-graph [data-active-copy=true] { cursor: zoom-in; }
+.hanoi-example .hanoi-graph [data-legal-state=true] { cursor: pointer; }
+.hanoi-example .hanoi-graph [data-legal-state=true] .hanoi-dot {
+  fill: #fff9ea; stroke: var(--carried-ink); stroke-width: 3;
+}
+.hanoi-example .hanoi-graph .hanoi-legal-edge { stroke: var(--carried-ink); stroke-dasharray: 5 4; }
+.hanoi-example .hanoi-graph [data-traversed] { fill: none; stroke: var(--carried-ink); stroke-width: 5; stroke-linecap: round; pointer-events: none; }
+.hanoi-example .hanoi-graph [data-traveller] { fill: var(--carried-ink); stroke: #fff9ea; stroke-width: 2; pointer-events: none; }
+.hanoi-example .hanoi-board [data-pivot=true]:not([data-selected=true]) { stroke: #4b4237; stroke-width: 2; }
+.hanoi-example .hanoi-board [data-disk]:focus-visible { stroke: #201a14; stroke-width: 3; }
+.hanoi-example .hanoi-graph :is(.hanoi-links,.hanoi-route,.hanoi-walked,.hanoi-legal-edge) { pointer-events: none; }

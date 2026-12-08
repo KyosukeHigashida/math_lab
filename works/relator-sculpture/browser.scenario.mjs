@@ -1,7 +1,8 @@
-import { check } from "./browser-check.mjs";
+import { check, checkPolish } from "./browser-check.mjs";
 
 export default async function ({ page, work, settle, width, browserName, assert }) {
   await check(page, work);
+  await checkPolish(page, work);
   if (browserName === "chromium" && width === 390) {
     const endpoint = work.locator('[data-endpoint="0"]');
     const to = await work.locator('[data-step="B"]').getAttribute("data-next");
@@ -24,6 +25,21 @@ export default async function ({ page, work, settle, width, browserName, assert 
     } finally {
       await input.detach();
     }
+    await work.locator("[data-reset]").click();
+  }
+  if (width === 1360) {
+    // The drawn world must still quotient after a subsequent inverse step
+    // mutates the user's word but leaves the camera anchor where it was.
+    await page.emulateMedia({reducedMotion:"no-preference"});
+    const graph = work.locator(".rs-stage > svg");
+    await graph.press("a");
+    const anchor = await work.getAttribute("data-window");
+    await graph.press("A");
+    assert.equal(await work.getAttribute("data-window"), anchor);
+    await work.getByRole("combobox", {name:"関係式を加える"}).selectOption("abelian");
+    await work.locator('[data-fold-stage="merge"][aria-current="step"]').waitFor();
+    await page.waitForSelector('[data-example="relator-sculpture"][data-phase="ready"]');
+    await page.emulateMedia({reducedMotion:"reduce"});
     await work.locator("[data-reset]").click();
   }
   await settle();

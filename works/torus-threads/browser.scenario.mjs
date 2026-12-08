@@ -20,6 +20,9 @@ export default async function ({ page, work, width, browserName, assert }) {
   const first=Number(await work.getAttribute('data-inspection'));
   assert(Math.abs(first-1/3)<1e-6);
   assert.equal(await work.getAttribute('data-seam'),'上下');
+  await flat.press('ArrowLeft');
+  assert.equal(await work.getAttribute('data-seam'),'');
+  await flat.press('Enter');
   await work.locator('[data-next-seam]').click();
   assert.equal(await work.getAttribute('data-inspection'),'0.500000');
   assert.equal(await work.getAttribute('data-seam'),'左右');

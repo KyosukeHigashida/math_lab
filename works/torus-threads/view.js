@@ -9,11 +9,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const { signal } = events;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   root.innerHTML = `<div class="tt-figure">
-    <figure class="tt-shape"><canvas data-torus width="1200" height="880" tabindex="0" aria-label="トーラス。ドラッグ、または矢印で角度を変えます。糸を押すか Enter で追う糸を選びます"></canvas><figcaption>トーラス上の糸</figcaption></figure>
+    <figure class="tt-shape"><canvas data-torus width="1200" height="880" tabindex="0" aria-label="トーラス。ドラッグ、または矢印で角度を変えます。糸を押すか Enter で追う糸を選びます"></canvas><figcaption>トーラス上の糸 <small>立体をドラッグして視点を回す</small></figcaption></figure>
     <div class="tt-plan"><figure><canvas data-flat width="320" height="320" tabindex="0" aria-label="貼り合わせる正方形。糸をなぞる。矢印で位置を動かし、Enterで次の継ぎ目へ進みます"></canvas><figcaption>正方形の糸をなぞる</figcaption></figure>
     <figure><canvas data-cover width="320" height="320" tabindex="0" aria-label="糸の終点をドラッグ、または矢印で一目盛ずつ動かします"></canvas><figcaption>終点を動かして巻き数を変える</figcaption></figure></div>
   </div>
-  <p class="tt-hint">正方形の糸をなぞると、同じ点が立体の糸を進みます。橙の輪は出る側、白抜きの輪は入る側です。</p>
+  <p class="tt-hint">正方形の糸をなぞると、同じ点が立体の糸を進みます。橙の印は継ぎ目です。正方形の二つの印が、立体では一つに重なります。</p>
   <p data-status role="status"></p>
   <p data-seam-note role="status"></p>
   <div class="tt-conditions"><button data-play>描き直す</button><button data-next-seam>次の継ぎ目</button><label>描画速度 <select data-speed><option value="1">標準</option><option value="0.5">ゆっくり</option><option value="0">動きなし</option></select></label><button data-reset>リセット</button></div>
@@ -37,6 +37,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
   function dot(ctx, x, y, fill, radius) {
     ctx.beginPath(); ctx.arc(x, y, radius, 0, TAU); ctx.fillStyle = fill; ctx.fill();
+  }
+  function seamMark(ctx, x, y, filled, radius) {
+    ctx.beginPath();
+    ctx.moveTo(x, y-radius); ctx.lineTo(x+radius, y);
+    ctx.lineTo(x, y+radius); ctx.lineTo(x-radius, y); ctx.closePath();
+    ctx.fillStyle=filled?'#d88b35':'#fffefa';
+    ctx.fill();
+    ctx.strokeStyle='#94461e';ctx.lineWidth=2.4;ctx.stroke();
   }
   function renderCover() {
     const ctx = base(cover), origin = [17,143], space = 15.5;
@@ -75,18 +83,21 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       dot(ctx,...at(position),colors[k],3);
       const seam=shownSeam(k,t);
       if (seam) {
-        for (const [side,point] of [['exit',seam.from],['entry',seam.to]]) {
-          const [x,y]=at(point);
-          ctx.beginPath();ctx.arc(x,y,5.4,0,TAU);
-          ctx.fillStyle=side==='exit'?'#e3a65b':'#fffefa';ctx.fill();
-          ctx.strokeStyle='#a35623';ctx.lineWidth=2;ctx.stroke();
+        for (const axis of [0,1]) {
+          if (Math.abs(seam.from[axis]-seam.to[axis])<.5) continue;
+          const [x,y]=at(seam.from), [u,v]=at(seam.to);
+          const d=axis===0?[0,12]:[12,0];
+          for (const [px,py] of [[x,y],[u,v]]) {
+            line(ctx,[px-d[0],py-d[1]],[px+d[0],py+d[1]],'#bd6a27',3);
+          }
         }
+        seamMark(ctx,...at(seam.from),true,6.5);
+        seamMark(ctx,...at(seam.to),false,6.5);
       }
     }
   }
   function shownSeam(k,t) {
-    return seams[k].find(seam=>Math.abs(seam.phase-t)<.018)
-      ?? seams[k].findLast(seam=>seam.phase<t);
+    return seams[k].findLast(seam=>seam.phase<=t+1e-8);
   }
   function renderTorus() {
     const ctx=base(torus), { tilt, yaw }=cameras;
@@ -101,21 +112,22 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       ctx.strokeStyle='#d7dcd0';ctx.lineWidth=.7;ctx.stroke();
     }
     for(const {a,b,k,phase:t} of geometry){
-      const ink = selected<0 || selected===k ? colors[k] : '#9aaea3';
+      const active=selected<0||selected===k;
+      const ink=active?colors[k]:'#a6b3aa';
       if(t>phase){ line(ctx,[a.x,a.y],[b.x,b.y],'#d7dcd0',1);continue; }
-      line(ctx,[a.x,a.y],[b.x,b.y],'#f7f6ec',6);
-      line(ctx,[a.x,a.y],[b.x,b.y],ink,3.5);
+      line(ctx,[a.x,a.y],[b.x,b.y],'#f7f6ec',active?7:4.5);
+      line(ctx,[a.x,a.y],[b.x,b.y],ink,active?4.2:2.2);
     }
     if(inspection!==null || (phase>0&&phase<1)){
       const t=inspection??phase, k=selected>=0?selected:0;
       const seam=shownSeam(k,t);
+      const tips=layers.map((_,k)=>({k,...project(point(p,q,k,TAU*t),tilt,yaw)})).sort((a,b)=>a.depth-b.depth);
+      for(const {k,x,y} of tips)if(selected<0||selected===k){dot(ctx,x,y,'#fffdf2',7);dot(ctx,x,y,colors[k],4.8);}
       if (seam) {
         const marker=project(point(p,q,k,TAU*seam.phase),tilt,yaw);
-        dot(ctx,marker.x,marker.y,'#a35623',7);
-        dot(ctx,marker.x,marker.y,'#fffefa',4.6);
+        dot(ctx,marker.x,marker.y,'#fffefa',12);
+        seamMark(ctx,marker.x,marker.y,true,9);
       }
-      const tips=layers.map((_,k)=>({k,...project(point(p,q,k,TAU*t),tilt,yaw)})).sort((a,b)=>a.depth-b.depth);
-      for(const {k,x,y} of tips)if(selected<0||selected===k){dot(ctx,x,y,'#fffdf2',6);dot(ctx,x,y,colors[k],4);}
     }
   }
   function draw(){
@@ -128,7 +140,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const seam=observing?shownSeam(k,t):null;
     root.dataset.seam=seam?.axes.join('・')??'';
     let message='糸をなぞるか「次の継ぎ目」を押すと、貼り合わせを追えます。';
-    if (seam) message=`糸 ${k+1} · ${seam.axes.join('・')}の辺を通過。立体上では橙の輪が一つだけあります。`;
+    if (seam) message=`糸 ${k+1} · 直近は ${seam.axes.join('・')}の辺。正方形の二つのひし形と、立体の一つのひし形が対応します。`;
     else if (observing) message=`糸 ${k+1} · 正方形と立体の点が、同じ位置を示します。`;
     if (seamNote.textContent!==message) seamNote.textContent=message;
   }
@@ -224,7 +236,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     event.preventDefault();
   },{signal});
   root.querySelector('[data-next-seam]').addEventListener('click',nextSeam,{signal});
-  function select(k){selected=k;root.dataset.selected=String(selected);status.textContent=k<0?'すべての糸を表示しています。':`糸 ${k+1} を二つの図で追っています。`;draw();}
+  function select(k){
+    selected=k;
+    root.dataset.selected=String(selected);
+    draw();
+  }
   torus.addEventListener('pointerdown',event=>{
     if(event.button!==0||cameraDrag)return;
     torus.setPointerCapture(event.pointerId);cameraDrag={id:event.pointerId,x:event.clientX,y:event.clientY,yaw:cameras.yaw,tilt:cameras.tilt,moved:false};
@@ -240,9 +256,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if(cameraDrag?.id!==event.pointerId)return;
     const moved=cameraDrag.moved;cameraDrag=null;if(moved)return;
     const box=torus.getBoundingClientRect(),x=((event.clientX-box.left)*600/box.width-300)/.82+300,y=((event.clientY-box.top)*440/box.height-220)/.82+250;
+    const {longitude,meridian}=winding(p,q);
+    const step=1/(240*Math.max(longitude,meridian));
     const nearest=geometry.reduceRight((best, segment)=>{
-      const distance=Math.hypot(x-segment.a.x,y-segment.a.y);
-      return distance<best.distance-.3?{distance,k:segment.k,t:segment.phase}:best;
+      const dx=segment.b.x-segment.a.x,dy=segment.b.y-segment.a.y;
+      const squareLength=dx*dx+dy*dy;
+      const a=squareLength>0?clamp(((x-segment.a.x)*dx+(y-segment.a.y)*dy)/squareLength,0,1):.5;
+      const distance=Math.hypot(x-segment.a.x-a*dx,y-segment.a.y-a*dy);
+      return distance<best.distance-.3
+        ? {distance,k:segment.k,t:segment.phase+(a-.5)*step} : best;
     },{distance:10,k:-1});
     if(nearest.k>=0)inspect(nearest.t,nearest.k);
     else {inspection=null;select(-1);}

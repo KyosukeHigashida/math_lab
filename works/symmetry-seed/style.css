@@ -48,3 +48,11 @@
   [data-example="symmetry-seed"] .wallpaper-grid { grid-template-columns: minmax(0, 1fr); }
   [data-example="symmetry-seed"] [data-wall-editor] { max-width: min(70%, 230px); }
 }
+
+.ind:has(> [data-example="symmetry-seed"]) { width: calc(100% - 32px); max-width: 1080px; }
+[data-example="symmetry-seed"] .wallpaper-grid { grid-template-columns: minmax(0, .64fr) minmax(0, 1fr); gap: clamp(13px, 2vw, 26px); }
+[data-example="symmetry-seed"] .wallpaper-study { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; }
+[data-example="symmetry-seed"] .wallpaper-study svg { max-width: none; }
+[data-example="symmetry-seed"] .wallpaper-guides { stroke: #d9d8ab; stroke-width: .006; stroke-opacity: .6; stroke-dasharray: .017 .015; }
+[data-example="symmetry-seed"] .wallpaper-note { min-height: 2.7em; }
+@media (max-width: 800px) { [data-example="symmetry-seed"] .wallpaper-grid { grid-template-columns: minmax(0, 1fr); } }

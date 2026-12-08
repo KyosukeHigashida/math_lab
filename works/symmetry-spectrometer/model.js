@@ -3,18 +3,20 @@ export const group = Array.from({ length: 8 }, (_, i) => ({
   s: i >= 4,
 }));
 export const types = ["A1", "A2", "B1", "B2", "E"];
-export function act(v, { k, s }) {
-  const n = Math.sqrt(v.length), center = (n - 1) / 2;
-  const out = Array(v.length).fill(0);
-  for (let i = 0; i < v.length; i++) {
-    let x = (i % n) - center,
-      y = center - Math.floor(i / n);
-    if (s) x = -x;
-    for (let j = 0; j < k; j++) [x, y] = [-y, x];
-    out[(center - y) * n + x + center] = v[i];
-  }
+function destination(i, n, { k, s }) {
+  const center = (n - 1) / 2;
+  let x = i % n - center, y = center - Math.floor(i / n);
+  if (s) x = -x;
+  for (let j = 0; j < k; j++) [x, y] = [-y, x];
+  return (center - y) * n + x + center;
+}
+
+export function act(v, g) {
+  const n = Math.sqrt(v.length), out = Array(v.length).fill(0);
+  v.forEach((value, i) => { out[destination(i, n, g)] = value; });
   return out;
 }
+
 export function character(type, { k, s }) {
   if (type === "A1") return 1;
   if (type === "A2") return s ? -1 : 1;
@@ -44,11 +46,22 @@ export function mirrorParts(v) {
     odd: v.map((x, i) => (x - w[i]) / 2),
   };
 }
+// An impulse travels only to its eight transformed positions. Coincident
+// images are summed before being applied (including signs that cancel).
+export function projectedBrush(length, type, index) {
+  const n = Math.sqrt(length), factor = (type === 'E' ? 2 : 1) / 8;
+  const weights = new Map();
+  for (const g of group) {
+    const to = destination(index, n, g);
+    weights.set(to, (weights.get(to) ?? 0) + factor * character(type, g));
+  }
+  return weights;
+}
+
 export function editComponent(parts, type, index, delta) {
-  const e = Array(parts[type].length).fill(0);
-  e[index] = delta;
-  const change = project(e, type);
-  return { ...parts, [type]: parts[type].map((x, i) => x + change[i]) };
+  const values = [...parts[type]];
+  for (const [i, weight] of projectedBrush(values.length, type, index)) values[i] += delta * weight;
+  return { ...parts, [type]: values };
 }
 export const dot = (v, w) => v.reduce((a, x, i) => a + x * w[i], 0);
 

@@ -43,3 +43,12 @@ test('固定された開閉は水準を変更しても有効で地形の値を�
  assert.deepEqual(flood(values, 1, 2, edits).open, [true, true, false, true]);
  assert.deepEqual(values, [.2, .8, .2, .8]);
 });
+
+test('成分の合流では最大の重なりの色を残し、分裂では主な断片が色を引き継ぐ', async () => {
+ const { componentColors } = await import('./model.js');
+ const before = { labels: [0, 0, 0, -1, 1], sizes: [60, 26] };
+ const merge = { labels: [0, 0, 0, 0, 0], sizes: [87] };
+ assert.deepEqual(componentColors(merge, 3, before, [2, 1]), [2]);
+ assert.deepEqual(componentColors(before, 3, merge, [2]), [2, 0]);
+ assert.deepEqual(componentColors(before, 3), [0, 1]);
+});

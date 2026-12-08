@@ -137,3 +137,33 @@
 [data-example="relator-sculpture"] .trail .inspecting { stroke-width: 7; stroke-dasharray: none; }
 [data-example="relator-sculpture"] .trail .inspect-arrow { stroke-width: 3; stroke-dasharray: none; }
 [data-example="relator-sculpture"] .examined { fill: none; stroke: #fff3d7; stroke-dasharray: 3 4; stroke-width: 3; }
+
+/* Route colors follow the travelers. Generator colors follow the indexed stroke. */
+[data-example="relator-sculpture"] { --rs-a: #abd8ff; --rs-b: #edb7f2; }
+[data-example="relator-sculpture"] .rs-caption {
+  min-height: 34px; padding: 4px 10px; display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: space-between; column-gap: .8rem; font-size: .76rem; color: #e6e7d2;
+}
+[data-example="relator-sculpture"] .rs-legend,
+[data-example="relator-sculpture"] .rs-phases { display: flex; align-items: center; gap: .55rem; }
+[data-example="relator-sculpture"] .rs-phases { padding: 0; margin: 0; list-style: none; }
+[data-example="relator-sculpture"] .rs-phases li { color: #c1cdbb; }
+[data-example="relator-sculpture"] .rs-phases li + li::before { content: '→'; color: #aabbb0; margin-right: .55rem; }
+[data-example="relator-sculpture"] .rs-phases li[aria-current="step"] { color: #fff2c6; text-decoration: underline; text-underline-offset: .3em; }
+[data-example="relator-sculpture"] .tip-halo,
+[data-example="relator-sculpture"] .window-anchor { fill: none; stroke-width: 2; pointer-events: none; }
+[data-example="relator-sculpture"] .window-anchor { stroke: #e8e3c1; stroke-dasharray: 2 5; opacity: .64; }
+[data-example="relator-sculpture"] .base-edges .peripheral { opacity: .65; }
+[data-example="relator-sculpture"] .option-line { stroke-dasharray: none; stroke-width: 3; }
+[data-example="relator-sculpture"] [data-inverse=true] .option-line { stroke-dasharray: 3 5; }
+[data-example="relator-sculpture"] .step-a { color: var(--rs-a); }
+[data-example="relator-sculpture"] .step-b { color: var(--rs-b); }
+[data-example="relator-sculpture"] .rs-stage > svg .ink-a { fill: var(--rs-a); }
+[data-example="relator-sculpture"] .rs-stage > svg .ink-b { fill: var(--rs-b); }
+[data-example="relator-sculpture"] .rs-stage :is(.option-tip,.option-line,.edge-match,.inspect-arrow,.match-arrow).generator-a { stroke: var(--rs-a); }
+[data-example="relator-sculpture"] .rs-stage :is(.option-tip,.option-line,.edge-match,.inspect-arrow,.match-arrow).generator-b { stroke: var(--rs-b); }
+[data-example="relator-sculpture"] .match-arrow { stroke-width: 2; }
+[data-example="relator-sculpture"] .rs-stage > svg:not([data-stage=ready]) .base-edges { opacity: .45; }
+[data-example="relator-sculpture"] .walking-dot { fill: #fff6d3; pointer-events: none; animation: rs-bead .32s linear forwards; }
+@keyframes rs-bead { 0%, 88% { opacity: 1; } 100% { opacity: 0; } }
+[data-example="relator-sculpture"] [data-walk-index] { border-bottom-width: 3px; }

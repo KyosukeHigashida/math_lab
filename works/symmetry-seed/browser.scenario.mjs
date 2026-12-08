@@ -37,6 +37,14 @@ export default async function ({ page, work, assert }) {
   assert.notEqual(await ink.getAttribute('points'), start);
   assert.equal(await work.locator('[data-wall-unit] polyline').count(), 8);
   assert.equal(await work.locator('[data-wall-copies] use').count(), 25);
+  assert.equal(await work.locator('[data-study-tip]').locator('circle,rect').count(), 8);
+  // Draw to the actual x=1/2 boundary and verify the common edge is marked.
+  await page.mouse.move(editBox.x + .45 * editBox.width, editBox.y + .22 * editBox.height);
+  await page.mouse.down();
+  await page.mouse.move(editBox.x + .96 * editBox.width, editBox.y + .4 * editBox.height, { steps: 6 });
+  await page.mouse.up();
+  assert.equal(await work.locator('[data-wallpaper]').getAttribute('data-wall-boundary'), 'shared');
+  assert((await work.locator('[data-wall-tip] circle').count()) > 0);
   const traced = await ink.getAttribute('points');
   await editor.press('Space'); await editor.press('ArrowRight'); await editor.press('ArrowDown'); await editor.press('Enter');
   assert.notEqual(await ink.getAttribute('points'), traced);

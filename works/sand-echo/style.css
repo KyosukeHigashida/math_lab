@@ -57,3 +57,22 @@
   .sand-landscape .sand-burning { grid-template-columns: minmax(0, 1fr); }
   .sand-landscape .sand-burning figure { width: min(10rem, 100%); }
 }
+
+.sand-landscape .sand-lens canvas { border-color: #4c938c; }
+.sand-landscape .sand-reading {
+  display: flex;
+  justify-content: space-between;
+  gap: .25rem 1.1rem;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin-block: .65rem 1rem;
+}
+.sand-landscape .sand-reading p { margin: 0; }
+.sand-landscape .sand-loss { color: #693824; font-size: .91rem; font-variant-numeric: tabular-nums; }
+.sand-landscape .sand-loss span { color: #bd5732; }
+.sand-landscape .sand-composition { grid-template-columns: 1fr 1fr 1.25fr; align-items: start; }
+.sand-landscape .sand-composition figure:last-child canvas { border-width: 2px; border-color: #377976; }
+@media (max-width: 550px) {
+  .sand-landscape .sand-composition { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sand-landscape .sand-composition figure:last-child { grid-column: 1 / -1; width: min(100%, 13rem); }
+}

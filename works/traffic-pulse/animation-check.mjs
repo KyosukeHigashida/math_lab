@@ -24,6 +24,18 @@ try {
           delete document.hidden;
         });
         assert.equal(await work.getAttribute('data-playing'), 'false');
+        if (reducedMotion === 'no-preference') {
+          await work.locator('[data-speed]').selectOption('900');
+          await work.locator('[data-play]').click();
+          await page.waitForFunction(() => Number(document.querySelector('[data-example]').dataset.beatProgress) > 0.2);
+          await work.locator('[data-play]').click();
+          const phase = Number(await work.getAttribute('data-beat-progress'));
+          assert(phase > 0);
+          await work.locator('[data-speed]').selectOption('210');
+          assert(Math.abs(Number(await work.getAttribute('data-beat-progress')) - phase) < 0.001);
+        } else {
+          assert.equal(await work.getAttribute('data-beat-progress'), '0');
+        }
         assert.deepEqual(errors, []);
         assert.deepEqual(await page.evaluate(() => SiteMath.errors), []);
         console.log(`PASS traffic-pulse ${width}px, ${reducedMotion}: edit, step, play, pause, hidden tab, reset`);

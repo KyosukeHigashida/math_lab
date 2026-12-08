@@ -102,3 +102,39 @@ export function largestMerge(before, after) {
   }
   return best;
 }
+
+// Preserve the color of the strongest overlap. Process larger new components
+// first so the main fragment inherits the old color when a component splits.
+export function componentColors(next, paletteSize, previous, previousColors) {
+  const order = next.sizes.map((_, id) => id).sort((a, b) => next.sizes[b] - next.sizes[a]);
+  const overlaps = next.sizes.map(() => new Map());
+  if (previous) {
+    for (let cell = 0; cell < next.labels.length; cell++) {
+      const a = previous.labels[cell], b = next.labels[cell];
+      if (a < 0 || b < 0) continue;
+      const counts = overlaps[b];
+      counts.set(a, (counts.get(a) ?? 0) + 1);
+    }
+  }
+  const colors = Array(next.sizes.length).fill(-1);
+  const claimed = new Set();
+  const featured = order.filter(id => next.sizes[id] >= 18).slice(0, paletteSize);
+  for (const id of featured) {
+    const parents = [...overlaps[id]].sort((a, b) => b[1] - a[1]);
+    for (const [oldId] of parents) {
+      const color = previousColors[oldId];
+      if (color < 0 || claimed.has(color)) continue;
+      colors[id] = color;
+      claimed.add(color);
+      break;
+    }
+  }
+  let color = 0;
+  for (const id of featured) {
+    if (colors[id] >= 0) continue;
+    while (claimed.has(color)) color++;
+    colors[id] = color;
+    claimed.add(color);
+  }
+  return colors;
+}

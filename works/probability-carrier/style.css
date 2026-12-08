@@ -11,7 +11,7 @@
   color: var(--light);
   background: var(--night);
 }
-[data-example="probability-carrier"] svg {
+[data-example="probability-carrier"] .pc-map {
   display: block;
   width: 100%;
   touch-action: none;
@@ -79,3 +79,21 @@
 [data-example="probability-carrier"] [data-edit-plan] { margin: 6px 0 12px; }
 [data-example="probability-carrier"] .pc-frame-caption { min-height: 2em; }
 [data-example="probability-carrier"] .pc-timeline input { accent-color: #326756; }
+[data-example="probability-carrier"] .pc-landing,
+[data-example="probability-carrier"] .pc-full-mark,
+[data-example="probability-carrier"] .pc-station-tether,
+[data-example="probability-carrier"] .pc-reference-trail,
+[data-example="probability-carrier"] .pc-travelled { fill: none; pointer-events: none; }
+[data-example="probability-carrier"] .pc-landing.open { stroke: var(--mint); stroke-width: 3; }
+[data-example="probability-carrier"] .pc-landing.full,
+[data-example="probability-carrier"] .pc-full-mark { stroke: var(--apricot); stroke-width: 3; stroke-dasharray: 4 2; }
+[data-example="probability-carrier"] [data-available="true"] .pc-dest { stroke: var(--light); stroke-width: 4; }
+[data-example="probability-carrier"] .pc-station-tether { stroke-width: 2; opacity: .72; }
+[data-example="probability-carrier"] .pc-transporting .pc-route path:first-child,
+[data-example="probability-carrier"] .pc-transporting .pc-best { opacity: .13; }
+[data-example="probability-carrier"] .pc-travelled { stroke-width: 3.5; stroke-linecap: round; opacity: .82; }
+[data-example="probability-carrier"] .pc-reference-trail { stroke: #fff3c0; stroke-width: 2; stroke-dasharray: 3 6; opacity: .7; }
+[data-example="probability-carrier"] .pc-height-controls { padding: 8px 0 16px; }
+[data-example="probability-carrier"] .pc-height-controls p { margin: 0 0 10px; font-size: .9rem; }
+[data-example="probability-carrier"] .pc-run [data-play] { background: #215549; color: white; }
+[data-example="probability-carrier"] .pc-memory { margin-top: 8px; }

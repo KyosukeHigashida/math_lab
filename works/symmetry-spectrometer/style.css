@@ -72,3 +72,10 @@
 }
 
 [data-example="symmetry-spectrometer"][data-dragging="true"] [data-drop] { outline: 2px dashed #416a5f; outline-offset: 3px; }
+
+/* The three images belong to one work surface. Woven changes share its scale. */
+[data-example="symmetry-spectrometer"] .ss-workbench { background:#f2f5ee; border-color:#bbcbc1; }
+[data-example="symmetry-spectrometer"] [data-board] { border:1px solid #bdcfc4; }
+[data-example="symmetry-spectrometer"] [data-mix-view] { border-color:#547466; }
+[data-example="symmetry-spectrometer"] .ss-palette button { background:#f9faf6; }
+[data-example="symmetry-spectrometer"] [data-layer][data-excluded="true"] { border-style:dashed; }

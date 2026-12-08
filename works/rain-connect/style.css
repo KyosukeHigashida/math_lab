@@ -43,3 +43,7 @@
   .rain-legend { grid-column: 1 / -1; }
   .rain-legend ul { display: flex; flex-wrap: wrap; gap: 0 9px; }
 }
+.rain-legend .open { background: #435265; }
+.rain-legend .giant { background: linear-gradient(110deg, #4ea892 0 33%, #a481cc 33% 66%, #c37062 66%); }
+.rain-legend .wet { background: radial-gradient(circle, #c7f5ef 0 24%, #435265 31%); }
+.rain-legend .new { background: #fdd488; }

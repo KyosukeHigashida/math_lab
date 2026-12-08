@@ -26,6 +26,10 @@ const field = index => `
         aria-label="${index === 0 ? '観察盤' : '比較盤'}のスピン格子" aria-description="矢印で位置を選択し、スペースで編集します。ピリオドで一手進めます。"></canvas>
       <span class="spin-reticle" aria-hidden="true" hidden></span>
     </div>
+    <div class="spin-decision" hidden>
+      <div class="spin-neighborhood" aria-hidden="true">${['up', 'left', 'site', 'right', 'down'].map(position => `<span data-neighbor="${position}"></span>`).join('')}</div>
+      <div><strong data-verdict></strong><div data-local-summary></div></div>
+    </div>
   </figure>`;
 
 export async function mount(root, { math = window.SiteMath } = {}) {
@@ -64,7 +68,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const ctx = canvas.getContext('2d', { alpha: false });
     return { element, canvas, ctx, image: ctx.createImageData(N, N), reticle: element.querySelector('.spin-reticle'),
       temperature: element.querySelector('input'), tempReadout: element.querySelector('label output'),
-      boundaryReadout: element.querySelector('.spin-boundaries output') };
+      boundaryReadout: element.querySelector('.spin-boundaries output'),
+      decision: element.querySelector('.spin-decision'),
+      neighborhood: [...element.querySelectorAll('[data-neighbor]')],
+      verdict: element.querySelector('[data-verdict]'), localSummary: element.querySelector('[data-local-summary]') };
   });
   const locator = root.querySelector('.spin-locator');
   const map = locator.querySelector('canvas');
@@ -80,7 +87,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function report(message) { if (observation.textContent !== message) observation.textContent = message; }
   function hint() {
-    report(zoomed ? '橙の枠が反転候補、斜線は判断に関わる四隣。拡大範囲に当たった提案を一つずつ追えます。'
+    report(zoomed ? '橙の枠が反転候補。次の提案で、周りの四マスがどう関わるか見てみよう。'
       : compare ? '両盤に同じ点・同じ乱数を提案します。温度の違いで境目の動きが変わります。'
         : '盤面をなぞって境目を描こう。描いた形がどうほどけるか、再生して見てみよう。');
   }
@@ -108,14 +115,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const p = inLens(neighbor);
       if (!p) continue;
       const x = p.x * scale, y = p.y * scale;
-      ctx.lineWidth = 3; ctx.strokeStyle = '#fffefa';
-      ctx.beginPath(); ctx.moveTo(x + 5, y + scale - 5); ctx.lineTo(x + scale - 5, y + 5); ctx.stroke();
-      ctx.lineWidth = 1.3; ctx.strokeStyle = '#362c27'; ctx.stroke();
+      ctx.save();
+      ctx.strokeStyle = '#292820'; ctx.lineWidth = 2.6;
+      ctx.strokeRect(x + 2.5, y + 2.5, scale - 5, scale - 5);
+      ctx.strokeStyle = '#fff9ea'; ctx.lineWidth = 1.35;
+      ctx.setLineDash([3, 2]); ctx.strokeRect(x + 2.5, y + 2.5, scale - 5, scale - 5);
+      ctx.restore();
     }
     const p = inLens(inspection.index);
     if (!p) return;
     const x = p.x * scale, y = p.y * scale;
-    ctx.strokeStyle = '#eeb068'; ctx.lineWidth = 3.5;
+    ctx.strokeStyle = '#5a321b'; ctx.lineWidth = 5;
+    ctx.strokeRect(x + 2.3, y + 2.3, scale - 4.6, scale - 4.6);
+    ctx.strokeStyle = '#ffd58e'; ctx.lineWidth = 3;
     ctx.strokeRect(x + 1.75, y + 1.75, scale - 3.5, scale - 3.5);
     if (inspection.phase === 'result') {
       ctx.fillStyle = '#ffecb9'; ctx.beginPath(); ctx.arc(x + 12, y + 12, 7, 0, 2 * Math.PI); ctx.fill();
@@ -129,6 +141,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     for (const dx of [-N, 0, N]) for (const dy of [-N, 0, N]) {
       mapCtx.strokeRect(center.x - lensHalf + dx, center.y - lensHalf + dy, lensSize, lensSize);
     }
+  }
+  function updateDecision(f, board, result) {
+    f.decision.hidden = !inspection || !zoomed;
+    if (f.decision.hidden) return;
+    const [right, left, down, up] = neighbors(inspection.index, N);
+    const cross = [up, left, inspection.index, right, down];
+    f.neighborhood.forEach((site, i) => { site.dataset.spin = board[cross[i]] === 1 ? 'dark' : 'light'; });
+    const outcome = inspection.phase === 'result' ? result.accepted ? 'accepted' : 'rejected' : 'candidate';
+    f.decision.dataset.verdict = outcome;
+    f.neighborhood[2].textContent = outcome === 'candidate' ? '•' : outcome === 'accepted' ? '✓' : '×';
+    f.verdict.textContent = outcome === 'candidate' ? '反転候補' : outcome === 'accepted' ? '反転した' : 'そのまま';
+    f.localSummary.textContent = `同向き ${2 + result.change / 4}/4 · 反転確率 ${(result.probability * 100).toFixed(1)}%`;
   }
   function draw() {
     const dims = zoomed ? lensSize * scale : N;
@@ -147,6 +171,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       }
       const bonds = 2 * N * N;
       f.boundaryReadout.value = `${((energy(boards[i], N) + bonds) * 100 / (2 * bonds)).toFixed(1)}%`;
+      updateDecision(f, boards[i], inspection?.results[i]);
     }
     locator.hidden = !zoomed;
     if (zoomed) drawMap();
@@ -179,14 +204,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if (!pending) { inspection = null; report('範囲外の提案を進めました。次の局所提案を待ちます。'); return; }
       inspection = { ...pending, phase: 'proposal', results: boards.map((board, i) => decideProposal(board, temperatures[i], pending, N)) };
     }
-    const labels = ['観察盤', '比較盤'];
-    const description = inspection.results.slice(0, compare ? 2 : 1).map((result, i) => {
-      const same = 2 + result.change / 4;
-      const probability = `${(100 * result.probability).toFixed(1)}%`;
-      const outcome = inspection.phase === 'result' ? result.accepted ? '、反転' : '、そのまま' : '';
-      return `${labels[i]}：同じ向きの隣 ${same}/4、反転確率 ${probability}${outcome}`;
-    }).join(' ／ ');
-    report(description);
+    if (inspection.phase === 'proposal') {
+      report(compare ? '同じマスを選びました。各盤の「同じ向きの隣」と反転確率を見比べよう。' : '同じ向きの隣を数えて、反転するか予想してみよう。');
+    } else if (compare) {
+      const accepted = inspection.results.map(result => result.accepted);
+      report(accepted[0] === accepted[1]
+        ? (accepted[0] ? '同じ乱数で、両盤とも反転しました。' : '同じ乱数で、両盤ともそのままです。')
+        : `同じ乱数でも、${accepted[0] ? '観察盤' : '比較盤'}だけが反転しました。`);
+    } else {
+      report(inspection.results[0].accepted ? '橙の枠の一マスが反転しました。' : '今回は反転せず、橙の枠の一マスはそのままです。');
+    }
   }
   function tick(now) {
     if (!playing) return;
@@ -300,13 +327,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }, listen);
   root.querySelectorAll('.spin-setting input').forEach(control => control.addEventListener('change', () => {
     playback(false);
-    stroke = inspection = null;
+    stroke = null;
     if (control.name.endsWith('-mode')) compare = control.value === 'pair';
     else {
+      inspection = null;
       zoomed = control.value === 'lens';
       if (zoomed && point) center = { ...point };
     }
-    hint(); draw();
+    if (!inspection) hint();
+    else report(compare ? '両盤に同じ提案を表示しています。' : '同じ候補を観察盤で追っています。');
+    draw();
   }, listen));
 
   play.addEventListener('click', () => playback(!playing), listen);

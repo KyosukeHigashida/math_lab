@@ -9,6 +9,7 @@ import {
   decompose,
   dot,
   editComponent,
+  projectedBrush,
   recompose,
 } from "./model.js";
 const close = (v, w) => v.forEach((x, i) => assert(Math.abs(x - w[i]) < 1e-12));
@@ -73,4 +74,18 @@ test('recomposition weights change only the observation, independently in each p
   const none = recompose(parts, Object.fromEntries(types.map(type => [type, 0])));
   assert.deepEqual(none, Array(625).fill(0));
   close(recompose(parts, {}), v);
+});
+
+
+test('sparse brush agrees with every full 25×25 projection, including stabilizer cancellation', () => {
+  const n = 25, size = n*n;
+  for (const index of [0, 1, 8*n+8, 12*n+12, 2*n+5, 12*n+22]) {
+    const basis = Array(size).fill(0);
+    basis[index] = 1;
+    for (const type of types) {
+      const sparse = projectedBrush(size, type, index);
+      assert(sparse.size <= 8);
+      close(project(basis, type), basis.map((_, i) => sparse.get(i) ?? 0));
+    }
+  }
 });

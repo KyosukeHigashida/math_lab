@@ -43,7 +43,7 @@ function makeMap(mode, origin = []) {
     const length = [0, 85, 153, 216][node.distance];
     return [centre + length * Math.cos(angle), centre + length * Math.sin(angle)];
   });
-  return { ...data, pos, byKey, edgesFrom: edges, mode, origin };
+  return { ...data, pos, byKey, edgesFrom: edges, mode, origin: [...origin] };
 }
 
 function curve(map, edge, positions = map.pos) {
@@ -69,9 +69,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const markerId = `rs-tip-${++mountId}`;
   let map = makeMap("free"), words = startWords(), selected = 0, reviewed = null;
   let fold = null, ghost = null, frame = 0, speed = 1, paused = false, lastTime, disposed = false;
-  let queue = Promise.resolve(), drag = null, fresh = null;
+  let queue = Promise.resolve(), drag = null, fresh = null, cameraMoved = false;
   root.innerHTML = `
     <div class="rs-stage">
+      <div class="rs-caption">
+        <span data-window-caption></span>
+        <span class="rs-legend"><span class="step-a" data-tex="a"></span><span class="step-b" data-tex="b"></span><span>点線は逆向き</span></span>
+        <ol class="rs-phases" aria-label="同一視の段階" hidden>
+          <li data-fold-stage="group">点の対応</li><li data-fold-stage="edges">辺の対応</li><li data-fold-stage="merge">融合</li>
+        </ol>
+      </div>
       <svg viewBox="0 0 492 492" tabindex="0" aria-label="ケイリーグラフ。道の先端から光る辺を選びます。" aria-describedby="${markerId}-keys">
         <defs>${["a", "b"].map(letter => `<marker id="${markerId}-${letter}" orient="auto" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5"><path class="ink-${letter}" d="M0,1 L9,5 L0,9Z"/></marker>`).join("")}</defs>
         <g data-art></g>
@@ -98,7 +105,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <p>ケイリーグラフの辺は、右から生成元を掛ける一歩です。関係式を加えると、同じ像をもつ点が合流します。色のついた二本の道は同じ語をたどります。点線の輪郭は直前の場所です。</p>
       <p>無限の群では、歩く位置を中心に近傍を広げます。文字列の帯には窓の外にある一歩も残ります。語の判定は自由簡約、指数和、剰余、自由積の正規形、置換の積を使います。一般の任意関係式の語問題は扱いません。</p>
     </details>`;
-  const svg = root.querySelector("svg"), art = svg.querySelector("[data-art]");
+  const svg = root.querySelector(".rs-stage > svg"), art = svg.querySelector("[data-art]");
   const feedback = root.querySelector(".rs-feedback"), condition = root.querySelector(".rs-settings select");
   const playback = root.querySelector(".rs-playback"), pause = root.querySelector("[data-pause]");
   const clear = root.querySelector("[data-clear]");
@@ -109,6 +116,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const index = indexOf(map, word);
     if (force || index === undefined || map.nodes[index].distance >= radius) {
       map = makeMap(map.mode, word);
+      cameraMoved = true;
       fresh = null;
       ghost = null;
     }
@@ -144,7 +152,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if (x === undefined) return "";
       const other = indexOf(current, words[1 - i]);
       const samePlace = other === indexOf(current, word);
-      return `<circle class="cursor route-${i}" data-endpoint="${i}" cx="${x}" cy="${y}" r="${(samePlace ? 10 + i * 6 : 12) + (i === selected ? 2 : 0)}"><title>${i ? "琥珀" : "青緑"}の道の先端</title></circle>`;
+      const r = (samePlace ? 10 + i * 7 : 12) + (i === selected ? 3 : 0);
+      const label = i ? "琥珀" : "青緑";
+      const selectedHere = i === selected && !fold && reviewed === null;
+      return `${selectedHere ? `<circle class="tip-halo route-${i}" cx="${x}" cy="${y}" r="${r + 6}"/>` : ""}<circle class="cursor route-${i}" data-endpoint="${i}" cx="${x}" cy="${y}" r="${r}"><title>${label}の道の先端</title></circle>`;
     };
     const rendezvous = fold && stage === "group"
       ? fold.visibleGroups.flatMap(group => group.slice(1).map(i => {
@@ -158,18 +169,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const generator = group[0].letter;
       return group.map(edge => {
         const geometry = curve(current, edge, displayed);
-        return `${stage === "edges" ? `<path class="edge-seam generator-${generator}" d="M${anchor}L${geometry.point(.5)}"/>` : ""}<path class="edge-match generator-${generator}" d="${geometry.path}"/>`;
+        return `${stage === "edges" ? `<path class="edge-seam generator-${generator}" d="M${anchor}L${geometry.point(.5)}"/>` : ""}<path class="edge-match generator-${generator}" d="${geometry.path}"/><path class="match-arrow generator-${generator}" d="M${geometry.point(.45)}L${geometry.point(.61)}" marker-end="url(#${markerId}-${generator})"/>`;
       });
     }).join("") : "";
     const examined = reviewed !== null && indexOf(current, words[selected].slice(0, reviewed));
+    svg.dataset.stage = stage;
     art.innerHTML = `
       ${ghost ? `<g class="former">${ghost.pos.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6"/>`).join("")}
         ${words.map(w => route(ghost, w, ghost.pos)).join("")}</g>` : ""}
-      <g class="base-edges">${ambient.map(edge => `<path class="generator-${edge.letter}" d="${segment(current, edge, displayed)}"/>`).join("")}</g>
+      ${cameraMoved && !fold ? `<circle class="window-anchor" cx="${pos[0][0]}" cy="${pos[0][1]}" r="23"/>` : ""}
+      <g class="base-edges">${ambient.map(edge => `<path class="generator-${edge.letter} ${Math.max(current.nodes[edge.from].distance, current.nodes[edge.to].distance) === radius ? "peripheral" : ""}" d="${segment(current, edge, displayed)}"/>`).join("")}</g>
       ${rendezvous}
       ${edgeSeams}
       ${words.map((w, i) => `<g class="trail route-${i} ${selected === i ? "active-trail" : ""}">${route(current, w, displayed, i)}</g>`).join("")}
-      ${fresh && !fold ? `<path class="arrival route-${selected}" pathLength="1" d="${segment(current, fresh)}"/>` : ""}
+      ${fresh && !fold && !reduced.matches ? `<path class="arrival route-${selected}" pathLength="1" d="${segment(current, fresh)}"/><circle class="walking-dot route-${selected}" r="6"><animateMotion dur=".32s" path="${segment(current, fresh)}"/></circle>` : ""}
       ${displayed.map(([x, y], i) => `<circle class="station ${current.nodes[i].key === key([], current.mode) ? "origin" : ""}" data-station="${i}" cx="${x}" cy="${y}" r="${i ? 5.5 : 8}"/>`).join("")}
       <g class="options">${outgoing.map(edge => {
         const geometry = curve(current, edge);
@@ -181,7 +194,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         const dx = tip[0] - base[0], dy = tip[1] - base[1], len = Math.hypot(dx, dy) || 1;
         const side = sameReverse && edge.letter === "B" ? -1 : 1;
         const labelX = px + side * dy / len * 11, labelY = py - side * dx / len * 11;
-        return `<g data-step="${edge.letter}" data-next="${edge.to}"><title>${labels[edge.letter]} の辺をたどる</title>
+        return `<g data-step="${edge.letter}" data-next="${edge.to}" data-inverse="${edge.letter !== generator}"><title>${labels[edge.letter]} の辺をたどる</title>
           <path class="option-line generator-${generator}" d="${geometry.path}"/>
           <path class="option-tip generator-${generator}" d="M${base}L${tip}" marker-end="url(#${markerId}-${generator})"/>
           <text class="option-text ink-${generator}" x="${labelX}" y="${labelY+4}">${labels[edge.letter]}</text>
@@ -211,6 +224,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function draw() {
     drawArt();
     drawWalk();
+    const caption = root.querySelector("[data-window-caption]");
+    const mapCaption = ["torus", "s3"].includes(map.mode) ? "全体図"
+      : reviewed !== null ? `${reviewed}歩目を観察`
+        : key(map.origin, map.mode) === key([], map.mode) ? "出発点のまわり"
+          : "先端を追う窓";
+    caption.textContent = mapCaption;
+    root.querySelector(".rs-legend").hidden = Boolean(fold);
+    root.querySelector(".rs-phases").hidden = !fold;
+    for (const item of root.querySelectorAll("[data-fold-stage]")) {
+      if (item.dataset.foldStage === fold?.phase) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+    }
     root.dataset.window = key(map.origin, map.mode);
     root.dataset.mode = map.mode;
     root.dataset.equal = String(equal(...words, map.mode));
@@ -232,7 +257,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     feedback.textContent = fold
       ? {
           group: fold.visibleGroups.length ? "重なる点の例を、同じ番号と糸で示しています。" : "この窓には、同じ場所に重なる点がありません。",
-          edges: fold.visibleEdges.length ? "同じ矢印に重なる辺の例です。青緑と琥珀は生成元の違いです。" : "この窓には、同じ矢印に重なる辺がありません。",
+          edges: fold.visibleEdges.length ? "同じ始点と生成元をもつ辺が、一つの矢印になります。" : "この窓には、同じ矢印に重なる辺がありません。",
           merge: "点が合流し、対応する矢印が一つの辺に重なります。",
         }[fold.phase]
       : reviewed !== null ? `${reviewed}歩目を観察中。歩行を続けるには最後の文字を選んでください。`
@@ -301,6 +326,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (fold || reviewed !== null || words[selected].length >= 24) return;
     const index = indexOf(map, words[selected]), edge = map.edgesFrom[index]?.get(letter);
     if (!edge) return;
+    cameraMoved = false;
     const previous = [...words[selected]];
     words[selected].push(letter);
     refocus(words[selected]);
@@ -309,6 +335,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
   function choose(i) {
     selected = i;
+    cameraMoved = false;
     reviewed = null;
     fresh = null;
     if (!fold) refocus(words[selected]);
@@ -316,6 +343,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
   function inspectStep(index) {
     if (fold) return;
+    cameraMoved = false;
     reviewed = index >= words[selected].length ? null : index;
     fresh = null;
     const prefix = words[selected].slice(0, index);
@@ -349,10 +377,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     drag = null;
     if (end && Math.hypot(end[0] - start[0], end[1] - start[1]) > 14) {
       const index = indexOf(map, words[selected]);
-      const edge = [...map.edgesFrom[index].values()].find(({ to }) => {
-        const [x, y] = map.pos[to];
-        return Math.hypot(x - end[0], y - end[1]) < 25;
-      });
+      const choices = [...(map.edgesFrom[index]?.values() ?? [])];
+      const distanceTo = edge => Math.hypot(map.pos[edge.to][0] - end[0], map.pos[edge.to][1] - end[1]);
+      choices.sort((a,b) => distanceTo(a) - distanceTo(b));
+      const edge = choices.find(option => distanceTo(option) < 25);
       if (edge) { step(edge.letter); return; }
     }
     drawArt();
@@ -389,6 +417,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       cancelAnimation();
       map = makeMap("free");
       words = startWords();
+      cameraMoved = false;
       selected = 0;
       reviewed = null;
       fold = null;

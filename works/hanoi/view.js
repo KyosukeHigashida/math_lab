@@ -33,11 +33,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let depth = 0, walked = [current], drag = null, animation = null, frame = null, playing = false, speed = 1;
   root.classList.add('hanoi-example');
   root.innerHTML = `<div class="hanoi-field">
-    <svg class="hanoi-board" viewBox="0 0 500 190" aria-label="円盤を移動する盤">
+    <div class="hanoi-physical"><svg class="hanoi-board" viewBox="0 0 500 190" aria-label="円盤を移動する盤">
       <rect width="500" height="190" rx="16" class="hanoi-ground"/>
       ${pegs.map((x, i) => `<g class="hanoi-peg" data-peg="${i}" tabindex="0" role="button" aria-label="${names[i]}の棒"><rect x="${x - 64}" y="23" width="128" height="148" rx="14"/><path d="M${x - 55} 166h110M${x} 48v118"/><text x="${x}" y="184">${names[i]}</text></g>`).join('')}
       <g data-disks-layer></g><rect data-ghost height="20" rx="9" pointer-events="none"/>
-    </svg>
+    </svg><p data-pivot-caption></p></div>
     <div class="hanoi-atlas">
       <svg class="hanoi-graph" viewBox="0 0 500 340" aria-label="配置グラフ。淡い三角は、大きな円盤の位置が同じ配置のまとまり"></svg>
       <div class="hanoi-depth"><p data-depth-caption></p><button data-up type="button">一段戻る</button><button data-deepen type="button">今いる三角へ</button></div>
@@ -54,14 +54,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <p>一つの点は円盤すべての置き場所です。一番上の円盤を空いた棒か、自分より大きな円盤の上へ動かせるとき、その点どうしを線で結びます。</p>
     <p>緑の線は実際に通った道。金色の点線は出発配置から選んだ目標までの最短経路の一例です。どの配置からでも目標を選び直せます。</p>
     <p>最大の自由な円盤を固定すると、残りは小さなハノイの塔です。淡い三角の色はその円盤を置いた棒。各組の三角をつなぐ橋は一本だけで、小さい円盤が全部もう一本の棒にあるときにだけ渡れます。</p>
-    <p>「今いる三角へ」で現在のまとまりを拡大し、同じ構造を内側でも観察できます。固定範囲の円盤をつかむと、その橋が見える階層まで一時的に引きます。</p>
+    <p>点線で囲まれた三角形の余白、または「今いる三角へ」で現在のまとまりを拡大し、同じ構造を内側でも観察できます。固定範囲の円盤をつかむと、その橋が見える階層まで一時的に引きます。</p>
     <div data-display="true" data-tex="|H_n|=3^n,\\quad d((0,\\ldots,0),(2,\\ldots,2))=2^n-1"></div>
   </details>`;
   const board = root.querySelector('.hanoi-board'), graph = root.querySelector('.hanoi-graph');
   const layers = root.querySelector('[data-disks-layer]'), ghost = root.querySelector('[data-ghost]');
   const status = root.querySelector('[data-status]'), play = root.querySelector('[data-play]');
   let reference = [], route = [], routeIndex = 0;
-  const coord = id => position([...id].map(Number));
+  const pivotCaption = root.querySelector("[data-pivot-caption]");
   const caption = root.querySelector("[data-depth-caption]");
   const deepen = root.querySelector("[data-deepen]"), up = root.querySelector("[data-up]");
   const effectiveDepth = () => selected === null ? depth : Math.min(depth, n - 1 - selected);
@@ -74,6 +74,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.depth = String(depth);
     root.dataset.viewDepth = String(layer);
     root.dataset.visible = String(visible.size);
+    const diskLabel = pivot === n - 1 ? "最大の円盤" : `小さい方から${pivot+1}枚目`;
+    pivotCaption.textContent = scope.free > 1 ? `${diskLabel}が ${names[current[pivot]]}の棒 · 点線の三角` : "円盤一枚の配置";
+    pivotCaption.style.setProperty("--pivot-ink", colors[pivot]);
+    for (const disk of layers.children) disk.dataset.pivot = String(Number(disk.dataset.disk) === pivot);
     caption.textContent = layer
       ? `大きい順に ${[...suffix].reverse().map(peg => names[peg]).join(" → ")} に固定 · ${visible.size} 配置`
       : `全体の ${visible.size} 配置 · ${scope.free > 1 ? "三つの小三角" : "三本の棒"}`;
@@ -97,6 +101,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const hitRadius = scope.free >= 5 ? 5 : scope.free === 4 ? 8 : 14;
     const legal = selected === null ? [] : moves(current).filter(next => changed(current,next) === selected);
     const legalKeys = new Set(legal.map(key));
+    graph.style.setProperty("--carried-ink", colors[selected ?? pivot]);
     const polygons = scope.free < 2 ? "" : [0,1,2].map(peg => {
       const points = [0,1,2].map(inner => graphPoint([...Array(pivot).fill(inner), peg, ...suffix]));
       const centre = points[0].map((_, i) => points.reduce((sum,p) => sum + p[i],0)/3);
@@ -112,9 +117,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       ${scope.states.map(s => {
         const id = key(s), here = id === key(current), destination = goal && id === key(goal);
         const [x,y] = graphPoint(s);
-        return `<g data-node="${id}" data-current="${here}" data-goal="${Boolean(destination)}" data-legal-state="${legalKeys.has(id)}" role="button" tabindex="0" aria-label="目標配置 ${id}" transform="translate(${x} ${y})"><circle r="${hitRadius}" fill="transparent"/><circle class="hanoi-dot" r="${here || destination || legalKeys.has(id) ? Math.max(6,nodeRadius) : nodeRadius}"/></g>`;
+        return `<g data-node="${id}" data-current="${here}" data-goal="${Boolean(destination)}" data-legal-state="${legalKeys.has(id)}" role="button" tabindex="0" aria-label="${legalKeys.has(id) ? "選んだ円盤を " + names[s[selected]] + " の棒へ置く" : "目標配置 " + id}" transform="translate(${x} ${y})"><circle r="${hitRadius}" fill="transparent"/><circle class="hanoi-dot" r="${here || destination || legalKeys.has(id) ? Math.max(6,nodeRadius) : nodeRadius}"/></g>`;
       }).join('')}
-      <circle data-traveller r="6" visibility="hidden"/>`;
+      <path data-traversed d=""/><circle data-traveller r="7" visibility="hidden"/>`;
     if (active) graph.querySelector(`[data-node="${active}"]`)?.focus({preventScroll:true});
     if (animation) animation.graphPoint = graphPoint;
   }
@@ -196,7 +201,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (!move) return;
     if (move.last !== null) move.elapsed += Math.min(70,now - move.last) * speed;
     move.last = now;
-    const t = Math.min(1, move.elapsed / 490);
+    const t = Math.min(1, move.elapsed / 590);
     const lerp = (a,b,p) => a + (b-a)*Math.max(0,Math.min(1,p));
     const x = lerp(move.startX,move.endX,(t-.28)/.44);
     const y = t < .5 ? lerp(move.startY,26,t/.28) : lerp(26,move.endY,(t-.72)/.28);
@@ -204,8 +209,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     placeGhost(move.disk,x,y);
     const graphDot = graph.querySelector("[data-traveller]");
     const start = move.graphPoint(current), end = move.graphPoint(move.next);
-    graphDot.setAttribute("cx", lerp(start[0],end[0],(t-.28)/.44));
-    graphDot.setAttribute("cy", lerp(start[1],end[1],(t-.28)/.44));
+    const point = start.map((v,i) => lerp(v,end[i],(t-.28)/.44));
+    graphDot.setAttribute("cx", point[0]);
+    graphDot.setAttribute("cy", point[1]);
+    graph.querySelector("[data-traversed]").setAttribute("d", `M${start}L${point}`);
     graphDot.setAttribute("visibility", "visible");
     if (t === 1) {
       applyMove(move.next);
@@ -316,11 +323,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const node = event.target.closest('[data-node]');
     const peg = event.target.closest('[data-peg]');
     const disk = event.target.closest('[data-disk]');
+    const copy = event.target.closest('[data-active-copy="true"]');
+    if (copy && event.type === "click" && selected === null && depth < n - 1) {
+      changeDepth(1);
+      return;
+    }
     if (!node && !peg && !disk) return;
     if (event.type === 'keydown') event.preventDefault();
     if (node) {
-      setGoal([...node.dataset.node].map(Number));
-      graph.querySelector(`[data-node="${node.dataset.node}"]`)?.focus();
+      const id = node.dataset.node;
+      if (selected !== null && node.dataset.legalState === "true") place(Number(id[selected]));
+      else setGoal([...id].map(Number));
+      graph.querySelector(`[data-node="${id}"]`)?.focus({preventScroll:true});
     } else if (peg) place(Number(peg.dataset.peg));
     else if (event.type === 'keydown') chooseDisk(Number(disk.dataset.disk));
   }

@@ -35,3 +35,4 @@
 }
 
 .glue-loom button:disabled { opacity: .48; }
+.glue-loom .glue-crossing { color: #4c5e66; font-size: .76rem; margin-top: 4px; }

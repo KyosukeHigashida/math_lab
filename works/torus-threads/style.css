@@ -25,3 +25,9 @@
 
 [data-example="torus-threads"] [data-seam-note] { color: #72451e; font-size: .88rem; min-height: 2.6em; }
 [data-example="torus-threads"] .tt-plan figcaption { font-weight: 600; }
+
+[data-example="torus-threads"] .tt-shape canvas { border-radius: .55rem; }
+[data-example="torus-threads"] [data-flat] { border: 1px solid #8fa79a; }
+
+[data-example="torus-threads"] .tt-shape figcaption { display: flex; flex-wrap: wrap; gap: .2rem .7rem; align-items: baseline; }
+[data-example="torus-threads"] .tt-shape figcaption small { color: #527165; }

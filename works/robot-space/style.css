@@ -35,3 +35,10 @@
 .robot-space-example .robot-gap { fill: none; stroke: #286d62; stroke-width: 4; stroke-dasharray: 6 5; pointer-events: none; }
 .robot-space-example[data-allowed=false] .robot-gap { stroke: #a5392f; }
 .robot-space-example .robot-clearance { color: #264443; font-weight: 650; min-height: 1.5em; margin-top: .7rem; }
+
+.robot-space-example .robot-contact { fill: #fffaf0; stroke: #286d62; stroke-width: 2.5; pointer-events: none; }
+.robot-space-example[data-allowed=false] .robot-contact { fill: #a5392f; stroke: #fffaf0; }
+.robot-space-example[data-clearance=touching] .robot-contact { r: 9px; }
+.robot-space-example[data-grab=center] :is([data-body],[data-center]) { stroke-width: 5; cursor: grabbing; }
+.robot-space-example[data-grab=obstacle] [data-block] { cursor: grabbing; }
+.robot-space-example[data-route=searching] .robot-wave { opacity: .9; }

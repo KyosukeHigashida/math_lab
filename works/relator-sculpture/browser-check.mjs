@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 export async function check(page, root) {
-  const graph = root.locator("svg").first();
+  const graph = root.locator(".rs-stage > svg");
   const relations = root.getByRole("combobox", {name: "関係式を加える"});
   const reset = () => root.locator("[data-reset]").click();
   const waitPhase = phase => page.waitForSelector(`[data-example="relator-sculpture"][data-phase="${phase}"]`);
@@ -80,4 +80,26 @@ export async function check(page, root) {
   if(await end.isVisible()) await end.click();
   await waitPhase("ready");
   await reset();
+}
+
+export async function checkPolish(page, root) {
+  const graph = root.locator(".rs-stage > svg");
+  const phase = root.locator('[data-fold-stage][aria-current="step"]');
+  // Physical arrows, inverse strokes and the letter ribbon share the same direction.
+  await graph.press("Backspace");
+  assert.equal(await root.locator('[data-step="b"]').getAttribute("data-inverse"), "false");
+  assert.equal(await root.locator('[data-step="A"]').getAttribute("data-inverse"), "true");
+  await graph.press("A");
+  assert.equal(await root.getAttribute("data-words"), "aA|ba");
+  await root.locator('[data-walk-index="1"]').click();
+  assert.equal(await root.locator(".inspect-arrow.generator-a").count(), 1);
+  await root.locator("[data-reset]").click();
+  await root.getByRole("combobox", {name:"関係式を加える"}).selectOption("abelian");
+  assert.equal(await phase.textContent(), "点の対応");
+  await root.getByRole("button", {name:"重なる辺を見る"}).click();
+  assert.equal(await phase.textContent(), "辺の対応");
+  assert(await root.locator(".match-arrow.generator-a").count());
+  await root.getByRole("button", {name:"合流結果を見る"}).click();
+  assert(await phase.count() === 0);
+  await root.locator("[data-reset]").click();
 }

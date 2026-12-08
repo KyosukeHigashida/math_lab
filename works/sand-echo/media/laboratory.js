@@ -182,6 +182,7 @@ export function groupLaboratory(root, signal, reduced) {
   const candidateChoice = root.querySelector('[data-burn-kind]');
   const burnNote = root.querySelector('[data-burn-note]');
   const groupNote = root.querySelector('[data-group-note]');
+  const resultCaption = root.querySelector('[data-composition-caption]');
   const burnButton = root.querySelector('[data-burn]');
   const composeButton = root.querySelector('[data-compose]');
   let a = maximum, b = identity, result, candidate = identity;
@@ -212,9 +213,10 @@ export function groupLaboratory(root, signal, reduced) {
     result = a.map((height, index) => height + b[index]);
     drawBoard(aBoard, a, side, { cursor: aCursor });
     drawBoard(bBoard, b, side, { cursor: bCursor });
-    drawBoard(resultBoard, result, side);
+    resultCaption.textContent = '重ね合わせ';
+    drawBoard(resultBoard, empty, side, { marked: new Set() });
     root.dataset.groupResult = 'layered';
-    groupNote.textContent = '左右は再帰配置。右端の盤は、重ねた直後の高さです。';
+    groupNote.textContent = '二つの盤の同じ場所を重ねると、粒数が足されます。';
   }
 
   function revealBurn() {
@@ -269,13 +271,15 @@ export function groupLaboratory(root, signal, reduced) {
       return;
     }
     if (root.dataset.groupResult === 'recurrent') showInputs();
-    root.dataset.groupResult = 'running';
+    const fresh = root.dataset.groupResult === 'layered';
+    root.dataset.groupResult = fresh ? 'addition' : 'running';
     function finish() {
       stopGroup();
       const recurrent = burningTest(result, side).recurrent;
       const unchanged = SAME(a, result);
       const unit = SAME(b, identity);
       root.dataset.groupResult = recurrent ? 'recurrent' : 'transient';
+      resultCaption.textContent = '安定した模様';
       root.dataset.groupIdentity = String(unit && unchanged);
       groupNote.textContent = unit && unchanged
         ? '単位元を重ねて崩すと、左の配置に戻りました。単位元にも砂があります。'
@@ -285,13 +289,20 @@ export function groupLaboratory(root, signal, reduced) {
     if (reduced.matches) { result = composeSand(a, b, side); finish(); return; }
     composeButton.textContent = '安定化を止める';
     function run() {
+      resultCaption.textContent = '崩れ方';
+      root.dataset.groupResult = 'running';
       const wave = firingWave(result, side);
       if (!wave.fired.length) { finish(); return; }
       result = wave.board;
       drawBoard(resultBoard, result, side, { active: wave.fired });
       groupTimer = setTimeout(run, 100);
     }
-    run();
+    if (fresh) {
+      resultCaption.textContent = '重ねた瞬間';
+      groupNote.textContent = '同じマスの粒が足され、四粒以上のところから崩れます。';
+      drawBoard(resultBoard, result, side, { active: result.flatMap((height, index) => height >= 4 ? [index] : []) });
+      groupTimer = setTimeout(run, 480);
+    } else run();
   }
 
   burnButton.addEventListener('click', revealBurn, { signal });

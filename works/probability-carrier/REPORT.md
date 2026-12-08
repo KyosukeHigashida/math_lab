@@ -98,3 +98,7 @@ Chromium 1360px/390pxで実マウスドラッグ、390pxでCDPタッチ、キー
 ## 第2次改修
 
 同じ時刻の二つの点分布を再生・手動操作で重ねる。[設計、数学的な条件、検証と前後比較](../../production/reviews/probability-carrier/2026-12-08-quality2.md)を参照。
+
+## 第3次改修
+
+受け入れ可能な届き先と荷物の由来をドラッグ中に示し、再生時に二つの計画が進んだ区間を見比べられるようにした。[前後比較と操作録画、検証結果](../../production/reviews/probability-carrier/2026-12-08-polish3.md)を参照。

@@ -27,6 +27,11 @@ export default async function ({ page, work, assert }) {
   assert.notEqual(candidate, '');
   assert.equal(await work.getAttribute('data-phase'), 'proposal');
   assert.match(await observation.textContent(), /同じ向きの隣/);
+  assert.equal(await work.locator('.spin-decision[data-verdict=candidate]:visible').count(), 2);
+  await work.getByRole('radio', { name: '一盤を観察' }).check();
+  assert.equal(await work.getAttribute('data-candidate'), candidate);
+  await work.getByRole('radio', { name: '二盤を比較' }).check();
+  assert.equal(await work.getAttribute('data-phase'), 'proposal');
   const beforeResult = Number(await work.getAttribute('data-result'));
   await work.getByRole('button', { name: '結果を見る' }).click();
   assert.equal(await work.getAttribute('data-phase'), 'result');
@@ -34,8 +39,10 @@ export default async function ({ page, work, assert }) {
   assert.equal(Number(await work.getAttribute('data-result')), beforeResult + 1);
   assert.match(await observation.textContent(), /反転|そのまま/);
   assert.equal(await snapshot(main), await snapshot(reference));
+  assert.equal(await work.locator('.spin-decision[data-verdict=candidate]:visible').count(), 0);
 
   await work.getByRole('radio', { name: '一盤を観察' }).check();
+  await map.press('ArrowLeft');
   const pixels = async () => main.evaluate(canvas => {
     const context = canvas.getContext('2d');
     return Array.from({ length: 225 }, (_, index) => context.getImageData((index % 15) * 24 + 9, Math.floor(index / 15) * 24 + 9, 1, 1).data[0]);

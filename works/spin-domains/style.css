@@ -36,3 +36,22 @@
   .spin-domains .spin-boundaries { font-size: .72rem; }
   .spin-domains .spin-transport { gap: .5rem; font-size: .85rem; }
 }
+
+.spin-domains .spin-setting label { position: relative; padding: 0 .55rem; border-bottom: 2px solid transparent; }
+.spin-domains .spin-setting label:has(input:checked) { color: #183f37; border-bottom-color: #3b685b; }
+.spin-domains .spin-setting label:has(input:focus-visible) { outline: 2px solid #a2541c; outline-offset: 2px; }
+.spin-domains .spin-setting input { appearance: none; position: absolute; width: 1px; height: 1px; opacity: 0; }
+.spin-domains .spin-field-head { padding: .14rem 0 .34rem; border-top: 1px solid #c9d1c3; }
+.spin-domains .spin-boundaries { color: #51675c; }
+.spin-domains .spin-decision { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .58rem; align-items: center; min-height: 62px; margin-top: .42rem; border-bottom: 1px solid #d8ddcf; padding-bottom: .3rem; font-size: .79rem; line-height: 1.35; }
+.spin-domains .spin-decision strong { display: block; margin-bottom: .2em; font-size: .88rem; color: #344d42; }
+.spin-domains .spin-neighborhood { display: grid; grid-template: repeat(3, 13px) / repeat(3, 13px); gap: 2px; }
+.spin-domains .spin-neighborhood span { display: grid; place-items: center; color: #fff9ea; line-height: 1; font-size: 10px; border: 1px solid #8b8f75; }
+.spin-domains .spin-neighborhood [data-spin=dark] { background: #124643; }
+.spin-domains .spin-neighborhood [data-spin=light] { background: #f5e7ce; color: #3f3328; }
+.spin-domains .spin-neighborhood [data-neighbor=up] { grid-area: 1 / 2; }
+.spin-domains .spin-neighborhood [data-neighbor=left] { grid-area: 2 / 1; }
+.spin-domains .spin-neighborhood [data-neighbor=site] { grid-area: 2 / 2; outline: 2px solid #b46a29; }
+.spin-domains .spin-neighborhood [data-neighbor=right] { grid-area: 2 / 3; }
+.spin-domains .spin-neighborhood [data-neighbor=down] { grid-area: 3 / 2; }
+@media (max-width: 390px) { .spin-domains .spin-setting label { padding-inline: .22rem; } }

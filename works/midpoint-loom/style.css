@@ -41,3 +41,22 @@
   .loom-spectra { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .loom-spectra svg { max-height:110px; }
 }
+
+.midpoint-loom .loom-controls-primary { justify-content: flex-start; margin-bottom: .6rem; }
+.midpoint-loom .loom-controls-primary button { min-height: 44px; cursor:pointer; }
+.midpoint-loom .loom-comparison { grid-template-columns:minmax(0,1fr); }
+.midpoint-loom .loom-comparison > svg { width:min(100%, 640px); }
+.midpoint-loom[data-comparing="true"] .loom-comparison { grid-template-columns:minmax(0,1fr) minmax(9rem,11.4rem); }
+.midpoint-loom .loom-paper { fill:#edf3ee; }
+.midpoint-loom [data-grid] path { stroke:#d9e4dd; opacity:.7; }
+.midpoint-loom .loom-seed { fill:none; stroke:#677e73; stroke-width:1.7; stroke-dasharray:4 5; }
+.midpoint-loom [data-history] polygon { stroke:#536f65; stroke-width:1.5; }
+.midpoint-loom [data-moving] circle { stroke:#fffefa; stroke-width:1.5; }
+.midpoint-loom [data-origin] circle[data-active="true"] { stroke-width:5; }
+.midpoint-loom [data-direction] { pointer-events:none; }
+.midpoint-loom [data-direction] line { stroke:#8c5b34; stroke-dasharray:5 5; stroke-width:3; }
+.midpoint-loom [data-direction] circle { fill:#fffefa; stroke:#8c5b34; stroke-width:2; }
+@media (max-width:560px) {
+  .midpoint-loom[data-comparing="true"] .loom-comparison { grid-template-columns:minmax(0,1fr); }
+  .midpoint-loom .loom-controls-primary :is(button, select) { font-size:.82rem; padding-inline:.5rem; }
+}
