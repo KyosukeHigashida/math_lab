@@ -45,3 +45,9 @@
   .weyl-hit { stroke-width:50; }
   .weyl-landmark { font-size:22px; }
 }
+
+.weyl-board .weyl-recent { display:none; pointer-events:none; fill:none; stroke:#614426; stroke-width:14; stroke-dasharray:2 7; stroke-linecap:round; }
+[data-moving=false] .weyl-board [data-last-mirror=true] .weyl-recent,
+[data-moving=true] .weyl-board [data-accepted=true] .weyl-recent { display:inline; }
+[data-moving=true] .weyl-board [data-mirror]:not([data-accepted]) { opacity:.42; cursor:wait; }
+[data-moving=true] .weyl-board [data-accepted=true] circle { stroke-width:4; }

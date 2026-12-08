@@ -15,6 +15,9 @@ export default async function ({ page, work, assert }) {
   await bars.nth(1).press("ArrowDown");
   assert.equal(await bars.nth(3).getAttribute("aria-valuenow"), later);
   assert.notEqual(await curve.getAttribute("d"), afterKnot);
+  assert.equal(await work.locator("[data-edit-before]").getAttribute("d"), afterKnot);
+  assert.equal(await work.locator("[data-affected-band]").getAttribute("x"), "208");
+  assert.match(await work.locator("[data-edit-label]").textContent(), /差 -0\./);
   await work.getByRole("slider", { name: "時刻", exact: true }).press("End");
   assert.equal(await work.getAttribute("data-time"), "1");
   await work.getByRole("button", { name: "再生", exact: true }).click();
@@ -25,5 +28,6 @@ export default async function ({ page, work, assert }) {
   await work.getByRole("button", { name: "一時停止" }).click();
   await work.getByRole("button", { name: "初期状態に戻す" }).click();
   assert.equal(await curve.getAttribute("d"), before);
+  assert.equal(await work.locator("[data-edit-before]").getAttribute("d"), null);
   assert.equal(await work.getAttribute("data-time"), "0");
 }

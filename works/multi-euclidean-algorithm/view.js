@@ -28,7 +28,7 @@ function ruler() {
   return `<svg class="eu-ruler" aria-hidden="true">${ticks}</svg>`;
 }
 
-function lineDrawing(walk, center, unit, ink) {
+function lineDrawing(walk, center, unit, ink, remainder) {
   const from = center - 55;
   const to = center + 55;
   const x = value => 18 + (value - from) / (to - from) * 384;
@@ -54,6 +54,11 @@ function lineDrawing(walk, center, unit, ink) {
     line.push(`<g style="--eu-color:${ink}"><path class="eu-jump" d="M${start} 66Q${(start + end) / 2} 6 ${end} 65"/>
       <path class="eu-jumphead" d="M${end} 65l${-8 * direction} -4 ${5 * direction} -4Z"/>
       <text class="eu-tick" x="${(start + end) / 2}" y="28" text-anchor="middle">${label}</text></g>`);
+  }
+  if (remainder !== null && inside(0) && inside(remainder)) {
+    const start = x(0), end = x(remainder);
+    line.push(`<g data-remainder-guide class="eu-remainder-guide"><path d="M${start} 60v-11h${end-start}v11"/>
+      <path d="M${end} 43l5 5-5 5-5-5Z"/><text x="${end+8}" y="46">${remainder}</text></g>`);
   }
   line.push(`<circle class="eu-current" data-cursor cx="${x(walk.position)}" cy="${AXIS_Y}" r="6"/>`);
   return { markup: line.join(""), startOffset: walk.last && inside(walk.last.start) ? x(walk.last.start) - x(walk.position) : 0 };
@@ -105,6 +110,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let walk;
   let center = 0;
   let lastInk;
+  let cut = null;
   let armed = null;
   let drag = null;
   let version = 0;
@@ -147,6 +153,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       button.disabled = length === 0;
       delete button.dataset.cutting;
       delete row.dataset.hover;
+      row.toggleAttribute("data-cut-remainder", cut?.row === index);
+      if (cut?.row === index) row.style.setProperty("--eu-cut-position", `${length * SCALE / .93}%`);
       row.lastElementChild.textContent = length;
     });
     root.dataset.lengths = rods.map(rod => rod.length).join(",");
@@ -161,7 +169,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function renderWalk(moving = false) {
     const unit = commonUnit(rods);
-    const { markup, startOffset } = lineDrawing(walk, center, unit, lastInk);
+    const { markup, startOffset } = lineDrawing(walk, center, unit, lastInk, cut?.length ?? null);
     line.innerHTML = markup;
     line.setAttribute("aria-label", `数直線、現在地 ${walk.position}、表示範囲 ${center - 55} から ${center + 55}`);
     if (moving && startOffset) {
@@ -185,6 +193,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     walk = makeWalk();
     center = 0;
     lastInk = INKS[0];
+    cut = null;
     rows.innerHTML = original.map((_, index) => `<div class="eu-row" data-row="${index}" style="${rodColors(index)}">
       <button type="button" class="eu-rod" data-rod="${index}" aria-description="棒を二本続けて選ぶと重ねられます"></button>
       <span class="eu-length" aria-hidden="true"></span></div>`).join("");
@@ -231,6 +240,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     rows.children[target].firstElementChild.dataset.cutting = "true";
     get("cut-status").textContent = remainder ? "右側に残った分だけを、始点へ戻します。" : "端まで重なりました。余りはゼロです。";
     const tail = remainder && overlay(target, targetY, "tail", remainder);
+    cut = { row: target, length: remainder };
+    renderWalk();
     const cutting = animate(cover, [{ opacity: .78 }, { opacity: 0 }], 210);
     if (tail) {
       tail.style.transform = `translateX(${dx}px)`;

@@ -123,3 +123,6 @@
 [data-example="probability-carrier"] .pc-height-controls p { margin: 0 0 10px; font-size: .9rem; }
 [data-example="probability-carrier"] .pc-run [data-play] { background: #215549; color: white; }
 [data-example="probability-carrier"] .pc-memory { margin-top: 8px; }
+
+[data-example="probability-carrier"] .pc-route-choice { stroke:#bdb192; stroke-width:8; stroke-dasharray:3 6; fill:none; pointer-events:none; }
+[data-example="probability-carrier"] .pc-exchanged { stroke:#d38b39; stroke-width:12; }

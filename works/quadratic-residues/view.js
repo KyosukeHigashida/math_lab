@@ -55,8 +55,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     return points.querySelector(`[data-role="${role}"][data-value="${value}"]`);
   }
 
-  function paintPoints() {
-    const activeSources = selected?.sources ?? [];
+  function paintPoints(activeSources = selected?.sources ?? []) {
     for (const node of points.children) {
       const value = Number(node.dataset.value);
       const lower = node.dataset.role === 'target';
@@ -98,6 +97,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     const {target,sources} = selected;
     examined.set(target, sources.length);
     flight.replaceChildren();
+    for (const route of routes.children) route.style.visibility = "";
     paintPoints();
     root.dataset.phase = 'done';
     root.dataset.fiber = sources.length;
@@ -119,7 +119,8 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     root.dataset.phase = 'moving';
     delete root.dataset.fiber;
     animationStart = null;
-    paintPoints();
+    const staged = fromTop && sources.length > 1 && !reduced.matches;
+    paintPoints(staged ? sources.slice(0, 1) : sources);
     const [tx,ty] = location(target,true,prime);
     routes.innerHTML = sources.map((source, order) => {
       const [sx,sy] = location(source,false,prime);
@@ -128,18 +129,28 @@ export async function mount(root, {math = window.SiteMath} = {}) {
         fill="none" stroke="${paint[order]}" stroke-width="3.5"${order ? ' stroke-dasharray="6 5"' : ''}/>`;
     }).join('');
     const lines = [...routes.children];
+    if (staged) lines[1].style.visibility = 'hidden';
     flight.innerHTML = sources.map((_,order) =>
       `<circle r="7" fill="${paint[order]}" stroke="#fffef4" stroke-width="2"/>`).join('');
     if (reduced.matches || !lines.length) { finish(ticket); return; }
     feedback.textContent = '印が余りへ向かっています。';
     const lengths = lines.map(line => line.getTotalLength());
     const markers = [...flight.children];
+    if (staged) markers[1].style.visibility = 'hidden';
+    let revealed = !staged;
     const advance = now => {
       if (ticket !== generation) return;
       animationStart ??= now;
+      if (!revealed && now - animationStart >= 670) {
+        revealed = true;
+        paintPoints();
+      }
       let allArrived = true;
       lines.forEach((path,order) => {
-        const t = Math.max(0, Math.min(1,(now-animationStart-order*320)/450));
+        const delay = fromTop && order > 0 ? 670 : 0;
+        const visible = now - animationStart >= delay;
+        path.style.visibility = markers[order].style.visibility = visible ? '' : 'hidden';
+        const t = Math.max(0, Math.min(1,(now-animationStart-delay)/450));
         const {x,y} = path.getPointAtLength(lengths[order]*t);
         markers[order].setAttribute('cx', x);
         markers[order].setAttribute('cy', y);

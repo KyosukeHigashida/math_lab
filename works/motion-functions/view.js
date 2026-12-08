@@ -7,6 +7,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const initial = initialTrack();
   let positions = [...initial], time = 0, playing = false, frame = 0, previous = 0, drag;
+  let velocityEdit = null;
   const left = 52, span = 624, xAt = t => left + t * span;
   const posY = x => 165 - 70 * x, velY = v => 355 - 9 * v;
   const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
@@ -19,8 +20,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <text x="52" y="88">位置</text>
       <path class="mf-axis" d="M52 95V235H676 M52 165H676"/>
       <path class="mf-guide" d="M208 95V235 M364 95V235 M520 95V235 M676 95V235"/>
+      <rect data-affected-band x="0" y="96" width="0" height="139" pointer-events="none"/>
       <path data-reference class="mf-reference"/>
       <path data-position class="mf-position"/>
+      <path data-edit-before pointer-events="none"/><path data-edit-delta pointer-events="none"/>
+      <text data-edit-label pointer-events="none" text-anchor="middle"></text>
       <circle data-position-marker r="5"/>
       <text x="52" y="269">速度</text>
       <path class="mf-axis" d="M52 280V427 M52 355H676"/>
@@ -76,6 +80,21 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
   function draw() {
     query("[data-position]").setAttribute("d", track(positions));
+    const band = query("[data-affected-band]"), before = query("[data-edit-before]");
+    const delta = query("[data-edit-delta]"), label = query("[data-edit-label]");
+    band.setAttribute("width", velocityEdit ? span * (1-velocityEdit.i/4) : 0);
+    if (velocityEdit) {
+      const i = velocityEdit.i, x = xAt((i+1)/4), prior = posY(velocityEdit.before[i+1]), now = posY(positions[i+1]);
+      band.setAttribute("x", xAt(i/4));
+      before.setAttribute("d", track(velocityEdit.before));
+      delta.setAttribute("d", "M"+(x-10)+" "+prior+"h20 M"+x+" "+prior+"V"+now+" M"+(x-10)+" "+now+"h20");
+      label.setAttribute("x", Math.min(xAt(1)-43,x+34));
+      label.setAttribute("y", Math.max(107,Math.min(prior,now)-10));
+      const difference = positions[i+1]-velocityEdit.before[i+1];
+      label.textContent = "差 "+(difference>0?"+":"")+difference.toFixed(2);
+    } else {
+      before.removeAttribute("d"); delta.removeAttribute("d"); label.textContent = "";
+    }
     positions.forEach((value, i) => {
       knots[i].setAttribute("cy", posY(value));
       knots[i].setAttribute("aria-valuenow", value.toFixed(2));
@@ -110,10 +129,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function edit(type, i, value) {
     pause();
     if (type === "position") {
+      velocityEdit = null;
       positions[i] = clamp(value, -1, 1);
       time = i / 4;
       observation.textContent = i === 0 || i === 4 ? "端点を動かすと、隣の区間の速度が変わります。" : "折れ点を動かすと、左右の区間の速度が変わります。";
     } else {
+      velocityEdit = {i, before:drag?.before ?? [...positions]};
       positions = changeVelocity(positions, i, value);
       time = (i + 1) / 4;
       observation.textContent = "一つの速度を変えると、そこから先の位置がずれます。以降の速度はそのままです。";
@@ -136,7 +157,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     svg.setPointerCapture(event.pointerId);
     const [type, i] = target;
     pause();
-    drag = { type, i, id: event.pointerId, start: point(event).y, value: type === "position" ? positions[i] : segmentVelocities(positions)[i] };
+    drag = { type, i, before:[...positions], id: event.pointerId, start: point(event).y, value: type === "position" ? positions[i] : segmentVelocities(positions)[i] };
   }, options);
   svg.addEventListener("pointermove", event => {
     if (drag?.id !== event.pointerId) return;
@@ -165,7 +186,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }, options);
   query("[data-reset]").addEventListener("click", () => {
     pause();
-    positions = [...initial]; time = 0;
+    positions = [...initial]; time = 0; velocityEdit = null;
     observation.textContent = "位置の折れ点か、速度の帯を上下に動かしてください。";
     draw();
   }, options);

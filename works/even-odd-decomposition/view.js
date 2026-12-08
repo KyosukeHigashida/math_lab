@@ -43,6 +43,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <path data-guide-left class="eo-guide"/>
         <path data-guide-right class="eo-guide"/>
         <path data-segment class="eo-segment"/>
+        <g data-mirror-pair class="eo-mirror-pair" aria-hidden="true">
+          <path/><rect x="-5" y="-5" width="10" height="10"/><rect x="-5" y="-5" width="10" height="10"/>
+        </g>
         <g data-probe-points class="eo-probe">
           <g data-sample><circle r="6"/></g><g data-moved><circle r="7"/></g><g data-goal><circle r="6"/></g>
         </g>
@@ -75,6 +78,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const guide = find('[data-segment]'), sample = find('[data-sample]'), moved = find('[data-moved]'), goal = find('[data-goal]');
   const guideLeft = find('[data-guide-left]'), guideRight = find('[data-guide-right]');
 
+  const mirrorPair = find('[data-mirror-pair]');
+
   function redraw() {
     source.setAttribute('d', curve(x => [x, interpolate(values, x)]));
     source.classList.toggle('eo-muted', step > 0);
@@ -105,6 +110,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const y2 = step === 2 ? sampleParts.mirror : step === 4 ? sampleParts.inverted : sampleParts.original;
     const y1 = step === 5 ? sampleParts.odd : sampleParts.original;
     goal.setAttribute('transform', xy(probe,y2));
+    mirrorPair.toggleAttribute('hidden', ![1, 2].includes(step));
+    if ([1, 2].includes(step)) {
+      const [connector, origin, image] = mirrorPair.children;
+      // At the midpoint step, the image at x comes from the original point at −x.
+      const height = sampleParts.mirror;
+      const imageX = step === 1 ? -px : probe;
+      origin.setAttribute('transform', xy(-probe, height));
+      image.setAttribute('transform', xy(imageX, height));
+      connector.setAttribute('d', `M${X(-probe)} ${Y(height)}H${X(imageX)}`);
+    }
     guide.setAttribute('d', [2,4,5].includes(step)
       ? `M${X(probe)} ${Y(y1)}V${Y(y2)}` : step === 1
         ? `M${X(probe)} ${Y(sampleParts.original)}H${X(-probe)}` : step === 3

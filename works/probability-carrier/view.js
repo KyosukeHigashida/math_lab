@@ -83,7 +83,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const experiment = root.querySelector(".pc-lab");
   const heightControls = root.querySelector(".pc-height-controls");
 
+  let exchanged = [];
+
   function reset() {
+    exchanged = [];
     stopMotion();
     state = structuredClone(examples[scenario]);
     assignment = source().map(() => null);
@@ -133,12 +136,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     // for vertical editing and whenever the points have left that line.
     const onLine = mode === "cargo" && state.points.every(([, y]) => Math.abs(y - 2) < 1e-8);
     svg.setAttribute("viewBox", onLine ? "0 115 606 207" : "0 0 606 444");
+    const available = assignment.map((dest, index) => dest === null ? null : index).filter(index => index !== null);
+    const choices = available.length === 2 || chosenRoute !== null ? available : [];
     const routes = mode === "dual" ? "" : assignment.map((dest, i) => {
       if (dest === null) return "";
       const [ax, ay] = positions[source()[i]], [bx, by] = positions[dest];
       const path = routePath(i, dest);
       return `<g role="button" tabindex="0" aria-pressed="${chosenRoute === i}" aria-label="荷物${i + 1}の出発${source()[i] + 1}から到着${dest + 1}への線"
           data-focus="route-${i}" data-route="${i}" class="pc-route ${chosenRoute === i ? "chosen" : ""}">
+        ${choices.includes(i) || exchanged.includes(i) ? `<path class="pc-route-choice ${exchanged.includes(i) ? 'pc-exchanged' : ''}" d="${path}"/>` : ''}
         <path class="pc-route-ink" d="${path}" stroke="${colors[i]}"/>
         <circle class="pc-route-end" cx="${ax}" cy="${ay}" r="24" stroke="${colors[i]}"/>
         <rect class="pc-route-end" x="${bx-24}" y="${by-24}" width="48" height="48" rx="8" stroke="${colors[i]}"/>
@@ -271,7 +277,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (motion.previous !== null) progress += Math.min(now-motion.previous, 60) * velocity / (motion.docking ? 1700 : 2700);
     motion.previous = now;
     drawMotion();
-    if (motion.docking && progress >= 1/3) { stopMotion(); draw(); return; }
+    if (motion.docking && progress >= 1/3) { stopMotion(); drawMotion(); return; }
     if (progress >= 1) {
       motion.paused = true;
       playButton.textContent = "最初から再生";
@@ -343,6 +349,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
   function assign(index, destination, from = parcelPosition(index)) {
     stopMotion();
+    exchanged = [];
     const next = [...assignment];
     next[index] = destination;
     const info = planInfo(state, next);
@@ -356,15 +363,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
   function routeChoice(index) {
     stopMotion();
+    exchanged = [];
     if (chosenRoute === index) chosenRoute = null;
     else if (chosenRoute === null) {
       chosenRoute = index;
       notice = "交換するもう一本の線を選んでください。";
     } else {
-      const previous = [index, chosenRoute].map(i => ({ i, from: parcelPosition(i) }));
+      const previousCost = planInfo(state, assignment).normalized;
+      exchanged = [index, chosenRoute];
+      const previous = exchanged.map(i => ({ i, from: parcelPosition(i) }));
       [assignment[index], assignment[chosenRoute]] = [assignment[chosenRoute], assignment[index]];
       chosenRoute = null;
-      notice = "二本の線の行先を交換しました。";
+      const change = planInfo(state, assignment).normalized - previousCost;
+      notice = `二本の線の行先を交換。費用差 ${change > 0 ? '+' : ''}${change.toFixed(2)}。`;
       draw();
       dock(previous);
       return;

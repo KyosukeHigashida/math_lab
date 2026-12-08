@@ -39,3 +39,7 @@
 .traffic-workshop [data-leg="jam"]::before { content: '◀'; margin-inline-end: .35rem; }
 
 .traffic-workshop .traffic-hint { margin-block: .25rem; color: #4c455c; font-size: .9rem; }
+
+[data-example="traffic-pulse"] .traffic-start { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem .85rem; margin-bottom:.25rem; }
+[data-example="traffic-pulse"] .traffic-start span { font-size:.9rem; }
+[data-example="traffic-pulse"] .traffic-start [data-play] { min-height:2.5rem; padding:.35rem .75rem; font:inherit; color:#fff9e9; background:#294b50; border:1px solid #294b50; border-radius:.3rem; cursor:pointer; }

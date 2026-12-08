@@ -59,7 +59,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
               <li><i class="wet"></i>上端から届く範囲（点）</li>
               <li><i class="new"></i>開閉の変化（光点は道の一例）</li>
               <li><i class="boundary"></i>選んだ成分の輪郭</li>
-              <li><i class="path"></i>下端への最短経路の一つ</li>
+              <li><i class="path"></i>実線は今の貫通経路。点線はこの地形で最初に見つけた経路。×はその道の閉じたマス。</li>
             </ul>
           </details>
         </aside>
@@ -106,6 +106,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let speed = 1;
   let result = readTerrain();
   let previous = result;
+  // Keep the first crossing observed on this terrain, even after it breaks.
+  let firstPath = result.path;
+  let breaks = [];
   let change = null;
   const paths = new WeakMap();
   let editTransition = false;
@@ -278,6 +281,31 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const point = index => [(index % size + .5) * cell, (Math.floor(index / size) + .5) * cell];
     const scale = side / Math.max(canvas.clientWidth, 1);
     paintPath(ctx, display.trace, cell, 0, 0, Math.max(3, 1.6 * scale));
+    if (firstPath.length && (display.stage === 'settled' || breaks.length)) {
+      ctx.save();
+      ctx.beginPath();
+      for (const [i, index] of firstPath.entries()) {
+        if (i) ctx.lineTo(...point(index)); else ctx.moveTo(...point(index));
+      }
+      ctx.strokeStyle = '#221b16';
+      ctx.lineWidth = 4 * scale;
+      ctx.stroke();
+      ctx.setLineDash([3 * scale, 2 * scale]);
+      ctx.strokeStyle = '#fff0be';
+      ctx.lineWidth = 2 * scale;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (const index of breaks) {
+        const [x, y] = point(index);
+        const r = 4 * scale;
+        ctx.beginPath();
+        ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r);
+        ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r);
+        ctx.strokeStyle = '#3a1614'; ctx.lineWidth = 4 * scale; ctx.stroke();
+        ctx.strokeStyle = '#ffaf96'; ctx.lineWidth = 2 * scale; ctx.stroke();
+      }
+      ctx.restore();
+    }
     ctx.fillStyle = '#fff3cf';
     for (const index of edits.keys()) {
       const [x, y] = point(index);
@@ -381,6 +409,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     cancelAnimationFrame(frame);
     previous = result;
     result = readTerrain(cause === 'terrain' ? undefined : previous);
+    if (cause === 'terrain' || !firstPath.length) firstPath = result.path;
+    breaks = firstPath.filter(index => !result.open[index]);
+    root.dataset.firstPath = firstPath.length;
+    root.dataset.pathBreaks = breaks.length;
     change = animate ? topologyChange(previous.groups, result.groups, size) : null;
     editTransition = cause === 'edit';
     slider.value = level;

@@ -106,7 +106,8 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     layer('mirrors').innerHTML=vertices.map((a,i)=>{
       const [b,c]=vertices.filter((_,index)=>index!==i);
       const [x,y]=interpolate(b,c,.5);
-      return `<g data-mirror="${i}" role="button" tabindex="0" aria-label="鏡 ${i} で反射">
+      return `<g data-mirror="${i}" data-last-mirror="${word.at(-1)===i}" role="button" tabindex="0" aria-label="鏡 ${i} で反射">
+        <path d="M${b.join(' ')}L${c.join(' ')}" class="weyl-recent"/>
         <path d="M${b.join(' ')}L${c.join(' ')}" class="weyl-hit"/>
         <path d="M${b.join(' ')}L${c.join(' ')}" class="weyl-edge" stroke="${colors[i]}"/>
         <circle cx="${x}" cy="${y}" r="13" fill="${pale[i]}" stroke="${colors[i]}" stroke-width="2"/>
@@ -227,6 +228,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     pause.hidden=true;
     pause.textContent='折り返しを止める';
     root.dataset.moving='false';
+    delete layer('mirrors').querySelector('[data-accepted]')?.dataset.accepted;
     svg.removeAttribute('aria-busy');
     layer('fold').replaceChildren();
   }
@@ -255,7 +257,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     updateInformation();
     if(matched()) feedback.textContent='二つの道が、同じ三角形に着きました。印の向きも重なります。';
     else if(revisited) feedback.textContent='同じ三角形を再訪しました。歩いた回数と最短距離を見比べましょう。';
-    else feedback.textContent='向こうに映りました。新しい三角形の辺も鏡になります。';
+    else feedback.textContent='向こうに映りました。点線の縁は使った鏡。どの辺からも次へ進めます。';
   }
 
   function animate(timestamp) {
@@ -279,6 +281,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     if(motion.matches){commit(next,mirror);return;}
     animation={next,mirror,last:null,elapsed:0};
     root.dataset.moving='true';
+    layer('mirrors').querySelector(`[data-mirror="${mirror}"]`).dataset.accepted='true';
     svg.setAttribute('aria-busy','true');
     pause.hidden=false;
     feedback.textContent='選んだ辺は動かず、反対の頂点が折り返されます。';

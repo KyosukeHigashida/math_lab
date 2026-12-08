@@ -36,3 +36,6 @@
   .polyomino-room .polyomino-shelf button { width: 2.9rem; height: 2.9rem; }
 }
 .polyomino-room [data-active] { touch-action: pan-y; }
+
+.polyomino-room .polyomino-shelf[data-selected-shelf] { border-bottom:3px solid #9c3e27; }
+.polyomino-room .polyomino-shelf button[aria-pressed=true] { position:relative; z-index:1; background:#fff3db; outline:2px solid #9c3e27; outline-offset:-4px; }

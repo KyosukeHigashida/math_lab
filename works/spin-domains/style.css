@@ -79,3 +79,5 @@
   .spin-domains .spin-field-head [data-act=play] { padding-inline: .36rem; min-width: 3.7em; font-size: .82rem; }
   .spin-domains .spin-field-head label { font-size: .78rem; }
 }
+
+.spin-domains .spin-run { display:flex; flex-wrap:wrap; gap:.4rem; }

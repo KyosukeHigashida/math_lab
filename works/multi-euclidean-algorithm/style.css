@@ -216,3 +216,11 @@
 @media (max-width: 760px) {
   [data-example="multi-euclidean-algorithm"] .eu-panes { grid-template-columns: minmax(0, 1fr); }
 }
+
+[data-example="multi-euclidean-algorithm"] .eu-row[data-cut-remainder]::after,
+[data-example="multi-euclidean-algorithm"] .eu-overlay[data-kind="tail"]::after { content:""; position:absolute; top:50%; width:.48rem; height:.48rem; background:#ffdc91; outline:1px solid #6c4318; transform:translate(-50%,-50%) rotate(45deg); pointer-events:none; }
+[data-example="multi-euclidean-algorithm"] .eu-row[data-cut-remainder]::after { left:var(--eu-cut-position); }
+[data-example="multi-euclidean-algorithm"] .eu-overlay[data-kind="tail"]::after { left:100%; }
+[data-example="multi-euclidean-algorithm"] .eu-remainder-guide { fill:#ffdc91; stroke:#6c4318; stroke-width:1.6; }
+[data-example="multi-euclidean-algorithm"] .eu-remainder-guide path:first-child { fill:none; stroke-dasharray:3 2; }
+[data-example="multi-euclidean-algorithm"] .eu-remainder-guide text { fill:#6c4318; stroke:none; font:11px system-ui; }

@@ -38,6 +38,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <polygon data-current class="loom-current"/>
     <polygon data-overlay class="loom-overlay" hidden/>
     <g data-traces>${palette.map(color => `<polyline style="--vertex:${color}"/>`).join('')}</g>
+    <g data-first-transfer hidden pointer-events="none"><line/><circle r="9"/><circle r="9"/></g>
     <g data-direction hidden><line/><circle r="6"/></g>
     <g data-origin>${palette.map((color, index) => `<circle data-vertex="${index}" r="12" tabindex="0" role="button" aria-label="初期頂点${index + 1}。矢印キーで移動" style="--vertex:${color}"/>`).join('')}</g>
     <g data-moving>${palette.map(color => `<circle r="5" style="--vertex:${color}"/>`).join('')}</g>
@@ -82,6 +83,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const compare = root.querySelector('[data-compare]');
   const spectra = root.querySelector('.loom-spectra');
   const comparisonHint = root.querySelector('.loom-comparison-hint');
+  const firstTransfer = root.querySelector('[data-first-transfer]');
+  let firstVertex = 0;
   const direction = root.querySelector('[data-direction]');
   const directionLine = direction.querySelector('line');
   const goal = direction.querySelector('circle');
@@ -129,10 +132,22 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       for (const [key, value] of Object.entries({ x1, y1, x2, y2 })) directionLine.setAttribute(key, value);
       setPoint(goal, target[focusVertex]);
     }
+    const opening = history.length === 1 && playing && fraction < .55 && !reducedMotion.matches;
+    const firstVisible = (history.length === 1 && (playing || fraction > 0)) || history.length === 2;
+    firstTransfer.toggleAttribute('hidden', !firstVisible);
+    if (firstVisible) {
+      const firstTarget = history[1] ?? target;
+      const [line, start, end] = firstTransfer.children;
+      setPoint(start, seed[firstVertex]);
+      setPoint(end, firstTarget[firstVertex]);
+      const [x1,y1] = xy(seed[firstVertex]), [x2,y2] = xy(firstTarget[firstVertex]);
+      for (const [key,value] of Object.entries({x1,y1,x2,y2})) line.setAttribute(key,value);
+    }
     origins.forEach((handle, i) => {
       setPoint(handle, seed[i]);
       handle.dataset.active = String(i === focusVertex);
       setPoint(moving[i], display[i]);
+      traces[i].toggleAttribute('hidden', opening && i !== firstVertex);
       traces[i].setAttribute('points', polygon([...history.slice(-17).map(points => points[i]), display[i]]));
     });
   }
@@ -169,6 +184,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function seek(index, message) {
+    if (history.length === 1) firstVertex = focusVertex ?? 0;
     stop();
     history = fullSequence.slice(0, index + 1);
     current = history.at(-1);
@@ -216,7 +232,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       return;
     }
     if (history.length >= fullSequence.length) restart('初期形から再開します');
+    if (history.length === 1 && !fraction) firstVertex = focusVertex ?? 0;
     playing = true;
+    draw();
     announce('各頂点が次の頂点へ寄ります');
     frame = requestAnimationFrame(advance);
   }

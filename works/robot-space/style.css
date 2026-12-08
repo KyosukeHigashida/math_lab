@@ -48,3 +48,6 @@
 .robot-space-example [data-selected-barrier] { stroke: #8b4b26; stroke-width: 5; }
 .robot-space-example [data-expanded-block][data-selected-barrier] { fill: #e6ad8e; stroke-dasharray: 8 5; }
 .robot-space-example [data-block][data-selected-barrier] { fill: #7a6048; }
+
+.robot-space-example [data-prior-boundary] { stroke: #734a28; stroke-width: 4; stroke-dasharray: 5 4; }
+.robot-space-example [data-boundary-delta] { stroke: #b57429; stroke-width: 7; }

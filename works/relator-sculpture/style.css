@@ -180,3 +180,5 @@
   [data-example="relator-sculpture"] .rs-caption { padding-inline: 5px; }
   [data-example="relator-sculpture"] .world-title { flex-basis: 100%; }
 }
+
+[data-example="relator-sculpture"] [data-first-pair] { fill:none; stroke:#ffd479; stroke-width:3; stroke-dasharray:5 4; pointer-events:none; }

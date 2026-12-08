@@ -193,7 +193,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const selectedHere = i === selected && !fold && reviewed === null;
       return `${selectedHere ? `<circle class="tip-halo route-${i}" cx="${x}" cy="${y}" r="${r + 6}"/>` : ""}<circle class="cursor route-${i}" data-endpoint="${i}" cx="${x}" cy="${y}" r="${r}"><title>${label}の道の先端</title></circle>`;
     };
-    const rendezvous = fold && stage === "group"
+    const pair = fold?.firstPair?.map(i => displayed[i]);
+    const pairMarks = pair ? `<g data-first-pair aria-hidden="true"><path d="M${pair[0]}L${pair[1]}"/>${pair.map(([x,y]) => `<circle cx="${x}" cy="${y}" r="21"/>`).join("")}</g>` : "";
+    const rendezvous = fold?.othersShown && stage === "group"
       ? fold.visibleGroups.flatMap(group => group.slice(1).map(i => {
           const [a, b] = displayed[group[0]], [x, y] = displayed[i];
           return `<path class="seam" d="M${a},${b}L${x},${y}"/>`;
@@ -239,7 +241,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       }).join("")}</g>
       ${examined !== false && examined !== undefined ? `<circle class="examined" cx="${displayed[examined][0]}" cy="${displayed[examined][1]}" r="17"/>` : ""}
       ${words.map((w, i) => endpoint(i, w)).join("")}
-      ${fold && stage === "group" ? fold.visibleGroups.flatMap((group, ordinal) => group.map(i => `<text class="class-number" x="${displayed[i][0]}" y="${displayed[i][1] - 13}">${ordinal + 1}</text>`)).join("") : ""}
+      ${pairMarks}
+      ${fold?.othersShown && stage === "group" ? fold.visibleGroups.flatMap((group, ordinal) => group.map(i => `<text class="class-number" x="${displayed[i][0]}" y="${displayed[i][1] - 13}">${ordinal + 1}</text>`)).join("") : ""}
       ${drag?.point ? `<path class="rubber route-${selected}" d="M${pos[active]}L${drag.point}"/>` : ""}
     `;
   }
@@ -337,6 +340,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       fold.phase = "edges";
       draw();
     }
+    if (fold.phase === "group" && !fold.othersShown && fold.elapsed >= 380) {
+      fold.othersShown = true;
+      drawArt();
+    }
     frame = requestAnimationFrame(tick);
   }
   function addCondition(mode) {
@@ -357,7 +364,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     );
     fresh = null;
     reviewed = null;
-    fold = { old, targets, visibleGroups, visibleEdges, elapsed: 0, phase: "group" };
+    const [tipA, tipB] = words.map(word => indexOf(old, word));
+    const firstPair = tipA !== undefined && tipB !== undefined && tipA !== tipB
+      && targets[tipA] === targets[tipB] ? [tipA, tipB] : null;
+    fold = { old, targets, visibleGroups, visibleEdges, firstPair, othersShown: !firstPair || reduced.matches, elapsed: 0, phase: "group" };
     draw();
     if (!reduced.matches) frame = requestAnimationFrame(tick);
   }
