@@ -17,3 +17,7 @@
 ## 第3次の確認
 
 公開一覧の除外候補として、現行版の体験と限界を再確認した。[六軸の観察と動画](../../production/reviews/motion-functions/2026-12-08-polish3.md)を参照。
+
+## 第4次確認
+
+作品本体と掲載を維持し、除外候補として現行版を狭幅まで再確認した。[検証と評価の記録](../../production/reviews/motion-functions/2026-12-08-polish4.md)
