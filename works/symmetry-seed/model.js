@@ -1,5 +1,5 @@
 export function orbit(n, mirror, radius, angle) {
-  if (!Number.isInteger(n) || n < 2 || n > 12 || !Number.isFinite(radius) || radius < 0 || !Number.isFinite(angle)) throw new RangeError("Invalid seed");
+  if (!Number.isInteger(n) || n < 2 || n > 24 || !Number.isFinite(radius) || radius < 0 || !Number.isFinite(angle)) throw new RangeError("Invalid seed");
   const images = [];
   for (const sign of mirror ? [1, -1] : [1]) for (let k = 0; k < n; k++) {
     const a = sign * angle + 2 * Math.PI * k / n;
@@ -11,4 +11,14 @@ export function orbit(n, mirror, radius, angle) {
 }
 export function petal({x,y}) {
   return `M 0 0 Q ${x*.5-y*.24} ${y*.5+x*.24} ${x} ${y} Q ${x*.5+y*.24} ${y*.5-x*.24} 0 0 Z`;
+}
+
+// Reflect in the horizontal axis first, then rotate counterclockwise.
+export function transformStroke(points, n, turn, reflected) {
+  const angle = 2 * Math.PI * turn / n;
+  const cosine = Math.cos(angle), sine = Math.sin(angle);
+  return points.map(([x, originalY]) => {
+    const y = reflected ? -originalY : originalY;
+    return [cosine * x - sine * y, sine * x + cosine * y];
+  });
 }

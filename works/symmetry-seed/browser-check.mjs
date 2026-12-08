@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
-export async function check(page){const root=page.locator('[data-example="symmetry-seed"]');await root.waitFor({state:'visible'});await page.waitForSelector('[data-ready="true"]');assert.equal(await root.getAttribute('data-orbit'),'12');await root.getByRole('button',{name:'対称軸に置く'}).click();assert.equal(await root.getAttribute('data-orbit'),'6');await root.getByRole('button',{name:'中心に置く'}).click();assert.equal(await root.getAttribute('data-orbit'),'1');await root.getByRole('button',{name:'リセット'}).click();await root.getByRole('button',{name:'鏡映を加える'}).click();assert.equal(await root.getAttribute('data-orbit'),'6');await root.getByRole('button',{name:'リセット'}).click();await root.locator('svg').first().press('ArrowDown');assert.equal(await root.locator('[data-radius]').inputValue(),'200');const box=await root.locator('svg').first().boundingBox();await page.mouse.move(box.x+box.width*.8,box.y+box.height*.45);await page.mouse.down();await page.mouse.move(box.x+box.width*.7,box.y+box.height*.48);await page.mouse.up();assert.notEqual(await root.locator('[data-radius]').inputValue(),'200');await root.locator('[data-n]').fill('12');assert.equal(await root.getAttribute('data-orbit'),'24');await root.getByRole('button',{name:'リセット'}).click();}
+import scenario from './browser.scenario.mjs';
+
+export async function check(page) {
+  const work = page.locator('[data-example="symmetry-seed"]');
+  await work.waitFor();
+  await page.waitForSelector('[data-ready="true"]');
+  await scenario({ page, work, assert });
+}
 
 // Standalone regression runner; start the built site on port 3000 first.
 if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file:').href) {
