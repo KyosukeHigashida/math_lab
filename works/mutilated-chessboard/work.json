@@ -2,7 +2,7 @@
   "id": "mutilated-chessboard",
   "title": "ドミノの残り色",
   "field": "離散数学",
-  "description": "ドミノを置いていくと、なぜ最後に片方の色だけが残る？",
+  "description": "盤から角を抜くと、同じドミノでどこまで置けるだろう。",
   "action": "隣り合う二つのマスをなぞるか、続けて押してドミノを置きます。",
   "date": "2026-12-08",
   "tone": "sand",
@@ -12,7 +12,7 @@
   "concepts": ["市松模様", "二部グラフ", "必要条件"],
   "experience": "同じ差が残り続ける理由を盤面と記録から発見する",
   "interactions": ["ドラッグ", "タップ", "キーボード", "盤面編集"],
-  "relatedWorks": ["parity-ring", "hanoi"],
+  "relatedWorks": ["parity-ring", "hanoi", "domino-tiling-space"],
   "authorReview": {"status":"unreviewed"},
   "specification": "REPORT.md",
   "validation": "REPORT.md"

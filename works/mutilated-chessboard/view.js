@@ -1,19 +1,19 @@
-import { SIDE, AREA, colour, createBoard, pieceAt, adjacent, place, rotate, remove, cut, remaining } from './model.js';
+import { SIDE, colour, createStudyBoard, pieceAt, adjacent, isIsolated, place, rotate, remove, cut, remaining } from './model.js';
 
 const STEP = 60;
-const span = SIDE * STEP;
 const label = ['白', '黒'];
-const geometry = cell => [cell % SIDE * STEP, Math.floor(cell / SIDE) * STEP];
-const center = cell => geometry(cell).map(value => value + STEP / 2);
+const geometry = (cell, side) => [cell % side * STEP, Math.floor(cell / side) * STEP];
+const center = (cell, side) => geometry(cell, side).map(value => value + STEP / 2);
+const examples = { whole: '普通の盤', corners: '角を抜いた盤', pocket: '穴のある盤' };
 const unit = (a, b) => Math.min(a, b);
 
-function domino([a, b], className = '') {
-  const [x, y] = geometry(unit(a, b));
+function domino([a, b], side, className = '') {
+  const [x, y] = geometry(unit(a, b), side);
   const horizontal = Math.abs(a - b) === 1;
   const [width, height] = horizontal ? [STEP * 2, STEP] : [STEP, STEP * 2];
   const pips = [a, b].map(cell => {
-    const [cx, cy] = center(cell);
-    return `<circle class="mc-pip c${colour(cell)}" cx="${cx}" cy="${cy}" r="7"/>`;
+    const [cx, cy] = center(cell, side);
+    return `<circle class="mc-pip c${colour(cell, side)}" cx="${cx}" cy="${cy}" r="7"/>`;
   }).join('');
   return `<g class="mc-piece ${className}">
     <rect x="${x + 4}" y="${y + 4}" width="${width - 8}" height="${height - 8}" rx="8"/>
@@ -27,37 +27,44 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const events = new AbortController();
   const on = (element, type, handler) => element.addEventListener(type, handler, { signal: events.signal });
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let board = createBoard(), selected = null, active = 1, gesture = null;
-  let rotationFrame = 0, observed = false;
+  let board, selected = null, active = 0, gesture = null;
+  let side = 4, example = 'whole', cells = [], beads = [];
+  let colourOpen = false, comparing = false;
+  let rotationFrame = 0, lastPair = null, lastChange = null;
+  const boards = new Map();
   const flightAnimations = new Map();
   root.classList.add('mc-lab');
   root.innerHTML = `
+    <div class="mc-scenes" role="group" aria-label="盤の例">
+      ${Object.entries(examples).map(([value, text]) => `<button type="button" data-example-choice="${value}" aria-pressed="${value === example}">${text}</button>`).join('')}
+    </div>
     <div class="mc-stage">
-      <div class="mc-tray">
-        <svg class="mc-board" viewBox="0 0 ${span} ${span}" role="grid" aria-label="8 行 8 列のチェス盤">
-          ${Array.from({ length: SIDE }, (_, row) => `<g role="row">${Array.from({ length: SIDE }, (_, col) => {
-            const cell = row * SIDE + col;
-            const [x, y] = geometry(cell);
-            return `<rect class="mc-cell c${colour(cell)}" x="${x}" y="${y}" width="${STEP}" height="${STEP}" data-cell="${cell}" role="gridcell" tabindex="-1"/>`;
-          }).join('')}</g>`).join('')}
-          <g class="mc-ink" aria-hidden="true"><g data-holes></g><g data-pieces></g><g data-marks></g><g data-turn></g><g data-ghost></g></g>
-        </svg>
+      <div>
+        <div class="mc-tray">
+          <svg class="mc-board" role="grid">
+            <g data-cells></g>
+            <g class="mc-ink" aria-hidden="true"><g data-holes></g><g data-pieces></g><g data-marks></g><g data-turn></g><g data-ghost></g></g>
+          </svg>
+        </div>
+        <p class="mc-next" data-next aria-live="polite"></p>
       </div>
-      <div class="mc-record" aria-label="まだ覆っていないマス">
-        <div class="mc-record-title">残りのマス</div>
-        ${label.map((text, index) => `<div class="mc-ledger c${index}">
-          <div class="mc-ledger-title"><span><i aria-hidden="true"></i>${text}</span><b data-count="${index}"></b></div>
-          <div class="mc-beads" aria-hidden="true">${Array.from({ length: AREA / 2 }, (_, cell) => `<i data-bead="${index}-${cell}"></i>`).join('')}</div>
-        </div>`).join('')}
-        <p class="mc-balance" data-balance></p>
+      <div class="mc-investigate">
+        <button class="mc-disclosure" type="button" data-colour aria-expanded="false">色ごとの残りを見る</button>
+        <div class="mc-record" data-record aria-label="まだ覆っていないマス" hidden>
+          ${label.map((text, index) => `<div class="mc-ledger c${index}">
+            <div class="mc-ledger-title"><span><i aria-hidden="true"></i>${text}</span><b data-count="${index}"></b></div>
+            <div class="mc-beads" data-beads="${index}" aria-hidden="true"></div>
+          </div>`).join('')}
+          <button class="mc-disclosure" type="button" data-compare aria-expanded="false">二色の差を比べる</button>
+          <p class="mc-balance" data-balance aria-live="polite" hidden></p>
+        </div>
+        <div class="mc-tools">
+          <label>盤の広さ <select data-size><option value="4">4 × 4</option><option value="8">8 × 8</option></select></label>
+          <label class="mc-edit"><input type="checkbox" data-cut> マスの切り取り</label>
+          <button type="button" data-reset>やり直す</button>
+        </div>
       </div>
       <div class="mc-flights" aria-hidden="true"></div>
-    </div>
-    <p class="mc-next" data-next aria-live="polite"></p>
-    <div class="mc-tools">
-      <label>盤面 <select data-example-choice><option value="corners">対角の二マスを切る</option><option value="whole">切れ目のない盤</option><option value="pocket">白黒同数の切り抜き</option></select></label>
-      <label><input type="checkbox" data-cut> マスの切り取り</label>
-      <button type="button" data-reset>やり直す</button>
     </div>
     <details><summary>操作とキーボード</summary>
       <p>矢印キーでマスを選び、Enter で隣り合う二つのマスを順に押すとドミノを置けます。置いたドミノの片端を押すと、そこを軸に直角に回せる位置が現れます。端をもう一度押すか Delete キーを押すと、ドミノを外します。軸から行き先へなぞって回すこともできます。「マスの切り取り」を選ぶと、空きマスを押して切り取り、もう一度押して戻せます。Esc で選択を解除します。</p>
@@ -65,14 +72,33 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <details><summary>白黒の差から何が分かる？</summary>
       <p>ドミノは辺を共有する二マスだけを覆います。どちら向きでも白と黒を一マスずつ取り除くので、残りの白マス数と黒マス数の差は変わりません。敷き詰めた最後には両方がゼロです。始めの差がゼロでない盤では、どんな順序で置いてもそこへ到達できません。</p>
       <p data-tex="(W-1)-(B-1)=W-B" data-display="true"></p>
-      <p>白黒が同数の盤でも、置けるとは限りません。「白黒同数の切り抜き」では左上のマスが孤立しています。隣へつながる場所を切ったり戻したりすると、盤の形も条件になることが分かります。</p>
+      <p>白黒が同数の盤でも、置けるとは限りません。「穴のある盤」では左上のマスが孤立しています。隣へつながる場所を切ったり戻したりすると、盤の形も条件になることが分かります。</p>
     </details>`;
   const q = selector => root.querySelector(selector);
   const svg = q('.mc-board'), stage = q('.mc-stage'), announce = q('[data-next]');
-  const cutMode = q('[data-cut]'), choice = q('[data-example-choice]');
-  const cells = Array.from(svg.querySelectorAll('[data-cell]'));
+  const cutMode = q('[data-cut]'), sizeChoice = q('[data-size]');
   const counters = label.map((_, i) => q(`[data-count="${i}"]`));
-  const beads = label.map((_, i) => Array.from(root.querySelectorAll(`[data-bead^="${i}-"]`)));
+  const sceneButtons = [...root.querySelectorAll('[data-example-choice]')];
+
+  function buildGrid() {
+    const span = side * STEP;
+    svg.setAttribute('viewBox', `0 0 ${span} ${span}`);
+    svg.setAttribute('aria-label', `${side} 行 ${side} 列のチェス盤`);
+    q('[data-cells]').innerHTML = Array.from({ length: side }, (_, row) =>
+      `<g role="row">${Array.from({ length: side }, (_, col) => {
+        const cell = row * side + col;
+        const [x, y] = geometry(cell, side);
+        return `<rect class="mc-cell c${colour(cell, side)}" x="${x}" y="${y}" width="${STEP}" height="${STEP}" data-cell="${cell}" role="gridcell" tabindex="-1"/>`;
+      }).join('')}</g>`).join('');
+    cells = [...svg.querySelectorAll('[data-cell]')];
+    active = 0;
+    beads = label.map((_, tone) => {
+      const rack = q(`[data-beads="${tone}"]`);
+      rack.style.setProperty('--mc-columns', side === 4 ? '8' : '16');
+      rack.innerHTML = Array.from({ length: side * side / 2 }, () => '<i></i>').join('');
+      return [...rack.children];
+    });
+  }
 
   function focusCell(cell, focus = false) {
     cells[active].tabIndex = -1;
@@ -86,53 +112,79 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const [white, black] = counts;
     const total = white + black;
     const diff = white - black;
+    boards.set(`${example}-${side}`, board);
+    root.dataset.side = side;
+    root.dataset.exampleCase = example;
+    root.dataset.editing = cutMode.checked;
+    root.dataset.difference = comparing && colourOpen;
+    q('[data-colour]').setAttribute('aria-expanded', colourOpen);
+    q('[data-record]').hidden = !colourOpen;
+    q('[data-compare]').setAttribute('aria-expanded', comparing);
+    q('[data-balance]').hidden = !comparing;
     root.dataset.remaining = `${white},${black}`;
     root.dataset.pieces = board.pieces.length;
     root.dataset.cuts = board.holes.size;
-    root.dataset.outcome = diff ? 'different' : total ? 'equal' : board.holes.size === AREA ? 'empty' : 'covered';
+    root.dataset.outcome = diff ? 'different' : total ? 'equal' : board.holes.size === side * side ? 'empty' : 'covered';
+    const paired = Math.min(white, black);
     counters.forEach((counter, i) => {
       counter.textContent = counts[i];
-      beads[i].forEach((bead, index) => bead.dataset.on = index < counts[i]);
+      const excess = counts[i] - paired;
+      beads[i].forEach((bead, index) => {
+        const unpaired = comparing && index >= beads[i].length - excess;
+        bead.dataset.on = unpaired || index < (comparing ? paired : counts[i]);
+        bead.dataset.unpaired = unpaired;
+      });
     });
-    q('[data-balance]').textContent = diff ? `${label[diff > 0 ? 0 : 1]}が ${Math.abs(diff)} マス多い${observed ? ' · 敷き詰められない' : ''}`
-      : total ? '白黒同数 · 形も確かめよう' : board.holes.size === AREA ? '盤にマスがありません' : 'すべてのマスを覆いました';
+    const balance = q('[data-balance]');
+    if (!total) balance.textContent = board.holes.size ? '残りは両方ともゼロ。' : '白黒ともに残りなし。';
+    else if (diff) {
+      const explanation = lastChange === 'cut' ? '盤の形を変えると差も変わる。'
+        : lastChange === 'piece' ? 'ドミノを動かしても差は同じ。' : '片方の色が余る。';
+      balance.textContent = `${label[diff > 0 ? 0 : 1]}が ${Math.abs(diff)} マス多い。 ${explanation} 敷き詰めるには差が 0 である必要がある。`;
+    } else balance.textContent = lastChange === 'cut'
+      ? '差は 0。盤を変えると差も変わることがある。'
+      : '差は 0。各マスに隣があるか見てみよう。';
     const occupied = new Map(board.pieces.flatMap(piece => piece.map(cell => [cell, piece])));
     cells.forEach((area, cell) => {
       const category = board.holes.has(cell) ? '切り抜き' : occupied.has(cell) ? 'ドミノの端' : '空き';
       area.dataset.kind = category;
-      area.setAttribute('aria-label', `${Math.floor(cell / SIDE) + 1} 行 ${cell % SIDE + 1} 列、${label[colour(cell)]}、${category}`);
+      area.setAttribute('aria-label', `${Math.floor(cell / side) + 1} 行 ${cell % side + 1} 列、${label[colour(cell, side)]}、${category}`);
       area.setAttribute('aria-selected', String(selected === cell));
     });
     q('[data-holes]').innerHTML = [...board.holes].map(cell => {
-      const [x, y] = geometry(cell);
+      const [x, y] = geometry(cell, side);
       return `<path class="mc-hole" d="M${x + 24},${y + 24}l12 12m0-12-12 12"/>`;
     }).join('');
-    q('[data-pieces]').innerHTML = board.pieces.filter(piece => piece !== spinPiece).map(piece => domino(piece)).join('');
+    q('[data-pieces]').innerHTML = board.pieces.filter(piece => piece !== spinPiece).map(piece => domino(piece, side)).join('');
 
     const chosenPiece = selected === null ? undefined : pieceAt(board, selected);
     const marks = selected === null ? [] : cells.flatMap((_, cell) => {
-      if (!adjacent(selected, cell)) return [];
+      if (!adjacent(selected, cell, side)) return [];
       const legal = chosenPiece ? rotate(board, selected, cell) : place(board, selected, cell);
       if (!legal) return [];
-      const [cx, cy] = center(cell);
+      const [cx, cy] = center(cell, side);
       return [`<circle cx="${cx}" cy="${cy}" r="10" class="mc-target"/>`];
     });
     if (selected !== null) {
-      const [x, y] = geometry(selected);
+      const [x, y] = geometry(selected, side);
       marks.push(`<rect x="${x + 3}" y="${y + 3}" width="54" height="54" rx="7" class="mc-selected"/>`);
+    }
+    if (selected !== null && isIsolated(board, selected)) {
+      const [x, y] = center(selected, side);
+      marks.push(`<circle cx="${x}" cy="${y}" r="15" class="mc-isolated"/>`);
     }
     q('[data-marks]').innerHTML = marks.join('');
     if (message) announce.textContent = message;
   }
 
   function showConsumption(pair) {
-    if (reduced.matches) return;
+    if (reduced.matches || !colourOpen) return;
     const base = stage.getBoundingClientRect();
     const counts = remaining(board);
     for (const cell of pair) {
-      const tone = colour(cell);
+      const tone = colour(cell, side);
       const source = cells[cell].getBoundingClientRect();
-      const bead = beads[tone][counts[tone]];
+      const bead = beads[tone][comparing ? Math.min(...counts) : counts[tone]];
       const sink = bead.getBoundingClientRect();
       const object = document.createElement('i');
       object.className = `mc-flying c${tone}`;
@@ -169,10 +221,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function showTurn(oldPiece, pivot, target) {
     const end = oldPiece.find(cell => cell !== pivot);
-    const [x, y] = center(pivot), [a, b] = center(end), [c, d] = center(target);
+    const [x, y] = center(pivot, side), [a, b] = center(end, side), [c, d] = center(target, side);
     const direction = Math.sign((a - x) * (d - y) - (b - y) * (c - x));
     const turning = q('[data-turn]');
-    turning.innerHTML = domino(oldPiece);
+    turning.innerHTML = domino(oldPiece, side);
     const moving = turning.firstElementChild;
     const started = performance.now();
     function frame(now) {
@@ -189,10 +241,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     focusCell(to);
     if (cutMode.checked) {
       const result = cut(board, to);
-      if (result) { board = result; observed = true; }
+      if (result) {
+        cancelFlights();
+        board = result;
+        lastChange = 'cut';
+        lastPair = null;
+      }
       selected = null;
       render(!result ? 'このマスのドミノを外してから切り取ります。'
-        : board.holes.has(to) ? `${label[colour(to)]}マスを一つ切り抜いた。` : `${label[colour(to)]}マスを一つ戻した。`);
+        : board.holes.has(to) ? `${label[colour(to, side)]}マスを一つ切り抜いた。` : `${label[colour(to, side)]}マスを一つ戻した。`);
       return;
     }
     const anchor = from !== to ? from : selected;
@@ -202,17 +259,23 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       return;
     }
     if (oldPiece && anchor === to) {
+      cancelFlights();
       board = remove(board, to);
+      lastChange = 'piece';
+      lastPair = null;
       selected = null;
-      render('ドミノを外した。白と黒が一マスずつ戻る。');
+      render(colourOpen ? 'ドミノを外した。白と黒が一マスずつ戻る。' : 'ドミノを外した。');
     } else if (anchor !== null && anchor !== to && !board.holes.has(to) && !pieceAt(board, to)) {
       const next = oldPiece ? rotate(board, anchor, to) : place(board, anchor, to);
       if (next) {
+        cancelFlights();
         board = next;
-        observed = true;
+        lastChange = 'piece';
+        lastPair = oldPiece ? null : [anchor, to];
         selected = null;
         const turning = oldPiece && !reduced.matches;
-        render(oldPiece ? '直角に回した。残りのマス数は同じ。' : '白と黒を一マスずつ覆った。', turning ? pieceAt(board, anchor) : null);
+        const message = oldPiece ? '直角に回した。' : colourOpen ? '白と黒を一マスずつ覆った。' : 'ドミノを一枚置いた。';
+        render(!remaining(board).some(Boolean) ? 'すべてのマスを覆いました。' : message, turning ? pieceAt(board, anchor) : null);
         if (turning) showTurn(oldPiece, anchor, to);
         if (!oldPiece) showConsumption([anchor, to]);
       } else {
@@ -226,15 +289,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       render('選択を解除した。');
     } else {
       selected = to;
-      render(pieceAt(board, to) ? '金色の丸へ回すか、同じ端を押して外します。' : '金色の丸を押して置きます。');
+      const message = isIsolated(board, to) ? 'このマスの上下左右は、穴か盤の外。ドミノのもう片端を置けません。'
+        : pieceAt(board, to) ? '金色の丸へ回すか、同じ端を押して外します。'
+        : '金色の丸を押して置きます。';
+      render(message);
     }
   }
 
   function hit(event) {
     const box = svg.getBoundingClientRect();
-    const x = Math.floor(SIDE * (event.clientX - box.x) / box.width);
-    const y = Math.floor(SIDE * (event.clientY - box.y) / box.height);
-    return x >= 0 && x < SIDE && y >= 0 && y < SIDE ? y * SIDE + x : null;
+    const x = Math.floor(side * (event.clientX - box.x) / box.width);
+    const y = Math.floor(side * (event.clientY - box.y) / box.height);
+    return x >= 0 && x < side && y >= 0 && y < side ? y * side + x : null;
   }
   on(svg, 'pointerdown', event => {
     const from = hit(event);
@@ -248,7 +314,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const to = hit(event);
     const { from } = gesture;
     const valid = to !== null && (pieceAt(board, from) ? rotate(board, from, to) : place(board, from, to));
-    q('[data-ghost]').innerHTML = valid ? domino([from, to], 'mc-ghost') : '';
+    q('[data-ghost]').innerHTML = valid ? domino([from, to], side, 'mc-ghost') : '';
   });
   function clearGesture() {
     gesture = null;
@@ -270,10 +336,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const from = Number(event.target.dataset.cell);
     if (!Number.isInteger(from)) return;
     const moves = {
-      ArrowUp: from >= SIDE ? from - SIDE : from,
-      ArrowDown: from < AREA - SIDE ? from + SIDE : from,
-      ArrowLeft: from % SIDE ? from - 1 : from,
-      ArrowRight: from % SIDE < SIDE - 1 ? from + 1 : from,
+      ArrowUp: from >= side ? from - side : from,
+      ArrowDown: from < side * (side - 1) ? from + side : from,
+      ArrowLeft: from % side ? from - 1 : from,
+      ArrowRight: from % side < side - 1 ? from + 1 : from,
     };
     if (event.key in moves) focusCell(moves[event.key], true);
     else if (event.key === 'Enter' || event.key === ' ') activate(from);
@@ -281,9 +347,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const next = remove(board, from);
       if (next) {
         endTurn();
+        cancelFlights();
         board = next;
+        lastChange = 'piece';
+        lastPair = null;
         selected = null;
-        render('ドミノを外した。白と黒が一マスずつ戻る。');
+        render(colourOpen ? 'ドミノを外した。白と黒が一マスずつ戻る。' : 'ドミノを外した。');
       }
     } else if (event.key === 'Escape') {
       endTurn();
@@ -293,19 +362,59 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     event.preventDefault();
   });
 
-  function reset() {
+  function cancelFlights() {
+    for (const [bead, flight] of flightAnimations) {
+      flight.cancel();
+      delete bead.dataset.arriving;
+    }
+    flightAnimations.clear();
+    q('.mc-flights').replaceChildren();
+  }
+
+  function openBoard(reset = false) {
     endTurn();
     clearGesture();
-    board = createBoard(choice.value);
-    observed = false;
+    cancelFlights();
+    const previousSide = board?.side;
+    const key = `${example}-${side}`;
+    board = (!reset && boards.get(key)) || createStudyBoard(example, side);
+    lastChange = null;
+    lastPair = null;
     selected = null;
     cutMode.checked = false;
-    for (const flight of flightAnimations.values()) flight.cancel();
-    focusCell(choice.value === 'corners' ? 1 : 0);
-    render('一枚置くと、白と黒の残りはどう変わる？');
+    if (side !== previousSide) buildGrid();
+    sceneButtons.forEach(button => button.setAttribute('aria-pressed', button.dataset.exampleChoice === example));
+    focusCell(example === 'corners' ? 1 : 0);
+    const question = {
+      whole: 'どんな並べ方なら残りを覆えるだろう。',
+      corners: '角が二つ欠けた盤でも、同じように置いてみよう。',
+      pocket: '穴の近くで、ドミノが置ける相手を探そう。',
+    };
+    render(question[example]);
   }
-  on(q('[data-reset]'), 'click', reset);
-  on(choice, 'change', reset);
+  on(q('[data-reset]'), 'click', () => openBoard(true));
+  for (const button of sceneButtons) on(button, 'click', () => {
+    if (example === button.dataset.exampleChoice) return;
+    example = button.dataset.exampleChoice;
+    openBoard();
+  });
+  on(sizeChoice, 'change', () => {
+    side = Number(sizeChoice.value) === SIDE ? SIDE : 4;
+    openBoard();
+  });
+  on(q('[data-colour]'), 'click', () => {
+    colourOpen = !colourOpen;
+    cancelFlights();
+    render();
+    if (colourOpen && lastPair && board.pieces.some(piece => piece[0] === lastPair[0] && piece[1] === lastPair[1])) {
+      showConsumption(lastPair);
+    }
+  });
+  on(q('[data-compare]'), 'click', () => {
+    comparing = !comparing;
+    cancelFlights();
+    render();
+  });
   on(cutMode, 'change', () => {
     endTurn();
     selected = null;
@@ -314,16 +423,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   on(reduced, 'change', () => {
     if (!reduced.matches) return;
     endTurn();
-    for (const flight of flightAnimations.values()) flight.cancel();
+    cancelFlights();
     render();
   });
-  reset();
+  openBoard();
   await math.render(root);
   root.dataset.ready = 'true';
   return { destroy() {
     events.abort();
     endTurn();
-    for (const flight of flightAnimations.values()) flight.cancel();
+    cancelFlights();
     root.replaceChildren();
     delete root.dataset.ready;
   } };
