@@ -118,6 +118,8 @@ export default async function ({ page, work, width, browserName, assert }) {
   assert.equal(await proof.locator('[data-head]').count(), 0);
   assert.match(await experiment.locator('[data-atlas-note]').textContent(), /一通り/u);
   assert.equal(await remaining(), '0');
-  await work.locator('.ft-explanation summary').click();
+  const summary = page.locator('.work-background summary');
+  await summary.click();
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await summary.click();
 }
