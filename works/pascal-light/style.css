@@ -54,3 +54,15 @@
   .pascal-observatory .pascal-lucas { grid-template-columns: minmax(0, 1fr); }
   .pascal-observatory .pascal-motif { width: min(100%, 15rem); }
 }
+
+.pascal-observatory .pascal-figures { grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr); }
+.pascal-observatory [data-selected-coordinate], .pascal-observatory [data-digits-coordinates] { font-size: .9rem; color: #59524a; }
+.pascal-observatory .pascal-zoom-link { color: #713774; font-size: .92rem; }
+.pascal-observatory .pascal-motif canvas { border-color: #ac86a6; }
+.pascal-observatory [data-place] { display: grid; gap: .05rem; justify-items: center; }
+.pascal-observatory [data-place][hidden] { display: none; }
+.pascal-observatory [data-weight] { color: #5d514d; font-size: .72rem; }
+@media (max-width: 600px) {
+ .pascal-observatory .pascal-figures { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+ .pascal-observatory [data-lens] { width: min(100%, 18.6rem); height: auto; }
+}
