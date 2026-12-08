@@ -164,11 +164,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       ? `座標を付け替え中。ずれのある縫い目は ${count} 本。`
       : count ? `まだ合っていない縫い目は ${count} 本。`
       : '今ある縫い目はすべて合っています。';
-    next.hidden = !triedTurn || highlighting;
+    next.hidden = !triedTurn || (highlighting && next.hidden);
     const question = state.edges.length < p.length * (p.length - 1) / 2
       ? '輪を閉じても、全部合わせられる？ 未接続の細い点線を押してみよう。'
       : '輪を閉じても、全部合わせられる？ 隣の盤へなぞって一周してみよう。';
-    if (triedTurn && next.textContent !== question) next.textContent = question;
+    if (next.textContent !== question) next.textContent = question;
     root.querySelector('[data-solutions]').textContent =
       `独立な閉路は ${analysis.cycles.length} 個。整合する割当は ${analysis.solutions} 通り。`;
     drawSeam(shown);
@@ -213,12 +213,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <circle cx="${x(demand)}" cy="139" r="19" fill="none" stroke="#f6cb70" stroke-dasharray="3 3" pointer-events="none"/>
       ${pass ? `<circle data-carried-dot r="7" fill="${colors[pass.input]}" stroke="#fff" stroke-width="2" pointer-events="none"/>` : ''}
       <path data-seam-drag d="" fill="none" stroke="#fff" stroke-width="2" pointer-events="none"/>`;
-    const direction = pass
-      ? (pass.from !== from ? '矢印と逆向きに' : '矢印の向きに') + (pass.complete ? '通過した。' : '通過中。')
-      : '';
-    seamNote.textContent = pass
-      ? `${direction}${colorNames[pass.input]} → ${colorNames[pass.output]}。`
-      : `${change ? changeLabels[change] + '。 ' : ''}${colorNames[lhs]} → 要求色 ${colorNames[demand]}。盤は ${colorNames[rhs]}。${demand === rhs ? ' 一致。' : ' 不一致。'}`;
+    const label = pass
+      ? pass.complete ? `${colorNames[pass.input]} → ${colorNames[pass.output]}。` : seamNote.textContent
+      : `${change ? changeLabels[change] + '。 ' : ''}${colorNames[lhs]} → ${colorNames[demand]}。 ${demand === rhs ? '一致。' : '不一致。'}`;
+    if (seamNote.textContent !== label) seamNote.textContent = label;
   }
 
   function setSeam(from, to) {
@@ -330,7 +328,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       selected = [Math.min(from, to), Math.max(from, to)];
       draw();
       drawSeam(state, { from, to, input: total, output: route.steps[index].total });
-      routeLabel.textContent = `${index} 本通過。ここまで ${total} 目盛り。`;
     }
     moveSeamDot(fraction, state.edges[findEdge(from, to)][0] !== from);
     frame = requestAnimationFrame(animate);
