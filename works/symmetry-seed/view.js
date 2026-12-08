@@ -1,4 +1,5 @@
 import { orbit, transformStroke } from './model.js';
+import { mountWallpaper } from './media/wallpaper.js';
 
 const radius = point => Math.hypot(...point);
 const line = points => points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)} ${y.toFixed(2)}`).join(' ');
@@ -16,6 +17,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let gesture = null, sketchKeys = false, cursor = [...original[0]];
   let frame = 0, elapsed = 0, lastFrame = 0;
   root.innerHTML = `
+    <nav class="seed-mode" aria-label="模様の種類">
+      <button type="button" data-seed-mode="radial" aria-pressed="true">円盤の模様</button>
+      <button type="button" data-seed-mode="wallpaper" aria-pressed="false">壁紙の模様</button>
+    </nav>
+    <section data-radial>
     <svg viewBox="-275 -275 550 550" class="seed-stage" tabindex="0" role="application" aria-label="対称模様を描く円盤。矢印で位置を動かし、スペースで描き始め、Enterで描き終えます。">
       <g data-plane transform="scale(1 -1)">
         <circle r="265" class="seed-disk"/><g data-axes></g><g data-clones></g><g data-centers></g>
@@ -37,7 +43,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <p>筆跡のどの点にも同じ回転や鏡映を施します。丸印は筆跡の始点です。始点の像が重なっても、筆跡全体が重なるとは限りません。軸上に始点を置き、軸をまたぐ非対称な線を描くとその違いが見えます。</p>
       <div data-display="true" data-tex="|Gx|\\,|G_x|=|G|"></div>
       <p>始点を固定する操作が増えると、異なる始点の像の個数は減ります。点と筆跡の対称性を見比べてください。</p>
-    </details>`;
+    </details>
+    </section><section data-wallpaper hidden></section>`;
   const svg = root.querySelector('svg');
   const plane = root.querySelector('[data-plane]');
   const axes = root.querySelector('[data-axes]');
@@ -49,6 +56,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const keyCursor = root.querySelector('[data-cursor]');
   const observation = root.querySelector('.seed-observation');
   const replay = root.querySelector('[data-replay]');
+  const wallpaper = mountWallpaper(root.querySelector('[data-wallpaper]'));
   const speed = root.querySelector('[data-speed]');
 
   let copies = [], summary;
@@ -218,8 +226,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   replay.addEventListener('click', () => { if (frame) pause(); else animate(); }, listen);
   motion.addEventListener('change', finish, listen);
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }, listen);
+  root.querySelectorAll('[data-seed-mode]').forEach(button => button.addEventListener('click', () => {
+    const showWall = button.dataset.seedMode === 'wallpaper';
+    root.querySelector('[data-radial]').hidden = showWall;
+    root.querySelector('[data-wallpaper]').hidden = !showWall;
+    for (const item of root.querySelectorAll('[data-seed-mode]')) item.setAttribute('aria-pressed', String(item === button));
+    if (showWall) pause(); else wallpaper.pause();
+  }, listen));
   await math.render(root);
   draw();
   root.dataset.ready = 'true';
-  return { destroy() { cancelAnimationFrame(frame); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
+  return { destroy() { cancelAnimationFrame(frame); wallpaper.destroy(); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
 }
