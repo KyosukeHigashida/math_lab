@@ -37,7 +37,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       </div>
       <label class="pc-timeline">輸送の途中 <input type="range" data-time min="0" max="1000" value="1000"></label>
       <p class="pc-frame-caption" data-frame-caption></p>
-      <button data-control="outline" data-edit-plan hidden>割当の編集に戻る</button>
+      <button data-control="outline" data-edit-plan disabled>割当の編集に戻る</button>
       <div class="pc-controls pc-compare-options">
         <label><input type="checkbox" data-compare> 最適な計画を比較</label>
         <label><input type="checkbox" data-saved-reference> 保存した計画を比較</label>
@@ -213,7 +213,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       return;
     }
     if (!motion) {
-      root.querySelector("[data-edit-plan]").hidden = true;
+      root.querySelector("[data-edit-plan]").disabled = true;
       motionLayer.replaceChildren();
       ownAtoms.replaceChildren();
       referenceAtoms.replaceChildren();
@@ -222,7 +222,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       return;
     }
     const current = transportFrame(state, assignment, progress);
-    root.querySelector("[data-edit-plan]").hidden = false;
+    root.querySelector("[data-edit-plan]").disabled = false;
     const other = compared ? transportFrame(state, compared, progress) : null;
     const start = source().map(index => position(state.points[index]));
     const trails = (points, referenceMarks) => points.map((point, index) => {
@@ -322,7 +322,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const comparison = reference();
     const placed = assignment.filter(i=>i !== null).length;
     const optimal = Math.abs(value.value - best.normalized) < 1e-7 && value.feasible;
-    experiment.hidden = mode === "dual" || !info.complete;
+    experiment.hidden = mode === "dual";
     heightControls.hidden = mode !== "dual";
     root.querySelector("[data-height-key]").hidden = mode !== "dual";
     root.dataset.complete = String(info.complete);
@@ -331,11 +331,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.optimum = String(best.cost);
     root.dataset.dualFeasible = String(value.feasible);
     root.dataset.dualOptimal = String(optimal);
-    feedback.textContent = mode === "dual"
+    const message = mode === "dual"
       ? failure
         ? `点${failure.i+1}と点${failure.j+1}：高さの差 ${failure.delta.toFixed(2)} が距離 ${failure.bound.toFixed(2)} を超えています。`
         : `距離の制約を満たす高さです。下界 ${value.value.toFixed(2)}${optimal ? " は最適費用と一致します。" : "。"}`
       : `${placed}/${assignment.length} 個を配達${placed ? ` · ${info.complete ? "費用" : "割当済みの費用"} ${info.normalized.toFixed(2)}` : ""}${comparison ? ` · 比較 ${planInfo(state, comparison).normalized.toFixed(2)}` : ""}。${notice ? " " + notice : ""}`;
+    if (!drag && feedback.textContent !== message) feedback.textContent = message;
     playButton.disabled = timeline.disabled = !info.complete || mode === "dual";
     savedToggle.disabled = !saved;
     root.querySelector("[data-save]").disabled = !info.complete;
