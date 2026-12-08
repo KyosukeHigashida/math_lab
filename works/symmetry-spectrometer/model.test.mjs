@@ -9,6 +9,7 @@ import {
   decompose,
   dot,
   editComponent,
+  recompose,
 } from "./model.js";
 const close = (v, w) => v.forEach((x, i) => assert(Math.abs(x - w[i]) < 1e-12));
 const basis = Array.from({ length: 9 }, (_, j) =>
@@ -56,4 +57,20 @@ test('25×25 generic orbit activates A2 and supports sparse projected brush edit
   for (const t of types) for (const g of group) {
     close(act(parts[t], g), project(act(basis, g), t));
   }
+});
+
+
+test('recomposition weights change only the observation, independently in each projected layer', () => {
+  const v = Array.from({ length: 625 }, (_, i) => i % 11 === 1 ? .7 : 0);
+  const parts = decompose(v);
+  close(recompose(parts, {}), v);
+  for (const type of types) {
+    const mixed = recompose(parts, { [type]: 1.8 });
+    for (const other of types) {
+      close(project(mixed, other), parts[other].map(value => other === type ? value * 1.8 : value));
+    }
+  }
+  const none = recompose(parts, Object.fromEntries(types.map(type => [type, 0])));
+  assert.deepEqual(none, Array(625).fill(0));
+  close(recompose(parts, {}), v);
 });

@@ -3,7 +3,7 @@
   "title": "対称性の分光器",
   "field": "表現論",
   "description": "描いた絵の中から、異なる応答をする対称性を取り出す。",
-  "action": "大きな絵をなぞり、成分の絵にどこまで筆が届くか見てください。",
+  "action": "大きな絵をなぞり、成分と見比べてください。成分の小さな絵は重ね合わせへ運べます。",
   "date": "2026-12-08",
   "tone": "sage",
   "productionSpec": "docs/production/2026-12-08/03-symmetry-spectrometer.md",
