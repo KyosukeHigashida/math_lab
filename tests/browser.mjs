@@ -146,6 +146,7 @@ try {
         assert(await page.locator('.related-works a[href="../fibonacci-recurrence/"]').isVisible());
         assert(await page.locator('.related-works a[href="../fibonacci-tilings/"]').isVisible());
         await page.locator('.related-works a[href="../fibonacci-recurrence/"]').click();
+          await page.waitForURL(base + "works/fibonacci-recurrence/");
         assert(await page.locator('.related-works a[href="../fibonacci-square-sum/"]').isVisible());
         assert(await page.locator('.related-works a[href="../fibonacci-tilings/"]').isVisible());
         await page.goto(base);
@@ -154,6 +155,7 @@ try {
         assert.equal(await page.locator(".work-card:visible").count(), 3);
         await page.locator('.work-card[href="works/domino-tiling-space/"]').click();
         await page.locator('.related-works a[href="../hanoi/"]').click();
+          await page.waitForURL(base + "works/hanoi/");
         assert(await page.locator('.related-works a[href="../sliding-puzzle-invariant/"]').isVisible());
         for (const id of ids) {
           context = `${engine.name()} ${width}px ${id}`;
