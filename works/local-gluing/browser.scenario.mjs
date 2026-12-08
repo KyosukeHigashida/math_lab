@@ -1,6 +1,17 @@
 import { check } from './browser-check.mjs';
 
 export default async function ({ page, work, settle, width, browserName, assert }) {
+  const dial = work.locator('[data-node="1"] .glue-dial');
+  const marks = () => work.locator('[data-change]').evaluateAll(edges =>
+    edges.map(edge => [edge.dataset.pair, edge.dataset.change]));
+  assert(await work.locator('.glue-next').isHidden());
+  await dial.click();
+  assert.deepEqual(await marks(), [['0,1', 'matched']]);
+  assert.match(await work.locator('.glue-next').innerText(), /輪を閉じても/);
+  await dial.click();
+  assert.deepEqual(await marks(), [['0,1', 'opened'], ['1,2', 'matched']]);
+  await work.locator('[data-reset]').click();
+  assert.deepEqual(await marks(), []);
   await check(page, work);
   const patch = work.locator('[data-patch="0,1"]');
   await patch.scrollIntoViewIfNeeded();
