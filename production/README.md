@@ -2,7 +2,7 @@
 GPTは着想・数学的体験・参照試作を担当し、Codexは仕様の実現・検証・洗練を担当する。著者は鑑賞と採否を担当する。作品数より体験の質を優先する。
 ## 読む順序
 1. AGENTS.md、docs/DESIGN_GUIDELINES.md、[鑑賞構造・文章制作仕様](../docs/WORK_READING_EXPERIENCE.md)
-2. production/QUALITY.md
+2. [作品設計・アートディレクション仕様](../docs/WORK_ART_DIRECTION.md) と production/QUALITY.md
 3. 対象企画と対象作品の批評のみ（全企画を毎回読む必要はない）
 
 操作や演出の発想を探すときは、[全18作品の改修から引き継ぐ設計アイデア](ideas/2026-12-08-overhaul-patterns.md)へ。実例の動画と個別企画を参照できる。

@@ -95,3 +95,10 @@ mjx-container[display="true"] { margin: .5em 0 !important; text-align: left !imp
 .work-background summary { cursor: pointer; font-weight: 650; min-block-size: 2.75rem; }
 .work-background section { margin-block: .55rem 1.1rem; line-height: 1.75; }
 .work-formula { max-inline-size: 100%; overflow-x: auto; }
+
+.art-comparison { margin-block: .6rem 1rem; }
+.compare-title { font-size: clamp(1.55rem, 4vw, 2.3rem); margin-top: .55rem; }
+.art-comparison fieldset { display: flex; flex-wrap: wrap; gap: .5rem 1rem; padding: 0; border: 0; min-width: 0; }
+.art-comparison :is(select, button) { font: inherit; min-height: 44px; padding: .25rem .65rem; color: inherit; background: #fffefa; border: 1px solid var(--line); }
+.art-comparison p { margin-top: .45rem; font-size: .9rem; color: var(--muted); }
+.art-comparison-current { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

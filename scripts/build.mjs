@@ -7,6 +7,11 @@ const worksDir = join(root, "works");
 const output = join(root, "dist");
 import { normalizeWorkMetadata, validateWorkReading, STATUS, AI, AUTHOR } from "./work-metadata.mjs";
 
+import { concepts, selectedTheme, themes, validateArtDirection } from "./art-direction.mjs";
+
+const theme = process.env.MATH_LAB_THEME ?? selectedTheme;
+if (!themes.has(theme)) throw new Error("Unknown gallery theme: " + theme);
+const referenceTheme = theme === "salon" ? "legacy" : "salon";
 const requiredFiles = ["model.js", "view.js", "style.css"];
 const byText = (a, b) => a.localeCompare(b, "ja");
 const escape = (value) => value.replace(/[&<>"']/g, (char) =>
@@ -32,6 +37,7 @@ function loadWork({ name: id }) {
     throw Error(`作品ディレクトリ名が不正です: ${id}`);
   const work = normalizeWorkMetadata(JSON.parse(readFileSync(join(dir, "work.json"), "utf8")), id);
   validateWorkReading(work, id);
+  validateArtDirection(work.artDirection, id);
   for (const file of requiredFiles)
     readFileSync(join(dir, file));
   return {
@@ -40,15 +46,16 @@ function loadWork({ name: id }) {
   };
 }
 
-function page({ title, description, prefix = "", extraHead = "", content }) {
+function page({ title, description, prefix = "", extraHead = "", content, exhibition = theme }) {
   return `<!doctype html>
-<html lang="ja">
+<html lang="ja" data-theme="${exhibition}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="${escape(description)}">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="${prefix}assets/lab.css">
+  <link rel="stylesheet" href="${prefix}assets/themes/${exhibition}.css">
   ${extraHead}
   <title>${escape(title)}</title>
 </head>
@@ -81,16 +88,16 @@ function card(work) {
   </li>`;
 }
 
-function gallery(works) {
+function gallery(works, exhibition = theme) {
   const overview = "図を動かしながら、数学の構造を眺める。ひとつずつ触って試せる、インタラクティブの作品集です。";
   const fields = [...new Set(works.map(({ field }) => field))].sort(byText);
   const tags = [...new Set(works.flatMap(work => work.tags))].sort(byText);
   const filters = fields.map((field) =>
     `<a href="?field=${encodeURIComponent(field)}#works" data-filter="${escape(field)}">${escape(field)}</a>`);
   return page({
-    title: "数学実験室 | math_lab", description: overview,
+    title: "数学実験室 | math_lab", description: overview, exhibition,
     extraHead: '<script src="assets/gallery.js" defer></script>',
-    content: `<main class="wrap">
+    content: `<main class="wrap gallery">
   <section class="intro" aria-labelledby="title"><h1 id="title">数学実験室</h1><p>${overview}</p></section>
   <section id="works" aria-labelledby="works-title">
     <div class="section-header">
@@ -149,17 +156,75 @@ function workReading(work) {
   return interpretation + background;
 }
 
+function workRoot(work) {
+  const art = work.artDirection;
+  const artwork = art?.artworks?.find(item => item.id === art.adopted);
+  const concept = artwork?.concept ?? art?.concept;
+  return `<div data-example="${work.id}"${concept ? ` data-art-concept="${concept}"` : ""}${artwork ? ` data-artwork="${artwork.id}"` : ""}
+    aria-label="${escape(work.title)}の操作領域"></div>`;
+}
+
+function workHead(relative, prefix) {
+  return `<link rel="stylesheet" href="${prefix}assets/art-tokens.css">
+    <link rel="stylesheet" href="${relative}style.css"><script src="${prefix}assets/math.js" defer></script>`;
+}
+
+function mountWork(relative) {
+  return `<script type="module">
+    import { mount } from "${relative}view.js";
+    mount(document.querySelector("[data-example]")).catch(error => {
+      document.getElementById("work-error").hidden = false;
+      console.error(error);
+    });
+  </script>`;
+}
+
+function artComparison(work) {
+  const art = work.artDirection;
+  const options = art.artworks.map(item =>
+    `<option value="${item.id}" data-concept="${item.concept ?? art.concept}"${item.id === art.adopted ? " selected" : ""}>${escape(item.title)}</option>`);
+  return page({
+    title: `${work.title} · 表現比較 | math_lab`, description: work.description, prefix: "../../../",
+    extraHead: workHead("../", "../../../") + '<script src="../../../assets/art-compare.js" defer></script>',
+    content: `<main class="wrap ind">
+      <a class="back" href="../">← ${escape(work.title)}に戻る</a>
+      <h1 class="compare-title">表現比較</h1>
+      <section class="art-comparison" data-art-comparison="${art.adopted}" aria-label="アートワークの比較">
+        <fieldset disabled>
+          <label>表現 <select>${options.join("")}</select></label>
+          <button type="button" data-restore-art>公開版に戻す</button>
+        </fieldset>
+        <p>図を操作したあと、同じ状態で表現を切り替えられます。</p>
+        <output class="art-comparison-current" aria-live="polite"></output>
+      </section>
+      ${workRoot(work)}
+      <p id="work-error" role="alert" hidden>作品を表示できませんでした。</p>
+      <details class="work-info">
+        <summary>比較条件と各案の記録</summary>
+        <p>${escape(art.rationale)}</p>
+        ${art.artworks.map(item => `<section data-variant-note="${item.id}"${item.id === art.adopted ? "" : " hidden"}>
+          <h2>${escape(item.title)}</h2>
+          <p>${escape(item.note)}</p>
+          <p>${concepts[item.concept ?? art.concept]} · ${item.id}</p>
+          <p>比較元 <code>${item.baseline}</code></p>
+        </section>`).join("")}
+      </details>
+      ${mountWork("../")}
+    </main>`,
+  });
+}
+
 function individual(work, works) {
   return page({
     title: `${work.title} | math_lab`, description: work.description, prefix: "../../",
-    extraHead: '<link rel="stylesheet" href="style.css"><script src="../../assets/math.js" defer></script>',
+    extraHead: workHead("./", "../../"),
     content: `<main class="wrap ind">
       <a class="back" href="../../#works">← ギャラリーに戻る</a>
       <div class="work-heading"><p class="field">${escape(work.field)}</p>
       <h1>${escape(work.title)}</h1>
       <p class="work-introduction">${escape(work.introduction)}</p></div>
       <p class="work-action">${escape(work.action)}</p>
-      <div data-example="${work.id}" aria-label="${escape(work.title)}の操作領域"></div>
+      ${workRoot(work)}
       <p id="work-error" role="alert" hidden>作品を表示できませんでした。ページを再読み込みしてください。</p>
       ${workReading(work)}
       ${relatedWorks(work, works)}
@@ -169,16 +234,11 @@ function individual(work, works) {
         <dt>前提知識</dt><dd>${work.prerequisites.map(escape).join(" · ") || "未記載"}</dd>
         <dt>AIによる検証記録</dt><dd>${AI[work.aiValidation.status]}${assessmentDetail(work.aiValidation)}</dd>
         <dt>著者による鑑賞・評価</dt><dd>${AUTHOR[work.authorReview.status]}${assessmentDetail(work.authorReview)}</dd></dl>
+        ${work.artDirection?.artworks ? '<p><a href="compare/">アートワークを比較する</a></p>' : ""}
         <p>記録はwork.jsonに明記されたものです。CI成功や制作完了から著者の評価を推測しません。未記録は未実施の断定ではありません。</p>
       </details>
       <noscript>作品の操作と数式の表示にはJavaScriptが必要です。</noscript>
-      <script type="module">
-        import { mount } from "./view.js";
-        mount(document.querySelector("[data-example]")).catch((error) => {
-          document.getElementById("work-error").hidden = false;
-          console.error(error);
-        });
-      </script>
+      ${mountWork("./")}
     </main>`,
   });
 }
@@ -196,12 +256,19 @@ try {
     const extra = join(work.dir, "media");
     if (existsSync(extra)) cpSync(extra, join(dest, "media"), { recursive: true });
     writeFileSync(join(dest, "index.html"), individual(work, works));
+    if (work.artDirection?.artworks) {
+      mkdirSync(join(dest, "compare"));
+      writeFileSync(join(dest, "compare", "index.html"), artComparison(work));
+    }
   }
   writeFileSync(join(temp, "index.html"), gallery(works));
+  writeFileSync(join(temp, "exhibition-compare.html"), gallery(works, referenceTheme));
   writeFileSync(join(temp, ".nojekyll"), "");
   rmSync(output, { recursive: true, force: true });
   renameSync(temp, output);
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
-console.log(`Built ${works.length} works in dist/`);
+console.log(`Built ${works.length} works in dist/ (${theme})`);
+const legacyWorks = works.filter(work => !work.artDirection);
+if (legacyWorks.length) console.log(`Art direction pending (${legacyWorks.length}): ${legacyWorks.map(work => work.id).join(", ")}`);

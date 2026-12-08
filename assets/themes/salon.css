@@ -1,0 +1,65 @@
+@font-face {
+  font-family: "Zen Kaku Gothic New";
+  src: url("fonts/zen-kaku-gothic-new-400.woff") format("woff");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("fonts/cormorant-garamond-latin.woff") format("woff");
+  font-weight: 300 700;
+  font-display: swap;
+}
+:root[data-theme="salon"] {
+  --salon-paper: #f8f6f0;
+  --salon-ink: #252525;
+  --salon-muted: #5b554d;
+  --salon-line: #c9c7bf;
+  --vermilion: #d3452e;
+  --salon-accent: #a83223;
+  --shell-ja: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+  --shell-latin: "Cormorant Garamond";
+  --salon-gap: clamp(1rem, 3vw, 2.5rem);
+  --salon-tracking: .055em;
+  --salon-title: clamp(2.75rem, 6vw, 5.5rem);
+}
+[data-theme="salon"] body { background: var(--salon-paper); }
+[data-theme="salon"] :is(.site-header, .gallery, .ind > :not([data-example], script)) {
+  --ink: var(--salon-ink);
+  --muted: var(--salon-muted);
+  --line: var(--salon-line);
+  --accent: var(--salon-accent);
+  color: var(--ink);
+  font-family: var(--shell-latin), var(--shell-ja);
+}
+[data-theme="salon"] .wordmark { font: 500 1.85rem/1 var(--shell-latin), Georgia, serif; letter-spacing: .01em; }
+[data-theme="salon"] .wordmark span { width: 10px; height: 10px; border-color: var(--vermilion); }
+[data-theme="salon"] .site-header { min-height: 61px; border-color: var(--salon-line); }
+[data-theme="salon"] .gallery .intro { padding-block: clamp(1.2rem, 3vw, 2.8rem) clamp(1.45rem, 2.5vw, 2.4rem); }
+[data-theme="salon"] :is(.gallery h1, .gallery h2, .gallery h3, .ind h1, .ind > section h2, .ind > details h2, .ind nav h2) {
+  font-family: var(--shell-latin), var(--shell-ja);
+  font-weight: 400;
+}
+[data-theme="salon"] .gallery h1 { font-size: var(--salon-title); letter-spacing: var(--salon-tracking); }
+[data-theme="salon"] .gallery .intro p { margin-top: .65rem; line-height: 1.6; }
+[data-theme="salon"] .gallery .section-header { border-top: 1px solid var(--line); }
+[data-theme="salon"] .gallery .work-grid { gap: clamp(1.6rem, 4vw, 3.25rem) var(--salon-gap); }
+[data-theme="salon"] .gallery .work-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+[data-theme="salon"] .gallery .preview { padding: clamp(4px, 1vw, 14px); }
+[data-theme="salon"] .gallery .preview img { mix-blend-mode: normal; }
+[data-theme="salon"] .gallery .work-caption { padding: .7rem 0 .85rem; border-bottom: 1px solid var(--line); }
+[data-theme="salon"] .gallery .card-arrow { inset: .65rem .15rem auto auto; color: var(--accent); }
+[data-theme="salon"] .gallery .work-caption h3 { font-size: clamp(1.08rem, 1.55vw, 1.48rem); }
+[data-theme="salon"] .gallery .work-question { font-size: .98rem; }
+[data-theme="salon"] .gallery .gallery-tours a { color: var(--muted); }
+[data-theme="salon"] .gallery .filters [aria-current] { color: var(--accent); background: #eee4dc; }
+[data-theme="salon"] .gallery .catalog-controls :is(input, select, button) { border-radius: 2px; }
+[data-theme="salon"] .ind > .work-heading h1 { line-height: 1.2; }
+@media (max-width: 520px) {
+  [data-theme="salon"] .gallery .intro p { font-size: .94rem; }
+  [data-theme="salon"] .gallery .gallery-tours { font-size: .9rem; }
+}
