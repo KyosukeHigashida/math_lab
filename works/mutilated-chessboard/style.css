@@ -166,3 +166,7 @@
 .mc-ink :is(.mc-counted,.mc-just-covered) { fill: #fff7db; stroke: #29453a; stroke-width: 2; }
 .mc-ink :is(.mc-counted,.mc-just-covered).c1 { fill: #29453a; stroke: #fff7db; }
 .mc-ink .mc-just-covered { stroke-width: 3; stroke-dasharray: 5 3; }
+
+.mc-lab .mc-next { min-block-size: 2lh; }
+.mc-lab .mc-balance[hidden] { display: block !important; visibility: hidden; }
+.mc-lab .mc-balance { min-block-size: 2lh; }
