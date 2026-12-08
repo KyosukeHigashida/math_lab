@@ -1,5 +1,6 @@
 // Integration checks for this batch only. Existing shared tests stay unchanged.
 import {chromium} from 'playwright';import assert from 'node:assert/strict';import {mkdir} from 'node:fs/promises';
+import checkRain from './browser.scenario.mjs';
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium'});
 const base=process.env.BASE_URL||'http://127.0.0.1:3000/',out=process.env.SCREENSHOTS||'/tmp/math-lab-phenomena';await mkdir(out,{recursive:true});
 try{for(const width of [1360,390,320]){
@@ -11,12 +12,9 @@ try{for(const width of [1360,390,320]){
   async function act(fn){const revision=await root.getAttribute('data-revision');await fn();await page.waitForFunction(r=>document.querySelector('[data-example]').dataset.revision!==r,revision);await page.waitForFunction(()=>[...document.querySelectorAll('[data-tex]')].every(n=>n.dataset.mathState==='ready'&&n.dataset.renderedTex===n.dataset.tex));}
   const button=a=>root.locator(`[data-act="${a}"]`);const input=n=>root.locator(`[name="${n}"]`);
   if(slug==='rain-connect'){
-   await act(()=>input('p').fill('0'));assert.equal(await root.getAttribute('data-result'),'false');
-   await act(()=>input('p').fill('1'));assert.equal(await root.getAttribute('data-result'),'true');
-   await act(()=>button('edge').click());assert.equal(await root.getAttribute('data-result'),'false');
-   await act(()=>input('p').press('ArrowRight'));assert.equal(await root.getAttribute('data-result'),'true');
-   await act(()=>button('next').click());await act(()=>button('reset').click());assert.equal(await input('p').inputValue(),'0.55');
-   await act(()=>button('edge').click());await act(()=>input('p').press('ArrowRight'));
+   await checkRain({page,work:root,assert});
+   await root.locator('canvas').press('Enter');
+   await page.waitForSelector('[data-example=rain-connect][data-result=true]');
   }else if(slug==='traffic-pulse'){
    await act(()=>button('step').press('Enter'));assert.equal(await root.getAttribute('data-result'),'1');
    await act(()=>button('batch').click());assert.equal(await root.getAttribute('data-result'),'61');
