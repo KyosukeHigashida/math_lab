@@ -1,25 +1,55 @@
-import { threshold, thresholds } from './model.js';
+export default async function ({ page, work, assert, browserName, width }) {
+  const map = work.locator('[data-map]');
+  const water = work.locator('[name=level]');
+  const observed = () => work.getAttribute('data-selection');
+  const level = () => work.getAttribute('data-level');
+  const setLevel = async value => {
+    await water.fill(value);
+    await page.waitForSelector('[data-example=rain-connect][data-phase=settled]');
+  };
+  assert.equal(await level(), '0.54');
+  assert.equal(await work.getAttribute('data-result'), 'false');
+  assert.equal(await work.locator('.rain-hints').getAttribute('open'), null);
+  assert(await work.locator('[data-hint]').isHidden());
 
-export default async function ({ page, work, assert }) {
-  const canvas = work.locator('canvas');
-  const size = 96;
-  const values = thresholds(size, 71);
-  const gate = values.indexOf(threshold(values, size));
-  await canvas.scrollIntoViewIfNeeded();
-  const box = await canvas.boundingBox();
-  const inset = await canvas.evaluate(element => ({ top: element.clientTop, height: element.clientHeight }));
-  await page.mouse.click(
-    box.x + (gate % size + 0.5) * box.width / size,
-    box.y + inset.top + (Math.floor(gate / size) + 0.5) * inset.height / size,
-  );
-  await page.waitForSelector('[data-example=rain-connect][data-result=true]');
-  await canvas.press('-');
-  await page.waitForSelector('[data-example=rain-connect][data-result=false]');
-  await canvas.press('Enter');
-  await page.waitForSelector('[data-example=rain-connect][data-result=true]');
+  const before = await observed();
+  await map.press('ArrowRight');
+  assert.notEqual(await observed(), before);
+  assert.equal(await level(), '0.54');
+  await map.scrollIntoViewIfNeeded();
+  const box = await map.boundingBox();
+  if (browserName === 'chromium' && width === 390) {
+    const input = await page.context().newCDPSession(page);
+    try {
+      const center = { x: box.x + box.width * .28, y: box.y + box.height * .35 };
+      await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [center] });
+      await input.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } finally { await input.detach(); }
+  } else {
+    await page.mouse.click(box.x + box.width * .28, box.y + box.height * .35);
+  }
+  assert.notEqual(await observed(), before);
+  assert.equal(await level(), '0.54');
+
+  await setLevel('0.62');
+  assert.equal(await work.getAttribute('data-result'), 'true');
+  assert(Number(await work.getAttribute('data-merge')) > 1);
+  await work.locator('[name=edit]').check();
+  await work.locator('[data-detail]').click();
+  assert.equal(await work.getAttribute('data-edits'), '1');
+  await setLevel('0.53');
+  assert.equal(await work.getAttribute('data-edits'), '1');
+  await work.locator('[data-act=clear]').click();
+  assert.equal(await work.getAttribute('data-edits'), '0');
+
+  await work.locator('.rain-hints summary').click();
+  await work.locator('[data-act=hint]').click();
+  assert.match(await work.locator('[data-hint]').innerText(), /金の印/);
+  assert.equal(await level(), '0.53');
   await work.locator('[data-act=next]').click();
-  assert.notEqual(Number(await work.getAttribute('data-level')), values[gate]);
+  assert.equal(await work.getAttribute('data-seed'), '72');
   await work.locator('[data-act=reset]').click();
-  assert.equal(Number(await work.getAttribute('data-level')), values[gate]);
+  assert.equal(await work.getAttribute('data-seed'), '71');
+  assert.equal(await level(), '0.54');
   assert.equal(await work.getAttribute('data-result'), 'false');
 }
