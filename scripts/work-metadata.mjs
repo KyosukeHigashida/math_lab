@@ -39,3 +39,27 @@ export function normalizeWorkMetadata(input, id) {
   work.authorReview = assessment(work.authorReview, AUTHOR, 'unreviewed', 'authorReview');
   return work;
 }
+
+// An empty result means the work has all three parts of the reading experience.
+export const missingReadingFields = work => ['introduction', 'interpretation', 'mathematicalBackground']
+  .filter(key => work[key] === undefined);
+
+export function validateWorkReading(work, id, { allowMissing = false } = {}) {
+  const missing = missingReadingFields(work);
+  const fail = message => { throw Error(`${id}: ${message}`); };
+  const text = value => typeof value === 'string' && Boolean(value.trim());
+  if (missing.length && !allowMissing) fail(`鑑賞文章が未記載です (${missing.join(', ')})`);
+  if (work.introduction !== undefined && !text(work.introduction))
+    fail('introduction は空でない文字列にしてください');
+  if (work.interpretation !== undefined && (!Array.isArray(work.interpretation)
+    || !work.interpretation.length || !work.interpretation.every(text)))
+    fail('interpretation は空でない段落の配列にしてください');
+  const validBlock = block => text(block)
+    || (block && typeof block === 'object' && Object.keys(block).length === 1 && Object.hasOwn(block, 'tex') && text(block.tex));
+  if (work.mathematicalBackground !== undefined && (!Array.isArray(work.mathematicalBackground)
+    || !work.mathematicalBackground.length || !work.mathematicalBackground.every(section => section
+      && text(section.heading) && Array.isArray(section.paragraphs) && section.paragraphs.some(text)
+      && section.paragraphs.every(validBlock))))
+    fail('mathematicalBackground は見出しと段落を持つ節の配列にしてください。数式は {tex} で指定できます');
+  return missing;
+}

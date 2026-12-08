@@ -84,3 +84,14 @@ mjx-container[display="true"] { margin: .5em 0 !important; text-align: left !imp
 .related-works ul { display: grid; gap: .45rem 1rem; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); list-style: none; margin: .55rem 0 0; padding: 0; }
 .related-works a { font-weight: 650; text-underline-offset: .2em; }
 .related-works span { color: var(--muted); display: block; font-size: .83rem; }
+
+.work-introduction, .work-action, .work-interpretation, .work-background { max-inline-size: 40em; }
+.work-heading > .work-introduction { margin-block: .65rem .85rem; line-height: 1.65; }
+.work-action { margin-block: .65rem .4rem; color: var(--muted); font-size: .9rem; }
+.work-interpretation { margin-block: clamp(1.75rem, 4vw, 3rem) 1.35rem; line-height: 1.85; }
+.work-interpretation h2, .work-background h2 { font: 650 1.18rem/1.5 var(--serif); }
+.work-interpretation p, .work-background p { margin-block: .65em; overflow-wrap: anywhere; }
+.work-background { border-block-start: 1px solid var(--line); padding-block: .75rem; }
+.work-background summary { cursor: pointer; font-weight: 650; min-block-size: 2.75rem; }
+.work-background section { margin-block: .55rem 1.1rem; line-height: 1.75; }
+.work-formula { max-inline-size: 100%; overflow-x: auto; }
