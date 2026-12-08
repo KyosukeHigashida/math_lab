@@ -66,6 +66,18 @@ export default async function ({ page, work, assert }) {
   assert(await editor.isVisible());
   await work.getByRole('button', { name: '初めの筆跡へ' }).click();
   assert.equal(await ink.innerHTML(), start);
+  await work.getByRole('button', { name: '白紙にする' }).click();
+  await editor.scrollIntoViewIfNeeded();
+  const dotBox = await editor.boundingBox();
+  await editor.click({ position: { x: .63 * dotBox.width, y: .29 * dotBox.height } });
+  assert.equal(await ink.locator('circle').count(), 1);
+  const dotRadius = Number(await work.locator('[data-wall-unit] circle').first().getAttribute('r'));
+  assert(Math.abs(dotRadius - .011) < 1e-12);
+  assert.equal(await work.locator('[data-wall-unit] circle').count(), 8);
+  await p4.selectOption('p4');
+  assert.equal(await work.locator('[data-wall-unit] circle').count(), 4);
+  await p4.selectOption('p4m');
+  await work.getByRole('button', { name: '初めの筆跡へ' }).click();
   await work.getByRole('button', { name: '円盤の模様' }).click();
   assert.equal(await source.getAttribute('d'), old);
 }

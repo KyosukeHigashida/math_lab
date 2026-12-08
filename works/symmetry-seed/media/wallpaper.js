@@ -12,6 +12,14 @@ const editorMargin = 18;
 const trace = points => points.map(([x, y]) => `${x.toFixed(4)},${y.toFixed(4)}`).join(' ');
 const editPoints = points => points.map(([x, y]) => [editorMargin + x * editorScale, editorMargin + y * editorScale]);
 
+function strokeMarkup(points, color, width, attributes = '') {
+  if (points.length === 1) {
+    const [x, y] = points[0];
+    return `<circle cx="${x}" cy="${y}" r="${width / 2}" fill="${color}" ${attributes}/>`;
+  }
+  return `<polyline points="${trace(points)}" pathLength="1" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${attributes}/>`;
+}
+
 export function mountWallpaper(section) {
   const events = new AbortController();
   const listen = { signal: events.signal };
@@ -119,14 +127,14 @@ export function mountWallpaper(section) {
     undo.disabled = !history.length;
     editor.querySelector('[data-editor-region]').setAttribute('points', trace(editPoints(region())));
     section.querySelectorAll('[data-wall-region]').forEach(node => node.setAttribute('points', trace(region())));
-    ink.innerHTML = strokes.map(stroke => `<polyline points="${trace(editPoints(visiblePoints(stroke.points)))}" fill="none" stroke="${paperColors[stroke.color]}" stroke-width="${stroke.width * editorScale}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+    ink.innerHTML = strokes.map(stroke => strokeMarkup(editPoints(visiblePoints(stroke.points)), paperColors[stroke.color], stroke.width * editorScale)).join('');
     const [x, y] = editPoints([cursor])[0];
     keyCursor.setAttribute('cx', x); keyCursor.setAttribute('cy', y);
     const paths = [];
     for (const reflected of mirrored() ? [false, true] : [false]) for (let turn = 0; turn < 4; turn++) {
       for (const stroke of strokes) {
         const points = wallpaperStroke(visiblePoints(stroke.points), turn, reflected, 0, 0);
-        paths.push(`<polyline points="${trace(points)}" data-operation="${turn + (reflected ? 4 : 0)}" pathLength="1" fill="none" stroke="${inkColors[stroke.color]}" stroke-width="${stroke.width}" stroke-linecap="round" stroke-linejoin="round"/>`);
+        paths.push(strokeMarkup(points, inkColors[stroke.color], stroke.width, `data-operation="${turn + (reflected ? 4 : 0)}"`));
       }
     }
     unit.innerHTML = paths.join('');
@@ -140,8 +148,11 @@ export function mountWallpaper(section) {
       const i = Number(path.dataset.operation);
       const start = i < 4 ? i * 53 : 390 + (i - 4) * 53;
       const progress = i === 0 ? 1 : Math.min(1, Math.max(0, (time - start) / 200));
-      path.setAttribute('stroke-dasharray', `${progress} 1`);
-      path.setAttribute('opacity', progress > 0 ? '1' : '0');
+      if (path.localName === 'circle') path.setAttribute('opacity', progress);
+      else {
+        path.setAttribute('stroke-dasharray', `${progress} 1`);
+        path.setAttribute('opacity', progress > 0 ? '1' : '0');
+      }
     }
     for (const tile of tiles) {
       const progress = tile.order === 0 ? 1 : Math.min(1, Math.max(0, (time - translationStart - (tile.order - 1) * 130) / 140));
