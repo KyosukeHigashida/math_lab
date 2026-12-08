@@ -1,46 +1,44 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_TILES, fibonacci, appendTo, stages } from './model.js';
+import { MAX_TILES, fibonacci, initial, eligibleSides, attachSquare, candidateSizes } from './model.js';
 
-test('both first squares have side one and all eight rectangles have the exact Fibonacci sides and area', () => {
-  assert.deepEqual(Array.from({ length: 10 }, (_, i) => fibonacci(i)), [0,1,1,2,3,5,8,13,21,34]);
-  for (const { n, rectangle, squares, area } of stages()) {
-    assert.equal(squares.length, n);
-    assert.deepEqual(squares.map(square => square.size), Array.from({ length: n }, (_, i) => fibonacci(i + 1)));
-    assert.deepEqual([rectangle.width, rectangle.height].sort((a,b) => a - b), [fibonacci(n), fibonacci(n + 1)]);
-    assert.equal(area, fibonacci(n) * fibonacci(n + 1));
+test('every possible attachment history produces the exact rectangle without holes or overlaps', () => {
+  const frontier = [initial()];
+  for (const state of frontier) {
+    const { rectangle, squares, area } = state;
+    const n = squares.length, long = fibonacci(n + 1);
+    assert.deepEqual(squares.map(s => s.size), Array.from({length:n}, (_,i) => fibonacci(i+1)));
+    assert.deepEqual([rectangle.width, rectangle.height].sort((a,b) => a-b), [fibonacci(n), long]);
     assert.equal(area, rectangle.width * rectangle.height);
+    const covered = new Set();
+    for (const square of squares) for (let y = square.y; y < square.y + square.size; y++) {
+      for (let x = square.x; x < square.x + square.size; x++) {
+        assert(x >= rectangle.x && y >= rectangle.y && x < rectangle.x + rectangle.width && y < rectangle.y + rectangle.height);
+        const key = `${x},${y}`;
+        assert(!covered.has(key));
+        covered.add(key);
+      }
+    }
+    assert.equal(covered.size, area);
+    const sides = eligibleSides(state);
+    assert.equal(sides.length, n === 1 ? 4 : n === MAX_TILES ? 0 : 2);
+    for (const side of sides) {
+      const choices = candidateSizes(state);
+      assert.equal(new Set(choices).size, 3);
+      for (const size of choices) {
+        assert.equal(Boolean(attachSquare(state,side,size)),size === long);
+      }
+      frontier.push(attachSquare(state, side, long));
+    }
   }
+  assert.equal(frontier.filter(state => state.area === 714).length,256);
 });
 
-test('every unit-cell rectangle is tiled without holes or overlaps at each stage', () => {
-  for (const { rectangle, squares, area } of stages()) {
-    const filled = new Set();
-    for (const { x, y, size } of squares) for (let j = y; j < y + size; j++) for (let i = x; i < x + size; i++) {
-      assert(i >= rectangle.x && i < rectangle.x + rectangle.width);
-      assert(j >= rectangle.y && j < rectangle.y + rectangle.height);
-      const key = `${i},${j}`;
-      assert(!filled.has(key), `cell ${key} lies in two squares`);
-      filled.add(key);
-    }
-    assert.equal(filled.size, area);
-  }
-});
-
-test('attachment is edge-to-edge, cycles sides and has an exact terminal state', () => {
-  const display = stages();
-  for (const [i, state] of display.entries()) {
-    if (i + 1 === MAX_TILES) {
-      assert.equal(state.next, null);
-      assert.equal(state.n, MAX_TILES);
-      continue;
-    }
-    const { rectangle: r, next: tile, direction } = state;
-    if (direction === 'right') assert.deepEqual([tile.x, tile.y, tile.size], [r.x + r.width, r.y, r.height]);
-    if (direction === 'bottom') assert.deepEqual([tile.x, tile.y, tile.size], [r.x, r.y + r.height, r.width]);
-    if (direction === 'left') assert.deepEqual([tile.x + tile.size, tile.y, tile.size], [r.x, r.y, r.height]);
-    if (direction === 'top') assert.deepEqual([tile.x, tile.y + tile.size, tile.size], [r.x, r.y, r.width]);
-    assert.equal(display[i+1].area - state.area, tile.size ** 2);
-  }
-  assert.throws(() => appendTo({x:0,y:0,width:1,height:2}, 'right', 1), /full side/);
+test('opposite attachments grow in different directions and prior stages remain intact', () => {
+  const start = initial();
+  const rectangle = attachSquare(start,'right',1);
+  assert.equal(attachSquare(rectangle,'right',1),null,'a short-edge extension is outside the rule');
+  assert.deepEqual(attachSquare(rectangle,'top',2).rectangle,{x:0,y:-2,width:2,height:3});
+  assert.deepEqual(attachSquare(rectangle,'bottom',2).rectangle,{x:0,y:0,width:2,height:3});
+  assert.deepEqual(rectangle.squares,[{x:0,y:0,size:1},{x:1,y:0,size:1}]);
 });

@@ -1,4 +1,5 @@
 export const MAX_TILES = 8;
+export const SIDES = ['right', 'bottom', 'left', 'top'];
 
 export function fibonacci(index) {
   if (!Number.isInteger(index) || index < 0 || index > MAX_TILES + 1) throw new RangeError('Index out of exhibit range');
@@ -7,13 +8,17 @@ export function fibonacci(index) {
   return a;
 }
 
-export function appendTo(rectangle, side, length) {
-  const { x, y, width, height } = rectangle;
-  if (side === 'right' && height === length) return { x: x + width, y, size: length };
-  if (side === 'bottom' && width === length) return { x, y: y + height, size: length };
-  if (side === 'left' && height === length) return { x: x - length, y, size: length };
-  if (side === 'top' && width === length) return { x, y: y - length, size: length };
-  throw new RangeError('The square must attach along a full side');
+export function sideLength({ width, height }, side) {
+  return side === 'top' || side === 'bottom' ? width : height;
+}
+
+// The projected position can also be used to compare a square of the wrong size.
+export function squareAlong({ x, y, width, height }, side, size) {
+  return {
+    x: side === 'left' ? x - size : side === 'right' ? x + width : x,
+    y: side === 'top' ? y - size : side === 'bottom' ? y + height : y,
+    size,
+  };
 }
 
 export function surround(rectangle, square) {
@@ -24,19 +29,34 @@ export function surround(rectangle, square) {
   return { x, y, width: right - x, height: bottom - y };
 }
 
-export function stages() {
-  let rectangle = { x: 0, y: 0, width: 1, height: 1 };
-  const squares = [{ x: 0, y: 0, size: 1 }];
-  const result = [];
-  for (let n = 1; n <= MAX_TILES; n++) {
-    const direction = ['right', 'bottom', 'left', 'top'][(n - 1) % 4];
-    const next = n === MAX_TILES ? null : appendTo(rectangle, direction, fibonacci(n + 1));
-    result.push({ n, rectangle, squares: squares.slice(), direction, next,
-      area: squares.reduce((sum, cell) => sum + cell.size ** 2, 0) });
-    if (next) {
-      rectangle = surround(rectangle, next);
-      squares.push(next);
-    }
-  }
-  return result;
+export function initial() {
+  const rectangle = { x: 0, y: 0, width: 1, height: 1 };
+  return { rectangle, squares: [{ x: 0, y: 0, size: 1 }], area: 1, side: null };
+}
+
+export function eligibleSides(state) {
+  if (state.squares.length === MAX_TILES) return [];
+  const longer = Math.max(state.rectangle.width, state.rectangle.height);
+  return SIDES.filter(side => sideLength(state.rectangle, side) === longer);
+}
+
+export function attachSquare(state, side, size) {
+  if (!eligibleSides(state).includes(side) || size !== sideLength(state.rectangle, side)) return null;
+  const square = squareAlong(state.rectangle, side, size);
+  return {
+    rectangle: surround(state.rectangle, square),
+    squares: [...state.squares, square],
+    area: state.area + size ** 2,
+    side,
+  };
+}
+
+export function candidateSizes({ rectangle, squares }) {
+  const long = Math.max(rectangle.width, rectangle.height);
+  const short = Math.min(rectangle.width, rectangle.height);
+  const nearShorter = Array.from({ length: long - 1 }, (_, i) => long - 1 - i)
+    .find(length => length !== short);
+  const sizes = [nearShorter ?? long + 2, long, long + 1];
+  const shift = squares.length % sizes.length;
+  return [...sizes.slice(shift), ...sizes.slice(0, shift)];
 }
