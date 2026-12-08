@@ -40,3 +40,33 @@ export function shortestDistance(start, goal) {
   }
   return Infinity;
 }
+
+// Count paths in breadth-first layers while retaining one shortest route.
+export function shortestRoute(start, goal) {
+  const first = key(start), last = key(goal);
+  const visited = new Map([[first, { previous: null, distance: 0, ways: 1 }]]);
+  const frontier = [start];
+  for (let index = 0; index < frontier.length; index++) {
+    const state = frontier[index];
+    const source = key(state);
+    const {distance, ways} = visited.get(source);
+    if (source === last) {
+      const route = [];
+      for (let id = last; id !== null; id = visited.get(id).previous) {
+        route.push([...id].map(Number));
+      }
+      return { route: route.reverse(), ways };
+    }
+    for (const next of moves(state)) {
+      const id = key(next);
+      const known = visited.get(id);
+      if (!known) {
+        visited.set(id, { previous: source, distance: distance + 1, ways });
+        frontier.push(next);
+      } else if (known.distance === distance + 1) {
+        known.ways += ways;
+      }
+    }
+  }
+  return { route: [], ways: 0 };
+}

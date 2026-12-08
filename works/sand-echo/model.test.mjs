@@ -27,3 +27,31 @@ test('既知の単一崩壊と初期状態、合法な異なる順序の最終�
     assert.deepEqual(current,a.board);
   }
 });
+
+test('snapshot waves preserve mass and agree with individual stabilization', async () => {
+  const { firingWave } = await import('./model.js');
+  const starting = [2, 3, 0, 5, 14, 3, 4, 2, 5];
+  const expected = stabilize(starting);
+  let board = starting;
+  const counts = Array(9).fill(0);
+  let escaped = 0;
+  for (let i = 0; i < 100; i++) {
+    const wave = firingWave(board, 3);
+    board = wave.board;
+    escaped += wave.lost;
+    for (const cell of wave.fired) counts[cell]++;
+    if (!wave.fired.length) break;
+  }
+  assert.deepEqual(board, expected.board);
+  assert.deepEqual(counts, expected.counts);
+  assert.equal(escaped, expected.lost);
+
+  const side = 41;
+  const field = Array(side ** 2).fill(3);
+  const center = Math.floor(field.length / 2);
+  field[center]++;
+  const first = firingWave(field, side);
+  assert.deepEqual(first.fired, [center]);
+  assert.deepEqual(firingWave(first.board, side).fired, [center - side, center - 1, center + 1, center + side]);
+  assert.equal(first.board.reduce((a, b) => a + b, first.lost), 3 * side ** 2 + 1);
+});

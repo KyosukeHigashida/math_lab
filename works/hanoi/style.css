@@ -1,53 +1,32 @@
-.hanoi-example {
-  margin: 24px 0;
-  padding: 20px;
-  border: 1px solid #dce1db;
-  border-radius: 6px;
-}
-.hanoi-example h4 {
-  margin: 0;
-  font-size: 18px;
-}
-.hanoi-example p {
-  font-size: 14px;
-}
-.hanoi-example .hanoi-count {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 16px 0;
-}
-.hanoi-example button {
-  font: inherit;
-  padding: 8px 12px;
-  border: 1px solid #a7b5ac;
-  background: white;
-  border-radius: 4px;
-  cursor: pointer;
-}
-.hanoi-example button[aria-pressed="true"] {
-  background: #32624f;
-  color: white;
-}
-.hanoi-example > svg {
-  display: block;
-  width: 100%;
-  max-width: 500px;
-  margin: 16px auto;
-}
-.hanoi-example [data-node] {
-  cursor: pointer;
-}
-.hanoi-example .hanoi-dot {
-  fill: #32624f;
-  stroke: white;
-  stroke-width: 2;
-}
-.hanoi-example .selected .hanoi-dot {
-  fill: #ba542f;
-  stroke: #66331f;
-  stroke-width: 3;
-}
-.hanoi-example [data-node]:focus-visible {
-  outline: 3px solid #ba542f;
-}
+.hanoi-example { margin-top: 1.4rem; }
+.hanoi-example .hanoi-field { display: grid; gap: .85rem; align-items: center; }
+.hanoi-example svg { display: block; width: 100%; }
+.hanoi-example .hanoi-ground { fill: #f1ece0; }
+.hanoi-example .hanoi-peg { cursor: pointer; }
+.hanoi-example .hanoi-peg rect { fill: transparent; stroke: transparent; stroke-width: 2; }
+.hanoi-example .hanoi-peg path { fill: none; stroke: #9e927c; stroke-width: 3; stroke-linecap: round; }
+.hanoi-example .hanoi-peg[data-legal=true] rect { fill: #dbe7d9; stroke: #70917e; stroke-dasharray: 6 5; }
+.hanoi-example .hanoi-peg:focus-visible rect { stroke: #315e53; }
+.hanoi-example [data-disk][data-top=true] { cursor: grab; touch-action: none; stroke: #fff9e8; stroke-width: 1.5; }
+.hanoi-example [data-disk]:is([data-selected=true], :focus-visible) { stroke: #241e1a; stroke-width: 3; outline: none; }
+.hanoi-example [data-disk][data-top=false] { pointer-events: none; }
+.hanoi-example [data-ghost] { visibility: hidden; }
+.hanoi-example .hanoi-graph { background: #eef3eb; border-radius: .9rem; }
+.hanoi-example .hanoi-links { fill: none; stroke: #a8b9aa; stroke-width: 1.7; }
+.hanoi-example :is(.hanoi-route,.hanoi-walked) { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.hanoi-example .hanoi-route { stroke: #a16a29; stroke-width: 4; stroke-dasharray: 4 7; }
+.hanoi-example .hanoi-walked { stroke: #2c765e; stroke-width: 3.3; opacity: .88; }
+.hanoi-example [data-node] { cursor: crosshair; }
+.hanoi-example .hanoi-dot { fill: #617e6b; stroke: #eef3eb; stroke-width: 1.5; }
+.hanoi-example [data-current=true] .hanoi-dot { fill: #255745; }
+.hanoi-example [data-goal=true] .hanoi-dot { fill: #ac652b; }
+.hanoi-example [data-node]:focus-visible .hanoi-dot { stroke: #281610; stroke-width: 3; }
+.hanoi-example [data-status] { margin: .8rem 0; font-size: .88rem; min-height: 2.7em; color: #3b5d51; }
+.hanoi-example .hanoi-settings { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; font-size: .86rem; }
+.hanoi-example .hanoi-settings :is(button,select) { font: inherit; min-height: 42px; padding: .4rem .65rem; border-radius: .4rem; border: 1px solid #a4b5aa; background: #f6f8f1; color: #21453b; }
+.hanoi-example .hanoi-settings button:disabled { opacity: .45; }
+.hanoi-example details { margin-top: 1rem; padding-block: .8rem; border-top: 1px solid #ccd6cd; }
+.hanoi-example details p { margin: .65rem 0; }
+@media (min-width: 720px) { .hanoi-example .hanoi-field { grid-template-columns: 1fr 1fr; } }
+
+.hanoi-example .hanoi-board { touch-action: none; }

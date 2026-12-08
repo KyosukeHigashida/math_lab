@@ -1,174 +1,84 @@
 [data-example="symmetry-spectrometer"] {
-  margin-top: 24px;
-  border: 1px solid #d7ded4;
-  border-radius: 8px;
-  overflow: hidden;
-  background: #fffefa;
+  --ss-ink: #274443;
+  --ss-line: #cbd7d0;
+  margin: 1.8rem auto 0;
+  color: #243532;
 }
-[data-example="symmetry-spectrometer"] * {
-  box-sizing: border-box;
+[data-example="symmetry-spectrometer"] .ss-board {
+  margin: 0;
+  padding: clamp(.8rem, 3vw, 1.5rem);
+  border: 1px solid var(--ss-line);
+  background: #f8f8f2;
 }
-[data-example="symmetry-spectrometer"] .toolbar {
+[data-example="symmetry-spectrometer"] .ss-heading,
+[data-example="symmetry-spectrometer"] .ss-controls,
+[data-example="symmetry-spectrometer"] [data-options]:not([hidden]) {
   display: flex;
-  gap: 8px;
   flex-wrap: wrap;
   align-items: center;
-  padding: 14px;
-  border-bottom: 1px solid #d7ded4;
+  gap: .65rem 1rem;
 }
-[data-example="symmetry-spectrometer"] button,
-[data-example="symmetry-spectrometer"] select {
-  font: inherit;
-  font-size: 14px;
-  background: #fffefa;
-  color: #294b42;
-  border: 1px solid #9bad9f;
-  border-radius: 5px;
-  padding: 8px 12px;
-  min-height: 44px;
-  cursor: pointer;
-}
-[data-example="symmetry-spectrometer"] button[aria-pressed="true"],
-[data-example="symmetry-spectrometer"] button.active {
-  background: #295b50;
-  color: white;
-}
-[data-example="symmetry-spectrometer"] button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-[data-example="symmetry-spectrometer"] .stage {
-  background: #f3f3e9;
-  padding: 12px;
-}
-[data-example="symmetry-spectrometer"] .stage > svg {
+[data-example="symmetry-spectrometer"] .ss-heading { justify-content: space-between; margin: 0 0 .8rem; }
+[data-example="symmetry-spectrometer"] .ss-heading h2 { margin: 0; font: 600 clamp(1rem, 4vw, 1.4rem)/1.35 var(--serif, serif); }
+[data-example="symmetry-spectrometer"] [data-board] {
   display: block;
-  width: 100%;
+  width: min(100%, 575px);
   height: auto;
-  max-height: 540px;
-}
-[data-example="symmetry-spectrometer"] .panels {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  padding: 14px;
-}
-[data-example="symmetry-spectrometer"] .panel {
-  border: 1px solid #d7ded4;
-  border-radius: 6px;
-  padding: 14px;
-  min-width: 0;
-}
-[data-example="symmetry-spectrometer"] .panel h3 {
-  font-size: 16px;
-  margin-bottom: 10px;
-}
-[data-example="symmetry-spectrometer"] .note,
-[data-example="symmetry-spectrometer"] .status {
-  padding: 12px 16px;
-  font-size: 14px;
-}
-[data-example="symmetry-spectrometer"] .status {
-  background: #eaf0e7;
-  min-height: 48px;
-}
-[data-example="symmetry-spectrometer"] details {
-  padding: 14px;
-  border-top: 1px solid #d7ded4;
-  font-size: 14px;
-}
-[data-example="symmetry-spectrometer"] summary {
-  cursor: pointer;
-}
-[data-example="symmetry-spectrometer"] .formula {
-  padding: 8px 14px;
-  overflow-x: auto;
-  min-height: 40px;
-}
-[data-example="symmetry-spectrometer"] [role="button"]:focus-visible {
-  outline: none;
-  filter: drop-shadow(0 0 3px #bd702a);
-}
-[data-example="symmetry-spectrometer"] .legend {
-  font-size: 12px;
-  color: #475b50;
-}
-[data-example="symmetry-spectrometer"] .chip {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-}
-[data-example="symmetry-spectrometer"] input[type="range"] {
-  width: 100%;
-  accent-color: #326b60;
-  min-height: 32px;
-}
-[data-example="symmetry-spectrometer"] label {
-  font-size: 14px;
-}
-[data-example="symmetry-spectrometer"] .grid {
-  display: grid;
-  gap: 6px;
-}
-[data-example="symmetry-spectrometer"] .actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 8px 0;
-}
-[data-example="symmetry-spectrometer"] .badge {
-  font: 600 16px system-ui;
-}
-[data-example="symmetry-spectrometer"] .callout {
-  padding: 10px;
-  background: #fff5df;
-  border-left: 3px solid #ae7830;
-}
-@media (max-width: 560px) {
-  [data-example="symmetry-spectrometer"] .panels {
-    grid-template-columns: 1fr;
-    padding: 10px;
-  }
-  [data-example="symmetry-spectrometer"] .toolbar {
-    padding: 10px;
-  }
-  [data-example="symmetry-spectrometer"] .formula {
-    font-size: 14px;
-  }
-  [data-example="symmetry-spectrometer"] .stage {
-    padding: 4px;
-  }
-}
-[data-example="symmetry-spectrometer"] .pixels {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 3px;
-  max-width: 270px;
-  margin: 10px auto;
+  aspect-ratio: 1;
+  margin: auto;
+  border: 1px solid var(--ss-line);
+  cursor: crosshair;
   touch-action: none;
 }
-[data-example="symmetry-spectrometer"] .pixel {
-  aspect-ratio: 1;
-  padding: 2px;
-  border: 1px solid #b6c6bc;
-  border-radius: 3px;
-  min-width: 0;
+[data-example="symmetry-spectrometer"][data-mode="mix"] [data-board] { cursor: default; touch-action: auto; }
+[data-example="symmetry-spectrometer"] button,
+[data-example="symmetry-spectrometer"] select {
   min-height: 44px;
-}
-[data-example="symmetry-spectrometer"] .pixel:disabled {
-  opacity: 1;
-  cursor: default;
-}
-[data-example="symmetry-spectrometer"] .components {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-[data-example="symmetry-spectrometer"] .components .panel {
+  border: 1px solid var(--ss-line);
+  border-radius: 4px;
   background: #fffefa;
+  color: var(--ss-ink);
+  padding: .35rem .65rem;
+  font: inherit;
+  font-size: .83rem;
 }
-@media (max-width: 560px) {
-  [data-example="symmetry-spectrometer"] .components {
-    grid-template-columns: 1fr;
+[data-example="symmetry-spectrometer"] button { cursor: pointer; }
+[data-example="symmetry-spectrometer"] :is(button, canvas, select):focus-visible { outline: 2px solid #8f471e; outline-offset: 3px; }
+[data-example="symmetry-spectrometer"] .ss-controls,
+[data-example="symmetry-spectrometer"] [data-options] { margin: .85rem 0; }
+[data-example="symmetry-spectrometer"] .ss-palette {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(.4rem, 2vw, .8rem);
+}
+[data-example="symmetry-spectrometer"] [data-layer] { padding: .3rem; min-width: 0; display: grid; gap: .25rem; justify-items: center; }
+[data-example="symmetry-spectrometer"] [data-layer][aria-pressed="true"] { border-color: #28685b; box-shadow: inset 0 -3px #28685b; }
+[data-example="symmetry-spectrometer"] [data-layer] canvas { display: block; width: 100%; height: auto; }
+[data-example="symmetry-spectrometer"][data-mode="mix"] [data-layer][aria-pressed="false"] canvas { opacity: .4; }
+[data-example="symmetry-spectrometer"] [data-guide],
+[data-example="symmetry-spectrometer"] [data-status],
+[data-example="symmetry-spectrometer"] label,
+[data-example="symmetry-spectrometer"] details { font-size: .85rem; }
+[data-example="symmetry-spectrometer"] [data-guide] { margin: .8rem 0 .25rem; }
+[data-example="symmetry-spectrometer"] .ss-keys { font-size: .72rem; color: #455650; }
+[data-example="symmetry-spectrometer"] .ss-scale { display: flex; gap: .6rem; align-items: center; justify-content: center; font-size: .72rem; margin: .65rem; }
+[data-example="symmetry-spectrometer"] .ss-scale i { display: block; width: 132px; height: .4rem; background: linear-gradient(90deg, #a34221, #f8f8f8, #11625e); }
+[data-example="symmetry-spectrometer"] [data-status] { min-height: 2.8em; padding: .4rem 0; color: #2c514b; }
+[data-example="symmetry-spectrometer"] details { margin-top: .8rem; border-top: 1px solid var(--ss-line); padding-top: .8rem; }
+[data-example="symmetry-spectrometer"] details p { margin-block: .7rem; }
+[data-example="symmetry-spectrometer"] summary { cursor: pointer; }
+@media (max-width: 520px) {
+  [data-example="symmetry-spectrometer"] .ss-palette { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
+@media (min-width: 760px) {
+  [data-example="symmetry-spectrometer"] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(10rem, 13rem);
+    column-gap: clamp(.8rem, 3vw, 1.6rem);
+    align-items: start;
   }
+  [data-example="symmetry-spectrometer"] .ss-board { grid-area: 1 / 1; }
+  [data-example="symmetry-spectrometer"] .ss-palette { grid-area: 1 / 2; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-example="symmetry-spectrometer"] > :not(.ss-board, .ss-palette) { grid-column: 1 / -1; }
 }

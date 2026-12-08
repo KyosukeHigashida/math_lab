@@ -15,11 +15,33 @@ export function project({x,y,z}, tilt=0.62, yaw=0.35) {
   const horizontal=x*Math.cos(yaw)-y*Math.sin(yaw), away=x*Math.sin(yaw)+y*Math.cos(yaw);
   return {x:300+horizontal*96, y:250-(z*Math.cos(tilt)-away*Math.sin(tilt))*96, depth:z*Math.sin(tilt)+away*Math.cos(tilt)};
 }
-export function segments(p,q,tilt,selected=-1) {
+export function segments(p,q,tilt,selected=-1,yaw=.35) {
   const {count,longitude,meridian}=winding(p,q), steps=240*Math.max(longitude,meridian), result=[];
   for(let k=0;k<count;k++) for(let i=0;i<steps;i++) {
-    const a=project(point(p,q,k,TAU*i/steps),tilt), b=project(point(p,q,k,TAU*(i+1)/steps),tilt);
-    result.push({a,b,k,depth:(a.depth+b.depth)/2, dim:selected>=0 && selected!==k});
+    const a=project(point(p,q,k,TAU*i/steps),tilt,yaw), b=project(point(p,q,k,TAU*(i+1)/steps),tilt,yaw);
+    result.push({a,b,k,phase:(i+.5)/steps,depth:(a.depth+b.depth)/2, dim:selected>=0 && selected!==k});
   }
   return result.sort((a,b)=>a.depth-b.depth);
+}
+
+// Break the lifted straight line into pieces at square edges. The midpoint
+// chooses the tile, so the endpoint of an exiting piece stays on that edge.
+export function flatThread(p, q, k) {
+  const { longitude, meridian } = winding(p, q);
+  const offset = k / p;
+  const cuts = [0, 1];
+  for (let i = 1; i < longitude; i++) cuts.push(i / longitude);
+  for (let i = 1; i <= meridian; i++) {
+    const t = (i - offset) / meridian;
+    if (t > 0 && t < 1) cuts.push(t);
+  }
+  cuts.sort((a, b) => a - b);
+  return cuts.slice(1).flatMap((end, i) => {
+    const start = cuts[i];
+    if (end - start < 1e-12) return [];
+    const middle = (start + end) / 2;
+    const x = Math.floor(longitude * middle), y = Math.floor(meridian * middle + offset);
+    const at = t => [longitude * t - x, meridian * t + offset - y];
+    return [{ start, end, a: at(start), b: at(end) }];
+  });
 }

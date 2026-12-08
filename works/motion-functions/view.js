@@ -1,50 +1,179 @@
-import { motions, sample } from "./model.js";
+import { initialTrack, positionAt, segmentVelocities, changeVelocity } from "./model.js";
+
 export async function mount(root, { math = window.SiteMath } = {}) {
   await math.ready;
   const events = new AbortController();
-  let disposed = false,
-    queue = Promise.resolve();
-  root.classList.add("motion-functions-example");
-  const graph = (m) =>
-    sample(m)
-      .map(([t, x], i) => `${i ? "L" : "M"}${30 + 180 * t} ${150 - 120 * x}`)
-      .join(" ");
-  root.innerHTML = `<h4>一つの運動全体を、一つの元として見る</h4><p>共通の時間 <span data-tex="t\\in[0,1]"></span> と初期位置 <span data-tex="0"></span> を使います。枠一つが関数一つです。時刻を変えても、この四つの関数からなる集合は変わりません。</p><div class="motion-cards">${motions.map((m) => `<figure data-motion="${m.id}"><figcaption>${m.name}<div data-tex="${m.tex}"></div></figcaption><svg viewBox="0 0 240 190" role="img" aria-label="${m.name}の時間と位置のグラフ"><path d="M30 20V150H220" stroke="#9ba99f" fill="none"/><path d="${graph(m)}" stroke="#32624f" stroke-width="2" fill="none"/><circle data-time-point r="4" fill="#ba542f"/><g class="math-label" data-tex="t" data-x="218" data-y="173" data-size="17"></g><g class="math-label" data-tex="x" data-x="8" data-y="22" data-size="17"></g><g class="math-label" data-tex="0" data-x="13" data-y="168" data-size="14"></g><g class="math-label" data-tex="1" data-x="205" data-y="168" data-size="14"></g><g class="math-label" data-tex="1" data-x="10" data-y="35" data-size="14"></g></svg></figure>`).join("")}</div><label class="motion-time">時刻を選ぶ<input type="range" min="0" max="1" step="0.05" value="0" aria-label="時刻"></label><div data-time data-display="true"></div><div data-tex="M=\\{f_1,f_2,f_3,f_4\\}" data-display="true"></div><p>橙色の点は選んだ時刻の位置です。集合の元は点ではなく、緑のグラフ全体に対応する関数です。</p>`;
-  async function update(t) {
-    if (disposed) return;
-    root.dataset.time = String(t);
-    for (const m of motions) {
-      const point = root.querySelector(
-        `[data-motion="${m.id}"] [data-time-point]`,
-      );
-      point.setAttribute("cx", 30 + 180 * t);
-      point.setAttribute("cy", 150 - 120 * m.value(t));
-    }
-    await math.setTex(root.querySelector("[data-time]"), `t=${t.toFixed(2)}`);
-  }
-  await math.render(root);
-  await update(0);
-  root.addEventListener(
-    "input",
-    (e) => {
-      if (e.target.matches("input")) {
-        const t = Number(e.target.value);
-        queue = queue
-          .then(() => update(t))
-          .catch(() => {
-            root.dataset.ready = "error";
-          });
-      }
-    },
-    { signal: events.signal },
-  );
-  root.dataset.ready = "true";
-  return {
-    destroy() {
-      disposed = true;
-      events.abort();
-      root.replaceChildren();
-      delete root.dataset.ready;
-    },
+  const options = { signal: events.signal };
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const initial = initialTrack();
+  let positions = [...initial], time = 0, playing = false, frame = 0, previous = 0, drag;
+  const left = 52, span = 624, xAt = t => left + t * span;
+  const posY = x => 165 - 70 * x, velY = v => 355 - 9 * v;
+  const clamp = (v, low, high) => Math.max(low, Math.min(high, v));
+  root.classList.add("motion-workbench");
+  root.innerHTML = String.raw`
+    <svg viewBox="0 0 728 457" aria-label="運動、位置、速度をつないだ実験図">
+      <text x="52" y="26">動く点</text>
+      <path class="mf-axis" d="M52 53H676 M364 46V60"/>
+      <circle data-rail r="8" cy="53"/>
+      <text x="52" y="88">位置</text>
+      <path class="mf-axis" d="M52 95V235H676 M52 165H676"/>
+      <path class="mf-guide" d="M208 95V235 M364 95V235 M520 95V235 M676 95V235"/>
+      <path data-reference class="mf-reference"/>
+      <path data-position class="mf-position"/>
+      <circle data-position-marker r="5"/>
+      <text x="52" y="269">速度</text>
+      <path class="mf-axis" d="M52 280V427 M52 355H676"/>
+      <path class="mf-guide" d="M208 280V427 M364 280V427 M520 280V427 M676 280V427"/>
+      <g data-bars></g>
+      <path data-cursor class="mf-cursor"/>
+      <g data-knots></g>
+      <g data-tex="t" data-x="681" data-y="448" data-size="20"></g>
+    </svg>
+    <label>時刻 <input type="range" aria-label="時刻" min="0" max="1" step="0.01" value="0"></label>
+    <div class="mf-controls"><button type="button" data-play>再生</button><label>速度 <select data-speed aria-label="再生速度"><option value="0.5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label><button type="button" data-reset>初期状態に戻す</button></div>
+    <p data-observation role="status">位置の折れ点か、速度の帯を上下に動かしてください。</p>
+    <details><summary>位置から速度へ、速度から位置へ</summary>
+      <p>上の細い破線は編集前の道のりです。橙の点は同じ時刻での位置を二か所に示します。</p>
+      <p>等しい長さの時間区間に分け、位置を直線で結びます。直線の傾きが一定の速度です。折れ点では左右の速度が異なることがあります。</p>
+      <p>速度を一つ変えると、それ以降の位置は同じ量だけずれます。それ以降の区間の傾きは変わりません。速度を編集できる範囲は、全点が走路に収まる範囲です。</p>
+      <p data-tex="v_i=(x_{i+1}-x_i)/\Delta t,\qquad x_{i+1}=x_i+v_i\Delta t" data-display="true"></p>
+    </details>
+  `;
+  const svg = root.querySelector(":scope > svg");
+  const ns = svg.namespaceURI;
+  const query = selector => root.querySelector(selector);
+  const make = (tag, attributes, target) => {
+    const node = document.createElementNS(ns, tag);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    target.append(node);
+    return node;
   };
+  const knots = initial.map((_, i) => make("circle", {
+    r: 9, cx: xAt(i / 4), class: "mf-knot", "data-position-index": i,
+    tabindex: 0, role: "slider", "aria-label": "位置の折れ点 " + (i + 1),
+    "aria-valuemin": -1, "aria-valuemax": 1, "aria-orientation": "vertical",
+  }, query("[data-knots]")));
+  const bars = initial.slice(1).map((_, i) => make("rect", {
+    x: xAt(i / 4) + 3, width: span / 4 - 6, rx: 3, class: "mf-bar",
+    "data-velocity-index": i, tabindex: 0, role: "slider",
+    "aria-label": "区間 " + (i + 1) + " の速度", "aria-orientation": "vertical",
+  }, query("[data-bars]")));
+  const track = values => values.map((x, i) => (i ? "L" : "M") + xAt(i / 4) + " " + posY(x)).join(" ");
+  query("[data-reference]").setAttribute("d", track(initial));
+  const scrub = query("input");
+  const observation = query("[data-observation]");
+  const play = query("[data-play]");
+  function drawTime() {
+    const position = positionAt(positions, time);
+    const x = xAt(time);
+    query("[data-rail]").setAttribute("cx", xAt((position + 1) / 2));
+    query("[data-position-marker]").setAttribute("cx", x);
+    query("[data-position-marker]").setAttribute("cy", posY(position));
+    query("[data-cursor]").setAttribute("d", "M" + x + " 95V427");
+    scrub.value = time;
+    root.dataset.time = String(time);
+  }
+  function draw() {
+    query("[data-position]").setAttribute("d", track(positions));
+    positions.forEach((value, i) => {
+      knots[i].setAttribute("cy", posY(value));
+      knots[i].setAttribute("aria-valuenow", value.toFixed(2));
+    });
+    segmentVelocities(positions).forEach((value, i) => {
+      const y = velY(value);
+      bars[i].setAttribute("y", Math.abs(y - 355) < 6 ? 352 : Math.min(y, 355));
+      bars[i].setAttribute("height", Math.max(6, Math.abs(355 - y)));
+      bars[i].setAttribute("aria-valuenow", value.toFixed(2));
+      const suffix = positions.slice(i + 1);
+      bars[i].setAttribute("aria-valuemin", (value + 4 * (-1 - Math.min(...suffix))).toFixed(2));
+      bars[i].setAttribute("aria-valuemax", (value + 4 * (1 - Math.max(...suffix))).toFixed(2));
+      bars[i].classList.toggle("mf-negative", value < 0);
+    });
+    drawTime();
+  }
+  function pause() {
+    playing = false;
+    cancelAnimationFrame(frame);
+    play.textContent = "再生";
+    root.dataset.playing = "false";
+  }
+  function tick(now) {
+    if (!playing) return;
+    const speed = Number(query("[data-speed]").value);
+    time = Math.min(1, time + Math.min(50, now - previous) * speed / 3200);
+    previous = now;
+    drawTime();
+    if (time === 1) pause();
+    else frame = requestAnimationFrame(tick);
+  }
+  function edit(type, i, value) {
+    pause();
+    if (type === "position") {
+      positions[i] = clamp(value, -1, 1);
+      time = i / 4;
+      observation.textContent = i === 0 || i === 4 ? "端点を動かすと、隣の区間の速度が変わります。" : "折れ点を動かすと、左右の区間の速度が変わります。";
+    } else {
+      positions = changeVelocity(positions, i, value);
+      time = (i + 1) / 4;
+      observation.textContent = "一つの速度を変えると、そこから先の位置がずれます。以降の速度はそのままです。";
+    }
+    draw();
+  }
+  function point(event) {
+    return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  }
+  function targetOf(node) {
+    if (node.hasAttribute("data-position-index")) return ["position", Number(node.dataset.positionIndex)];
+    if (node.hasAttribute("data-velocity-index")) return ["velocity", Number(node.dataset.velocityIndex)];
+    return null;
+  }
+  svg.addEventListener("pointerdown", event => {
+    const target = targetOf(event.target);
+    if (!target || drag) return;
+    event.preventDefault();
+    event.target.focus();
+    svg.setPointerCapture(event.pointerId);
+    const [type, i] = target;
+    pause();
+    drag = { type, i, id: event.pointerId, start: point(event).y, value: type === "position" ? positions[i] : segmentVelocities(positions)[i] };
+  }, options);
+  svg.addEventListener("pointermove", event => {
+    if (drag?.id !== event.pointerId) return;
+    const { type, i, start, value } = drag;
+    edit(type, i, value + (start - point(event).y) / (type === "position" ? 70 : 9));
+  }, options);
+  svg.addEventListener("lostpointercapture", () => { drag = null; }, options);
+  svg.addEventListener("keydown", event => {
+    const target = targetOf(event.target);
+    if (!target || !["ArrowUp", "ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    const [type, i] = target;
+    const velocity = type === "velocity";
+    const value = velocity ? segmentVelocities(positions)[i] : positions[i];
+    edit(type, i, value + (event.key === "ArrowUp" ? 1 : -1) * (velocity ? 0.2 : 0.05));
+  }, options);
+  scrub.addEventListener("input", () => { pause(); time = Number(scrub.value); drawTime(); }, options);
+  play.addEventListener("click", () => {
+    if (playing) return pause();
+    if (time === 1) time = 0;
+    playing = true;
+    previous = performance.now();
+    play.textContent = "一時停止";
+    root.dataset.playing = "true";
+    frame = requestAnimationFrame(tick);
+  }, options);
+  query("[data-reset]").addEventListener("click", () => {
+    pause();
+    positions = [...initial]; time = 0;
+    observation.textContent = "位置の折れ点か、速度の帯を上下に動かしてください。";
+    draw();
+  }, options);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); }, options);
+  reduced.addEventListener("change", () => { if (reduced.matches) pause(); }, options);
+  pause();
+  draw();
+  await math.render(root);
+  root.dataset.ready = "true";
+  return { destroy() { pause(); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
 }

@@ -22,3 +22,26 @@ export function sample(motion, steps = 80) {
     return [t, motion.value(t)];
   });
 }
+
+// Equal-duration segments. Position is piecewise linear and velocity is
+// constant in each open segment, with a possible jump at an interior knot.
+export const initialTrack = () => [0, 0.27, 0.79, 0.54, 0.82];
+
+export function segmentVelocities(positions) {
+  const duration = 1 / (positions.length - 1);
+  return positions.slice(1).map((value, i) => (value - positions[i]) / duration);
+}
+
+export function positionAt(positions, time) {
+  const u = Math.max(0, Math.min(1, time)) * (positions.length - 1);
+  const i = Math.min(positions.length - 2, Math.floor(u));
+  return positions[i] + (positions[i + 1] - positions[i]) * (u - i);
+}
+
+export function changeVelocity(positions, i, velocity) {
+  const offsets = positions.slice(i + 1);
+  const desired = velocity / (positions.length - 1) - (positions[i + 1] - positions[i]);
+  // Translate the whole suffix to preserve the velocities of later segments.
+  const shift = Math.max(-1 - Math.min(...offsets), Math.min(1 - Math.max(...offsets), desired));
+  return positions.map((x, k) => k <= i ? x : x + shift);
+}

@@ -4,13 +4,14 @@ export const group = Array.from({ length: 8 }, (_, i) => ({
 }));
 export const types = ["A1", "A2", "B1", "B2", "E"];
 export function act(v, { k, s }) {
-  const out = Array(9).fill(0);
-  for (let i = 0; i < 9; i++) {
-    let x = (i % 3) - 1,
-      y = 1 - Math.floor(i / 3);
+  const n = Math.sqrt(v.length), center = (n - 1) / 2;
+  const out = Array(v.length).fill(0);
+  for (let i = 0; i < v.length; i++) {
+    let x = (i % n) - center,
+      y = center - Math.floor(i / n);
     if (s) x = -x;
     for (let j = 0; j < k; j++) [x, y] = [-y, x];
-    out[(1 - y) * 3 + x + 1] = v[i];
+    out[(center - y) * n + x + center] = v[i];
   }
   return out;
 }
@@ -23,7 +24,7 @@ export function character(type, { k, s }) {
   throw Error("Unknown type");
 }
 export function project(v, type) {
-  const out = Array(9).fill(0),
+  const out = Array(v.length).fill(0),
     d = type === "E" ? 2 : 1;
   for (const g of group) {
     const w = act(v, g),
@@ -32,8 +33,8 @@ export function project(v, type) {
   }
   return out;
 }
-export const sum = (vs) =>
-  Array.from({ length: 9 }, (_, i) => vs.reduce((s, v) => s + v[i], 0));
+export const sum = (vs, length = vs[0]?.length ?? 9) =>
+  Array.from({ length }, (_, i) => vs.reduce((s, v) => s + v[i], 0));
 export const decompose = (v) =>
   Object.fromEntries(types.map((t) => [t, project(v, t)]));
 export function mirrorParts(v) {
@@ -44,7 +45,7 @@ export function mirrorParts(v) {
   };
 }
 export function editComponent(parts, type, index, delta) {
-  const e = Array(9).fill(0);
+  const e = Array(parts[type].length).fill(0);
   e[index] = delta;
   const change = project(e, type);
   return { ...parts, [type]: parts[type].map((x, i) => x + change[i]) };

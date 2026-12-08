@@ -1,38 +1,55 @@
 import assert from "node:assert/strict";
-async function assign(r, t, d) {
-  await r.locator("[data-token]").selectOption(String(t));
-  await r.locator("[data-destination]").selectOption(String(d));
-  await r.locator("[data-assign]").click();
+
+function mid(box) {
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+async function dragTo(page, a, b) {
+  await a.scrollIntoViewIfNeeded();
+  const start = mid(await a.boundingBox());
+  const end = mid(await b.boundingBox());
+  await page.mouse.move(start.x,start.y);
+  await page.mouse.down();
+  await page.mouse.move(end.x,end.y,{steps:8});
+  await page.mouse.up();
 }
 export async function check(page, r) {
-  await assign(r, 1, 2);
-  await assign(r, 0, 3);
-  assert.equal(await r.getAttribute("data-cost"), "6");
-  await r.locator("[data-save]").click();
-  await r.locator('[data-select="0"]').click();
-  await r.locator('[data-select="1"]').click();
-  await r.locator("[data-swap]").click();
-  assert.equal(await r.getAttribute("data-cost"), "4");
-  await r.locator("[data-compare]").click();
-  await r.locator("[data-dual]").click();
-  await r.locator("[data-certificate]").click();
-  assert(
-    (await r.locator("[data-dual-status]").textContent()).includes(
-      "証明できました",
-    ),
-  );
-  await r.locator("[data-restore]").click();
-  assert.equal(await r.getAttribute("data-cost"), "6");
-  await r.locator('[data-remove="0"]').click();
-  assert.equal(await r.getAttribute("data-complete"), "false");
-  await r.locator('[data-move="up"]').press("Enter");
-  await r.locator("[data-reset]").click();
-  const a = await r.locator('[data-point-node="1"]').boundingBox(),
-    b = await r.locator('[data-point-node="2"]').boundingBox();
-  await page.mouse.move(a.x + a.width / 2, a.y + a.height * 0.75);
+  const parcel = i => r.locator(`[data-parcel="${i}"]`);
+  const station = i => r.locator(`[data-station="${i}"]`);
+  const route = i => r.locator(`[data-route="${i}"]`);
+  const cost = () => r.getAttribute("data-cost");
+  const reset = () => r.locator("[data-reset]").click();
+
+  await dragTo(page,parcel(1),station(2));
+  assert.equal(await cost(), "1");
+  await parcel(0).press("Enter");
+  await station(3).press("Enter");
+  assert.equal(await cost(),"6");
+  await route(0).press("Enter");
+  await route(1).press("Enter");
+  assert.equal(await cost(),"4");
+  await r.locator('[data-mode-choice]').selectOption("dual");
+  const height = r.locator('[data-height="1"]');
+  const pt = mid(await height.boundingBox());
+  await height.scrollIntoViewIfNeeded();
+  const start = mid(await height.boundingBox());
+  await page.mouse.move(start.x,start.y);
   await page.mouse.down();
-  await page.mouse.move(b.x + b.width / 2, b.y + b.height * 0.75, { steps: 5 });
+  await page.mouse.move(start.x,start.y - Math.max(30,pt.y*0.12),{steps:6});
   await page.mouse.up();
-  assert.equal(await r.getAttribute("data-cost"), "1");
-  await r.locator("[data-reset]").click();
+  assert.equal(await r.getAttribute("data-dual-feasible"),"false");
+  assert((await r.locator(".pc-feedback").textContent()).includes("超えています"));
+  await r.getByText("比較と再生").click();
+  await r.locator("[data-certificate]").click();
+  assert.equal(await r.getAttribute("data-dual-optimal"),"true");
+
+  await r.locator('[data-mode-choice]').selectOption("position");
+  await station(1).press("ArrowUp");
+  assert.notEqual(await cost(),"4");
+  await reset();
+  await r.locator("[data-scenario]").selectOption("garden");
+  assert.equal(await parcel(3).count(),1);
+  await dragTo(page,parcel(3),station(5));
+  assert.notEqual(await cost(),"0");
+  await r.locator("[data-scenario]").selectOption("greedy");
+  assert.equal(await cost(),"0");
 }

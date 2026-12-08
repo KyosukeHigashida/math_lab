@@ -4,3 +4,31 @@ test('スピン：局所エネルギー差と全エネルギーの一致、零�
  let a=initial(),r=random();for(let t=0;t<25;t++){const before=energy(a);a=sweep(a,0,r).board;assert(energy(a)<=before);assert(a.every(v=>v===1||v===-1));}
  assert.deepEqual(sweep(initial(),2,random()),sweep(initial(),2,random()));assert.equal(energy(Array(576).fill(1)),-1152);assert.equal(magnetization(Array(576).fill(1)),1);
 });
+
+import { FIELD_SIZE, seedField, brushCells, updateBoth } from './model.js';
+
+test('the same proposals give exactly the same states at equal temperatures', () => {
+  const n = FIELD_SIZE;
+  const seed = seedField();
+  assert.equal(seed.length, n * n);
+  assert.deepEqual(seedField(), seed);
+  const left = [...seed], right = [...seed];
+  let randomDraws = 0;
+  const rng = random();
+  updateBoth([left, right], [2, 2], () => { randomDraws++; return rng(); }, n * n);
+  assert.equal(randomDraws, 2 * n * n);
+  assert.deepEqual(left, sweep(seed, 2, random(), n).board);
+  assert.deepEqual(left, right);
+  const colder = [...seed];
+  updateBoth([colder], [0], random(), n * n);
+  assert(energy(colder, n) <= energy(seed, n));
+  assert.notDeepEqual(left, colder);
+});
+
+test('brush strokes connect pointer samples and wrap across both periodic edges', () => {
+  const cells = brushCells({x: 0, y: 0}, {x: 7, y: 0}, 1, 12);
+  for (let x = 0; x <= 7; x++) assert(cells.has(x));
+  assert(cells.has(11));
+  assert(cells.has(11 * 12));
+  assert(!cells.has(3 * 12));
+});

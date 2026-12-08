@@ -7,3 +7,19 @@ test('水路：端点、直交接続、単調性、境目の左右',()=>{
  const t=threshold(v);assert(!flood(v,t).spans);const r=flood(v,t+Number.EPSILON);assert(r.spans);assert(r.path[0]>=24*23);assert(r.path.at(-1)<24);r.path.slice(1).forEach((i,k)=>{const j=r.path[k];assert(Math.abs(i%24-j%24)+Math.abs(Math.floor(i/24)-Math.floor(j/24))===1);});
  }
 });
+
+test('96×96の地形で最後の一マスを開くと下端に最短経路が現れる', () => {
+ const n = 96;
+ const values = thresholds(n, 71);
+ const level = threshold(values, n);
+ const before = flood(values, level, n);
+ const after = flood(values, level + Number.EPSILON, n);
+ assert.equal(before.spans, false);
+ assert.equal(after.spans, true);
+ assert.equal(after.open.filter((open, i) => open && !before.open[i]).length, 1);
+ assert(after.path.includes(values.indexOf(level)));
+ assert.equal(after.path.length - 1, Math.min(...after.distance.slice(-n).filter(d => d >= 0)));
+ for (let i = 0; i < after.path.length; i++) {
+  assert.equal(after.distance[after.path[i]], after.path.length - i - 1);
+ }
+});

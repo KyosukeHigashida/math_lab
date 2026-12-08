@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
-export async function check(page){const root=page.locator('[data-example="shear-weave"]');await page.waitForSelector('[data-ready="true"]');const before=await root.getAttribute('data-matrix');await root.getByRole('button',{name:'順序を入れ替える'}).click();assert.notEqual(await root.getAttribute('data-matrix'),before);await root.locator('[data-a]').fill('0');const zero=await root.getAttribute('data-matrix');await root.getByRole('button',{name:'順序を入れ替える'}).press('Enter');assert.equal(await root.getAttribute('data-matrix'),zero);await root.locator('[data-a]').fill('-100');await root.locator('[data-b]').fill('100');await root.getByRole('button',{name:'リセット'}).click();assert.equal(await root.getAttribute('data-matrix'),before);}
+import scenario from './browser.scenario.mjs';
+
+export async function check(page) {
+  const work = page.locator('[data-example="shear-weave"]');
+  await work.waitFor();
+  await page.waitForSelector('[data-ready="true"]');
+  await scenario({ page, work, assert });
+}
 
 // Standalone regression runner; start the built site on port 3000 first.
 if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file:').href) {
