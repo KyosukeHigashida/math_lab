@@ -1,0 +1,30 @@
+.cx { --navy:#364f76;--verm:#b74735;--rule:#262c2c;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:clamp(1rem,4vw,3rem);align-items:start }
+.cx [hidden] { display:none!important }
+.cx button,.cx select { font:inherit;color:inherit;background:transparent;min-height:2.65rem }
+.cx button { cursor:pointer;border:0 }
+.cx :is(button,select):focus-visible { outline:2px solid var(--navy);outline-offset:3px }
+.cx-board { border-block:1px solid var(--line);padding:.55rem;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;rotate:-3deg;margin:1rem .5rem }
+.cx-board button { position:relative;display:grid;place-items:center;min-width:0;aspect-ratio:1;border:1px solid transparent;rotate:3deg;padding:.28rem }
+.cx-board button i { display:block;width:min(67%,4.4rem);aspect-ratio:1;background:var(--navy);opacity:.45;transition:opacity .18s }
+.cx-board [data-red=true] i { background:var(--verm) }
+.cx-board [data-circle=true] i { border-radius:100% }
+.cx-board [data-match=true] i { opacity:1 }
+.cx-board [data-match=true] { border-color:currentColor }
+.cx-board [data-focus=true] { outline:1px dashed var(--rule);outline-offset:2px }
+.cx-board b { position:absolute;font-size:.65rem;right:.14rem;bottom:0;display:none }
+.cx-board [data-match=true] b { display:inline }
+.cx-bar,.cx-rule { display:flex;gap:.55rem;flex-wrap:wrap;align-items:center;font-size:.83rem }
+.cx select { border:1px solid var(--line);padding:.15rem .28rem }
+.cx-sentence { margin:.55rem 0;border-block:1px solid var(--line) }
+.cx-tokens { display:grid;grid-template-columns:minmax(65px,1fr) minmax(90px,1.45fr) minmax(65px,1fr);align-items:stretch }
+.cx-tokens button { min-width:0;padding:.45rem .16rem;font-size:.82rem }
+.cx-tokens button[aria-pressed=true] { text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.24em }
+.cx-result { display:flex;align-items:center;justify-content:space-between;min-height:2.5rem;border-bottom:1px solid var(--line);font-size:.85rem }
+.cx-result output { border:1px solid currentColor;text-align:center;width:2rem }
+.cx-expression,.cx details,.cx-score > p { font-size:.83rem;margin:.45rem 0 }
+.cx-expression { min-height:1.6rem }
+.cx [data-morgan-result] { min-height:1.35em }
+@media(max-width:690px) { .cx { grid-template-columns:1fr;gap:.5rem }.cx-board { margin-block:.4rem } }
+@media(prefers-reduced-motion:reduce) { .cx-board button i { transition:none } }
+.cx-board button[data-compare=true]::after { content:"";border:1px dashed currentColor;position:absolute;inset:4px;pointer-events:none }
+.cx-comparison { border-left:1px solid var(--line);padding-left:.45rem }
