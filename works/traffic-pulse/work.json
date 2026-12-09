@@ -74,5 +74,11 @@
   "artDirection": {
     "concept": "graphic",
     "rationale": "車の短い長方形を円環とその直線展開に配し、一台の青い線と車列の橙の境界を同じ変化の上に刷る。"
+  },
+  "aiValidation": {
+    "status": "passed",
+    "date": "2026-12-09",
+    "revision": "3dc7bd3e9a311f1d9da234491a2c903492b9d582",
+    "note": "モデル12件、Chromiumで1360・390・320pxの実ブラウザ操作、通常・動き軽減、Canvas透過、比較画像と動画を確認。"
   }
 }
