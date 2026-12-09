@@ -1,3 +1,4 @@
+import { playbackControl } from "../../assets/playback-control.js";
 import { winding, segments, project, point, flatThread, threadSeams, torusSurface, visibleOnTorus, TAU } from './model.js';
 
 const colors = ['#176b63', '#a4492d', '#6f5094', '#8c6317', '#2b648f', '#9f426c', '#547230', '#626778'];
@@ -164,13 +165,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     if (!running && cameraDrag === null && flatDrag === null && seamNote.textContent !== message) seamNote.textContent = message;
   }
-  function paused(){running=false;cancelAnimationFrame(raf);play.textContent=phase>=1?'描き直す':'続きを描く';root.dataset.playing='false';}
+  function paused(updateButton = true){
+    running=false;cancelAnimationFrame(raf);
+    if(updateButton)playbackControl(play,phase>=1?'描き直す':'続きを描く',true);
+    root.dataset.playing='false';
+  }
   function start(reset=false){
-    paused();
+    paused(false);
     inspection=null;
-    if(motion.matches||Number(speed.value)===0){phase=1;draw();return;}
+    if(motion.matches||Number(speed.value)===0){phase=1;paused();draw();return;}
     if(reset||phase>=1)phase=0;
-    running=true;play.textContent='一時停止';root.dataset.playing='true';
+    running=true;playbackControl(play,'一時停止',true);root.dataset.playing='true';
     let previous = null;
     function tick(now){
       if(!running||disposed)return;

@@ -1,3 +1,4 @@
+import { playbackControl } from "../../assets/playback-control.js";
 import { initial, centroid, step, spread, modePair, modeNorm, contraction } from './model.js';
 
 const modes = [{ k: 1, name: 'ゆるやかな波' }, { k: 2, name: '細かな波' }];
@@ -158,7 +159,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     advanceOne.disabled = history.length - 1 >= Number(time.max);
     const next = `${history.length - 1} 世代 · ${message}`;
     if (status.textContent !== next) status.textContent = next;
-    play.textContent = playing ? '一時停止' : '動きを見る';
+    playbackControl(play, playing ? '一時停止' : '動きを見る', true);
     play.setAttribute('aria-pressed', String(playing));
   }
 

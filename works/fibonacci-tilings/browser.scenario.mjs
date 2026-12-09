@@ -1,3 +1,4 @@
+import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
 export default async function ({ page, work, width, browserName, assert }) {
   const cell = index => work.locator(`[data-cell="${index}"]`);
   const pick = size => work.locator(`[data-pick="${size}"]`);
@@ -49,6 +50,7 @@ export default async function ({ page, work, width, browserName, assert }) {
   const proof = atlas.locator('[data-proof]');
   assert.equal(await atlas.locator('[data-tiling="221"]').getAttribute('aria-pressed'), 'true');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await observePlayback(work, ['[data-restore]']);
   await proof.locator('[data-head]').press('Enter');
   assert.equal(await proof.getAttribute('data-phase'), 'removed');
   await proof.locator('[data-tail]').first().waitFor();
@@ -62,9 +64,11 @@ export default async function ({ page, work, width, browserName, assert }) {
   assert.match(await atlas.locator('[data-proof-note]').textContent(), /3 マス/u);
 
   await atlas.locator('[data-restore]').click();
+  await checkPlayback(page, assert);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await proof.locator('[data-head]').press('Enter');
   assert.equal(await proof.getAttribute('data-phase'), 'aligned');
+  assert(await atlas.locator('[data-restore]').isVisible());
   await atlas.locator('.ft-individual summary').click();
   await smaller.click();
   const experiment = atlas.locator('[data-experiment]');

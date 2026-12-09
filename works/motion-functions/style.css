@@ -22,3 +22,5 @@
 .motion-workbench [data-edit-before] { fill: none; stroke: #7c5941; stroke-width: 2.5; stroke-dasharray: 5 5; }
 .motion-workbench [data-edit-delta] { fill: none; stroke: #995a25; stroke-width: 3; }
 .motion-workbench [data-edit-label] { fill: #824419; stroke: #fff9e8; stroke-width: 4; paint-order: stroke; font-size: 18px; }
+
+.motion-workbench [data-play] { inline-size: 6em; }

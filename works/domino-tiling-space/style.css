@@ -211,3 +211,6 @@
 
 .dt-lab .dt-note [data-state] { min-block-size: 2lh; }
 .dt-lab .dt-note [data-result] { min-block-size: 2lh; font-variant-numeric: tabular-nums; }
+
+.dt-lab [data-follow] { inline-size: 8em; }
+.dt-lab [data-route] { min-block-size: 2lh; }

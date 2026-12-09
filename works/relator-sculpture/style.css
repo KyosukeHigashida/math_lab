@@ -208,5 +208,9 @@
 [data-example="relator-sculpture"] .cursor.route-1 { stroke-dasharray: 4 3; }
 
 [data-example="relator-sculpture"] .rs-feedback { min-block-size: 2lh; }
-[data-example="relator-sculpture"] .rs-playback[hidden] { display: flex !important; visibility: hidden; }
 [data-example="relator-sculpture"] [data-pause] { min-inline-size: 9em; }
+
+[data-example="relator-sculpture"] [data-pause] { inline-size: 10em; }
+[data-example="relator-sculpture"] .rs-caption { min-block-size: 3lh; }
+[data-example="relator-sculpture"] .rs-caption .world-title { min-inline-size: 0; }
+[data-example="relator-sculpture"] .rs-settings > label select { inline-size: 11em; max-inline-size: 100%; }

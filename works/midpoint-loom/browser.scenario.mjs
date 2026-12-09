@@ -1,3 +1,4 @@
+import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
 export default async function ({ page, work, assert, width, browserName }) {
   const point = work.locator('[data-vertex="0"]');
   const center = work.locator('[data-center]');
@@ -33,6 +34,7 @@ export default async function ({ page, work, assert, width, browserName }) {
   assert.equal(await point.getAttribute('data-active'), 'true');
   const edited = await center.getAttribute('transform');
   await work.locator('[name=speed]').selectOption('350');
+  await observePlayback(work, ['[data-play]', '[data-reset]']);
   await work.locator('[data-play]').click();
   await page.waitForFunction(() => Number(document.querySelector('[data-example]').dataset.result) >= 2);
   await work.locator('[data-play]').click();
@@ -54,6 +56,13 @@ export default async function ({ page, work, assert, width, browserName }) {
   await work.locator('[data-step]').press('Enter');
   assert.equal(await work.getAttribute('data-result'), '4');
   await work.locator('[data-reset]').click();
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await work.locator('[data-play]').press('Enter');
+  await page.waitForFunction(() => document.querySelector('[data-example]').dataset.playing === 'true');
+  await work.locator('[data-reset]').press('Enter');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const observation = await checkPlayback(page, assert);
+  assert.deepEqual(observation.labels.map(change => change.label), ["一時停止", "動きを見る", "一時停止", "動きを見る"]);
   assert.equal(await center.getAttribute('transform'), first);
   assert.equal(await work.getAttribute('data-focus-mode'), '0');
   assert.equal(await amplitude(slow), 100);

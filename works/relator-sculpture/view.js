@@ -1,3 +1,4 @@
+import { playbackControl } from "../../assets/playback-control.js";
 import { planFold } from "./media/fold-motion.js";
 import { graphFrom, key, normal, tex, wordTex, equal, inverse, quotientClasses } from "./model.js";
 
@@ -103,7 +104,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <label>関係式 <select data-control="outline" aria-label="関係式を加える"></select></label>
       <button data-control="quiet" data-clear>選択中の道を消す</button>
       <button data-control="quiet" data-reset>最初に戻る</button>
-      <span class="rs-playback" data-control-strip hidden>
+      <span class="rs-playback" data-control-strip>
         <button data-control="outline" data-pause>一時停止</button>
         <label>速さ <select data-speed aria-label="同一視の速さ"><option value=".5">ゆっくり</option><option value="1" selected>通常</option><option value="2">速く</option></select></label>
       </span>
@@ -114,7 +115,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     </details>`;
   const svg = root.querySelector(".rs-stage > svg"), art = svg.querySelector("[data-art]");
   const feedback = root.querySelector(".rs-feedback"), condition = root.querySelector(".rs-settings select");
-  const playback = root.querySelector(".rs-playback"), pause = root.querySelector("[data-pause]");
+  const pause = root.querySelector("[data-pause]"), speedControl = root.querySelector("[data-speed]");
   const clear = root.querySelector("[data-clear]");
 
   const indexOf = (m, word) => m.byKey.get(key(word, m.mode));
@@ -150,7 +151,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       button.setAttribute("aria-pressed", String(button.dataset.camera === root.dataset.camera));
     }
     cameraButtons[0].textContent = finite(map.mode) ? "全体図" : "窓の全景";
-    cameraButtons[1].hidden = finite(map.mode);
   }
   function shiftCamera(dx, dy) {
     camera = [camera[0] + dx, camera[1] + dy];
@@ -255,6 +255,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const trail = root.querySelector("[data-walk]");
     const previous = document.activeElement?.dataset.walkIndex;
     const ex = reviewed ?? words[selected].length;
+    const signature = `${selected}:${words[selected].join("")}:${ex}:${Boolean(fold)}`;
+    if (trail.dataset.signature === signature) return;
+    trail.dataset.signature = signature;
     trail.innerHTML = [null, ...words[selected]].map((letter, i) =>
       `<button class="${letter ? "step-" + letter.toLowerCase() : ""}" data-walk-index="${i}" aria-current="${i === ex ? "step" : "false"}" aria-label="${letter ? i + " 歩目 " + labels[letter] : "出発点"}" ${fold ? "disabled" : ""}><span data-tex="${letter ? wordTex([letter]) : "e"}"></span></button>`
     ).join("");
@@ -264,6 +267,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       trail.scrollLeft = item.offsetLeft - trail.clientWidth / 2 + item.offsetWidth / 2;
     }
   }
+  function updatePlayback() {
+    const label = fold && reduced.matches
+      ? (fold.phase === "group" ? "重なる辺を見る" : "合流結果を見る")
+      : paused && fold ? "再開" : "一時停止";
+    playbackControl(pause, label, Boolean(fold));
+    speedControl.disabled = !fold || reduced.matches;
+  }
+
   function draw() {
     drawArt();
     drawWalk();
@@ -292,13 +303,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.querySelectorAll("[data-image]").forEach((node, i) => { node.dataset.tex = `${wordTex(words[i])}\\mapsto ${tex(words[i], map.mode)}`; });
     root.querySelector("[data-relation]").dataset.tex = worlds[map.mode][1];
     const options = nextWorlds[map.mode];
-    condition.replaceChildren(new Option(worlds[map.mode][0], ""));
-    for (const mode of options) condition.add(new Option(worlds[mode][0], mode));
+    if (condition.dataset.mode !== map.mode) {
+      condition.dataset.mode = map.mode;
+      condition.replaceChildren(new Option(worlds[map.mode][0], ""));
+      for (const mode of options) condition.add(new Option(worlds[mode][0], mode));
+    }
     condition.disabled = Boolean(fold) || !options.length;
     clear.disabled = Boolean(fold) || !words[selected].length;
-    playback.hidden = !fold;
-    playback.querySelector("label").hidden = reduced.matches;
-    pause.textContent = reduced.matches ? (fold?.phase === "group" ? "重なる辺を見る" : "合流結果を見る") : paused ? "再開" : "一時停止";
+    updatePlayback();
     const message = fold
       ? {
           group: fold.visibleGroups.length ? "重なる点の例を、同じ番号と糸で示しています。" : "この窓には、同じ場所に重なる点がありません。",
@@ -521,24 +533,21 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       paused = !paused;
       if (paused) cancelAnimation();
       else frame = requestAnimationFrame(tick);
-      pause.textContent = paused ? "再開" : "一時停止";
+      updatePlayback();
     }
   }, { signal });
   reduced.addEventListener("change", () => {
     if (fold && reduced.matches) {
       cancelAnimation();
       paused = true;
-      pause.textContent = fold.phase === "group" ? "重なる辺を見る" : "合流結果を見る";
-    } else if (fold && paused) {
-      pause.textContent = "再開";
     }
-    playback.querySelector("label").hidden = reduced.matches;
+    updatePlayback();
   }, { signal });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && fold && !reduced.matches) {
       paused = true;
       cancelAnimation();
-      pause.textContent = "再開";
+      updatePlayback();
     }
   }, { signal });
 

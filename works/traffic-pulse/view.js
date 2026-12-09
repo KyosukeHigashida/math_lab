@@ -1,3 +1,4 @@
+import { playbackControl } from "../../assets/playback-control.js";
 import { step, carDestination, carTrail, jamTails, presentCar } from './model.js';
 
 const CELLS = 36;
@@ -215,7 +216,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     last = null;
     if (align) elapsed = 0;
     running = false;
-    play.textContent = '走らせる';
+    playbackControl(play, '走らせる', true);
     draw();
   }
 
@@ -239,7 +240,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     probe = null;
     running = true;
-    play.textContent = '停止';
+    playbackControl(play, '停止', true);
     announce('走行中。車を押すと青い軌跡が残ります。');
     draw();
     frame = requestAnimationFrame(animate);

@@ -34,7 +34,3 @@
 .fr-exhibit .fr-history output { display: block; white-space: nowrap; overflow-x: auto; }
 .fr-exhibit [data-reference] { min-block-size: 1lh; }
 .fr-exhibit .fr-controls :is([data-pin], [data-unpin], [data-pause]) { min-inline-size: 9em; }
-.fr-exhibit [data-pause][hidden] { display: inline-block !important; visibility: hidden; }
-@media (prefers-reduced-motion: reduce) {
-  .fr-exhibit [data-pause][hidden] { display: none !important; }
-}

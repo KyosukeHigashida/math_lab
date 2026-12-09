@@ -1,3 +1,4 @@
+import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
 export default async function ({ page, work, assert, width, browserName, settle }) {
   const get = (name) => work.locator(`[data-${name}]`);
   const card = kind => get(`kind=${kind}`);
@@ -52,11 +53,16 @@ export default async function ({ page, work, assert, width, browserName, settle 
   await get('period=circle').press('ArrowRight');
   assert.notEqual(await curve('circle'),beforePeriod);
   const beforePlayback=await get('shadow').getAttribute('cx');
+  await observePlayback(work, ['[data-play]', '[data-reset]']);
   await get('play').click();
   await page.waitForFunction(()=>Number(document.querySelector('[data-example]').dataset.time)>.2);
   await get('play').click();
   assert.equal(await read(work,'playing'),'false');
   assert.notEqual(await get('shadow').getAttribute('cx'),beforePlayback);
+  await get('play').press('Enter');
+  await page.waitForTimeout(120);
+  await get('reset').press('Enter');
+  await checkPlayback(page, assert);
 
   await get('reset').click();
   const stages=[];
@@ -87,9 +93,11 @@ export default async function ({ page, work, assert, width, browserName, settle 
   assert.equal(await read(work,'energy'),energy);
   await get('shared-pin').press('Shift+ArrowRight');
   assert(Number(await read(work,'energy'))>Number(energy));
+  await observePlayback(work, ['[data-shared-play]', '[data-reset]']);
   await get('shared-play').click();
   await page.waitForTimeout(220);
   await get('shared-play').click();
+  await checkPlayback(page, assert);
   const background = page.locator('.work-background');
   await background.locator('summary').click();
   await settle();

@@ -1,3 +1,4 @@
+import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
 import { moves, key, shortestDistance } from "./model.js";
 
 export default async function ({ page, work, width, browserName, assert }) {
@@ -82,6 +83,7 @@ export default async function ({ page, work, width, browserName, assert }) {
     return { boxes, scroll: [scrollX, scrollY] };
   });
   const initial = await layout();
+  await observePlayback(work, ["[data-play]", "[data-reset]"], [".hanoi-board",".hanoi-graph"]);
   const markerX = () => marker.getAttribute("cx");
   const x = await markerX();
   await play.click();
@@ -116,5 +118,6 @@ export default async function ({ page, work, width, browserName, assert }) {
   assert.equal(await work.getAttribute("data-transition"), "");
   assert.equal(await trail.getAttribute("points"), "");
   assert.deepEqual(await layout(), initial);
+  await checkPlayback(page, assert);
   await page.emulateMedia({ reducedMotion: "reduce" });
 }

@@ -1,3 +1,4 @@
+import { playbackControl } from "../../assets/playback-control.js";
 import {
   dot,
   cross,
@@ -61,7 +62,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <div class="toolbar">
       <label>台 <select data-mode><option value="plane">平面</option><option value="sphere">球面</option></select></label>
       <label>再生速度 <select data-speed><option value="1">標準</option><option value="0.5">ゆっくり</option><option value="2">速い</option></select></label>
-      <button data-pause disabled>一時停止</button><button data-reverse>逆向き</button>
+      <button data-pause aria-disabled="true">一時停止</button><button data-reverse>逆向き</button>
       <button data-save disabled>この閉路を比較に残す</button><button data-reset>初めに戻す</button>
     </div>
     <p class="legend">翡翠色の矢印の根元を線に沿ってドラッグ。金の矢先で初期方向を調整。球の余白は視点だけを回します。キーボードは図にフォーカスして矢印キーで視点を回せます。頂点では矢印キー、運ぶ矢印で Enter（次の辺）または Shift＋Enter（一周）。</p>
@@ -303,8 +304,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       : "翡翠色の輪を、太い辺に沿って運ぶ。";
     const status = root.querySelector(".status");
     if (!running && !drag && status.textContent !== statusText) status.textContent = statusText;
-    root.querySelector("[data-pause]").disabled = !running && fraction === 0;
-    root.querySelector("[data-pause]").textContent = running ? "一時停止" : "続きを運ぶ";
+    playbackControl(root.querySelector("[data-pause]"), running || fraction === 0 ? "一時停止" : "続きを運ぶ", running || fraction !== 0);
     root.querySelector("[data-save]").disabled = step < 3;
     root.querySelector("[data-save]").textContent = saved ? "比較をこの閉路に更新" : "この閉路を比較に残す";
     root.dataset.fraction = fraction;
@@ -566,6 +566,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const button = e.target.closest("button");
     if (!button) return;
     if (button.hasAttribute("data-pause")) {
+      if (button.getAttribute("aria-disabled") === "true") return;
       if (running) {
         running = false;
         cancelAnimationFrame(raf);

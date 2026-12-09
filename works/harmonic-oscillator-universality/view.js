@@ -1,3 +1,4 @@
+import { playbackControl } from "../../assets/playback-control.js";
 import {
   cycle, initial, kinds, bounds, phases, recordSeconds, record, measure, coordinates, phaseAt, mix, clamp,
   wrapAngle, integratePendulum, nonlinearAt, sharedAt,
@@ -301,7 +302,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
   }
   function pause() {
     playing = false;
-    find('play').textContent = t===0 || t===recordSeconds ? '記録を再生' : '記録を続ける';
+    playbackControl(find('play'), t===0 || t===recordSeconds ? '記録を再生' : '記録を続ける', true);
     root.dataset.playing = 'false';
   }
   function stepToward() {
@@ -397,7 +398,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
   bindHandle(shared,'shared-pin','共通の位相（Shiftと矢印で振幅）',0,360,
     ({x,y})=>{
       sharedPlaying=false;
-      find('shared-play').textContent='共通の動きを再生';
+      playbackControl(find('shared-play'), '共通の動きを再生', true);
       sharedTime=0;
       sharedAmplitude=clamp(Math.hypot(x-146,y-97)/73,0,1);
       sharedPhase=Math.atan2(y-97,x-146);
@@ -431,7 +432,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     data=structuredClone(initial);
     records=Object.fromEntries(kinds.map(kind=>[kind,record(data[kind])]));
     sharedPlaying=false;sharedTime=0;sharedPhase=0;sharedAmplitude=.8;
-    find('shared-play').textContent='共通の動きを再生';
+    playbackControl(find('shared-play'), '共通の動きを再生', true);
     find('period-align').checked=false;
     integration=integratePendulum(2.5);
     for(const kind of kinds)describeItem(kind);
@@ -441,7 +442,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     if(playing){pause();updateCards();return;}
     if(t===recordSeconds)t=0;
     playing=true;root.dataset.playing='true';
-    find('play').textContent='一時停止';
+    playbackControl(find('play'), '一時停止', true);
     run();
   });
   on(find('time'),'input',()=>{pause();t=Number(find('time').value);updateCards();});
@@ -458,18 +459,18 @@ export async function mount(root, {math = window.SiteMath} = {}) {
   });
   on(find('shared-play'),'click',()=>{
     sharedPlaying=!sharedPlaying;
-    find('shared-play').textContent=sharedPlaying?'共通の動きを一時停止':'共通の動きを再生';
+    playbackControl(find('shared-play'), sharedPlaying ? '共通の動きを一時停止' : '共通の動きを再生', true);
     if(sharedPlaying)run();
   });
   on(find('shared'),'toggle',()=>{
     if(find('shared').open)return;
     sharedPlaying=false;
-    find('shared-play').textContent='共通の動きを再生';
+    playbackControl(find('shared-play'), '共通の動きを再生', true);
   });
   on(document,'visibilitychange',()=>{
     if(!document.hidden)return;
     if(playing){pause();updateCards();}
-    if(sharedPlaying){sharedPlaying=false;find('shared-play').textContent='共通の動きを再生';}
+    if(sharedPlaying){sharedPlaying=false;playbackControl(find('shared-play'), '共通の動きを再生', true);}
   });
   reset();
   await math.render(root);

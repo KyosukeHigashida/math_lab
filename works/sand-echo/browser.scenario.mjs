@@ -1,3 +1,4 @@
+import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
 export default async function ({ page, work, assert }) {
   const field = work.locator('[data-field]');
   const clickCentre = async () => {
@@ -67,6 +68,7 @@ export default async function ({ page, work, assert }) {
   assert.equal(await work.getAttribute('data-wave'), '2');
   await work.getByRole('combobox', { name: '色', exact: true }).selectOption('trace');
   await work.getByRole('combobox', { name: '刻み' }).selectOption('24');
+  await observePlayback(work, ['[data-pause]', '[data-reset]']);
   await work.getByRole('button', { name: '波を進める' }).click();
   await page.waitForSelector('[data-stable=true]');
   assert.equal(await work.getAttribute('data-wave'), '65');
@@ -76,6 +78,12 @@ export default async function ({ page, work, assert }) {
   await field.press('Enter');
   assert.equal(await work.getAttribute('data-drops'), '1');
   assert.equal(await work.getAttribute('data-paused'), 'true');
+
+  await work.locator('[data-pause]').press('Enter');
+  await page.waitForTimeout(150);
+  await work.locator('[data-pause]').press('Enter');
+  assert.equal(await work.getAttribute('data-paused'), 'true');
+  await checkPlayback(page, assert);
 
   const lens = work.locator('[data-lens]');
   await lens.click({ position: { x: 8, y: 8 } });

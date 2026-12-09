@@ -53,12 +53,12 @@
 [data-moving=true] .weyl-board [data-accepted=true] circle { stroke-width:4; }
 
 .weyl-studio [data-feedback] { min-block-size: 2lh; }
-.weyl-toolbar [data-pause][hidden] { display: inline-block !important; visibility: hidden; }
 .weyl-toolbar [data-save], .weyl-toolbar [data-restart], .weyl-toolbar [data-reset] { min-inline-size: 9em; }
-.weyl-toolbar [data-pause] { min-inline-size: 9em; }
 .weyl-counts strong { display: inline-block; font-variant-numeric: tabular-nums; min-inline-size: 4ch; }
 .weyl-hint-actions [data-witness]:disabled { opacity: .6; }
 .weyl-shortest { white-space: nowrap; overflow: auto; }
 
 .weyl-compare[data-empty=true] { visibility: hidden; }
 .weyl-shortest[hidden] { display: block !important; visibility: hidden; }
+
+.weyl-toolbar [data-pause] { inline-size: 7.5em; white-space: nowrap; }
