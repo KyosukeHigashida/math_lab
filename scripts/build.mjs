@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const worksDir = join(root, "works");
+import { exhibitions, groupExhibitions } from "./exhibitions.mjs";
 import { slugPattern, workSlugs } from "./work-scope.mjs";
 
 const args = process.argv.slice(2);
@@ -43,10 +44,13 @@ function loadWork({ name: id }, selected) {
   if (!slugPattern.test(id))
     throw Error(`作品ディレクトリ名が不正です: ${id}`);
   const metadata = JSON.parse(readFileSync(join(dir, "work.json"), "utf8"));
-  if (!selected) return { id, title: metadata.title };
+  if (!selected) return { id, title: metadata.title, exhibition: metadata.exhibition };
   const work = normalizeWorkMetadata(metadata, id);
   validateWorkReading(work, id);
   validateArtDirection(work.artDirection, id);
+  if (work.exhibition !== undefined && (!exhibitions.has(work.exhibition?.id)
+    || !Number.isSafeInteger(work.exhibition.order) || work.exhibition.order < 1))
+    throw Error(`作品の展示メタデータが不正です: ${id}`);
   for (const file of requiredFiles)
     readFileSync(join(dir, file));
   return {
@@ -79,15 +83,13 @@ function page({ title, description, prefix = "", extraHead = "", content, exhibi
 `;
 }
 
-function card(work) {
-  const href = `works/${work.id}/`;
+function card(work, prefix = "", grouped = false) {
+  const href = `${prefix}works/${work.id}/`;
   const searchable = [work.title, work.description, work.field, ...work.tags, ...work.prerequisites].join(" ");
   const tour = tourFor(work.id);
-  const customPreview = existsSync(join(root, "assets", "gallery-previews", work.id + ".jpg"));
-  const previewSource = customPreview ? "assets/gallery-previews/" + work.id + ".jpg" : work.preview ? href + "preview.png" : "";
-  return `<li data-tour="${tour?.id ?? ""}" data-field="${escape(work.field)}" data-status="${work.status}" data-tags="${escape(JSON.stringify(work.tags))}" data-search="${escape(searchable)}">
+  return `<li${grouped ? ` data-exhibition-member="${work.exhibition.id}" hidden` : ""} data-tour="${tour?.id ?? ""}" data-field="${escape(work.field)}" data-status="${work.status}" data-tags="${escape(JSON.stringify(work.tags))}" data-search="${escape(searchable)}">
     <a class="work-card" href="${href}">
-      <div class="preview ${work.tone}" aria-hidden="true">${previewSource ? `<img src="${previewSource}" alt="" width="640" height="400">` : ""}</div>
+      ${cardPreview(work, prefix)}
       <div class="work-caption">
         <h3>${escape(work.title)}</h3>
         <p class="work-question">${escape(work.description)}</p>
@@ -95,6 +97,35 @@ function card(work) {
       </div>
     </a>
   </li>`;
+}
+
+function cardPreview(work, prefix) {
+  const custom = existsSync(join(root, "assets", "gallery-previews", work.id + ".jpg"));
+  const source = custom ? `${prefix}assets/gallery-previews/${work.id}.jpg`
+    : work.preview ? `${prefix}works/${work.id}/preview.png` : "";
+  return `<div class="preview ${work.tone}" aria-hidden="true">${source ? `<img src="${source}" alt="" width="640" height="400">` : ""}</div>`;
+}
+
+function exhibitionCard(group) {
+  const representative = group.members[0];
+  return `<li data-exhibition-card="${group.id}">
+    <a class="work-card exhibition-card" href="exhibitions/${group.id}/">
+      ${cardPreview(representative, "")}
+      <div class="work-caption"><h3>${escape(group.title)}</h3>
+        <p class="work-question">${group.members.length} 作品</p><span class="card-arrow" aria-hidden="true">→</span>
+      </div>
+    </a>
+  </li>`;
+}
+
+function exhibitionPage(group) {
+  return page({
+    title: `${group.title} | math_lab`, description: group.description, prefix: "../../",
+    content: `<main class="wrap gallery">
+      <section class="intro"><h1>${escape(group.title)}</h1><p>${escape(group.description)}</p></section>
+      <section id="works" aria-label="展示作品"><ol class="work-grid">${group.members.map(work => card(work, "../../")).join("\n")}</ol></section>
+    </main>`,
+  });
 }
 
 function gallery(works, exhibition = theme) {
@@ -128,7 +159,7 @@ function gallery(works, exhibition = theme) {
       <a data-tour-filter="" href="./#works" hidden>問いの絞り込みを外す</a>
     </nav>
     <p data-empty hidden>条件に合う作品はありません。絞り込みを変えてください。</p>
-    <ul class="work-grid">${works.map(card).join("\n")}</ul>
+    <ul class="work-grid">${groupExhibitions(works).map(exhibitionCard).join("\n")}${works.map(work => card(work, "", Boolean(work.exhibition))).join("\n")}</ul>
     ${works.length ? "" : "<p>作品の準備中です。</p>"}
   </section></main>`,
   });
@@ -141,7 +172,9 @@ function assessmentDetail(record) {
 
 function relatedWorks(work, works) {
   const tour = tourFor(work.id);
-  const touring = Object.entries(tour?.works ?? {});
+  const group = work.exhibition && exhibitions.get(work.exhibition.id);
+  const exhibited = group ? groupExhibitions(works).find(item => item.id === work.exhibition.id).members : [];
+  const touring = [...Object.entries(tour?.works ?? {}), ...exhibited.map(member => [member.id, ""])];
   const connection = work.relatedWorks ?? [];
   const choices = new Map([...touring, ...connection.filter(id => !tour || !Object.hasOwn(tour.works, id))
     .map(id => [id, ""])]);
@@ -150,8 +183,8 @@ function relatedWorks(work, works) {
     if (!next || next.id === work.id) return [];
     return [`<li><a href="../${id}/">${escape(next.title)}</a>${action ? `<span>${escape(action)}</span>` : ""}</li>`];
   });
-  return items.length ? `<nav class="related-works" aria-label="${tour?.tag ?? "関連作品"}">
-    <h2>${tour?.title ?? "関連作品"}</h2><ul>${items.join("")}</ul></nav>` : "";
+  return items.length || (group && !scoped) ? `<nav class="related-works" aria-label="${tour?.tag ?? "関連作品"}">
+    <h2>${tour?.title ?? "関連作品"}</h2>${group && !scoped ? `<p><a href="../../exhibitions/${work.exhibition.id}/">${escape(group.title)}</a></p>` : ""}${items.length ? `<ul>${items.join("")}</ul>` : ""}</nav>` : "";
 }
 
 function workReading(work) {
@@ -278,6 +311,11 @@ try {
     }
   }
   if (!scoped) {
+    for (const group of groupExhibitions(works)) {
+      const destination = join(temp, "exhibitions", group.id);
+      mkdirSync(destination, { recursive: true });
+      writeFileSync(join(destination, "index.html"), exhibitionPage(group));
+    }
     writeFileSync(join(temp, "index.html"), gallery(works));
     writeFileSync(join(temp, "exhibition-compare.html"), gallery(works, referenceTheme));
   }

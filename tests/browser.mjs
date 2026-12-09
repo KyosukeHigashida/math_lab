@@ -87,13 +87,14 @@ try {
             const plain = await browser.newPage({ javaScriptEnabled: false });
             try {
               await plain.goto(base);
-              assert.equal(await plain.locator(".work-card:visible").count(), ids.length);
+              assert.equal(await plain.locator(".work-card:visible").count(),
+                ids.length - await plain.locator("[data-exhibition-member]").count() + await plain.locator("[data-exhibition-card]").count());
               assert(await plain.locator(".catalog-controls").isHidden());
             } finally { await plain.close(); }
           }
           await page.goto(base + "exhibition-compare.html");
           const reference = await page.locator("html").getAttribute("data-theme");
-          assert.equal(await page.locator(".work-card").count(), ids.length);
+          assert.equal(await page.locator(".work-card").count(), ids.length + await page.locator("[data-exhibition-card]").count());
           await page.locator(".catalog-filters summary").click();
           await page.getByRole("searchbox").fill("長方形");
           assert.equal(await page.locator(".work-card:visible").count(), 1);
@@ -109,12 +110,12 @@ try {
             });
             assert.deepEqual(faces, [1, 1], "salon loads the Japanese and Latin exhibition faces");
           }
-          assert.equal(await page.locator(".work-card").count(), ids.length);
+          assert.equal(await page.locator(".work-card").count(), ids.length + await page.locator("[data-exhibition-card]").count());
           assert.equal(await page.locator(".work-caption > :not(h3, .work-question, .card-arrow)").count(), 0);
           assert(await fit());
           assert(await page.locator(".catalog-controls").isHidden());
           for (const selector of [".preview img", ".work-question"]) {
-            const item = page.locator(selector).first();
+            const item = page.locator(selector + ":visible").first();
             const bounds = await item.boundingBox();
             assert(bounds && bounds.y >= 0 && bounds.y + bounds.height <= 700, `First view: ${selector}`);
           }
@@ -130,15 +131,17 @@ try {
             ), [field]);
           }
           await page.getByRole("link", { name: "すべて", exact: true }).click();
-          assert.equal(await page.locator(".work-card:visible").count(), ids.length);
+          assert.equal(await page.locator(".work-card:visible").count(),
+            ids.length - await page.locator("[data-exhibition-member]").count() + await page.locator("[data-exhibition-card]").count());
           await page.locator(".catalog-filters summary").click();
           const search = page.getByRole("searchbox", { name: "作品を検索" });
           await search.fill("__no_matching_work__");
           assert.equal(await page.locator(".work-card:visible").count(), 0);
           assert(await page.locator("[data-empty]").isVisible());
           await page.getByRole("button", { name: "絞り込みを解除" }).click();
-          assert.equal(await page.locator(".work-card:visible").count(), ids.length);
-          const title = await page.locator(".work-card h3").first().textContent();
+          assert.equal(await page.locator(".work-card:visible").count(),
+            ids.length - await page.locator("[data-exhibition-member]").count() + await page.locator("[data-exhibition-card]").count());
+          const title = await page.locator("li[data-field] .work-card:visible h3").first().textContent();
           await search.fill(title);
           assert.equal(await page.locator(".work-card:visible").count(), 1);
           await page.reload();
@@ -163,12 +166,28 @@ try {
           }
           await page.getByRole("button", { name: "絞り込みを解除" }).click();
           for (const status of ["prototype", "in-progress", "complete"]) {
-            const expected = await page.locator(".work-grid > li").evaluateAll((cards, value) => cards.filter(card => card.dataset.status === value).length, status);
+            const expected = await page.locator(".work-grid > li[data-status]").evaluateAll((cards, value) => cards.filter(card => card.dataset.status === value).length, status);
             await page.locator("select[name=status]").selectOption(status);
             assert.equal(await page.locator(".work-card:visible").count(), expected);
           }
           await page.getByRole("button", { name: "絞り込みを解除" }).click();
           assert(await fit(), "gallery controls");
+          const exhibitionCards = await page.locator("[data-exhibition-card]").evaluateAll(groups =>
+            groups.map(group => [group.dataset.exhibitionCard, group.querySelector("a").href]));
+          for (const [id, url] of exhibitionCards) {
+            const members = page.locator(`[data-exhibition-member="${id}"]`);
+            const links = await members.locator("a").evaluateAll(nodes => nodes.map(node => node.href));
+            const title = await members.locator("h3").first().textContent();
+            assert.equal(await members.locator(".work-card:visible").count(), 0);
+            await search.fill(title);
+            assert.equal(await members.locator(".work-card:visible").count(), 1);
+            assert(await page.locator(`[data-exhibition-card="${id}"]`).isHidden());
+            await page.goto(url);
+            const exhibitLinks = await page.locator(".work-card").evaluateAll(nodes => nodes.map(node => node.href));
+            assert.deepEqual(exhibitLinks.sort(), links.sort());
+            assert(await fit(), "exhibition cards");
+            await page.goto(base);
+          }
           await page.locator('[data-tour-filter="fibonacci"]').click();
           await page.locator('[data-tour-filter="fibonacci"][aria-current="true"]').waitFor();
           assert.equal(await page.locator(".work-card:visible").count(), 3);
@@ -205,7 +224,12 @@ try {
           } else {
             await page.goto(base);
             requests.length = 0;
-            await page.locator(`.work-card[href="works/${id}/"]`).click();
+            const card = page.locator(`.work-card[href="works/${id}/"]`);
+            if (await card.isHidden()) {
+              await page.locator(".catalog-filters summary").click();
+              await page.getByRole("searchbox").fill(await card.locator("h3").textContent());
+            }
+            await card.click();
             await page.waitForURL(workURL);
           }
           const work = page.locator(`[data-example="${id}"][data-ready="true"]`);

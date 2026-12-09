@@ -2,6 +2,7 @@
   const filters = [...document.querySelectorAll('[data-filter]')];
   const tours = [...document.querySelectorAll('[data-tour-filter]')];
   const cards = [...document.querySelectorAll('.work-grid > [data-field]')];
+  const groups = [...document.querySelectorAll('[data-exhibition-card]')];
   const form = document.querySelector('.catalog-controls');
   const count = document.querySelector('[data-count]');
   const empty = document.querySelector('[data-empty]');
@@ -31,9 +32,11 @@
     const tokens = normalize(form.elements.namedItem('q').value).trim().split(/\s+/).filter(Boolean);
     const tag = form.elements.namedItem('tag').value;
     const status = form.elements.namedItem('status').value;
+    const filtered = Boolean(field || tour || tag || status || tokens.length);
     let visible = 0;
+    for (const group of groups) group.hidden = filtered;
     for (const entry of entries) {
-      entry.card.hidden = Boolean((field && entry.card.dataset.field !== field)
+      entry.card.hidden = Boolean((!filtered && entry.card.dataset.exhibitionMember) || (field && entry.card.dataset.field !== field)
         || (tour && entry.card.dataset.tour !== tour)
         || (tag && !entry.tags.includes(tag))
         || (status && entry.card.dataset.status !== status)
@@ -58,8 +61,8 @@
       else link.removeAttribute('aria-current');
       link.href = url.href;
     }
-    count.textContent = `${visible} / ${cards.length} 作品`;
-    empty.hidden = visible !== 0;
+    count.textContent = `${filtered ? visible : cards.length} / ${cards.length} 作品`;
+    empty.hidden = visible !== 0 || (!filtered && groups.length > 0);
   }
   form.hidden = false;
   form.addEventListener('submit', event => event.preventDefault());
