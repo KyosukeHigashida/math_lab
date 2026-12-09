@@ -28,7 +28,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const grid = xs.filter( (_, i) => i % 24 === 0).map(x => `<path d="M${X(x)} 25V303"/>`).join('')
     + [-2,-1,1,2].map(y => `<path d="M48 ${Y(y)}H592"/>`).join('');
   root.innerHTML = `<section class="eo">
-    <figure class="eo-board">
+    <figure class="eo-board" data-work-surface="点配置と分割の盤">
       <div class="eo-stage-name"><span data-title></span><span class="eo-index" data-index></span></div>
       <svg viewBox="0 0 640 329" preserveAspectRatio="none" tabindex="0" role="group" aria-label="編集できる関数の曲線。色付きの丸は上下に動かせます。">
         <g class="eo-grid">${grid}</g>

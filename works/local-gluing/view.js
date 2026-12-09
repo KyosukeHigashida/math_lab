@@ -19,13 +19,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.classList.add('glue-loom');
   root.innerHTML = `
     <p class="glue-first">盤を押して回し、変わる縫い目を見てみよう。</p>
-    <div class="glue-diagrams"><svg class="glue-graph" viewBox="0 0 560 440" aria-label="局所領域を結ぶ縫い目。盤を押して回転。盤から盤へなぞって閉路を調べる。">
+    <div class="glue-diagrams"><svg class="glue-graph" data-work-surface="局所盤と縫い目の地図" viewBox="0 0 560 440" aria-label="局所領域を結ぶ縫い目。盤を押して回転。盤から盤へなぞって閉路を調べる。">
       <rect width="560" height="440" rx="6" fill="#152638"/>
       <g data-net></g><g data-trace pointer-events="none"></g>
     </svg>
     <section class="glue-seam" aria-label="選んだ縫い目の対応">
       <p class="seam-title"></p>
-      <svg class="seam-graphic" viewBox="0 0 210 173" aria-label="上から下へ三色を縫い合わせる。上の色を下の色へ運ぶ。"></svg>
+      <svg class="seam-graphic" data-work-surface="縫い目の拡大断面" viewBox="0 0 210 173" aria-label="上から下へ三色を縫い合わせる。上の色を下の色へ運ぶ。"></svg>
       <p class="seam-note" aria-live="polite"></p>
     </section></div>
     <p class="glue-status" role="status"></p>

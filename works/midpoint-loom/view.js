@@ -31,7 +31,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <label>世代 <input type="range" name="generation" aria-label="世代" min="0" max="100" step="1" value="0"></label>
     <output data-generation>0</output><button type="button" data-step>一世代進む</button>
   </div>
-  <div class="loom-comparison"><svg data-main viewBox="0 0 520 520" aria-label="五角形と各頂点の軌跡">
+  <div class="loom-comparison"><svg data-main data-work-surface="五角形と軌跡の座標面" viewBox="0 0 520 520" aria-label="五角形と各頂点の軌跡">
     <rect width="520" height="520" rx="20" class="loom-paper"/>
     <g data-grid></g>
     <polygon data-seed-outline class="loom-seed"/>

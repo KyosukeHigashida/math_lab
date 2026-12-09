@@ -1,5 +1,5 @@
 .fr-exhibit { margin-top: 1.1rem; color: #244236; }
-.fr-exhibit .fr-stage { display:block; width:100%; height:auto; background:#f7f4e8; border-radius: .7rem; user-select:none; touch-action:none; }
+.fr-exhibit .fr-stage { display:block; width:100%; height:auto; user-select:none; touch-action:none; }
 .fr-exhibit .fr-source-field { fill:#e4ebdf; }
 .fr-exhibit .fr-tray { fill:#f3e7d1; stroke:#aa8b61; stroke-width:2; stroke-dasharray:7 6; }
 .fr-exhibit .fr-caption, .fr-exhibit [data-next] text { fill:#4b5140; font:650 23px system-ui; pointer-events:none; }

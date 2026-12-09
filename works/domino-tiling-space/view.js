@@ -43,7 +43,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.innerHTML = `
     <div class="dt-exhibit">
     <div class="dt-stage">
-      <div class="dt-main">
+      <div class="dt-main" data-work-surface="ドミノ盤の縁">
         <svg class="dt-board" role="group" aria-label="ドミノの盤"><g data-grid></g>
           <g data-edges aria-hidden="true"></g><g data-tiles aria-hidden="true"></g>
           <g data-choice aria-hidden="true"></g><g data-drag aria-hidden="true"></g>

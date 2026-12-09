@@ -53,8 +53,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.innerHTML = `
     <div class="holo-pair">
       <div class="holo-stage"><svg viewBox="48 15 544 420" tabindex="0" aria-label="翡翠色の矢印を閉路の線に沿って運ぶ。球面のとき、図にフォーカスして矢印キーで視点を回します。"></svg></div>
-      <figure class="holo-local">
-        <svg data-tangent viewBox="0 0 180 150" role="img" aria-label="進行方向を基準に見た、現在の接平面"></svg>
+      <figure class="holo-local" data-work-surface="局所接平面の比較">
+        <svg data-tangent data-work-surface="接平面" viewBox="0 0 180 150" role="img" aria-label="進行方向を基準に見た、現在の接平面"></svg>
         <figcaption>現在の接平面<br><small>右がその辺を進む向き</small></figcaption>
       </figure>
     </div>

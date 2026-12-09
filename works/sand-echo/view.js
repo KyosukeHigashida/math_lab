@@ -33,10 +33,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.classList.add('sand-landscape');
   root.innerHTML = `
     <div class="sand-observe">
-    <figure><figcaption data-scale-caption></figcaption><canvas width="${VIEW_PIXELS}" height="${VIEW_PIXELS}" data-field tabindex="0" aria-label="砂の地面"
+    <figure><figcaption data-scale-caption></figcaption><canvas data-work-surface="砂の配置を表す格子" width="${VIEW_PIXELS}" height="${VIEW_PIXELS}" data-field tabindex="0" aria-label="砂の地面"
       aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space"></canvas></figure>
     <figure class="sand-lens"><figcaption>選んだ場所の近く</figcaption>
-      <canvas width="${LOCAL_SIDE * LOCAL_PITCH * 2}" height="${LOCAL_SIDE * LOCAL_PITCH * 2}" data-lens aria-label="選んだマス周辺の拡大図。押すと砂を置けます。"></canvas>
+      <canvas data-work-surface="砂の配置を表す格子" width="${LOCAL_SIDE * LOCAL_PITCH * 2}" height="${LOCAL_SIDE * LOCAL_PITCH * 2}" data-lens aria-label="選んだマス周辺の拡大図。押すと砂を置けます。"></canvas>
       <p data-focus-info></p>
       <p class="sand-caption">○は落点、◇はその投下で最初に崩れたマス。白枠は直前の波です。</p>
     </figure></div>
@@ -65,16 +65,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <p data-overlay-note role="status"></p>
       </div>
       <figure><figcaption>控えた盤</figcaption>
-        <canvas data-saved-board width="280" height="280" role="img" aria-label="控えた砂の配置"></canvas>
+        <canvas data-work-surface="砂の配置を表す格子" data-saved-board width="280" height="280" role="img" aria-label="控えた砂の配置"></canvas>
       </figure>
     </section>
     <section class="sand-section">
       <h2>どこから崩すと結果が変わる？</h2>
       <p>左の地面に砂を足し、左上側から崩す順と、右下側から崩す順を比べましょう。</p>
       <div class="sand-experiment">
-        <figure><figcaption>共通の出発点</figcaption><canvas width="336" height="336" data-order-input tabindex="0" aria-label="比較の出発点。押すか、矢印キーとEnterで砂を足せます。"></canvas></figure>
-        <figure><figcaption>左上の候補から</figcaption><canvas width="336" height="336" data-order-left role="img" aria-label="左上の候補から崩した途中の盤"></canvas></figure>
-        <figure><figcaption>右下の候補から</figcaption><canvas width="336" height="336" data-order-right role="img" aria-label="右下の候補から崩した途中の盤"></canvas></figure>
+        <figure><figcaption>共通の出発点</figcaption><canvas data-work-surface="砂の配置を表す格子" width="336" height="336" data-order-input tabindex="0" aria-label="比較の出発点。押すか、矢印キーとEnterで砂を足せます。"></canvas></figure>
+        <figure><figcaption>左上の候補から</figcaption><canvas data-work-surface="砂の配置を表す格子" width="336" height="336" data-order-left role="img" aria-label="左上の候補から崩した途中の盤"></canvas></figure>
+        <figure><figcaption>右下の候補から</figcaption><canvas data-work-surface="砂の配置を表す格子" width="336" height="336" data-order-right role="img" aria-label="右下の候補から崩した途中の盤"></canvas></figure>
       </div>
       <p data-order-note role="status"></p>
       <div class="sand-controls"><button type="button" data-order-play>二つの順で崩す</button><button type="button" data-order-step>一手ずつ</button><button type="button" data-order-reset>出発点を戻す</button></div>
@@ -82,16 +82,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <section class="sand-section">
       <h2>安定した地面、戻ってくる地面</h2>
       <div class="sand-burning">
-        <figure><figcaption>境界から崩す判定</figcaption><canvas width="240" height="240" data-burn-board role="img" aria-label="境界からの崩壊が届いた範囲"></canvas></figure>
+        <figure><figcaption>境界から崩す判定</figcaption><canvas data-work-surface="砂の配置を表す格子" width="240" height="240" data-burn-board role="img" aria-label="境界からの崩壊が届いた範囲"></canvas></figure>
         <div><div class="sand-controls"><label>地面 <select data-burn-kind aria-label="判定する地面"><option value="identity">単位元の地面</option><option value="empty">砂のない地面</option><option value="maximum">三粒ずつの地面</option></select></label><button type="button" data-burn>境界から判定</button></div>
         <p data-burn-note role="status"></p><p class="sand-caption">明るく残るのは、判定で一度でも崩れたマスです。</p></div>
       </div>
       <h3>重ねて、崩して、模様を読む</h3>
       <p>二つの模様を重ねると、対応するマスの粒が足されます。右の地面を単位元に戻し、左の模様が戻るか確かめましょう。</p>
       <div class="sand-experiment sand-composition">
-        <figure><figcaption>左の再帰配置</figcaption><canvas width="240" height="240" data-group-a tabindex="0" aria-label="左の再帰配置。押すか、矢印キーとEnterで砂を足せます。"></canvas></figure>
-        <figure><figcaption>右の再帰配置</figcaption><canvas width="240" height="240" data-group-b tabindex="0" aria-label="右の再帰配置。押すか、矢印キーとEnterで砂を足せます。"></canvas></figure>
-        <figure><figcaption data-composition-caption>重ね合わせ</figcaption><canvas width="240" height="240" data-group-result role="img" aria-label="再帰配置を重ねて崩した配置"></canvas></figure>
+        <figure><figcaption>左の再帰配置</figcaption><canvas data-work-surface="砂の配置を表す格子" width="240" height="240" data-group-a tabindex="0" aria-label="左の再帰配置。押すか、矢印キーとEnterで砂を足せます。"></canvas></figure>
+        <figure><figcaption>右の再帰配置</figcaption><canvas data-work-surface="砂の配置を表す格子" width="240" height="240" data-group-b tabindex="0" aria-label="右の再帰配置。押すか、矢印キーとEnterで砂を足せます。"></canvas></figure>
+        <figure><figcaption data-composition-caption>重ね合わせ</figcaption><canvas data-work-surface="砂の配置を表す格子" width="240" height="240" data-group-result role="img" aria-label="再帰配置を重ねて崩した配置"></canvas></figure>
       </div>
       <p data-group-note role="status"></p><div class="sand-controls"><button type="button" data-compose>重ねて安定化</button><button type="button" data-group-reset>右を単位元に戻す</button></div>
     </section>

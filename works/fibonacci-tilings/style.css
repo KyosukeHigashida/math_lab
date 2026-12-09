@@ -1,15 +1,11 @@
 [data-example="fibonacci-tilings"] {
   --ft-ink: #33433b;
   --ft-line: #c4c9b8;
-  --ft-surface: #f4f1e5;
   --ft-blue: #285e64;
   --ft-rust: #ac5837;
 }
 .ft { color: var(--ft-ink); }
 .ft .ft-table, .ft .ft-demonstration {
-  border: 1px solid var(--ft-line);
-  border-radius: .45rem;
-  background: var(--ft-surface);
   padding: clamp(.7rem, 3vw, 1.55rem);
 }
 .ft .ft-tray, .ft .ft-settings, .ft .ft-observe {
@@ -144,9 +140,6 @@
 }
 
 .ft .ft-experiment {
-  background: #f8f5ea;
-  border: 1px solid var(--ft-line);
-  border-radius: .45rem;
   padding: clamp(.65rem, 2vw, 1.2rem);
 }
 .ft .ft-stage-controls {

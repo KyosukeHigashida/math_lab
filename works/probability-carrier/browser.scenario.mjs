@@ -1,7 +1,7 @@
 import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
 import { check } from "./browser-check.mjs";
 
-export default async function ({ page, work, settle, width, browserName, assert }) {
+export default async function ({ page, work, settle, width, browserName, assert, checkBackground }) {
   await check(page, work);
   if (browserName === "chromium" && width === 390) {
     const a = work.locator('[data-parcel="1"]'), b = work.locator('[data-station="2"]');
@@ -46,6 +46,7 @@ export default async function ({ page, work, settle, width, browserName, assert 
   await observe();
   await play.press("Enter");
   await work.locator('.pc-distributions').waitFor();
+  await checkBackground();
   await page.waitForTimeout(180);
   await play.press("Enter");
   assert.equal(await play.textContent(), "再開");

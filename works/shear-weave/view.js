@@ -18,13 +18,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <div class="shear-tools"><button type="button" data-replay>順に見る</button><label>速さ <select data-speed><option value=".5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label><label class="shear-overlay"><input type="checkbox" data-overlay> 比較の織り目を重ねる</label><button type="button" data-reset>初期状態へ</button></div>
     <div class="shear-surfaces">
     <figure class="shear-source" hidden><figcaption>布の一マスになる図柄</figcaption>
-      <svg viewBox="0 0 100 100" tabindex="0" role="application" aria-label="図柄の一マス。矢印で位置、スペースで描き始め、Enterで筆を離します。" data-source-studio>
+      <svg viewBox="0 0 100 100" data-work-surface="図柄を編集する一マス" tabindex="0" role="application" aria-label="図柄の一マス。矢印で位置、スペースで描き始め、Enterで筆を離します。" data-source-studio>
         <rect x="1" y="1" width="98" height="98" class="shear-source-square"/><path d="M50 3V97M3 50H97" class="shear-source-guide"/>
         <g transform="translate(0 100) scale(100 -100)" data-source-plane><g data-source-motif></g><circle data-pencil r=".025"/></g>
       </svg><p>図柄が布全体に繰り返されます。</p>
       <button type="button" data-erase-stitch>最後の線を消す</button><button type="button" data-default-motif>元の図柄に戻す</button>
     </figure>
-    <svg class="shear-cloth" viewBox="0 0 720 455" role="group" aria-label="面積を保つ二つのせん断を重ねた織り目">
+    <svg class="shear-cloth" data-work-surface="せん断で変形する布地" viewBox="0 0 720 455" role="group" aria-label="面積を保つ二つのせん断を重ねた織り目">
       <defs><pattern id="${patternId}" width="2" height="2" patternUnits="userSpaceOnUse">
         <rect width="2" height="2" fill="#f5ead5"/>
         <path d="M0 0H1V1H0ZM1 1H2V2H1Z" fill="#dbe8dc"/>
@@ -162,7 +162,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const oldFocus = document.activeElement?.dataset.tile;
     strip.innerHTML = operations.map(({ axis, amount }, i) => `
       ${i === 0 ? '' : '<span aria-hidden="true">→</span>'}
-      <svg data-tile="${i}" viewBox="0 0 125 46" tabindex="0" role="button" aria-pressed="${selected === i}" aria-label="${i + 1}手目の${labels[axis]}。Enterで選択、矢印キーで移動">
+      <svg data-tile="${i}" data-work-surface="せん断の手順を表すタイル" viewBox="0 0 125 46" tabindex="0" role="button" aria-pressed="${selected === i}" aria-label="${i + 1}手目の${labels[axis]}。Enterで選択、矢印キーで移動">
         <g transform="translate(21 34) scale(17 -17)"><polygon class="shear-tile-source" points="0,0 1,0 1,1 0,1"/>
           <polygon class="shear-tile-shape" points="${polygon(cell(composeShears([{ axis, amount }])))}"/></g><text x="89" y="27">${labels[axis]}</text>
       </svg>`).join('');

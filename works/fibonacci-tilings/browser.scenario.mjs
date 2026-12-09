@@ -1,5 +1,5 @@
 import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
-export default async function ({ page, work, width, browserName, assert }) {
+export default async function ({ page, work, width, browserName, assert, checkBackground }) {
   const cell = index => work.locator(`[data-cell="${index}"]`);
   const pick = size => work.locator(`[data-pick="${size}"]`);
   const boardTiles = work.locator('.ft-board-tiles .ft-piece');
@@ -54,6 +54,7 @@ export default async function ({ page, work, width, browserName, assert }) {
   await proof.locator('[data-head]').press('Enter');
   assert.equal(await proof.getAttribute('data-phase'), 'removed');
   await proof.locator('[data-tail]').first().waitFor();
+  await checkBackground();
   const original = await proof.locator('[data-tail]').first().boundingBox();
   await proof.locator('xpath=.').and(work.locator('[data-phase="aligned"]')).waitFor();
   await page.waitForFunction(() => document.querySelector('[data-tail-group]').getAnimations().every(animation => animation.playState === 'finished'));

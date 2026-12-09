@@ -21,7 +21,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let progress = 1, velocity = 1;
   root.innerHTML = `
     <div class="pc-stage">
-      <div class="pc-viewport"><svg class="pc-map" viewBox="0 0 606 444" role="group" aria-label="荷物と届け先。Tabで点を選びEnterで操作。" aria-describedby="${helpId}">
+      <div class="pc-viewport" data-work-surface="荷物と輸送経路を描く座標面"><svg class="pc-map" viewBox="0 0 606 444" role="group" aria-label="荷物と届け先。Tabで点を選びEnterで操作。" aria-describedby="${helpId}">
         <g data-map></g><g data-motion></g><g data-prompt></g>
       </svg>
       <div class="pc-distributions" hidden>

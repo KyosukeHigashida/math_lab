@@ -20,8 +20,8 @@ const field = index => `
         <input type="range" name="temp-${index}" min="0" max="5" step="0.1" value="${defaults[index]}" aria-label="${index === 0 ? '観察盤' : '比較盤'}の温度">
       </label>
     </figcaption>
-    <div class="spin-surface">
-      <canvas width="${N}" height="${N}" tabindex="0" role="application"
+    <div class="spin-surface" data-work-surface="スピン格子の枠">
+      <canvas data-work-surface="スピン格子" width="${N}" height="${N}" tabindex="0" role="application"
         aria-label="${index === 0 ? '観察盤' : '比較盤'}のスピン格子" aria-description="矢印で位置を選択し、スペースで編集します。ピリオドで一手進めます。"></canvas>
       <span class="spin-reticle" aria-hidden="true" hidden></span>
     </div>
@@ -40,7 +40,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const controlsId = `spin-${++mountNumber}`;
   root.innerHTML = `
     <section class="spin-locator" hidden aria-label="拡大位置">
-      <canvas width="${N}" height="${N}" tabindex="0" role="application" aria-label="拡大位置の見取り図" aria-description="クリックか矢印キーで、拡大する位置を移します。比較盤も同じ位置を表示します。"></canvas>
+      <canvas data-work-surface="スピン格子" width="${N}" height="${N}" tabindex="0" role="application" aria-label="拡大位置の見取り図" aria-description="クリックか矢印キーで、拡大する位置を移します。比較盤も同じ位置を表示します。"></canvas>
       <p>小さな見取り図で場所を選び、拡大盤で一マスずつ描けます。</p>
     </section>
     <div class="spin-run" role="group" aria-label="時間操作">

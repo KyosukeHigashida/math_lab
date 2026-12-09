@@ -7,6 +7,7 @@ import { resolve, join } from "node:path";
 import { chromium, firefox } from "playwright";
 import { discoverScenarios, runScenario } from "../scripts/browser-scenarios.mjs";
 
+import { checkWorkBackground } from "./work-background.mjs";
 import { workSlugs } from "../scripts/work-scope.mjs";
 
 const args = process.argv.slice(2);
@@ -45,6 +46,31 @@ try {
     const browser = await engine.launch(engine === chromium && process.env.CHROMIUM_PATH
       ? { executablePath: process.env.CHROMIUM_PATH } : {});
     try {
+      if (!scoped) {
+        const fixture = await browser.newPage();
+        try {
+          await fixture.setContent(`<main style="width: 320px"><div id="work" style="min-height: 80px"></div></main>`);
+          const work = fixture.locator("#work");
+          await checkWorkBackground(work);
+          const oldBackground = await fixture.addStyleTag({ content: "#work { background: #fffefa; }" });
+          await assert.rejects(checkWorkBackground(work), /background must show through/);
+          await oldBackground.evaluate(style => style.remove());
+          await work.evaluate(root => {
+            root.innerHTML = '<svg width="320" height="100"><rect width="320" height="100" fill="#fffefa"/></svg>';
+          });
+          await assert.rejects(checkWorkBackground(work), /background must show through/);
+          await work.evaluate(root => {
+            root.innerHTML = '<canvas width="320" height="100"></canvas>';
+            const ctx = root.firstElementChild.getContext("2d");
+            ctx.fillRect(0, 0, 320, 100);
+          });
+          await assert.rejects(checkWorkBackground(work), /background must show through/);
+          await work.locator("canvas").evaluate(canvas => { canvas.dataset.workSurface = "local grid"; });
+          await checkWorkBackground(work);
+        } finally {
+          await fixture.close();
+        }
+      }
       for (const width of [1360, 390]) {
         context = `${engine.name()} ${width}px gallery`;
         const page = await browser.newPage({ viewport: { width, height: 960 }, reducedMotion: "reduce" });
@@ -184,6 +210,8 @@ try {
           }
           const work = page.locator(`[data-example="${id}"][data-ready="true"]`);
           await work.waitFor();
+          const checkBackground = () => checkWorkBackground(work);
+          await checkBackground();
           assert(await fit(), id);
           const settle = () => page.waitForFunction(() => [...document.querySelectorAll("[data-tex]")].every(
             node => node.dataset.mathState === "ready" && node.dataset.renderedTex === node.dataset.tex,
@@ -195,11 +223,13 @@ try {
             await action();
             if (revision !== null) await page.waitForFunction(previous => document.querySelector("[data-example]").dataset.revision !== previous, revision);
             await settle();
+            await checkBackground();
           };
           if (scenarios.has(id)) {
-            await runScenario(scenarios.get(id), { id, page, work, baseURL: base, workURL, width, browserName: engine.name(), assert, settle, perform });
+            await runScenario(scenarios.get(id), { id, page, work, baseURL: base, workURL, width, browserName: engine.name(), assert, settle, perform, checkBackground });
             console.log(`PASS scenario ${id} ${engine.name()} ${width}px`);
           }
+          await checkBackground();
           assert(await fit(), `${id}: layout after scenario`);
           const introduction = page.locator(".work-introduction");
           assert(await introduction.isVisible(), `${id}: visible introduction`);

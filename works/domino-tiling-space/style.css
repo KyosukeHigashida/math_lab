@@ -22,7 +22,6 @@
   border: 1px solid #1d3336;
   padding: clamp(7px, 1.5vw, 14px);
   border-radius: 13px;
-  box-shadow: 0 6px 22px #122b2322, inset 0 0 0 2px #ffffff18;
 }
 .dt-lab .dt-board { display: block; width: 100%; overflow: hidden; user-select: none; touch-action: none; border-radius: 5px; }
 .dt-lab .dt-board [data-cell] { fill: var(--dt-light); stroke: var(--dt-tray); stroke-width: 1; cursor: crosshair; outline: none; }

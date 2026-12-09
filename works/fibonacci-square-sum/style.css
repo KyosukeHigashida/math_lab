@@ -33,7 +33,7 @@
 .fib-square .fib-trial,.fib-square .fib-length-compare { stroke:#9a4d34; stroke-width:2px; stroke-dasharray:5 4; pointer-events:none; vector-effect:non-scaling-stroke; }
 .fib-square .fib-length-compare { stroke-width:5px; fill:none; }
 .fib-square .fib-moving { pointer-events:none; stroke:#744f40; stroke-width:1.3px; }
-.fib-square .fib-square-check { margin:0; padding:.45rem .65rem; border-top:1px solid #c8c1ad; background:#f6eddb; }
+.fib-square .fib-square-check { margin:0; padding:.45rem .65rem; border-top:1px solid #c8c1ad; }
 .fib-square .fib-square-check > div { display:flex; flex-wrap:wrap; align-items:center; gap:.28rem .55rem; }
 .fib-square .fib-colors { display:inline-flex; gap:2px; }
 .fib-square .fib-colors i { display:block; width:.48rem; height:.48rem; }

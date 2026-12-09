@@ -20,7 +20,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <button data-play type="button">走らせる</button>
       <span data-history-hint>走らせると、下に一拍ずつ履歴がたまります。</span>
     </div>
-    <canvas width="1440" height="${HEIGHT * 2}" tabindex="0" aria-label="環状道路と時空図。上下キーで過去の行を調べる" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Shift+ArrowLeft Shift+ArrowRight T"
+    <canvas data-work-surface="環状道路と時空図" width="1440" height="${HEIGHT * 2}" tabindex="0" aria-label="環状道路と時空図。上下キーで過去の行を調べる" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Shift+ArrowLeft Shift+ArrowRight T"
       data-road></canvas>
     <p class="traffic-legend"><span data-leg="car">青い輪と線 · 同じ一台</span><span data-leg="jam">橙の三角 · 車列の最後尾</span></p>
     <p class="traffic-hint">下の時空図を押すか、なぞって、過去の車と最後尾を調べられます。</p>

@@ -20,7 +20,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <div class="pascal-figures">
       <figure>
         <figcaption>256段の剰余</figcaption>
-        <canvas data-overview width="${WIDTH * 2}" height="${HEIGHT * 2}" tabindex="0"
+        <canvas data-work-surface="剰余を色で表す格子" data-overview width="${WIDTH * 2}" height="${HEIGHT * 2}" tabindex="0"
           aria-label="剰余の三角形。押してマスを拡大し、矢印キーで移動" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Home End + -"></canvas>
         <div class="pascal-scale">
           <button data-smaller type="button" aria-label="縮小">−</button>
@@ -31,7 +31,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       </figure>
       <figure>
         <figcaption>枠の中 · 親をたどる</figcaption>
-        <canvas data-lens width="${LENS_WIDTH * 2}" height="${LENS_HEIGHT * 2}" tabindex="0"
+        <canvas data-work-surface="剰余を色で表す格子" data-lens width="${LENS_WIDTH * 2}" height="${LENS_HEIGHT * 2}" tabindex="0"
           aria-label="選んだマスと親を拡大した図。矢印キーで移動" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Home End"></canvas>
         <p data-remainder role="status"></p>
         <p data-selected-coordinate></p>
@@ -52,7 +52,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         </div>
         <p data-digit-remainder role="status"></p>
       </div>
-      <figure class="pascal-motif"><figcaption>紫の区画を再生成</figcaption><canvas width="400" height="360" data-motif role="img" aria-label="選んだ進法の桁が決める模様"></canvas></figure>
+      <figure class="pascal-motif"><figcaption>紫の区画を再生成</figcaption><canvas data-work-surface="剰余を色で表す格子" width="400" height="360" data-motif role="img" aria-label="選んだ進法の桁が決める模様"></canvas></figure>
     </section>
     <details><summary>操作と図の読み方</summary>
       <p>マスを選び、図をダブルクリックするか、＋と−でその周りを拡大・縮小できます。キーボードでは＋と−、または拡大ボタンを使えます。同じ色の規則で、小さな区画にも似た模様が現れるか確かめられます。</p>
