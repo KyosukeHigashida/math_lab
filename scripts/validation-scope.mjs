@@ -9,6 +9,7 @@ function affectedWorks(base) {
   if (!/^[a-f0-9]{40}$/.test(base ?? "") || /^0+$/.test(base)) {
     return full("No usable base commit");
   }
+  git("merge-base", "--is-ancestor", base, "HEAD");
   // With --no-renames, a move is treated as a deletion and an addition.
   const diff = git("diff", "--no-renames", "--name-only", "-z", base, "HEAD", "--");
   const files = diff.split("\0").filter(Boolean);
@@ -43,8 +44,9 @@ function comparisonBase() {
 
 let scope;
 try {
-  scope = process.env.GITHUB_EVENT_NAME === "workflow_dispatch"
-    ? full("Manual site validation")
+  const event = process.env.GITHUB_EVENT_NAME;
+  scope = ["workflow_dispatch", "schedule"].includes(event)
+    ? full(event === "schedule" ? "Scheduled full regression" : "Manual site validation")
     : affectedWorks(comparisonBase());
 } catch {
   scope = full("Unable to determine the Git diff");

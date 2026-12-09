@@ -4,19 +4,32 @@ on:
   push:
     branches: [main, 'bootstrap/**']
   pull_request:
+  schedule:
+    - cron: '23 17 * * *'
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish the selected main commit to GitHub Pages
+        description: Run full validation and publish the selected main commit
         type: boolean
         default: false
 
 permissions:
   contents: read
 
+# Serialize production runs so an older run cannot replace a newer publication.
+# PRs, nightly tests, and validation-only runs use their own groups.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)) && 'math-lab-pages' || format('math-lab-validation-{0}', github.run_id) }}
+  cancel-in-progress: false
+
 jobs:
-  check:
+  prepare:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      deployments: read
+    outputs:
+      mode: ${{ steps.scope.outputs.mode }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,10 +43,24 @@ jobs:
         env:
           DIFF_BASE: ${{ github.event.before }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
-        run: node scripts/validation-scope.mjs "$DIFF_BASE"
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]]; then
+            # A failed or replaced run may have left earlier changes unpublished.
+            # Use the newest deployment only when its latest status is success.
+            DIFF_BASE=""
+            if deployment=$(gh api "repos/$GITHUB_REPOSITORY/deployments?environment=github-pages&per_page=1" --jq '.[0] | select(.ref == "main") | [.id, .sha] | @tsv') && [[ -n "$deployment" ]]; then
+              read -r deployment_id deployed_sha <<< "$deployment"
+              if status=$(gh api "repos/$GITHUB_REPOSITORY/deployments/$deployment_id/statuses?per_page=1" --jq '.[0].state') && [[ "$status" == success ]]; then
+                DIFF_BASE="$deployed_sha"
+              fi
+            fi
+            echo "Published baseline: ${DIFF_BASE:-unavailable; full validation}"
+          fi
+          node scripts/validation-scope.mjs "$DIFF_BASE"
       - run: npm ci
-      - name: Install browsers
-        if: steps.scope.outputs.mode == 'full' || steps.scope.outputs.works != ''
+      - name: Install browsers for scoped verification
+        if: steps.scope.outputs.mode != 'full' && steps.scope.outputs.works != ''
         run: npx playwright install --with-deps chromium firefox
       - name: Verify changed works
         if: steps.scope.outputs.mode != 'full' && steps.scope.outputs.works != ''
@@ -42,38 +69,79 @@ jobs:
         run: |
           read -r -a works <<< "$AFFECTED_WORKS"
           npm run check:work -- "${works[@]}"
-      - name: Build and verify catalog
-        if: steps.scope.outputs.mode == 'catalog'
-        run: |
-          npm run build
-          node scripts/check-catalog.mjs
-      - name: Verify full site
+      - name: Verify all model tests
         if: steps.scope.outputs.mode == 'full'
+        run: time npm test
+      - name: Build and verify the complete site
+        if: steps.scope.outputs.mode != 'works' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         run: |
-          time npm test
           time npm run build
           time node scripts/check-catalog.mjs
-          time npm run test:browser
-          time env BROWSER=firefox npm run test:browser
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
         with:
           path: dist
 
+  full-browser:
+    if: needs.prepare.outputs.mode == 'full'
+    needs: prepare
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps "${{ matrix.browser }}"
+      - run: npm run build
+      - run: time npm run test:browser
+        env:
+          BROWSER: ${{ matrix.browser }}
+
+  check:
+    if: always()
+    needs: [prepare, full-browser]
+    runs-on: ubuntu-24.04
+    env:
+      MODE: ${{ needs.prepare.outputs.mode }}
+      PREPARE: ${{ needs.prepare.result }}
+      FULL_BROWSER: ${{ needs.full-browser.result }}
+    steps:
+      - name: Require all selected checks
+        run: |
+          [[ "$PREPARE" == success ]] || exit 1
+          case "$MODE" in
+            full) [[ "$FULL_BROWSER" == success ]] ;;
+            works|catalog) [[ "$FULL_BROWSER" == skipped ]] ;;
+            *) exit 1 ;;
+          esac
+
   deploy:
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
     needs: check
     runs-on: ubuntu-24.04
     permissions:
+      contents: read
       pages: write
       id-token: write
-    concurrency:
-      group: math-lab-pages
-      cancel-in-progress: false
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Confirm current main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$current" != "$GITHUB_SHA" ]]; then
+            echo "::error::main has advanced. Only the current commit may publish."
+            exit 1
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/deploy-pages@v5
-        id: deploy
+        id: deployment
