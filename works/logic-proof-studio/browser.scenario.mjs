@@ -95,13 +95,42 @@ export default async function ({page,work,assert,perform,width}) {
       const x=before.x+before.width/2,y=before.y+before.height/2;
       await page.mouse.move(x,y);
       await page.mouse.down();
-      await page.mouse.move(x+43,y+12,{steps:5});
+      await page.mouse.move(x+135,y+10,{steps:6});
       await page.mouse.up();
     });
-    assert.notEqual(Math.round((await child.boundingBox()).x),Math.round(inside.x));
+    assert((await child.boundingBox()).x-inside.x>100);
     await done(true);
     await perform(()=>cmd('undo').click());
     assert.equal(Math.round((await child.boundingBox()).x),Math.round(inside.x));
+    const trash=work.locator('.sd-trash');
+    assert.equal(await trash.isVisible(),false);
+    async function liftToTrash() {
+      await outer.scrollIntoViewIfNeeded();
+      const handle=await outer.boundingBox();
+      const x=handle.x+handle.width/2,y=handle.y+handle.height/2;
+      await page.mouse.move(x,y);
+      await page.mouse.down();
+      await page.mouse.move(x+12,y+2,{steps:3});
+      assert.equal(await trash.isVisible(),true);
+      assert.equal((await trash.textContent()).trim(),'');
+      assert.equal(await trash.getAttribute('aria-label'),'ゴミ箱');
+      const target=await trash.boundingBox();
+      await page.mouse.move(target.x+target.width*.62,target.y+target.height*.5,{steps:7});
+      assert.equal(await trash.getAttribute('data-accept'),'true');
+      assert.equal(await child.getAttribute('data-discard'),'true');
+    }
+    await liftToTrash();
+    await page.keyboard.press('Escape');
+    await page.mouse.up();
+    await done(true);
+    assert.equal(await trash.isVisible(),false);
+    await liftToTrash();
+    await perform(()=>page.mouse.up());
+    await done(false);
+    assert.equal(await board.locator('[data-node]').count(),0);
+    await perform(()=>page.keyboard.press('Control+z'));
+    await done(true);
+    assert.equal(await board.locator('.sd-enclosure').count(),3);
   }
 
   await choose('5');
@@ -181,6 +210,7 @@ export default async function ({page,work,assert,perform,width}) {
     try {
       await page.setViewportSize({...viewport,width:320});
       await choose('intro');
+      await perform(()=>cmd('reset').click());
       await perform(()=>dragWire(page,work,'h/given0','n1:0',{offset:12}));
       assert.equal(await work.locator(terminal('n1:0')).getAttribute('data-proven'),'true');
     } finally {
