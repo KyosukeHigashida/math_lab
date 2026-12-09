@@ -2,7 +2,7 @@ import { format, parse, tasks } from '../model.js';
 import { concrete, detachPin, expressionPiece, placeExpression, signature, specifiedSlots, substitute } from './connection.js';
 import { escape, formula, names } from './pieces.js';
 import { addNode, circuit, editCircuit, goal, ground, input, output, proofResult, removeNode, ruleChoices, wireAcross } from './circuit.js';
-import { layoutCircuit } from './circuit-layout.js';
+import { interpolateCircuit, layoutCircuit } from './circuit-layout.js';
 import { visibleBounds } from './proximity.js';
 
 const portSelector = '[data-terminal]';
@@ -123,6 +123,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let plan;
   let run = 0;
   let fit = false;
+  let menuMarkup = null;
 
   function update(parent, registry, key, markup, live) {
     live.add(key);
@@ -319,7 +320,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const preceding=connection && history[cursor-1];
     await measure(current);
     if (ticket!==run || controller.signal.aborted) return;
-    plan=makePlan(current);
+    const finalPlan=makePlan(current);
+    const oldPlan=plan;
+    const canAlign=preceding && oldPlan && oldPlan.coordinates.size===finalPlan.coordinates.size &&
+      finalPlan.scopes.size===oldPlan.scopes.size &&
+      [...finalPlan.coordinates].every(([id])=>oldPlan.coordinates.has(id)) &&
+      finalPlan.nodes.some(node=>oldPlan.nodes.some(old=>old.id===node.id && Math.abs(old.y-node.y)>15));
+    plan=finalPlan;
     if(fit) scale=Math.min(1,viewport.clientWidth/plan.width,viewport.clientHeight/plan.height);
     const result=proofResult(current,goal);
     const complete=result.kind==='proved';
@@ -331,6 +338,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       await math.render(board);
     };
     if (staged) {
+      if(canAlign) plan=interpolateCircuit(oldPlan,finalPlan,0);
       await phase(preceding,preceding,previousComplete,'attached');
       if (ticket!==run) return;
       await new Promise(resolve=>setTimeout(resolve,220));
@@ -343,8 +351,27 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       }
     }
     if (ticket!==run) return;
-    await phase(current,current,complete,'settled');
+    await phase(current,current,complete,staged && canAlign ? 'proved' : 'settled');
     if (ticket!==run) return;
+    if (staged && canAlign) {
+      await new Promise(resolve=>setTimeout(resolve,90));
+      if(ticket!==run || controller.signal.aborted) return;
+      board.dataset.phase='aligning';
+      const start=performance.now();
+      await new Promise(resolve=>{
+        function frame(now) {
+          if(ticket!==run || controller.signal.aborted) return resolve();
+          const t=Math.min(1,(now-start)/180);
+          plan=interpolateCircuit(oldPlan,finalPlan,t*t*(3-2*t));
+          paint(current,current,null,complete);
+          if(t<1) requestAnimationFrame(frame);
+          else resolve();
+        }
+        requestAnimationFrame(frame);
+      });
+      if (ticket!==run || controller.signal.aborted) return;
+      board.dataset.phase='settled';
+    }
     if (result.kind==='limit') notice('検証上限に達しました。');
     if (complete && !previousComplete) {
       notice('証明が完成しました。');
@@ -393,13 +420,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     menu.hidden=!selected && !selectedNode && !showRules;
     if (menu.hidden) { selectionMarks(); return; }
     const choices=selectedNode || occupied ? [] : ruleChoices(state(),active?.scope,selected);
-    menu.innerHTML=choices.map(({rule,index,shape,bindings})=>`<button type="button" data-add="${rule}" data-index="${index??''}"
+    const markup=choices.map(({rule,index,shape,bindings})=>`<button type="button" data-add="${rule}" data-index="${index??''}"
        aria-label="${names[rule][1]}${index===1?'・右入力':''}" title="${names[rule][1]}">
        <span class="sd-preview-input">${shape.inputs.map(port=>`<span>${formula(port.assumption??port.type,bindings)}${port.assumption?' ⊢':''}</span>`).join('')}</span>
        <span class="sd-preview-rule">${mathLabel(names[rule][0])}${index===1?'<small>₂</small>':''}</span>
        <span class="sd-preview-output">${formula(shape.output,bindings)}</span></button>`).join('')+
        (occupied?glyphButton('紐を外す','↥','cut'):'')+
        (selectedNode?glyphButton('箱を削除','×','remove'):'')+glyphButton('式の組立','式','type');
+    if (markup!==menuMarkup) { menuMarkup=markup; menu.innerHTML=markup; }
     selectionMarks();
     positionMenu();
     void math.render(menu).then(positionMenu);

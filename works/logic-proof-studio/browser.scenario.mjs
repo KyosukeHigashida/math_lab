@@ -87,6 +87,7 @@ export default async function ({page,work,assert,perform,width}) {
     });
     assert.deepEqual(diagram,{overlaps:false,cut:false});
     const outer=board.locator('[data-node=n1]');
+    await outer.scrollIntoViewIfNeeded();
     const before=await outer.boundingBox();
     const child=board.locator('[data-node=n4]');
     const inside=await child.boundingBox();

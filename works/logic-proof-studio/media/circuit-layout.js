@@ -97,3 +97,21 @@ export function layoutCircuit(state, measure, minimumWidth, offsets) {
   place(root,0,0);
   return { width:root.width,height:root.height,coordinates,nodes,scopes };
 }
+
+// Only topology-equivalent frames are interpolated. Resize the drawing to the
+// destination once, then carry boundary rectangles and wire endpoints together.
+export function interpolateCircuit(before, after, progress) {
+  const mix = (a,b) => a+(b-a)*progress;
+  const point = (a,b) => ({...b,x:mix(a.x,b.x),y:mix(a.y,b.y)});
+  const box = (a,b) => ({...point(a,b),width:mix(a.width,b.width),height:mix(a.height,b.height)});
+  const earlierNodes = new Map(before.nodes.map(node=>[node.id,node]));
+  return {
+    ...after,
+    coordinates:new Map([...after.coordinates].map(([id,p])=>[id,point(before.coordinates.get(id),p)])),
+    scopes:new Map([...after.scopes].map(([id,rect])=>[id,box(before.scopes.get(id),rect)])),
+    nodes:after.nodes.map(node=>{
+      const earlier=earlierNodes.get(node.id);
+      return {...point(earlier,node),frame:node.frame ? box(earlier.frame,node.frame):null};
+    })
+  };
+}
