@@ -113,3 +113,7 @@ mjx-container[display="true"] { margin: .5em 0 !important; text-align: left !imp
   border-inline-end: 1px solid currentColor;
   opacity: .45;
 }
+
+@media (min-width: 760px) {
+  .exhibition-page .work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

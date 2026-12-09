@@ -121,7 +121,7 @@ function exhibitionCard(group) {
 function exhibitionPage(group) {
   return page({
     title: `${group.title} | math_lab`, description: group.description, prefix: "../../",
-    content: `<main class="wrap gallery">
+    content: `<main class="wrap gallery exhibition-page">
       <section class="intro"><h1>${escape(group.title)}</h1><p>${escape(group.description)}</p></section>
       <section id="works" aria-label="展示作品"><ol class="work-grid">${group.members.map(work => card(work, "../../")).join("\n")}</ol></section>
     </main>`,
