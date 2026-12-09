@@ -1,7 +1,8 @@
 import { alphaKey, children, examples, identify, isRedex, redexes, reduce, tex, typeOf, typeTex } from './model.js';
 
 const symbols = { pair: '\\langle\u00a0,\u00a0\\rangle', apply: '\\cdot' };
-const messages = ['簡約箇所と残す証明', '使用箇所と束縛を確認', '差し替え・不要な部品を除去', '簡約完了'];
+const messages = ['簡約箇所と残す証明', '使用箇所と束縛を確認', '差し替えの位置', '不要な部品を除去して整列', '簡約完了'];
+const finished = messages.length - 1;
 const duration = 850;
 
 export async function mount(root, { math = window.SiteMath } = {}) {
@@ -37,12 +38,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const stage = root.querySelector('.pr-stage');
 
   function tree(node, path = '', bindings = new Map()) {
-    const active = Boolean(plan && phase < 3);
+    const active = Boolean(plan && phase < finished);
     const redex = !active && isRedex(node);
     const binding = node.kind === 'variable' ? bindings.get(node.name) : undefined;
     const highlighted = active && (node.id === plan.redex.id || node.id === plan.kept.id
       || (phase > 0 && plan.uses.includes(node.id)));
-    const rename = phase > 0 && plan?.renames.find(item => item.id === node.id);
+    const rename = phase > 0 && phase < 2 && plan?.renames.find(item => item.id === node.id);
     const caption = node.kind === 'lambda' ? '\\lambda ' + tex({ kind: 'variable', name: rename?.name ?? node.name })
       : node.kind === 'project' ? '\\pi_{' + (node.index + 1) + '}'
       : symbols[node.kind] ?? tex(node);
@@ -60,18 +61,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   async function draw() {
     const here = ++revision;
-    const pending = plan && phase < 3;
+    const pending = plan && phase < finished;
     const focusPath = document.activeElement?.dataset.path;
     const offset = [stage.scrollLeft, stage.scrollTop];
     const prior = new Map([...stage.querySelectorAll('[data-node]')].map(element =>
       [element.dataset.node, element.getBoundingClientRect()]));
-    const display = plan && phase >= 2 ? plan.term : term;
+    const display = plan && phase >= 3 ? plan.term : plan && phase === 2 ? plan.preview : term;
     stage.dataset.phase = plan ? phase : 'idle';
     stage.innerHTML = `<ul>${tree(display)}</ul>`;
     stage.scrollTo(...offset);
-    if (plan && phase === 2 && !reducedMotion.matches) {
+    if (plan && (phase === 2 || phase === 3) && !reducedMotion.matches) {
       for (const element of stage.querySelectorAll('[data-node]')) {
-        const origin = prior.get(element.dataset.node) ?? prior.get(String(plan.kept.id));
+        const source = [...stage.querySelectorAll('[data-node]')]
+          .find(candidate => candidate.dataset.origin === element.dataset.origin && prior.has(candidate.dataset.node));
+        const origin = prior.get(element.dataset.node) ?? prior.get(source?.dataset.node) ?? prior.get(String(plan.kept.id));
         if (!origin) continue;
         const position = element.getBoundingClientRect();
         element.animate([
@@ -83,7 +86,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (focusPath !== undefined) stage.querySelector(`[data-path="${focusPath}"]`)?.focus({ preventScroll: true });
     const type = typeOf(term, examples[current].context);
     const context = Object.entries(examples[current].context).map(([name, value]) => name + ':' + typeTex(value)).join(',');
-    root.querySelector('[data-expression]').dataset.tex = context + '\\;\\vdash\\;' + tex(display) + '\\;:\\;' + typeTex(type);
+    root.querySelector('[data-expression]').dataset.tex = context + '\\;\\vdash\\;' + tex(phase === 2 && plan ? term : display) + '\\;:\\;' + typeTex(type);
     const normal = !redexes(term).length;
     setMessage('[role=status]', plan ? messages[phase] + (pending ? '（演出中）' : normal ? '・正規形' : '') : normal ? '正規形' : '輪郭のある部分を選ぶ');
     setMessage('[data-comparison]', comparison
@@ -105,9 +108,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function advance(step) {
-    if (!plan || phase === 3) return;
+    if (!plan || phase === finished) return;
     phase = Math.max(0, phase + step);
-    if (phase === 3) {
+    if (phase === finished) {
       term = plan.term;
       order.push(plan.path);
       stop();
@@ -136,7 +139,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const button = event.target.closest('button');
     if (!button) return;
     const data = button.dataset;
-    if (data.path !== undefined && (!plan || phase === 3)) {
+    if (data.path !== undefined && (!plan || phase === finished)) {
       plan = { ...reduce(term, data.path), path: data.path };
       phase = 0;
       playing = !reducedMotion.matches;

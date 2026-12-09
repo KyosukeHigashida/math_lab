@@ -75,7 +75,7 @@ export function reduce(term, path) {
   if (!redex || !isRedex(redex)) throw new Error('簡約できる箇所を選んでください。');
   const nodes = walk(term);
   const names = new Set(nodes.map(({ node }) => node.name).filter(Boolean));
-  let next = Math.max(...nodes.map(({ node }) => node.id)) + 1;
+  let next = Math.max(term.nextId ?? 0, Math.max(...nodes.map(({ node }) => node.id)) + 1);
   const uses = [];
   const renames = [];
   const [left, argument] = redex.children;
@@ -105,13 +105,16 @@ export function reduce(term, path) {
 
   const kept = redex.kind === 'project' ? left.children[redex.index] : argument;
   const replacement = redex.kind === 'project' ? kept : substitute(left.children[0], left.name, argument, true);
-  function replace(node, remaining) {
-    if (!remaining) return replacement;
+  function replace(node, remaining, value) {
+    if (!remaining) return value;
     const index = Number(remaining[0]);
     return { ...node, children: node.children.map((child, i) =>
-      i === index ? replace(child, remaining.slice(1)) : child) };
+      i === index ? replace(child, remaining.slice(1), value) : child) };
   }
-  return { term: replace(term, path), redex, kept, uses, renames };
+  const preview = redex.kind === 'apply'
+    ? replace(term, path, { ...redex, children: [{ ...left, children: [replacement] }, argument] })
+    : term;
+  return { term: { ...replace(term, path, replacement), nextId: next }, preview, redex, kept, uses, renames };
 }
 
 export function alphaKey(node, bindings = []) {
