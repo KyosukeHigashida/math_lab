@@ -102,3 +102,157 @@ test("確認用の全配置で横手は0回、縦手は2回の交換になり一
   for (const board of examples) verify(board, 8);
   assert(checked.size > 100);
 });
+
+import { blankRow, exchange, invariant, opening, standardGoal, stateCount, stateId, world } from './model.js';
+import { localGraph, twoCycles, walkSource } from './media/explore.js';
+import { distances, lockSteps, solve } from './media/solve.js';
+
+function independentNeighbors(board, width) {
+  const blank = board.indexOf(0);
+  return board.flatMap((tile, cell) => {
+    const distance = Math.abs(Math.floor(cell / width) - Math.floor(blank / width)) + Math.abs(cell % width - blank % width);
+    if (distance !== 1) return [];
+    return [{ source: cell, board: board.map((value, i) => i === blank ? tile : i === cell ? 0 : value) }];
+  });
+}
+const seed = start => () => ((start = (Math.imul(start, 1664525) + 1013904223) >>> 0) / 4294967296);
+
+test('2–6: every legal step and inverse preserve the right invariant, including the blank row', () => {
+  const factorials = [24n, 362880n, 20922789888000n, 15511210043330985984000000n, 371993326789901217467999448150835200000000n];
+  for (let n = 2; n <= 6; n++) {
+    assert.equal(stateCount(n), factorials[n - 2]);
+    const goal = standardGoal(n);
+    assert.equal(invariant(goal), n % 2 ? 0 : 1);
+    for (const [index, board] of opening(n, 39, seed(n)).entries()) {
+      assert.equal(world(board), index === 0 ? 'A' : 'B');
+      assert.equal(invariant(exchange(board, 1, 2)), 1 - invariant(board));
+      assert.equal(exchange(board, 0, 2), null);
+      for (const [source, tile] of board.entries()) {
+        const expected = independentNeighbors(board, n).find(move => move.source === source);
+        assert.deepEqual(slide(board, source), expected?.board ?? null);
+        if (!expected) continue;
+        const trace = readingTrace(board, source), blank = board.indexOf(0);
+        const vertical = Math.abs(source - blank) === n;
+        assert.equal(trace.exchanges.length, vertical ? n - 1 : 0, String(tile));
+        assert.deepEqual(slide(trace.next, blank), board);
+        assert.equal(invariant(trace.next), invariant(board));
+        if (vertical && n % 2 === 0) {
+          assert.notEqual(blankRow(trace.next) % 2, blankRow(board) % 2);
+          assert.notEqual(inversions(trace.next).length % 2, inversions(board).length % 2);
+        }
+      }
+    }
+  }
+});
+
+test('2×2: all permutations appear exactly once in two cycles with precisely their legal edges', () => {
+  const cycles = twoCycles();
+  const all = new Set();
+  for (const [index, graph] of cycles.entries()) {
+    assert.equal(graph.nodes.size, 12);
+    assert.equal(graph.edges.size, 12);
+    const keys = [...graph.nodes.keys()];
+    let board = graph.nodes.get(keys[0]).board;
+    let previous = -1;
+    const seen = new Set();
+    for (let step = 0; step < 12; step++) {
+      seen.add(stateId(board));
+      const source = walkSource(board, previous, () => 0);
+      previous = board.indexOf(0);
+      board = slide(board, source);
+    }
+    assert.equal(stateId(board), keys[0]);
+    assert.equal(seen.size, 12);
+    for (const [key, node] of graph.nodes) {
+      assert(!all.has(key));
+      all.add(key);
+      assert.equal(world(node.board), index === 0 ? 'A' : 'B');
+      const exact = independentNeighbors(node.board, 2).map(move => stateId(move.board)).sort();
+      assert.deepEqual([...graph.edges.values()].filter(edge => edge.includes(key))
+        .map(edge => edge.find(other => other !== key)).sort(), exact);
+    }
+  }
+  assert.equal(all.size, 24);
+});
+
+test('all sizes: independently enumerate the induced two-hop graph at every blank cell', () => {
+  for (let n = 2; n <= 6; n++) for (let blank = 0; blank < n ** 2; blank++) {
+    const board = standardGoal(n);
+    [board[blank], board[n ** 2 - 1]] = [board[n ** 2 - 1], board[blank]];
+    const found = localGraph(board);
+    const index = new Map([[stateId(board), board]]);
+    for (const next of independentNeighbors(board, n)) {
+      index.set(stateId(next.board), next.board);
+      for (const step of independentNeighbors(next.board, n)) index.set(stateId(step.board), step.board);
+    }
+    assert.deepEqual(new Set(found.nodes.keys()), new Set(index.keys()));
+    assert(found.nodes.size <= 17);
+    const edgeSet = new Set([...found.edges.values()].map(edge => edge.toSorted().join(':')));
+    const expected = new Set();
+    for (const [key, state] of index) {
+      assert.deepEqual(found.nodes.get(key).board, state);
+      for (const move of independentNeighbors(state, n)) {
+        const other = stateId(move.board);
+        if (index.has(other)) expected.add([key, other].sort().join(':'));
+      }
+    }
+    assert.deepEqual(edgeSet, expected);
+    assert.equal(found.edges.size, expected.size);
+  }
+});
+
+test('3×3 BFS reaches 181440 positions and guarantees a 31-move optimum', () => {
+  const { nextSource, layers } = distances(3);
+  assert.equal(nextSource.size, 181440);
+  assert.equal(layers.reduce((a, b) => a + b), 181440);
+  assert.equal(layers.length - 1, 31);
+  assert.equal(layers[31], 2);
+  const hardest = [8, 6, 7, 2, 5, 4, 3, 0, 1];
+  const path = solve(hardest);
+  assert.equal(path.length, 31);
+  assert.deepEqual(path.reduce(slide, hardest), goal);
+});
+
+test('the constructive solver handles positions obtained by arbitrary transpositions', () => {
+  for (let width = 4; width <= 6; width++) {
+    const random = seed(width);
+    for (let i = 0; i < 30; i++) {
+      let [board] = opening(width, 64, random);
+      for (let j = 0; j < 7; j++) {
+        const a = 1 + Math.floor(random() * (width ** 2 - 1));
+        let b = 1 + Math.floor(random() * (width ** 2 - 1));
+        if (a === b) b = 1 + b % (width ** 2 - 1);
+        board = exchange(board, a, b);
+      }
+      assert.equal(solve(board), null);
+      board = exchange(board, 1, 2);
+      const route = solve(board);
+      assert(route.length > 0 && route.length < 1500);
+      assert.deepEqual(route.reduce((state, source) => {
+        const next = independentNeighbors(state, width).find(move => move.source === source);
+        assert(next);
+        return next.board;
+      }, board), standardGoal(width));
+    }
+  }
+});
+
+test('the abstract placement subproblems cover every possible unlocked arrangement', () => {
+  for (let n = 4; n <= 6; n++) {
+    const free = new Set(standardGoal(n).keys());
+    for (const [a, b] of lockSteps(n)) {
+      const key = (z, x, y) => [z, x, y].join('.');
+      const queue = [...free].filter(z => z !== a && z !== b).map(z => [z, a, b]);
+      const visited = new Set(queue.map(triple => key(...triple)));
+      for (const [blank, first, second] of queue) for (const next of neighbors(blank, n)) {
+        if (!free.has(next)) continue;
+        const state = [next, first === next ? blank : first, second === next ? blank : second];
+        const id = key(...state);
+        if (!visited.has(id)) { visited.add(id); queue.push(state); }
+      }
+      assert.equal(visited.size, free.size * (free.size - 1) * (b === undefined ? 1 : free.size - 2));
+      free.delete(a);
+      free.delete(b);
+    }
+  }
+});
