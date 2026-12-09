@@ -123,3 +123,10 @@ test("ハノイの合法手・連結性・最短距離と描画位置", () => {
     );
   }
 });
+
+test("同じ配置への最短経路は0手で、その配置だけを含む", () => {
+  for (const state of states(3)) {
+    assert.equal(shortestDistance(state, state), 0);
+    assert.deepEqual(shortestRoute(state, state), { route: [state], ways: 1 });
+  }
+});
