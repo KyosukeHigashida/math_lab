@@ -1,0 +1,33 @@
+export default async function ({page,work,assert,settle,checkBackground}) {
+  const a=work.locator('[data-object=a]'), c=work.locator('[data-object=c]');
+  const rows=work.locator('[data-line] output');
+  const layout=()=>page.locator('.work-interpretation').evaluate(el=>el.offsetTop);
+  assert.equal(await work.locator('[data-notation]').inputValue(),'words');
+  const top=await layout();
+  assert.deepEqual((await rows.allTextContents()).slice(0,5),['真','真','真','偽','偽']);
+  await a.click();
+  assert.deepEqual((await rows.allTextContents()).slice(0,5),['偽','真','偽','偽','偽']);
+  assert.equal(await layout(),top);
+  await c.press('Enter');
+  assert.equal(await rows.nth(4).textContent(),'真');
+  await work.locator('[data-notation]').selectOption('both');
+  await work.locator('[data-row="3"][data-sub="true"][data-lang=math]').click();
+  await settle();
+  assert.equal(await work.locator('[data-row="3"][data-sub="true"][data-lang=words]').getAttribute('aria-pressed'),'true');
+  assert.equal(await a.getAttribute('data-mark'),'against');
+  await work.locator('[data-notation]').selectOption('math');
+  assert.equal(await a.getAttribute('data-color'),'1');
+  await work.locator('[data-mode]').selectOption('position');
+  const x=await a.evaluate(el=>el.style.getPropertyValue('--x'));
+  await a.press('ArrowRight');
+  assert.equal(await a.evaluate(el=>Number(el.style.getPropertyValue('--x'))),Number(x)+1);
+  const board=await work.locator('.pw-stage').boundingBox(), center=await a.boundingBox();
+  await page.mouse.move(center.x+center.width/2,center.y+center.height/2);
+  await page.mouse.down();
+  await page.mouse.move(board.x+board.width*.86,board.y+board.height*.8,{steps:3});
+  await page.mouse.up();
+  assert.equal(await a.evaluate(el=>el.style.getPropertyValue('--y')),'2');
+  await work.locator('[data-reset]').press('Enter');
+  assert.equal(await a.getAttribute('data-color'),'0');
+  await checkBackground();
+}
