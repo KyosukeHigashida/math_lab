@@ -127,4 +127,5 @@ test("ハノイの合法手・連結性・最短距離と描画位置", () => {
 test("同じ配置への最短路は円盤を動かさない", () => {
   const start = [0, 1, 2];
   assert.deepEqual(shortestRoute(start, start), { route: [start], ways: 1 });
+  assert.equal(shortestDistance(start, start), 0);
 });
