@@ -1,3 +1,4 @@
+import { playbackControl } from "../../assets/playback-control.js";
 import { arrowSource, examples, goal, inversionChanges, inversions, neighbors, reading, readingTrace } from "./model.js";
 
 const values = reading(goal);
@@ -18,7 +19,7 @@ function panelMarkup(side) {
     <div class="slide-reading">
       <div class="slide-caption">
         <button type="button" data-unfold>盤を一列に読む</button>
-        <button type="button" data-next hidden>次の段階へ</button>
+        <button type="button" data-next aria-disabled="true">次の段階へ</button>
       </div>
       <p class="slide-reading-time" data-reading-time></p>
       <div class="slide-graph">
@@ -210,7 +211,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     clearTimeout(state.timer);
     state.timer = null;
     state.queue = [];
-    state.next.hidden = true;
+    playbackControl(state.next, "次の段階へ", false);
   }
 
   function plan(state, frames, time = 0) {
@@ -224,18 +225,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     state.timer = null;
     if (motion.matches) {
       while (state.queue[0]?.motionOnly) state.queue.shift();
-      state.next.hidden = false;
+      playbackControl(state.next, "次の段階へ", true);
       return;
     }
-    state.next.hidden = true;
+    playbackControl(state.next, "次の段階へ", false);
     state.timer = setTimeout(() => advance(state), time);
   }
 
   function advance(state) {
     const current = state.queue.shift();
     if (!current) {
-      if (document.activeElement === state.next) state.unfold.focus({preventScroll: true});
-      state.next.hidden = true;
+      playbackControl(state.next, "次の段階へ", false);
       ready(state);
       return;
     }
@@ -319,7 +319,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   for (const state of panels) {
     reset(state);
     state.unfold.addEventListener("click", () => startUnfold(state), { signal });
-    state.next.addEventListener("click", () => advance(state), { signal });
+    state.next.addEventListener("click", () => { if (state.next.getAttribute("aria-disabled") === "false") advance(state); }, { signal });
     state.area.addEventListener("click", event => {
       const tile = event.target.closest("[data-tile]");
       if (tile) go(state, state.board.indexOf(Number(tile.dataset.tile)));
@@ -344,7 +344,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   motion.addEventListener("change", () => {
     for (const state of panels) {
       if (motion.matches) state.move?.animation.finish();
-      if (state.timer !== null || !state.next.hidden) continueReading(state, 0);
+      if (state.timer !== null || state.next.getAttribute("aria-disabled") === "false") continueReading(state, 0);
     }
   }, { signal });
   await math.render(root);

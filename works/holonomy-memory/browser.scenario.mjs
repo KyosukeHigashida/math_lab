@@ -1,3 +1,4 @@
+import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
 import { check } from "./browser-check.mjs";
 
 export default async function ({ page, work, settle, width, browserName, assert }) {
@@ -89,6 +90,7 @@ export default async function ({ page, work, settle, width, browserName, assert 
   await work.locator('[data-reset]').click();
   assert.equal(await work.locator('[data-return]').count(), 0);
   await page.emulateMedia({reducedMotion:'no-preference'});
+  await observePlayback(work, ['[data-pause]', '[data-reset]']);
   await work.locator('[data-drag="carry"]').press('Enter');
   await page.waitForFunction(() => Number(document.querySelector('[data-example]').dataset.fraction)>.05);
   await work.locator('[data-pause]').click();
@@ -97,5 +99,10 @@ export default async function ({ page, work, settle, width, browserName, assert 
   assert.equal(await work.getAttribute('data-fraction'),stopped);
   await work.locator('[data-pause]').click();
   await page.waitForSelector('[data-example][data-step="1"]');
+  assert(await work.locator('[data-pause]').evaluate(button => document.activeElement === button));
+  await work.locator('[data-drag="carry"]').press('Enter');
+  await page.waitForFunction(() => Number(document.querySelector('[data-example]').dataset.fraction)>.05);
+  await work.locator('[data-reset]').press('Enter');
+  await checkPlayback(page, assert);
   await page.emulateMedia({reducedMotion:'reduce'});
 }

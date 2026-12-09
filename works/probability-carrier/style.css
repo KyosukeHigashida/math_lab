@@ -134,3 +134,12 @@
 
 [data-example="probability-carrier"] :is(.pc-feedback, .pc-frame-caption) { min-block-size: 2lh; }
 [data-example="probability-carrier"] [data-play] { min-inline-size: 10em; }
+
+[data-example="probability-carrier"] .pc-viewport { position: relative; }
+[data-example="probability-carrier"] .pc-map-hidden { display: block; visibility: hidden; }
+[data-example="probability-carrier"] .pc-distributions:not([hidden]) {
+  position: absolute; inset: 0; align-content: center; grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-example="probability-carrier"] .pc-distributions figcaption { min-block-size: 2lh; }
+[data-example="probability-carrier"] .pc-legend { min-block-size: 3lh; align-content: start; }
+[data-example="probability-carrier"] [data-play] { inline-size: 9em; }

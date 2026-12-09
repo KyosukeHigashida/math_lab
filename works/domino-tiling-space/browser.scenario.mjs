@@ -1,3 +1,5 @@
+import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
+
 export default async function ({ page, work, assert, browserName, width }) {
   const cell = index => work.locator(`[data-cell="${index}"]`);
   const board = work.locator('.dt-board');
@@ -100,6 +102,30 @@ export default async function ({ page, work, assert, browserName, width }) {
   assert.equal(await state('tiles'), '4');
   await work.getByRole('button', { name:'初期配置に戻す' }).click();
   assert.equal(await state('index'), '1');
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const follow = map.locator('[data-follow]');
+  const reset = work.locator('[data-reset]');
+  await observePlayback(work, ['[data-follow]', '[data-reset]'], ['.dt-space', '.dt-board']);
+  assert.equal(await follow.getAttribute('aria-disabled'), 'true');
+  for (const interrupt of [false, true]) {
+    await vertex(4).press('Enter');
+    await follow.press('Enter');
+    await page.waitForSelector('.dt-space[data-playing="true"]');
+    if (interrupt) {
+      await follow.press('Enter');
+      assert.equal(await follow.textContent(), '再開');
+      await follow.press('Enter');
+      await reset.press('Enter');
+      assert.equal(await current(), '0');
+    } else {
+      await page.waitForSelector('.dt-space[data-current="4"][data-playing="false"]');
+      assert(await follow.evaluate(button => document.activeElement === button));
+      await reset.press('Enter');
+    }
+    assert.equal(await follow.getAttribute('aria-disabled'), 'true');
+  }
+  await checkPlayback(page, assert);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const background = page.locator('.work-background');
   await background.locator('summary').click();
   await background.locator('mjx-container').first().waitFor();

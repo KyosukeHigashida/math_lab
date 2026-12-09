@@ -1,3 +1,4 @@
+import { playbackControl } from "../../assets/playback-control.js";
 import { adjacent, edges, enumerate, flip, flipGraph, key, place, shortestFlipPath, sizes, tileAt, twoRowPattern } from './model.js';
 
 const STEP = 100;
@@ -62,7 +63,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       </div>
       <div class="dt-route">
         <p data-route role="status"></p>
-        <button type="button" data-follow hidden>最短で進む</button>
+        <button type="button" data-follow aria-disabled="true">最短で進む</button>
       </div>
     </section>
     </div>
@@ -87,13 +88,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const samples = q('.dt-samples'), note = q('[data-state]');
   const map = q('.dt-space'), vertices = q('[data-vertices]');
   const moving = q('[data-moving]'), follow = q('[data-follow]');
-  let cells = [];
+  let cells = [], routePaused = false;
   let recentPairs = new Set(), recentTimer = 0;
 
   function stopRoute() {
     clearTimeout(routeTimer);
     routeTimer = 0;
     playback = false;
+    routePaused = false;
   }
 
   function clearWalk() {
@@ -133,12 +135,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     map.dataset.current = index ?? '';
     map.dataset.goal = goal ?? '';
     map.dataset.playing = playback;
-    q('[data-route]').textContent = distance ? distance.length === 1 ? `目標の ${goal + 1} 番に到着しました。`
+    const routeMessage = distance ? distance.length === 1 ? `目標の ${goal + 1} 番に到着しました。`
       : `目標 ${goal + 1} 番まで最短 ${distance.length - 1} 手`
       : index === undefined ? '小図を選ぶと、その敷き詰めから始められます。'
       : '線でつながる小図へは一手。離れた小図は目標にできます。';
-    follow.hidden = !playback && (!distance || distance.length <= 1);
-    follow.textContent = playback ? '再生を止める' : '最短で進む';
+    if (!playback && q('[data-route]').textContent !== routeMessage) q('[data-route]').textContent = routeMessage;
+    playbackControl(follow, playback ? '一時停止' : routePaused ? '再開' : '最短で進む',
+      playback || Boolean(distance && distance.length > 1));
   }
 
   function prepareMap() {
@@ -278,7 +281,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const square = new Set([corner, corner + 1, corner + columns, corner + columns + 1]);
     const within = pair => pair.every(cell => square.has(cell));
     const old = tiles.filter(within), replacement = next.filter(within);
-    const message = '二枚を組み替えました。';
+    const message = replay ? undefined : '二枚を組み替えました。';
     tiles = next;
     if (graph && origin !== undefined) {
       const destination = currentIndex();
@@ -344,7 +347,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (path.length === 2) stopRoute();
     switchPairing(move.corner, false, true);
     if (playback) routeTimer = setTimeout(advance, 670);
-    else vertices.querySelector(`[data-vertex="${goal}"]`)?.focus({ preventScroll: true });
+
   }
 
   function activate(cell, from = selected) {
@@ -440,8 +443,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (vertex) chooseVertex(Number(vertex.dataset.vertex));
   });
   on(follow, 'click', () => {
-    if (playback) { stopRoute(); drawMap(currentIndex()); }
-    else { playback = true; advance(); }
+    if (follow.getAttribute('aria-disabled') === 'true') return;
+    if (playback) { stopRoute(); routePaused = true; drawMap(currentIndex()); }
+    else { playback = true; routePaused = false; advance(); }
   });
   on(matchButton, 'click', setView);
   on(size, 'change', setup);

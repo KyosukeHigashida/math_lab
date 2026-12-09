@@ -1,3 +1,4 @@
+import { playbackControl } from "../../assets/playback-control.js";
 import { initial, combine, limit, seedMin, seedMax } from './model.js';
 
 const green = '#256954';
@@ -53,7 +54,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
       <p data-reference><span>残した列</span> <output data-pinned aria-live="off">—</output></p>
     </div>
     <div class="fr-controls">
-      <button type="button" data-pause hidden>一時停止</button><button type="button" data-reset>最初に戻す</button>
+      <button type="button" data-pause aria-disabled="true">一時停止</button><button type="button" data-reset>最初に戻す</button>
       <button type="button" data-pin hidden>この列を残す</button><button type="button" data-unpin hidden>残した列を消す</button>
     </div>
     <p class="fr-related" data-related>初めの長さを変えた列と、残した列を比べられます。</p>
@@ -108,25 +109,31 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     }
   }
 
+  function updatePause() {
+    playbackControl(pause, paused && next && !reduced.matches ? '再開' : '一時停止', Boolean(next) && !reduced.matches);
+  }
+
   function showPhase() {
     root.dataset.phase = phase;
     root.dataset.terms = state.history.join(',');
     root.dataset.pair = state.pair.join(',');
     root.dataset.grouped = String(displayUnit()<8);
-    history.textContent = state.history.join('　·　');
-    root.querySelector('[data-pinned]').textContent = pinned?.join('　·　') ?? '—';
+    const sequence = state.history.join('　·　');
+    if (history.textContent !== sequence) history.textContent = sequence;
+    const pinnedHistory = root.querySelector('[data-pinned]');
+    const saved = pinned?.join('　·　') ?? '—';
+    if (pinnedHistory.textContent !== saved) pinnedHistory.textContent = saved;
     pin.disabled = unstarted() || !['ready','limit'].includes(phase);
     pin.hidden = Boolean(pinned);
     unpin.hidden = !pinned;
     nextTarget.toggleAttribute('hidden',phase !== 'sum' || !reduced.matches);
-    pause.hidden = reduced.matches || !['joining','sum','shifting'].includes(phase);
-    pause.textContent = paused ? '続ける' : '一時停止';
+    updatePause();
     trayTitle.textContent = phase === 'sum' ? `つながって ${next.pair[1]} 片` : '二つをここで合わせる';
     const message = {
       ready: unstarted() ? '棒の右端を引いて長さを変えるか、棒を下へ運ぼう。'
         : displayUnit()<8 ? '太い目盛りは五片ずつ。右の数で棒全体の長さを確かめられます。'
         : '右の棒と、今度できる棒が次の二本になります。',
-      sum: '合わせた棒が、次の長い棒になります。',
+      sum: reduced.matches ? '合わせた棒が、次の長い棒になります。' : null,
       limit: `この展示では ${limit} 番目まで。最初に戻すともう一度試せます。`
     }[phase];
     if (message && status.textContent !== message) status.textContent = message;
@@ -186,7 +193,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     paused = !paused;
     cancelAnimationFrame(frame);
     previous = null;
-    pause.textContent = paused ? '続ける' : '一時停止';
+    updatePause();
     if (!paused) frame = requestAnimationFrame(animate);
   }
 
@@ -255,7 +262,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
   unpin.addEventListener('click',()=>{ pinned=null; showPhase(); },listen);
   document.addEventListener('visibilitychange', () => { if (document.hidden && !paused) setPause(); },listen);
   reduced.addEventListener('change', () => {
-    if (!next) return;
+    if (!next) { updatePause(); return; }
     cancelAnimationFrame(frame);
     if (reduced.matches) {
       phase = 'sum';

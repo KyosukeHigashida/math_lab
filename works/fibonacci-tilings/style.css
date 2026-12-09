@@ -217,7 +217,6 @@
 
 [data-example="fibonacci-tilings"] :is(.ft-state, [data-atlas-note]) { min-block-size: 2lh; }
 [data-example="fibonacci-tilings"] .ft-observe { min-block-size: 44px; }
-[data-example="fibonacci-tilings"] [data-restore][hidden] { display: inline-block !important; visibility: hidden; }
 
 [data-example="fibonacci-tilings"] .ft-observe { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; }
 [data-example="fibonacci-tilings"] [data-proof-note] { min-block-size: 2lh; }

@@ -73,7 +73,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <section class="ft-demonstration" aria-label="先頭を外す実験">
           <p data-proof-caption>先頭の一枚を押すと、残りが短い盤に移ります。</p>
           <div class="ft-proof" data-proof></div>
-          <div class="ft-observe"><span data-proof-note role="status"></span><button type="button" data-restore hidden>先頭を戻す</button></div>
+          <div class="ft-observe"><span data-proof-note role="status"></span><button type="button" data-restore disabled>先頭を戻す</button></div>
         </section>
       </details>
     </details>
@@ -227,7 +227,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function renderProof() {
     clearTimers();
     proof.dataset.phase = 'ready';
-    restore.hidden = true;
+    restore.disabled = true;
     note.textContent = '';
     groups.querySelectorAll('[data-tiling]').forEach(row => row.setAttribute('aria-pressed', String(row.dataset.tiling === signature(selection))));
     const head = selection[0];
@@ -261,7 +261,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const target = remainder ? `残った形を保ったまま、${remainder} マスの盤にそろえました。` : '短い盤は空です。何も置かない敷き詰めに対応します。';
     const align = () => {
       phase('aligned', target);
-      restore.hidden = false;
+      restore.disabled = false;
       if (document.activeElement === button) restore.focus({ preventScroll: true });
     };
     if (reduced.matches) align();

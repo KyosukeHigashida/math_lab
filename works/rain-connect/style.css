@@ -60,4 +60,4 @@
 .rain-connect .rain-inspect { min-block-size: 3lh; font-variant-numeric: tabular-nums; }
 .rain-connect .rain-edits { min-block-size: 2lh; }
 .rain-connect [data-act=pause] { min-inline-size: 6em; }
-.rain-connect [data-act=clear][hidden] { display: block !important; visibility: hidden; }
+.rain-connect [data-act=pause] { inline-size: 6.5em; }

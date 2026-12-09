@@ -228,11 +228,6 @@
   text-decoration: underline;
   text-underline-offset: .2em;
 }
-.slide-lab [data-next] { display: none; }
-@media (prefers-reduced-motion: reduce) {
-  .slide-lab [data-next] { display: inline-block; }
-  .slide-lab [data-next][hidden] { display: inline-block !important; visibility: hidden; }
-}
 .slide-lab .slide-speech { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .slide-lab :is([data-next], [data-unfold]):focus-visible {
   outline: 2px solid #332450;

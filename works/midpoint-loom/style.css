@@ -76,3 +76,5 @@
 [data-example="midpoint-loom"] [data-first-transfer] { stroke:#7c460d; fill:none; stroke-width:3.5; }
 [data-example="midpoint-loom"] [data-first-transfer] line { stroke-dasharray:6 4; }
 [data-example="midpoint-loom"] [data-first-transfer] circle:last-child { fill:#ffe0a5; }
+
+.midpoint-loom [data-play] { inline-size: 7em; }

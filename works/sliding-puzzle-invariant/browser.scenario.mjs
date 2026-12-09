@@ -1,3 +1,4 @@
+import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
 export default async function ({ page, work, assert, settle }) {
   const left = work.locator('[data-panel="0"]');
   const right = work.locator('[data-panel="1"]');
@@ -18,6 +19,7 @@ export default async function ({ page, work, assert, settle }) {
     assert.equal(await stage(panel), 'ready');
   }
 
+  await observePlayback(work, ['[data-next]', '[data-unfold]', '[data-reset]'], ['[data-board]', '.slide-graph']);
   assert.equal(await state(left), '123406758');
   assert.equal(await state(right), '123406857');
   assert(await parity(left).isHidden());
@@ -93,6 +95,7 @@ export default async function ({ page, work, assert, settle }) {
   await finish(left);
 
   await reset.click();
+  await checkPlayback(page, assert);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.evaluate(async () => {
     await document.fonts.ready;

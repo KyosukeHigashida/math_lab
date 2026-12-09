@@ -42,3 +42,5 @@
 
 [data-example="torus-threads"] :is([data-status], [data-seam-note]) { min-block-size: 2lh; }
 [data-example="torus-threads"] [data-play] { min-inline-size: 7em; }
+
+[data-example="torus-threads"] [data-play] { inline-size: 7em; }

@@ -56,3 +56,5 @@
 .traffic-workshop [data-observation] { min-block-size: 2lh; }
 .traffic-workshop .traffic-hint { min-block-size: 2lh; }
 .traffic-workshop [data-play] { min-inline-size: 6em; }
+
+[data-example="traffic-pulse"] [data-play] { inline-size: 7em; }

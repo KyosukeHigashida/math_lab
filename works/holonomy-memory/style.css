@@ -52,3 +52,5 @@
 .holo-studio .holo-results summary { cursor: pointer; }
 .holo-studio .toolbar [data-save] { min-inline-size: 12em; }
 .holo-studio .toolbar [data-pause] { min-inline-size: 6em; }
+
+.holo-studio [data-pause] { inline-size: 7em; }

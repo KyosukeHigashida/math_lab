@@ -1,3 +1,4 @@
+import { playbackControl } from "../../assets/playback-control.js";
 import { examples, tokens, planInfo, optimum, dual, certificate, distance, transportFrame, massAtPositions } from "./model.js";
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -20,14 +21,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let progress = 1, velocity = 1;
   root.innerHTML = `
     <div class="pc-stage">
-      <svg class="pc-map" viewBox="0 0 606 444" role="group" aria-label="荷物と届け先。Tabで点を選びEnterで操作。" aria-describedby="${helpId}">
+      <div class="pc-viewport"><svg class="pc-map" viewBox="0 0 606 444" role="group" aria-label="荷物と届け先。Tabで点を選びEnterで操作。" aria-describedby="${helpId}">
         <g data-map></g><g data-motion></g><g data-prompt></g>
       </svg>
       <div class="pc-distributions" hidden>
         <figure><figcaption>自分の計画 <span>途中費用 <span data-own-cost></span></span></figcaption><svg role="img" aria-label="自分の計画の途中の分布"><g data-own-atoms></g></svg></figure>
         <figure><figcaption><span data-reference-title>最適な計画</span> <span>途中費用 <span data-reference-cost></span></span></figcaption><svg role="img" aria-label="比較計画の途中の分布"><g data-reference-atoms></g></svg></figure>
       </div>
-      <div class="pc-legend"><span class="origin-key">● 出発</span><span class="dest-key">■ 到着</span><span data-reference-key hidden></span><span data-mass-key hidden></span><span data-height-key hidden>破線は高さの制約を超えた点の組</span></div>
+      </div><div class="pc-legend"><span class="origin-key">● 出発</span><span class="dest-key">■ 到着</span><span data-reference-key hidden></span><span data-mass-key hidden></span><span data-height-key hidden>破線は高さの制約を超えた点の組</span></div>
     </div>
     <p class="pc-feedback" role="status"></p>
     <section class="pc-lab" aria-label="輸送の比較">
@@ -41,7 +42,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <div class="pc-controls pc-compare-options">
         <label><input type="checkbox" data-compare> 最適な計画を比較</label>
         <label><input type="checkbox" data-saved-reference> 保存した計画を比較</label>
-        <label data-layout-control hidden>見比べ方 <select data-compare-layout><option value="split">並べる</option><option value="overlay">重ねる</option></select></label>
+        <label data-layout-control>見比べ方 <select data-compare-layout><option value="split">並べる</option><option value="overlay">重ねる</option></select></label>
       </div>
       <details class="pc-storage"><summary>保存と復元</summary>
       <div class="pc-controls pc-memory" data-control-strip>
@@ -72,12 +73,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const bestToggle = root.querySelector("[data-compare]");
   const reference = () => savedToggle.checked && saved ? saved : bestToggle.checked ? best.assignment : null;
   const playButton = root.querySelector("[data-play]");
+  function updatePlay(label) { playbackControl(playButton, label, mode !== "dual" && planInfo(state, assignment).complete); }
   const referenceKey = root.querySelector("[data-reference-key]");
   const massKey = root.querySelector("[data-mass-key]");
   const distribution = root.querySelector(".pc-distributions");
   const ownAtoms = root.querySelector("[data-own-atoms]");
   const referenceAtoms = root.querySelector("[data-reference-atoms]");
-  const layoutControl = root.querySelector("[data-layout-control]");
   const layout = root.querySelector("[data-compare-layout]");
   const experiment = root.querySelector(".pc-lab");
   const heightControls = root.querySelector(".pc-height-controls");
@@ -140,6 +141,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const left = Math.min(...xs) - padding;
     const width = Math.max(...xs) - left + padding;
     svg.setAttribute("viewBox", onLine ? `${left} 115 ${Math.max(380, width)} 207` : "0 0 606 444");
+    const viewBox = svg.getAttribute("viewBox");
+    for (const atoms of [ownAtoms, referenceAtoms]) atoms.ownerSVGElement.setAttribute("viewBox", viewBox);
     const available = assignment.map((dest, index) => dest === null ? null : index).filter(index => index !== null);
     const choices = available.length === 2 || chosenRoute !== null ? available : [];
     const routes = mode === "dual" ? "" : assignment.map((dest, i) => {
@@ -196,13 +199,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function drawMotion() {
     const compared = reference();
     const transporting = Boolean(motion && !motion.docking);
-    const split = transporting && compared && layout.value === "split";
+    const splitAvailable = compared && layout.value === "split" && mode !== "dual";
+    const split = transporting && splitAvailable;
     distribution.hidden = !split;
     svg.classList.toggle("pc-map-hidden", Boolean(split));
-    layoutControl.hidden = mode === "dual" || !compared;
+    svg.toggleAttribute("inert", Boolean(split));
+    layout.disabled = mode === "dual" || !compared;
     massKey.hidden = !transporting;
     referenceKey.hidden = mode === "dual" || !compared || Boolean(split);
-    const legendText = transporting ? "○ 破線の輪は比較する計画" : "破線の経路は比較する計画";
+    const legendText = "破線は比較する計画";
     if (referenceKey.textContent !== legendText) referenceKey.textContent = legendText;
     if (motion?.docking) {
       const t = 1 - (1 - clamp(progress, 0, 1)) ** 3;
@@ -242,16 +247,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         ? `<circle class="pc-footprint origin-key" cx="${x}" cy="${y}" r="12"/>`
         : `<rect class="pc-footprint dest-key" x="${x-11}" y="${y-11}" width="22" height="22" rx="3"/>`).join("");
       const background = grid + footprints;
-      const viewBox = svg.getAttribute("viewBox");
-      if (ownAtoms.ownerSVGElement.getAttribute("viewBox") !== viewBox) {
-        ownAtoms.ownerSVGElement.setAttribute("viewBox", viewBox);
-        referenceAtoms.ownerSVGElement.setAttribute("viewBox", viewBox);
-      }
       ownAtoms.innerHTML = background + trails(current.points, false) + marks(current.points, false, false);
       referenceAtoms.innerHTML = background + trails(other.points, true) + marks(other.points, true, false);
       root.querySelector("[data-own-cost]").textContent = current.cost.toFixed(2);
       root.querySelector("[data-reference-cost]").textContent = other.cost.toFixed(2);
-      root.querySelector("[data-reference-title]").textContent = savedToggle.checked ? "保存した計画" : "最適な計画";
+      const title = root.querySelector("[data-reference-title]");
+      const referenceName = savedToggle.checked ? "保存した計画" : "最適な計画";
+      if (title.textContent !== referenceName) title.textContent = referenceName;
       motionLayer.replaceChildren();
     } else {
       ownAtoms.replaceChildren();
@@ -259,21 +261,22 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       motionLayer.innerHTML = trails(current.points, false) + (other ? trails(other.points, true) : "") +
         marks(current.points, false, false) + (other ? marks(other.points, true, true) : "");
     }
-    massKey.textContent = `一粒の質量は全体の1/${start.length}。数字は同じ場所にある粒の数。`;
+    const massText = `一粒の質量は全体の1/${start.length}。数字は同じ場所にある粒の数。`;
+    if (massKey.textContent !== massText) massKey.textContent = massText;
     timeline.value = String(Math.round(Math.min(1, progress) * 1000));
     root.dataset.transportTime = Math.min(1, progress).toFixed(3);
     caption.textContent = split
       ? `${Math.round(Math.min(1, progress) * 100)}% · 二つの図は同じ時刻・同じ縮尺`
       : `${Math.round(Math.min(1, progress) * 100)}% · ここまでの費用 ${current.cost.toFixed(2)}${other ? ` ／ 比較 ${other.cost.toFixed(2)}` : ''}`;
   }
-  function stopMotion() {
+  function stopMotion({ updateButton = true } = {}) {
     cancelAnimationFrame(frame);
     frame = 0;
     motion = null;
     delete root.dataset.transportTime;
     motionLayer?.replaceChildren();
     for (const item of map.querySelectorAll("[data-docking]")) delete item.dataset.docking;
-    root.querySelector("[data-play]").textContent = "輸送を再生";
+    if (updateButton && state && assignment) updatePlay("輸送を再生");
     root.classList.remove("pc-playing");
     root.classList.remove("pc-transporting");
   }
@@ -285,34 +288,34 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (motion.docking && progress >= 1) { stopMotion(); drawMotion(); return; }
     if (progress >= 1) {
       motion.paused = true;
-      playButton.textContent = "最初から再生";
+      updatePlay("最初から再生");
       return;
     }
     frame = requestAnimationFrame(tick);
   }
-  function inspect(time) {
+  function inspect(time, label) {
     if (!planInfo(state, assignment).complete || mode === "dual") return;
-    stopMotion();
+    stopMotion({ updateButton: false });
     progress = time;
     motion = { paused: true, previous: null };
     root.classList.add("pc-playing");
     root.classList.add("pc-transporting");
-    playButton.textContent = time >= 1 ? "最初から再生" : "ここから再生";
+    updatePlay(label ?? (time >= 1 ? "最初から再生" : "ここから再生"));
     drawMotion();
   }
   function play() {
     if (!planInfo(state, assignment).complete || mode === "dual") return;
     if (reduced.matches) {
-      inspect(!motion || progress >= 1 ? 0 : Math.min(1, progress + .25));
-      playButton.textContent = progress >= 1 ? "最初の時刻を見る" : "次の時刻を見る";
+      const time = !motion || progress >= 1 ? 0 : Math.min(1, progress + .25);
+      inspect(time, time >= 1 ? "最初の時刻を見る" : "次の時刻を見る");
       return;
     }
-    if (!motion || motion.docking || progress >= 1) inspect(0);
+    if (!motion || motion.docking || progress >= 1) inspect(0, "一時停止");
     motion.paused = !motion.paused;
     motion.previous = null;
     cancelAnimationFrame(frame);
     if (!motion.paused) frame = requestAnimationFrame(tick);
-    playButton.textContent = motion.paused ? "再開" : "一時停止";
+    updatePlay(motion.paused ? "再開" : "一時停止");
   }
 
   function draw({renderMath = true} = {}) {
@@ -337,7 +340,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         : `距離の制約を満たす高さです。下界 ${value.value.toFixed(2)}${optimal ? " は最適費用と一致します。" : "。"}`
       : `${placed}/${assignment.length} 個を配達${placed ? ` · ${info.complete ? "費用" : "割当済みの費用"} ${info.normalized.toFixed(2)}` : ""}${comparison ? ` · 比較 ${planInfo(state, comparison).normalized.toFixed(2)}` : ""}。${notice ? " " + notice : ""}`;
     if (!drag && feedback.textContent !== message) feedback.textContent = message;
-    playButton.disabled = timeline.disabled = !info.complete || mode === "dual";
+    timeline.disabled = !info.complete || mode === "dual";
+    updatePlay(playButton.textContent);
     savedToggle.disabled = !saved;
     root.querySelector("[data-save]").disabled = !info.complete;
     root.querySelector("[data-restore]").disabled = !saved;
@@ -351,7 +355,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     motion = { paused: false, previous: null, docking };
     for (const { i } of docking) map.querySelector(`[data-parcel="${i}"]`).dataset.docking = "true";
     root.classList.add("pc-playing");
-    root.querySelector("[data-play]").textContent = "一時停止";
     drawMotion();
     frame = requestAnimationFrame(tick);
   }

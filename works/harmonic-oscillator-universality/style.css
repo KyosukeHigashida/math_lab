@@ -113,3 +113,6 @@
 @media (max-width: 550px) {
   .osc-legend [data-unit] { flex: 0 0 100%; margin-inline-start: 0; }
 }
+
+.osc-study [data-play] { inline-size: 8em; }
+.osc-study [data-shared-play] { inline-size: 13em; }

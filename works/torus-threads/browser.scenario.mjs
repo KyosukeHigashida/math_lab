@@ -1,3 +1,4 @@
+import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
 import { check } from './browser-check.mjs';
 import { segments, torusSurface, visibleOnTorus } from './model.js';
 
@@ -43,6 +44,7 @@ export default async function ({ page, work, width, browserName, assert }) {
   await flat.click({position:{x:box.width*(18+.4*124)/160,y:box.height*(142-.6*124)/160}});
   assert(Math.abs(Number(await work.getAttribute('data-inspection'))-.2)<.02);
   await page.emulateMedia({ reducedMotion:'no-preference' });
+  await observePlayback(work, ['[data-play]', '[data-reset]']);
   await work.locator('[data-play]').click();
   await page.waitForFunction(() => {
     const {phase,playing} = document.querySelector('[data-example]').dataset;
@@ -50,6 +52,10 @@ export default async function ({ page, work, width, browserName, assert }) {
   });
   await work.locator('[data-play]').click();
   assert.equal(await work.getAttribute('data-playing'),'false');
+  await work.locator('[data-play]').press('Enter');
+  await page.waitForFunction(()=>document.querySelector('[data-example]').dataset.playing==='false');
+  await work.locator('[data-reset]').press('Enter');
+  await checkPlayback(page, assert);
   await page.emulateMedia({ reducedMotion:'reduce' });
   await work.locator('[data-reset]').click();
   assert.equal(await work.getAttribute('data-phase'),'1.0000');

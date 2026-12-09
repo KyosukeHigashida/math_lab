@@ -1,3 +1,4 @@
+import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
 import { check, checkPolish } from "./browser-check.mjs";
 
 export default async function ({ page, work, settle, width, browserName, assert }) {
@@ -49,7 +50,7 @@ export default async function ({ page, work, settle, width, browserName, assert 
     }
     await work.locator("[data-reset]").click();
   }
-  if (width === 1360) {
+  {
     // The drawn world must still quotient after a subsequent inverse step
     // mutates the user's word but leaves the camera anchor where it was.
     await page.emulateMedia({reducedMotion:"no-preference"});
@@ -58,6 +59,8 @@ export default async function ({ page, work, settle, width, browserName, assert 
     const anchor = await work.getAttribute("data-window");
     await graph.press("A");
     assert.equal(await work.getAttribute("data-window"), anchor);
+    const pause = work.locator("[data-pause]");
+    await observePlayback(work, ['[data-pause]', '[data-reset]', '[data-speed]'], ['.rs-stage', '.rs-settings'], ['.rs-feedback']);
     await work.getByRole("combobox", {name:"関係式を加える"}).selectOption("abelian");
     const origin = work.locator('[data-station="0"]');
     const initial = await origin.getAttribute("cx");
@@ -66,8 +69,16 @@ export default async function ({ page, work, settle, width, browserName, assert 
     assert(Math.abs(Number(await origin.getAttribute("cx")) - Number(initial)) < 1e-8);
 
     await page.waitForSelector('[data-example="relator-sculpture"][data-phase="ready"]');
+    assert.equal(await pause.getAttribute("aria-disabled"), "true");
+    await work.getByRole("combobox", {name:"関係式を加える"}).selectOption("torus");
+    await pause.press("Enter");
+    assert.equal(await pause.textContent(), "再開");
+    await pause.press("Enter");
+    assert.equal(await pause.textContent(), "一時停止");
+    await work.locator("[data-reset]").press("Enter");
+    assert.equal(await pause.getAttribute("aria-disabled"), "true");
+    await checkPlayback(page, assert);
     await page.emulateMedia({reducedMotion:"reduce"});
-    await work.locator("[data-reset]").click();
   }
   await settle();
 }

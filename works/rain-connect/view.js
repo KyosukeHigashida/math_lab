@@ -1,3 +1,4 @@
+import { playbackControl } from "../../assets/playback-control.js";
 import { componentColors, components, flood, threshold, thresholds, topologyChange } from './model.js';
 
 const size = 96;
@@ -33,7 +34,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <label for="rain-level-${id}">水準</label>
         <input id="rain-level-${id}" type="range" name="level" min="0" max="1" step=".001" value="${initialLevel}">
         <output for="rain-level-${id}"></output>
-        <button type="button" data-act="pause" disabled>一時停止</button>
+        <button type="button" data-act="pause" aria-disabled="true">一時停止</button>
       </div>
       <p class="rain-status" role="status"></p>
       <div class="rain-pair">
@@ -52,7 +53,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
           <p id="rain-inspect-${id}" class="rain-inspect"></p>
           <label class="rain-edit"><input name="edit" type="checkbox">マスの開閉に介入する</label>
           <p data-edits class="rain-edits"></p>
-          <button type="button" data-act="clear" hidden>介入を取り消す</button>
+          <button type="button" data-act="clear" aria-disabled="true">介入を取り消す</button>
           <details class="rain-legend" open>
             <summary>図の色</summary>
             <ul>
@@ -344,8 +345,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     q('[data-edits]').textContent = editMode.checked
       ? 'マスを押すと開閉を固定。水準を変えても固定は残ります。'
       : edits.size ? `${edits.size} マスを手動で固定中` : '';
-    q('[data-act=clear]').disabled = !edits.size;
-    q('[data-act=clear]').hidden = !editMode.checked && !edits.size;
+    playbackControl(q('[data-act=clear]'), '介入を取り消す', Boolean(edits.size));
   }
 
   function setPhase(stage, text) {
@@ -357,8 +357,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     cancelAnimationFrame(frame);
     running = false;
     paused = false;
-    pause.textContent = '一時停止';
-    pause.disabled = true;
+    playbackControl(pause, '一時停止', false);
     const max = result.groups.sizes[result.groups.largest] ?? 0;
     const spanning = result.spans ? '下端までつながった' : '下端に届いていない';
     root.dataset.result = String(result.spans);
@@ -424,8 +423,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     paused = false;
     elapsed = 0;
     lastTime = null;
-    pause.disabled = false;
-    pause.textContent = '一時停止';
+    playbackControl(pause, '一時停止', true);
     root.dataset.result = 'pending';
     setPhase('opening', cause === 'edit' ? '手動でマスの開閉を変更' : '水準に合わせて開閉が変わる');
     paint({ stage: 'opening', distance: -1, trace: 0, mix: 0 });
@@ -495,7 +493,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   on(slider, 'change', () => { level = Number(slider.value); refresh(); });
   on(editMode, 'change', describeSelection);
   on(q('[name=speed]'), 'change', event => { speed = Number(event.target.value); });
-  on(q('[data-act=clear]'), 'click', () => { edits.clear(); refresh('edit'); });
+  on(q('[data-act=clear]'), 'click', () => { if (edits.size) { edits.clear(); refresh('edit'); } });
   on(q('[data-act=next]'), 'click', () => setTerrain(false));
   on(q('[data-act=reset]'), 'click', () => setTerrain(true));
   on(q('[data-act=hint]'), 'click', event => {
@@ -514,9 +512,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     describeSelection();
   });
   function togglePause() {
+    if (pause.getAttribute('aria-disabled') === 'true') return;
     if (!running) return;
     paused = !paused;
-    pause.textContent = paused ? '再開' : '一時停止';
+    playbackControl(pause, paused ? '再開' : '一時停止', true);
     if (paused) cancelAnimationFrame(frame);
     else { lastTime = null; frame = requestAnimationFrame(tick); }
   }

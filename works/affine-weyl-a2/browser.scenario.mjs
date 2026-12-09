@@ -1,3 +1,5 @@
+import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
+
 export default async function ({ page, work, assert, settle, width, browserName }) {
   const initial = await work.getAttribute('data-tile');
   const edge = i=>work.locator(`[data-mirror="${i}"]`);
@@ -70,6 +72,9 @@ export default async function ({ page, work, assert, settle, width, browserName 
 
   await work.locator('[data-reset]').click();
   await page.emulateMedia({reducedMotion:'no-preference'});
+  const pause = work.locator('[data-pause]');
+  await observePlayback(work, ['[data-pause]', '[data-reset]'], ['.weyl-toolbar']);
+  assert.equal(await pause.getAttribute('aria-disabled'), 'true');
   await edge(2).click();
   await page.waitForFunction(()=>document.querySelector('[data-example]').dataset.moving==='true');
   await edge(2).evaluate(e=>e.dispatchEvent(new MouseEvent('click',{bubbles:true})));
@@ -79,12 +84,15 @@ export default async function ({ page, work, assert, settle, width, browserName 
   assert.equal(await work.locator('[data-fold]').innerHTML(),fold);
   await work.locator('[data-pause]').click();
   await page.waitForFunction(()=>document.querySelector('[data-example]').dataset.steps==='1');
+  assert.equal(await pause.getAttribute('aria-disabled'), 'true');
+  assert(await pause.evaluate(button => document.activeElement === button));
   await edge(0).click();
   await work.locator('[data-reset]').click();
   await page.waitForTimeout(600);
   assert.equal(await work.getAttribute('data-steps'),'0');
   assert.equal(await work.getAttribute('data-visited'),'1');
   assert.equal(await work.getAttribute('data-tile'),initial);
+  await checkPlayback(page, assert);
   await page.emulateMedia({reducedMotion:'reduce'});
   await settle();
 }

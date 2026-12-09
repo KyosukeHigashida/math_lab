@@ -60,3 +60,5 @@
 @media (max-width: 520px) {
   .glue-loom .glue-next, .glue-loom .glue-status { min-block-size: 2lh; }
 }
+
+.glue-loom [data-pause] { inline-size: 5em; }

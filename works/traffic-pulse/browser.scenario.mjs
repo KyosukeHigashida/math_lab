@@ -1,3 +1,4 @@
+import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
 export default async function ({ page, work, assert }) {
   const road = work.locator('[data-road]');
   const bounds = await road.boundingBox();
@@ -20,27 +21,7 @@ export default async function ({ page, work, assert }) {
   assert.equal(await work.getAttribute('data-tracked-car'), '21');
   assert.equal(await work.getAttribute('data-track-length'), '2');
   await work.getByRole('combobox', { name: '速さ' }).selectOption('210');
-  await work.evaluate(async root => {
-    await document.fonts.ready;
-    const nodes = [root.querySelector('canvas'), root.querySelector('[data-play]'),
-      root.querySelector('[data-reset]'), document.querySelector('.work-interpretation')];
-    const measure = () => nodes.flatMap(node => {
-      const { x, y, width, height } = node.getBoundingClientRect();
-      return [x + scrollX, y + scrollY, width, height];
-    });
-    const baseline = measure();
-    let frame;
-    let maximum = 0;
-    const sample = () => {
-      maximum = Math.max(maximum, ...measure().map((value, index) => Math.abs(value - baseline[index])));
-      frame = requestAnimationFrame(sample);
-    };
-    sample();
-    window.endRoadStability = () => {
-      cancelAnimationFrame(frame);
-      return maximum;
-    };
-  });
+  await observePlayback(work, ['[data-play]', '[data-reset]'], ['canvas']);
   await work.getByRole('button', { name: '走らせる' }).click();
   await page.waitForFunction(previous => {
     const data = document.querySelector('[data-example]').dataset;
@@ -56,9 +37,10 @@ export default async function ({ page, work, assert }) {
   await road.press('KeyT');
   assert.equal(await work.getAttribute('data-tracked-car'), '12');
   assert.equal(await work.getAttribute('data-track-length'), '1');
-  await page.evaluate(() => new Promise(requestAnimationFrame));
-  const maximum = await page.evaluate(() => window.endRoadStability());
-  assert(maximum <= 1, `road, controls and interpretation moved by ${maximum} CSS px`);
+  await work.locator('[data-play]').press('Enter');
+  await page.waitForFunction(() => Number(document.querySelector('[data-example]').dataset.tick) > 1);
+  await work.locator('[data-reset]').press('Enter');
+  await checkPlayback(page, assert);
   await road.press('Space');
   await road.press('Space');
   await road.scrollIntoViewIfNeeded();

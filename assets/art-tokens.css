@@ -52,3 +52,7 @@
 [data-example] [data-control]:not(:disabled):hover { text-decoration: underline; text-underline-offset: .3em; }
 [data-example] [data-control]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 [data-example] [data-control]:disabled { opacity: .5; cursor: default; }
+
+/* Availability is visible without a fade or loss of keyboard focus. */
+[data-example] button[data-playback-control][aria-disabled="true"] { color: #696960; cursor: default; }
+[data-example] [data-control="primary"][data-playback-control][aria-disabled="true"] { background: #e7e5de; }

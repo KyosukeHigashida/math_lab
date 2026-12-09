@@ -1,3 +1,5 @@
+import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
+
 export default async function ({page,work,assert,browserName,width,settle}) {
   const rods = work.locator('[data-rod]');
   const tray = work.locator('.fr-tray');
@@ -68,19 +70,45 @@ export default async function ({page,work,assert,browserName,width,settle}) {
   await work.locator('[data-unpin]').click();
   assert.equal(await work.locator('[data-pinned]').textContent(), '—');
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await rods.first().press('Enter');
+  const pause = work.locator('[data-pause]'), reset = work.locator('[data-reset]');
+  await pause.scrollIntoViewIfNeeded();
+  const observe = () => observePlayback(work, ['[data-pause]', '[data-reset]'],
+    ['.fr-stage', '.fr-controls', '[data-status]'], ['[data-status]']);
+  assert.equal(await pause.getAttribute('aria-disabled'), 'true');
+  await observe();
   await rods.first().press('Enter');
   assert.equal(await phase(),'joining');
-  await work.locator('[data-pause]').click();
-  const held = await work.locator('[data-artwork]').innerHTML();
-  await page.waitForTimeout(160);
-  assert.equal(await work.locator('[data-artwork]').innerHTML(),held);
-  await work.locator('[data-pause]').click();
+  assert.equal(await pause.getAttribute('aria-disabled'), 'false');
+  await page.waitForSelector('[data-phase="sum"]');
+  await page.waitForSelector('[data-phase="shifting"]');
   await page.waitForSelector('[data-phase=ready][data-pair="1,2"]');
-  await rods.last().press('Enter');
-  await work.locator('[data-reset]').click();
-  assert.equal(await phase(),'ready');
-  assert.equal(await work.getAttribute('data-pair'),'1,1');
+  assert.equal(await pause.getAttribute('aria-disabled'), 'true');
+  const natural = await checkPlayback(page, assert);
+  assert.deepEqual(natural.labels, [], 'the stopping action stays the same across mathematical phases');
+  assert.equal(natural.text.length, 1, 'announce only the completed step');
+
+  await reset.click();
+  await observe();
+  const artwork = work.locator('[data-artwork]');
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await rods.last().press('Enter');
+    await pause.press('Enter');
+    assert.equal(await pause.textContent(), '再開');
+    assert(await pause.evaluate(button => button === document.activeElement));
+    const held = await artwork.innerHTML();
+    await page.waitForTimeout(80);
+    assert.equal(await artwork.innerHTML(), held);
+    await pause.press('Enter');
+    assert.equal(await pause.textContent(), '一時停止');
+    await reset.press('Enter');
+    assert.equal(await phase(),'ready');
+    assert.equal(await work.getAttribute('data-pair'),'1,1');
+    assert.equal(await pause.getAttribute('aria-disabled'), 'true');
+  }
+  const interrupted = await checkPlayback(page, assert);
+  assert.deepEqual(interrupted.labels.map(change => change.label), ['再開','一時停止','再開','一時停止']);
   await page.emulateMedia({reducedMotion:'reduce'});
+  assert(await pause.isVisible());
+  assert.equal(await pause.getAttribute('aria-disabled'), 'true');
   await settle();
 }

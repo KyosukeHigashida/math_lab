@@ -69,3 +69,5 @@
 @media (max-width: 719px) {
   .hanoi-example .hanoi-board { width: min(100%, 410px); margin-inline: auto; }
 }
+
+.hanoi-example [data-play] { inline-size: 7.5rem; }

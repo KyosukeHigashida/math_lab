@@ -1,3 +1,4 @@
+import { playbackControl } from "../../assets/playback-control.js";
 import { initial, mod, turn, defects, analyze, trace } from './model.js';
 
 const colors = ['#e5b161', '#68a6a2', '#ad95d5'];
@@ -37,7 +38,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <label><input data-remove type="checkbox">縫い目を外す</label>
       <label>探索速度 <select data-speed><option value="1">標準</option><option value="0.5">ゆっくり</option><option value="2">速い</option></select></label>
       <button data-prove type="button">全体を合わせてみる</button>
-      <button data-pause type="button" disabled>停止</button>
+      <button data-pause type="button" aria-disabled="true">停止</button>
       <button data-reset type="button">初めに戻す</button>
     </div>
     <p class="glue-help">盤を押して色を回し、点線を押してつなぎます。縫い目を選び、色片を中央の重なりへ運びます。拡大図で別の色の対応にも変えられます。盤から隣の盤へなぞると、対応のずれを持ち運びます。キーボードは Enter で選択、盤の Shift＋Enter で経路に追加、拡大図の矢印キーで色を移動し、Enterで送り元・送り先を選びます。</p>
@@ -62,14 +63,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     cancelAnimationFrame(frame);
     animation = null;
     paused = false;
-    pause.disabled = true;
-    pause.textContent = '停止';
+    playbackControl(pause, '停止', false);
     path = [];
     trial = null;
     witness = null;
     proofStep = 0;
     seamSource = null;
-    prove.disabled = false;
+    playbackControl(prove, '全体を合わせてみる', true);
     root.dataset.proof = '';
     root.dataset.walk = '0';
     routeLabel.textContent = '';
@@ -158,12 +158,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.defects = count;
     root.dataset.solutions = analysis.solutions;
     root.dataset.gauge = String(gauge);
-    status.textContent = root.dataset.proof === 'obstructed'
+    const summary = root.dataset.proof === 'obstructed'
       ? `木を合わせたあとに残る不整合は ${count} 本。`
       : gauge
       ? `座標を付け替え中。ずれのある縫い目は ${count} 本。`
       : count ? `まだ合っていない縫い目は ${count} 本。`
       : '今ある縫い目はすべて合っています。';
+    if (!animation && status.textContent !== summary) status.textContent = summary;
     next.hidden = !triedTurn || (highlighting && next.hidden);
     const question = state.edges.length < p.length * (p.length - 1) / 2
       ? '輪を閉じても、全部合わせられる？ 未接続の細い点線を押してみよう。'
@@ -229,13 +230,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function startProof() {
+    if (prove.getAttribute("aria-disabled") === "true") return;
     clearTrace();
     const analysis = analyze(state.n, state.edges);
     trial = { ...state, x: [...state.x] };
     animation = { kind: 'proof', analysis, elapsed: 0, last: null };
-    prove.disabled = true;
-    pause.disabled = false;
+    playbackControl(prove, '全体を合わせてみる', false);
+    playbackControl(pause, '停止', true);
     root.dataset.proof = 'assigning';
+    routeLabel.textContent = '木に沿って盤を合わせています。';
     if (motion.matches) animate(0); else frame = requestAnimationFrame(animate);
   }
 
@@ -252,7 +255,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         }
       }
       draw();
-      routeLabel.textContent = `木をたどり、盤を ${proofStep} / ${state.n} 枚合わせた。`;
+
     }
     if (desired === analysis.assignments.length && (motion.matches || elapsed >= desired * 470)) {
       state = trial;
@@ -263,8 +266,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         selected = [Math.min(a, b), Math.max(a, b)];
       }
       animation = null;
-      pause.disabled = true;
-      prove.disabled = false;
+      playbackControl(pause, '停止', false);
+      playbackControl(prove, '全体を合わせてみる', true);
       root.dataset.proof = witness ? 'obstructed' : 'matched';
       draw();
       routeLabel.textContent = witness
@@ -317,7 +320,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         ? `出発点に帰りました。${total ? `${total} 目盛りのずれが残りました。` : 'ずれはありません。'}`
         : `終点まで運んだずれは ${total} 目盛り。`;
       animation = null;
-      pause.disabled = true;
+      playbackControl(pause, '停止', false);
       return;
     }
     const { from, to } = route.steps[index];
@@ -345,7 +348,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const route = trace(state.edges, path);
     if (!route?.steps.length || animation) return;
     animation = { route, last: null, elapsed: 0, step: -1 };
-    pause.disabled = false;
+    playbackControl(pause, '停止', true);
     if (motion.matches) animate(0);
     else frame = requestAnimationFrame(animate);
   }
@@ -531,7 +534,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function togglePause() {
     if (!animation) return;
     paused = !paused;
-    pause.textContent = paused ? '再開' : '停止';
+    playbackControl(pause, paused ? '再開' : '停止', true);
     if (paused) cancelAnimationFrame(frame);
     else { animation.last = null; frame = requestAnimationFrame(animate); }
   }

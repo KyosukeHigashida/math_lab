@@ -1,3 +1,4 @@
+import { playbackControl } from "../../assets/playback-control.js";
 import { origin, reflect, key, center, wallCounts, galleryLength, orientation, shortestWord, trace } from './model.js';
 
 const width=720, height=495, naturalScale=195;
@@ -31,8 +32,8 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     <div class="weyl-counts"><span>歩いた回数 <strong data-steps>0</strong></span><span>最短距離 <strong data-length>0</strong></span></div>
     <button type="button" data-undo disabled>一手戻る</button>
     <button type="button" data-save hidden>Aを残してBを歩く</button>
-    <button type="button" data-restart hidden>Bを出発点に戻す</button>
-    <button type="button" data-pause hidden>折り返しを止める</button>
+    <button type="button" data-restart disabled>Bを出発点に戻す</button>
+    <button type="button" data-pause aria-disabled="true">折り返しを止める</button>
     <button type="button" data-reset>最初に戻る</button>
   </div>
   <div class="weyl-word"><span data-active-label>経路A</span> <span data-word data-tex="\\mathrm{id}"></span></div>
@@ -199,8 +200,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     layer('undo').disabled=!word.length;
     layer('save').hidden=Boolean(saved);
     layer('save').disabled=!word.length;
-    layer('restart').hidden=!saved;
-    layer('restart').disabled=!word.length;
+    layer('restart').disabled=!saved || !word.length;
     layer('reset').textContent=saved?'A・Bを初期化':'最初に戻る';
     layer('comparison').dataset.empty=String(!previous);
     layer('active-label').textContent=saved?'実線 · 経路B':'実線 · 経路A';
@@ -223,8 +223,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     frame=0;
     animation=null;
     paused=false;
-    pause.hidden=true;
-    pause.textContent='折り返しを止める';
+    playbackControl(pause, '折り返しを止める', false);
     root.dataset.moving='false';
     delete layer('mirrors').querySelector('[data-accepted]')?.dataset.accepted;
     svg.removeAttribute('aria-busy');
@@ -281,7 +280,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     root.dataset.moving='true';
     layer('mirrors').querySelector(`[data-mirror="${mirror}"]`).dataset.accepted='true';
     svg.setAttribute('aria-busy','true');
-    pause.hidden=false;
+    playbackControl(pause, '折り返しを止める', true);
     frame=requestAnimationFrame(animate);
   }
 
@@ -360,8 +359,9 @@ export async function mount(root, {math = window.SiteMath} = {}) {
   pause.addEventListener('click',()=>{
     if(!animation)return;
     paused=!paused;
-    if(paused){cancelAnimationFrame(frame);animation.last=null;pause.textContent='折り返しを再開';}
-    else{pause.textContent='折り返しを止める';frame=requestAnimationFrame(animate);}
+    if(paused){cancelAnimationFrame(frame);animation.last=null;}
+    else frame=requestAnimationFrame(animate);
+    playbackControl(pause, paused ? '折り返しを再開' : '折り返しを止める', true);
   },{signal});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden&&animation&&!paused)pause.click();

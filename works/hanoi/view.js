@@ -1,3 +1,4 @@
+import { playbackControl } from "../../assets/playback-control.js";
 import { subgraph, key, moves, shortestRoute } from "./model.js";
 
 const side = 440;
@@ -167,8 +168,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function updateControls() {
-    play.textContent = run ? (run.paused ? "再開" : "一時停止") : "自動ソルブ";
-    play.disabled = Boolean(!run && (step || key(current) === key(goal)));
+    playbackControl(play, run ? (run.paused ? "再開" : "一時停止") : "自動ソルブ", Boolean(run) || !step && key(current) !== key(goal));
     root.dataset.playback = run ? (run.paused ? "paused" : "playing") : "idle";
   }
 

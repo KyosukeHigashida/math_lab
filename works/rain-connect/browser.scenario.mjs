@@ -1,3 +1,4 @@
+import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
 export default async function ({ page, work, assert, browserName, width }) {
   const map = work.locator('[data-map]');
   const water = work.locator('[name=level]');
@@ -37,6 +38,9 @@ export default async function ({ page, work, assert, browserName, width }) {
   assert.equal(await level(), '0.54');
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const pause = work.locator('[data-act=pause]'), reset = work.locator('[data-act=reset]');
+  const observe = () => observePlayback(work, ['[data-act=pause]', '[data-act=clear]', '[data-act=reset]'], ['[data-map]', '[data-detail]']);
+  await observe();
   const stability = await work.evaluate(async root => {
     await document.fonts.ready;
     const field = root.querySelector('[name=level]');
@@ -70,6 +74,17 @@ export default async function ({ page, work, assert, browserName, width }) {
   assert(stability.phases.some(phase => phase !== 'settled'), 'sampled the animated transition');
   assert(stability.maximum <= 1, JSON.stringify(stability));
   assert.equal(stability.updates, 1, 'announce only the settled water level');
+  await checkPlayback(page, assert);
+  await observe();
+  await water.fill('0.54');
+  await page.waitForFunction(() => document.querySelector('[data-example]').dataset.phase !== 'settled');
+  await pause.press('Enter');
+  assert.equal(await pause.textContent(), '再開');
+  await pause.press('Enter');
+  await reset.press('Enter');
+  assert.equal(await pause.getAttribute('aria-disabled'), 'true');
+  await checkPlayback(page, assert);
+  await setLevel('0.62');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   assert.equal(await work.getAttribute('data-result'), 'true');
   const firstPath = await work.getAttribute('data-first-path');

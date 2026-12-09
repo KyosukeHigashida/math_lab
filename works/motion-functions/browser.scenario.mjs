@@ -1,3 +1,4 @@
+import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
 export default async function ({ page, work, assert }) {
   const curve = work.locator("[data-position]");
   const before = await curve.getAttribute("d");
@@ -20,6 +21,8 @@ export default async function ({ page, work, assert }) {
   assert.match(await work.locator("[data-edit-label]").textContent(), /差 -0\./);
   await work.getByRole("slider", { name: "時刻", exact: true }).press("End");
   assert.equal(await work.getAttribute("data-time"), "1");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await observePlayback(work, ['[data-play]', '[data-reset]'], ['.mf-controls']);
   await work.getByRole("button", { name: "再生", exact: true }).click();
   await page.waitForFunction(() => {
     const t = Number(document.querySelector("[data-example]").dataset.time);
@@ -30,4 +33,10 @@ export default async function ({ page, work, assert }) {
   assert.equal(await curve.getAttribute("d"), before);
   assert.equal(await work.locator("[data-edit-before]").getAttribute("d"), null);
   assert.equal(await work.getAttribute("data-time"), "0");
+  await work.getByRole("slider", { name: "時刻", exact: true }).fill("0.97");
+  await work.locator("[data-play]").click();
+  await page.waitForSelector('[data-example][data-playing="false"][data-time="1"]');
+  await checkPlayback(page, assert);
+  await work.locator("[data-reset]").click();
+  await page.emulateMedia({ reducedMotion: "reduce" });
 }

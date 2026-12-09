@@ -1,3 +1,4 @@
+import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
 import { check } from './browser-check.mjs';
 
 export default async function ({ page, work, settle, width, browserName, assert }) {
@@ -93,5 +94,21 @@ export default async function ({ page, work, settle, width, browserName, assert 
     for (const index of order) await work.locator(`[data-node="${index}"]`).press('Shift+Enter');
     await page.waitForFunction(value => document.querySelector('.glue-route').textContent.includes(`${value} 目盛りのずれ`), offset);
   }
+  await work.locator('[data-reset]').press('Enter');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const pause = work.locator('[data-pause]'), prove = work.locator('[data-prove]');
+  const reset = work.locator('[data-reset]');
+  await observePlayback(work, ['[data-pause]', '[data-reset]', '[data-prove]'], ['.glue-controls']);
+  await prove.press('Enter');
+  await page.waitForSelector('[data-example][data-proof="matched"]');
+  assert.equal(await pause.getAttribute('aria-disabled'), 'true');
+  await prove.press('Enter');
+  await pause.press('Enter');
+  assert.equal(await pause.textContent(), '再開');
+  await pause.press('Enter');
+  await reset.press('Enter');
+  assert.equal(await work.getAttribute('data-proof'), '');
+  await checkPlayback(page, assert);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await settle();
 }

@@ -98,3 +98,5 @@
 @media (max-width: 520px) {
   .sand-landscape .sand-reading { grid-template-columns: 1fr; }
 }
+
+[data-example="sand-echo"] [data-pause] { inline-size: 7em; }
