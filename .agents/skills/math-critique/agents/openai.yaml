@@ -1,0 +1,4 @@
+interface:
+  display_name: "Math Lab 批評"
+  short_description: "Review a Math Lab work through independent browser use"
+  default_prompt: "$math-critique で、指定した作品を初見の操作から批評してください。"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Math Lab 企画"
+  short_description: "Find and evaluate ideas for mathematical experiences"
+  default_prompt: "$math-ideation で、不変量を自分で発見できる企画を検討してください。"

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Math Lab 制作"
+  short_description: "Build and verify a Math Lab work from its specification"
+  default_prompt: "$math-production で、指定した作品の仕様を実装して検証してください。"

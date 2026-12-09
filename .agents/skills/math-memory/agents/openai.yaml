@@ -1,0 +1,4 @@
+interface:
+  display_name: "Math Lab 知識整理"
+  short_description: "Preserve source and approval in reusable production notes"
+  default_prompt: "$math-memory で、この制作記録から再利用できる知識を抽出してください。"
