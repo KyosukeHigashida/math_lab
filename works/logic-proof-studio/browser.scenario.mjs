@@ -22,6 +22,9 @@ export default async function ({ work, assert, perform }) {
   await action('[data-source="2"]');
   assert.equal(await stage.getAttribute('data-solved'), 'true');
   await action('[data-reset]');
+  await perform(() => work.locator('[data-rule=arrowI]').dragTo(work.locator('[data-port=""]')));
+  assert.equal(await work.locator('.ps-room').count(), 1);
+  await action('[data-reset]');
   const reset = await stage.boundingBox();
   assert.equal(reset.width, size.width);
   assert.equal(reset.height, size.height);
