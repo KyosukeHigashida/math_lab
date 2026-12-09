@@ -169,7 +169,7 @@ export function solve(bench) {
   }
   for (const [key, constraint] of Object.entries(bench.pins)) {
     const block = bench.blocks[key.split('/')[0]];
-    requireConnection(block && concrete(constraint), 'formula', '具体的な式を指定してください。');
+    requireConnection(block && specifiedSlots(bench, block).has(key), 'formula', '式指定の位置を確認してください。');
     equations.push([variable(key), constraint]);
   }
   return unify(equations);
@@ -239,7 +239,11 @@ const frameOps = new Map([['and','∧'], ['or','∨'], ['arrow','→'], ['not','
 
 export function expressionPiece(bench, id) {
   if (id.startsWith('atom:')) return atom(id.slice(5));
-  if (id.startsWith('scrap:')) return bench.scraps.find(part => part.id === id.slice(6))?.type;
+  if (id.startsWith('scrap:')) {
+    const [piece, path = ''] = id.slice(6).split(':');
+    const root = bench.scraps.find(part => part.id === piece)?.type;
+    return [...path].reduce((term, side) => term?.[side === 'l' ? 'left' : 'right'], root);
+  }
   if (id.startsWith('given:')) return assumptionType(bench, id.slice(6));
   const op = frameOps.get(id.slice(6));
   if (!op) return null;
@@ -251,43 +255,84 @@ function freshExpression(bench, term) {
   return term.left ? operator(term.op, freshExpression(bench, term.left), freshExpression(bench, term.right)) : term;
 }
 
-export function placeExpression(bench, id, target) {
-  const expression = expressionPiece(bench, id);
-  requireConnection(expression, 'formula', '持った式部品を確認してください。');
-  if (target === 'tray') {
-    bench.scraps.push({ id: 'f' + bench.next++, type: freshExpression(bench, expression) });
-    return;
+export function specifiedSlots(bench, block) {
+  const { output, inputs } = blockType(bench, block);
+  const keys = metanames(output);
+  for (const { type, assumption } of inputs) {
+    metanames(type, keys);
+    if (assumption) metanames(assumption, keys);
   }
+  return new Set([...keys].filter(key => key.startsWith(block.id + '/')));
+}
+
+function saveExpression(bench, type) {
+  const id = 'f' + bench.next++;
+  bench.scraps.push({ id, type });
+  return id;
+}
+
+function replaceTerm(term, path, value) {
+  if (!path) return value;
+  requireConnection(term?.left && /^[lr]+$/.test(path), 'formula', '式の部分を選んでください。');
+  return path[0] === 'l'
+    ? operator(term.op, replaceTerm(term.left, path.slice(1), value), term.right)
+    : operator(term.op, term.left, replaceTerm(term.right, path.slice(1), value));
+}
+
+export function detachPin(bench, key) {
+  const expression = bench.pins[key];
+  requireConnection(expression, 'formula', '式指定を選んでください。');
+  delete bench.pins[key];
+  return { expression, scrap: saveExpression(bench, expression) };
+}
+
+export function placeExpression(bench, id, target, { copy = false } = {}) {
+  const expression = expressionPiece(bench, id);
+  requireConnection(expression, 'formula', '持った式を確認してください。');
+  const [source, sourcePath = ''] = id.startsWith('scrap:') ? id.slice(6).split(':') : [];
+  const sourceScrap = bench.scraps.find(part => part.id === source);
   if (target === 'goal' || target === 'context') {
-    requireConnection(bench.task === 'free' && concrete(expression), 'formula', '具体的な式を自由制作の欄へ置きます。');
+    requireConnection(bench.task === 'free' && concrete(expression), 'formula', '完成した式を置いてください。');
     if (target === 'goal') {
-      requireConnection(!bench.edges[goalPort], 'occupied', '目標から証明を引き抜いてから式を変更します。');
+      requireConnection(!bench.edges[goalPort], 'occupied', '目標の接続を先に外してください。');
       bench.goal = expression;
     } else bench.context.push({ id: 'given' + bench.next++, type: expression });
-    return;
+    return { expression };
   }
   if (target.startsWith('pin:')) {
     const key = target.slice(4);
     const block = bench.blocks[key.split('/')[0]];
-    requireConnection(block && metanames(blockType(bench, block).output).has(key) && concrete(expression),
-      'formula', '具体的な式を式指定へ置きます。');
-    requireConnection(!Object.hasOwn(bench.pins, key), 'occupied', '式指定は先に引き抜きます。');
-    bench.pins[key] = expression;
-    return;
+    requireConnection(block && specifiedSlots(bench, block).has(key), 'formula', '式を置く箇所を選んでください。');
+    const earlier = bench.pins[key];
+    if (earlier) saveExpression(bench, earlier);
+    bench.pins[key] = freshExpression(bench, expression);
+    return { expression, displaced: Boolean(earlier) };
   }
-  const [piece, path] = target.split(':');
-  const scrap = bench.scraps.find(part => part.id === piece);
-  requireConnection(scrap, 'formula', '式の型枠へ置きます。');
-  function fill(type, remaining) {
-    if (!remaining) {
-      requireConnection(type.meta, 'occupied', '空いた型枠へ置きます。');
-      return freshExpression(bench, expression);
+  if (target === 'tray') {
+    if (sourceScrap && !sourcePath && !copy) return { expression, scrap: source };
+    const scrap = saveExpression(bench, copy ? freshExpression(bench, expression) : expression);
+    if (sourceScrap && !copy) {
+      sourceScrap.type = replaceTerm(sourceScrap.type, sourcePath, variable('f' + bench.next++ + '/X'));
+    } else if (!sourceScrap) {
+      bench.scraps.at(-1).type = freshExpression(bench, expression);
     }
-    return remaining[0] === 'l'
-      ? operator(type.op, fill(type.left, remaining.slice(1)), type.right)
-      : operator(type.op, type.left, fill(type.right, remaining.slice(1)));
+    return { expression, scrap };
   }
-  scrap.type = fill(scrap.type, path);
+  const [piece, path = ''] = target.split(':');
+  const scrap = bench.scraps.find(part => part.id === piece);
+  requireConnection(scrap, 'formula', '式の型枠を選んでください。');
+  requireConnection(!source || source !== piece || (!path.startsWith(sourcePath) && !sourcePath.startsWith(path)),
+    'cycle', '同じ式をその内側には置けません。');
+  const old = expressionPiece(bench, 'scrap:' + target);
+  requireConnection(old, 'formula', '式の部分を選んでください。');
+  const inserted = !sourceScrap || copy ? freshExpression(bench, expression) : expression;
+  if (sourceScrap && !copy) {
+    if (sourcePath) sourceScrap.type = replaceTerm(sourceScrap.type, sourcePath, variable('f' + bench.next++ + '/X'));
+    else bench.scraps = bench.scraps.filter(part => part !== sourceScrap);
+  }
+  scrap.type = replaceTerm(scrap.type, path, inserted);
+  if (!old.meta) saveExpression(bench, old);
+  return { expression: inserted, displaced: !old.meta };
 }
 
 export function proofAt(bench, id, bindings) {

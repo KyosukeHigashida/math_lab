@@ -1,15 +1,21 @@
 import { parse, tasks } from './model.js';
-import { addBlock, assumptionType, blockType, concrete, connect, copyAssembly, destination, expressionPiece, goalPort, inPort,
+import { addBlock, assumptionType, blockType, concrete, connect, copyAssembly, destination, detachPin, expressionPiece, goalPort, inPort,
   moveAssembly, newBench, placeExpression, proofAt, requireConnection, rootScope, rules, substitute, variable,
   transaction, unplug } from './media/connection.js';
 import { boardPiece, formula, input, output, shelfPiece } from './media/pieces.js';
 
+import { proximity, visibleBounds } from './media/proximity.js';
+
 const free = 'free';
 const control = (name, label) => `<button type="button" data-action="${name}" data-control="quiet">${label}</button>`;
-const interactive = '[data-shelf],[data-ref],[data-port],[data-move],[data-slot],[data-loose],[data-formula-source],[data-formula-target],[data-unpin],[data-copy]';
+const interactive = '[data-shelf],[data-ref],[data-port],[data-move],[data-slot],[data-loose],[data-formula-source],[data-formula-target],[data-pin-control],[data-copy]';
 const from = (bench, id) => Object.keys(bench.edges).find(port => bench.edges[port] === id);
 const at = (element, source = false) => {
-  const node = element?.closest(interactive);
+  let node = element?.closest(interactive);
+  if (source && (!node || node.hasAttribute('data-loose'))) {
+    node = element?.closest('[data-piece]')?.querySelector('.ps-handle,.ps-peg');
+  }
+  if (source && node?.dataset.slot && !node.dataset.pinControl) node = node.parentElement.closest('[data-port],[data-ref]');
   if (!node) return null;
   const data = node.dataset;
   const scope = node.closest('[data-room]')?.dataset.room ?? rootScope;
@@ -18,8 +24,9 @@ const at = (element, source = false) => {
   if (data.copy) return { kind: 'copy', id: data.copy, scope, node };
   if (data.move) return { kind: 'move', id: data.move, scope, node };
   if (data.port) return { kind: data.side, id: data.port, scope, node };
+  if (data.pinControl) return { kind: 'pin', id: data.pinControl, scope, node };
   if (data.slot) return { kind: 'slot', id: data.slot, scope, node };
-  if (data.unpin !== undefined) return { kind: 'unpin', node };
+  if (!source && data.formulaTarget) return { kind: 'formulaTarget', id: data.formulaTarget, node };
   if (data.formulaSource) return { kind: 'formula', id: data.formulaSource, node };
   if (data.formulaTarget) return { kind: 'formulaTarget', id: data.formulaTarget, node };
   if (!source && data.loose !== undefined) return { kind: 'room', scope, node };
@@ -39,7 +46,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let picked = null;
   let suppressClick = 0;
   let message = '';
-  let palette = 'rules';
   let zoom = false;
   const folded = new Set();
   let frame = 0;
@@ -57,17 +63,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <label class="ps-classical"><input type="checkbox" data-classical> 古典</label>
       ${control('undo', '戻す')}${control('redo', 'やり直す')}${control('reset', 'リセット')}${control('zoom', '拡大')}
     </div>
-    <div class="ps-goal" data-room="${rootScope}"></div>
+    <div class="ps-givens" data-room="${rootScope}"></div>
+    <div class="ps-kit">
+      <div class="ps-shelf" tabindex="0" aria-label="推論規則"></div>
+      <div class="ps-expressions" tabindex="0" aria-label="式部品"></div>
+    </div>
     <div class="ps-bench" data-room="${rootScope}" data-loose tabindex="0" aria-label="作業盤">
       <div class="ps-workpieces"></div>
       <div class="ps-landing" data-loose tabindex="0" aria-label="作業盤の余白"></div>
     </div>
-    <div class="ps-kit">
-      <div class="ps-kit-heading"><span>部品棚</span><div data-control-strip>
-        ${control('rules', '証明部品')}${control('formulas', '式部品')}
-      </div></div>
-      <div class="ps-shelf" tabindex="0" aria-label="部品棚"></div>
-    </div>
+    <div class="ps-goal" data-room="${rootScope}"></div>
     <div class="ps-readout"><p class="ps-notice" role="status"></p></div>
     <details class="ps-settings"><summary>自由制作の設定</summary><form>
       <label>仮定 <input name="context" placeholder="式を読点で区切る"></label>
@@ -81,6 +86,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const pile = root.querySelector('.ps-workpieces');
   const shelf = root.querySelector('.ps-shelf');
   const goal = root.querySelector('.ps-goal');
+  const givens = root.querySelector('.ps-givens');
+  const expressions = root.querySelector('.ps-expressions');
   const ghost = root.querySelector('.ps-ghost');
   const preview = root.querySelector('.ps-preview');
   const notice = root.querySelector('.ps-notice');
@@ -90,7 +97,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function scopeRefs(bench, bindings, scope) {
     const list = scope === rootScope ? bench.context : [{ id: scope, type: assumptionType(bench, scope) }];
     return list.map(({id, type}) => `<div class="ps-assumption" data-assumption="${id}">
-      <span class="ps-woodlabel">仮定</span>${output(type, bindings, `data-ref="${id}"`, '仮定 ' + id)}
+      ${output(type, bindings, `data-ref="${id}"`, '仮定', id === scope && scope !== rootScope ? id.split(':')[0] : '')}
     </div>`).join('');
   }
 
@@ -109,12 +116,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         continue;
       }
       chambers.push(`<section class="ps-room" data-work-surface="局所仮定の有効範囲" data-room="${port}" data-folded="${folded.has(port)}" data-loose aria-label="仮定の箱 ${i + 1}">
-        <div class="ps-room-head"><span>${block.rule === 'orE' ? (i === 1 ? '左の枝' : '右の枝') : '仮定の箱'}</span>${scopeRefs(bench, bindings, port)}
+        <div class="ps-room-head">${scopeRefs(bench, bindings, port)}
           <button class="ps-fold" type="button" data-fold="${port}" aria-label="箱を開閉" aria-expanded="${!folded.has(port)}">${folded.has(port) ? '+' : '−'}</button></div>
         <div class="ps-room-pieces">${scopeParts(bench, bindings, port, visited)}</div>
         ${source ? bench.blocks[source].scope === port ? renderPiece(bench, bindings, source, visited)
           : `<div class="ps-crossing">${formula(blockType(bench, bench.blocks[source]).output, bindings)}</div>` : ''}
-        <div class="ps-room-socket">${input(socket.type, bindings, `data-port="${port}" data-side="in"`, '箱の結論', Boolean(source))}</div>
+        <div class="ps-room-socket">${input(socket.type, bindings, `data-port="${port}" data-side="in"`, '箱の結論', Boolean(source), id)}</div>
       </section>`);
     }
     const complete = Boolean(proofAt(bench, id, bindings));
@@ -145,6 +152,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       .map(block => {
         const position = places[block.id];
         const piece = renderPiece(bench, bindings, block.id, visited);
+        if (scope === rootScope && piece) {
+          const index = Number(block.id.slice(1)) - 1;
+          const left = position?.left ?? (index % 3) * 30;
+          const top = position?.top ?? Math.floor(index / 3) * 80;
+          return `<div class="ps-root-placement" style="--ps-left:${left}%;--ps-top:${top}px">${piece}</div>`;
+        }
         return position && piece
           ? `<div class="ps-placement" style="--ps-left:${position.left}%;--ps-top:${position.top}px">${piece}</div>` : piece;
       }).join('');
@@ -154,44 +167,52 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const here = ++revision;
     const { bench, bindings } = state();
     const active = at(document.activeElement, true);
-    const offsets = [board.scrollLeft, board.scrollTop, shelf.scrollLeft, shelf.scrollTop];
+    const boardScroll = [pile.scrollLeft, pile.scrollTop];
+    const rails = [...expressions.children].map(rail => rail.scrollLeft);
+    const offsets = [board.scrollLeft, board.scrollTop, shelf.scrollLeft, expressions.scrollLeft, expressions.scrollTop];
     const scrollRooms = new Map([...root.querySelectorAll('.ps-room')].map(node =>
       [node.dataset.room, [node.scrollLeft, node.scrollTop]]));
     const goalSource = bench.edges[goalPort];
     const solved = Boolean(goalSource && proofAt(bench, goalSource, bindings));
     board.dataset.solved = solved;
+    board.dataset.connected = Boolean(goalSource);
     board.dataset.zoom = zoom;
-    root.dataset.palette = palette;
     root.dataset.proofCount = Object.values(bench.blocks).filter(block =>
       !from(bench, block.id) && proofAt(bench, block.id, bindings)).length;
-    goal.innerHTML = `<div class="ps-givens">${scopeRefs(bench, bindings, rootScope)}</div>
-      <div class="ps-target">${bench.goal ? `<span>目標</span>${input(bench.goal, bindings, goalSource ? 'disabled' : 'data-port="goal" data-side="in"', '目標', !!goalSource)}`
-         : '<span>自由制作</span>'}</div>`;
+    givens.innerHTML = scopeRefs(bench, bindings, rootScope);
+    goal.dataset.complete = solved;
+    goal.dataset.connected = Boolean(goalSource);
+    goal.innerHTML = bench.goal
+      ? `<div class="ps-target">
+        ${input(bench.goal, bindings, 'data-port="goal" data-side="in"', '目標', !!goalSource)}
+        <span class="ps-check" aria-hidden="true">✓</span></div>`
+      : '';
     const visited = new Set();
-    pile.innerHTML = `${goalSource ? `<div class="ps-goal-assembly"><div class="ps-goal-unit">
-      ${renderPiece(bench, bindings, goalSource, visited)}
-      ${input(bench.goal, bindings, 'data-port="goal" data-side="in"', '目標', true)}
-    </div></div>` : ''}
-      ${scopeParts(bench, bindings, rootScope, visited)}`;
-    if (shelf.dataset.palette !== palette || shelf.dataset.classical !== String(bench.classical) || palette === 'formulas') {
-      shelf.dataset.palette = palette;
+    const floorExpressions = bench.scraps.filter(part => state().places[part.id]).map(part => {
+      const pos = state().places[part.id];
+      return `<div class="ps-root-placement ps-expression-placement" style="--ps-left:${pos.left}%;--ps-top:${pos.top}px">${mould(part.type, part.id)}</div>`;
+    }).join('');
+    pile.innerHTML = `${scopeParts(bench, bindings, rootScope, visited)}${floorExpressions}
+      ${goalSource ? `<div class="ps-goal-assembly" data-path="${solved}">${renderPiece(bench, bindings, goalSource, visited)}</div>` : ''}`;
+    if (shelf.dataset.classical !== String(bench.classical)) {
       shelf.dataset.classical = bench.classical;
-      shelf.innerHTML = palette === 'rules' ? Object.keys(rules).filter(rule => rule !== 'dne' || bench.classical).map(shelfPiece).join('')
-        : formulaShelf(bench, bindings);
+      shelf.innerHTML = Object.keys(rules).filter(rule => rule !== 'dne' || bench.classical).map(shelfPiece).join('');
     }
+    expressions.innerHTML = formulaShelf(bench, bindings);
     const text = message || (solved ? '目標の証明が完成しました。' : '部品をつないでみる');
     if (notice.textContent !== text) notice.textContent = text;
     root.querySelector('[data-action=zoom]').setAttribute('aria-pressed', String(zoom));
     root.querySelector('[data-action=undo]').disabled = cursor === 0;
     root.querySelector('[data-action=redo]').disabled = cursor === history.length - 1;
-    root.querySelector('[data-action=rules]').setAttribute('aria-pressed', String(palette === 'rules'));
-    root.querySelector('[data-action=formulas]').setAttribute('aria-pressed', String(palette === 'formulas'));
     select.value = current;
     mode.checked = bench.classical;
     await math.render(root);
     if (here !== revision || controller.signal.aborted) return;
     board.scrollTo(offsets[0], offsets[1]);
-    shelf.scrollTo(offsets[2], offsets[3]);
+    pile.scrollTo(...boardScroll);
+    shelf.scrollLeft = offsets[2];
+    expressions.scrollTo(offsets[3], offsets[4]);
+    [...expressions.children].forEach((rail, i) => { rail.scrollLeft = rails[i] ?? 0; });
     for (const node of root.querySelectorAll('.ps-room')) node.scrollTo(...(scrollRooms.get(node.dataset.room) ?? [0, 0]));
     if (active && !document.activeElement?.closest('[data-example]')) {
       const matching = [...root.querySelectorAll(interactive)].find(node => same(at(node, true), active));
@@ -205,30 +226,54 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       a.side === b.side && a.index?.toString() === b.index?.toString();
   }
 
+  const dock = (id, glyph, name) => `<button class="ps-formula-target" type="button" data-formula-target="${id}" aria-label="${name}">${glyph}</button>`;
+
+  function mould(term, id, path = '') {
+    const key = id + ':' + path;
+    if (term.meta) return dock(key, '<span class="ps-meta"></span>', '空欄');
+    const face = term.left
+      ? `<span class="ps-edit-term">${term.op === '→' && term.right.op === '⊥'
+        ? `<span class="ps-connective" data-expression-grip="${key}">${formula({op:'¬'})}</span>` + mould(term.left, id, path + 'l')
+        : mould(term.left, id, path + 'l') + `<span class="ps-connective" data-expression-grip="${key}">${formula({op:term.op})}</span>` + mould(term.right, id, path + 'r')}</span>`
+      : formula(term);
+    return `<span class="ps-formula-part" role="button" tabindex="0" data-formula-source="scrap:${key}" data-formula-target="${key}">${face}</span>`;
+  }
+
   function formulaShelf(bench, bindings) {
     const tile = (id, type) => `<button class="ps-formula-palette" type="button" data-formula-source="${id}">${formula(type, bindings)}</button>`;
-    const frame = ['and','or','arrow','not'].map(name => 'frame:' + name);
-    const stock = ['A','B','C','P','Q','R','⊥','⊤'].map(name => 'atom:' + name).concat(frame);
-    const dock = (id, text) => `<button class="ps-formula-target" type="button" data-formula-target="${id}">${text}</button>`;
-    function mould(term, id, path = '') {
-      if (term.meta) return dock(id + ':' + path, '空枠');
-      if (!term.left) return formula(term);
-      return `<span class="ps-mould">${mould(term.left, id, path + 'l')}${formula({ op: term.op })}${mould(term.right, id, path + 'r')}</span>`;
-    }
-    return `<div class="ps-formula-zones">${dock('tray', '型枠を置く')}
-      ${bench.task === free ? dock('context','仮定にする') + dock('goal','目標にする') : ''}
-      <button class="ps-formula-target" type="button" data-unpin>式指定を外す</button></div>
-      <div class="ps-formula-stock">${stock.map(id => tile(id, expressionPiece(bench,id))).join('')}</div>
-      <div class="ps-formula-scraps">${bench.scraps.map(part =>
-        concrete(part.type) ? tile('scrap:' + part.id, part.type) : mould(part.type, part.id)).join('')}</div>`;
+    const stock = ['A','B','C','D'].map(name=>'atom:'+name)
+      .concat(['and','or','arrow','not'].map(name => 'frame:' + name),
+        ['P','Q','R','⊥','⊤'].map(name=>'atom:'+name));
+    return `<div class="ps-formula-stock">${stock.map(id => tile(id, expressionPiece(bench, id))).join('')}</div>
+      <div class="ps-formula-scraps">${dock('tray', '＋', '式を置く')}
+      ${bench.task === free ? dock('context', '⊢', '仮定として宣言') + dock('goal', '◎', '目標を設定') : ''}
+      ${Object.entries(bench.pins).map(([key,type])=>`<button class="ps-formula-palette" type="button" data-pin-control="${key}" aria-label="式指定を外す">${formula(type)} ↥</button>`).join('')}
+      ${bench.scraps.filter(part => !state().places[part.id]).map(part => mould(part.type, part.id)).join('')}</div>`;
   }
 
   function simulate(source, target, point) {
     const { bench, places } = state();
     const positions = { ...places };
+    function park(id, node) {
+      const wanted = placement(node, point);
+      const neighbors = Object.entries(positions).filter(([key]) => key !== id && !from(bench, key))
+        .map(([,position]) => position);
+      const occupied = (left, top) => neighbors.some(other =>
+        Math.abs(other.left-left) < 16 && Math.abs(other.top-top) < 75);
+      for (const shift of [0,22,-22,44,-44]) {
+        const left = Math.max(0,Math.min(76,wanted.left+shift));
+        if (!occupied(left,wanted.top)) {
+          positions[id] = { ...wanted, left };
+          return;
+        }
+      }
+      const top = Math.max(wanted.top, ...neighbors.map(other=>other.top+94));
+      positions[id] = { ...wanted, top };
+    }
     const next = transaction(bench, draft => {
       let a = source;
       let b = target;
+      if (a.kind === 'move' && b.kind !== 'room') a = { ...a, kind: 'out' };
       // Pulling a filled socket lifts its existing producer, including the complete subassembly.
       if (a.kind === 'in' && draft.edges[a.id]) a = { kind: 'out', id: draft.edges[a.id], node: a.node };
       if ((a.kind === 'shelf' && a.side === 'in' || a.kind === 'in') &&
@@ -241,27 +286,32 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       }
       const targetScope = b.kind === 'in' ? destination(draft, b.id)?.scope : b.scope;
       if (a.kind === 'formula') {
-        requireConnection(b.kind === 'formulaTarget' || b.kind === 'slot', 'formula', '式は型枠か式指定に置きます。');
-        placeExpression(draft, a.id, b.kind === 'slot' ? 'pin:' + b.id : b.id);
-        return {};
+        requireConnection(['formulaTarget','slot','room'].includes(b.kind), 'formula', '式は型枠か式指定に置きます。');
+        const result = placeExpression(draft, a.id, b.kind === 'room' ? 'tray' :
+          b.kind === 'slot' ? 'pin:' + b.id : b.id, { copy: Boolean(point?.shiftKey) });
+        if (result.scrap && b.kind === 'room' && point) park(result.scrap, b.node);
+        else if (result.scrap && b.id === 'tray') delete positions[result.scrap];
+        return result;
       }
       if (a.kind === 'copy') {
         requireConnection(b.kind === 'in' || b.kind === 'room', 'direction', '複製を空いた受け口か作業盤へ置きます。');
         a = { kind: 'out', id: copyAssembly(draft, a.id, targetScope) };
       }
-      if (a.kind === 'slot' && b.kind === 'unpin') {
-        delete draft.pins[a.id];
-        return {};
+      if (a.kind === 'pin') {
+        requireConnection(b.kind === 'room' || b.kind === 'formulaTarget' && b.id === 'tray', 'formula', '式を置く余白を選んでください。');
+        const result = detachPin(draft, a.id);
+        if (b.kind === 'room' && point) park(result.scrap, b.node);
+        return result;
       }
       if (a.kind === 'move') {
         requireConnection(b.kind === 'room', 'direction', '持ち手は作業盤の余白へ動かせます。');
         moveAssembly(draft, a.id, targetScope);
-        if (point) positions[a.id] = placement(b.node, point);
+        if (point) park(a.id, b.node);
         return { id: a.id };
       }
       if (a.kind === 'shelf') {
         requireConnection(a.side !== 'in' && (b.kind === 'room' || b.kind === 'in'),
-          'direction', '凸の端子を空いた受け口へ重ねます。');
+          'direction', '出力を空いた入力へ重ねます。');
         const id = addBlock(draft, a.rule, targetScope);
         a = { kind: 'out', id, fresh: true };
       }
@@ -270,7 +320,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         a = { kind: 'out', id: addBlock(draft, 'assumption', targetScope, a.id), fresh: true };
       }
       requireConnection(a.kind === 'out' && (b.kind === 'in' || b.kind === 'room'),
-        'direction', '凸の端子を空いた受け口へ重ねます。');
+        'direction', '出力を空いた入力へ重ねます。');
       const attached = from(draft, a.id);
       if (b.kind === 'in') {
         requireConnection(!draft.edges[b.id], 'occupied', '接続済みの端子は先に引き抜きます。');
@@ -279,7 +329,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       } else {
         if (attached) unplug(draft, attached);
         moveAssembly(draft, a.id, targetScope);
-        if (point) positions[a.id] = placement(b.node, point);
+        if (point) park(a.id, b.node);
       }
       return { id: a.id, input: b.kind === 'in' ? b.id : null };
     });
@@ -294,18 +344,25 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const y = Math.max(0, Math.min(1, (point.clientY - rect.top) / rect.height));
     return {
       rank: Math.round((y * rect.height + surface.scrollTop) * 10 + x * rect.width),
-      left: Math.round(x * 35),
+      left: Math.round(x * 77),
       top: Math.round(y * 64)
     };
   }
 
   function commit(result) {
     const earlier = state().bindings;
+    const previousGoal = state().bench.edges[goalPort];
+    const wasComplete = previousGoal && proofAt(state().bench, previousGoal, earlier);
     history.splice(cursor + 1, history.length, result);
     cursor++;
     message = '';
     void render().then(() => {
       if (reduced.matches) return;
+      if (!wasComplete && goal.dataset.complete === 'true') {
+        for (const node of [goal, root.querySelector('.ps-goal-assembly')]) {
+          node?.animate([{ opacity: .56 }, { opacity: 1 }], { duration: 540, easing: 'ease-out' });
+        }
+      }
       const part = root.querySelector(`[data-piece="${result.value.id}"]`);
       part?.animate([{ transform: 'translateY(-6px)' }, { transform: 'translateY(0)' }],
         { duration: 200, easing: 'ease-out' });
@@ -323,53 +380,108 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       delete node.dataset.hover;
       delete node.dataset.picked;
     }
+    for (const node of root.querySelectorAll('[data-key-slot]')) delete node.dataset.keySlot;
     preview.hidden = true;
     delete preview.dataset.inspection;
     preview.setAttribute('aria-hidden', 'true');
     preview.removeAttribute('tabindex');
   }
 
-  function candidateTargets(source) {
+  function candidateTargets(source, showAll = false) {
+    const candidates = [];
     for (const node of root.querySelectorAll(interactive)) {
+      if (node.closest('.ps-ghost,.ps-preview')) continue;
       const target = at(node);
-      if (!target || same(source, target) || ['move','ref'].includes(target.kind)
-        || (target.kind === 'room' && !node.matches('.ps-landing'))) continue;
+      if (!target || same(source, target) || source.node.contains(node) || ['move','room'].includes(target.kind)) continue;
+      if (['formula','pin'].includes(source.kind) ? !['in','slot','formulaTarget'].includes(target.kind)
+        : ['formulaTarget','slot'].includes(target.kind)) continue;
+      if (!['formula','pin'].includes(source.kind) && (target.kind === 'ref' || target.kind === 'out') &&
+          !(source.kind === 'in' && !state().bench.edges[source.id] || source.kind === 'shelf' && source.side === 'in')) continue;
+      if (target.kind === 'shelf' && target.side === 'handle') continue;
       try {
         simulate(source, target);
-        node.dataset.fit = 'yes';
-      } catch { /* Empty sockets and their shapes remain visible. */ }
+        if (showAll) node.dataset.fit = 'yes';
+        candidates.push({ target });
+      } catch (error) {
+        if (error.reason !== 'direction') candidates.push({ target, error });
+      }
     }
+    return candidates;
+  }
+
+  function showPreview(result) {
+    const { id, input: port, expression, displaced } = result.value ?? {};
+    const block = port && (result.bench.blocks[port.split(':')[0]] ?? result.bench.blocks[id]);
+    if (!block && !expression) return;
+    preview.innerHTML = `${displaced ? '<span aria-label="差し替え">↔</span>' : ''}${block
+      ? boardPiece({
+        block, shape: blockType(result.bench, block), bindings: result.bindings,
+        filled: i => Boolean(result.bench.edges[inPort(block.id,i)]),
+        ports: { out: '', in: () => '', handle: '' }, slots: false
+      }) : formula(expression)}`;
+    for (const node of preview.querySelectorAll('[data-piece],button')) {
+      delete node.dataset.piece;
+      if (node.matches('button')) node.tabIndex = -1;
+    }
+    preview.hidden = false;
+    void math.render(preview);
   }
 
   function hover(event) {
-    drag.point = { clientX: event.clientX, clientY: event.clientY };
-    const point = document.elementFromPoint(event.clientX, event.clientY);
-    const target = point?.closest('[data-example]') === root ? at(point) : null;
-    ghost.style.transform = `translate(${Math.min(event.clientX + 13, innerWidth - ghost.offsetWidth - 6)}px,${Math.min(event.clientY + 15, innerHeight - ghost.offsetHeight - 6)}px)`;
-    if (drag.hover?.node === target?.node) return;
-    if (drag.hover) delete drag.hover.node.dataset.hover;
-    drag.hover = target;
+    drag.point = { clientX: event.clientX, clientY: event.clientY, shiftKey: event.shiftKey };
+    const x = Math.max(0, Math.min(event.clientX - drag.grip.x, innerWidth - ghost.offsetWidth));
+    const y = Math.max(0, Math.min(event.clientY - drag.grip.y, innerHeight - ghost.offsetHeight));
+    ghost.style.transform = `translate(${x}px,${y}px)`;
+    const body = ghost.getBoundingClientRect();
+    const anchor = drag.anchor.getBoundingClientRect();
+    const radius = drag.touch ? 38 : 30;
+    const hit = document.elementFromPoint(event.clientX, event.clientY);
+    const parking = Boolean(hit?.closest('.ps-landing'));
+    const nearby = [];
+    for (const entry of parking ? [] : drag.candidates) {
+      const box = visibleBounds(entry.target.node);
+      if (!box) continue;
+      const formula = drag.source.kind === 'formula';
+      const hole = entry.target.kind === 'formulaTarget' &&
+        entry.target.node.matches('button[data-formula-target*=":"]');
+      const bias = formula && hole ? 19 : formula && entry.target.kind === 'slot' ? 7 : 0;
+      const score = proximity(anchor, body, box, radius) - bias;
+      if (Number.isFinite(score)) nearby.push({ ...entry, score });
+    }
+    nearby.sort((a, b) => a.score - b.score);
+    const [first, second] = nearby;
+    const exact = first?.score < 14;
+    const valid = nearby.find(entry => !entry.error);
+    const chosen = valid && (!first?.error || !exact && valid.score - first.score < 12) ? valid : first;
+    const ambiguous = chosen && !chosen.error && second && !second.error && second !== chosen &&
+      second.score - chosen.score < 3 && chosen.score > 9;
+    const target = ambiguous ? null : chosen?.target;
+    const key = chosen ? [chosen.target.node, ambiguous, drag.point.shiftKey] : null;
+    if (key && drag.previewKey?.every((item, index) => item === key[index])) return;
+    if (!key && !drag.previewKey) return;
+    for (const node of root.querySelectorAll('[data-hover],[data-fit]')) {
+      delete node.dataset.hover;
+      delete node.dataset.fit;
+    }
+    drag.previewKey = key;
+    drag.drop = null;
     preview.hidden = true;
-    if (!target || same(drag.source, target)) return;
+    if (ambiguous) {
+      chosen.target.node.dataset.hover = 'ambiguous';
+      second.target.node.dataset.hover = 'ambiguous';
+      drag.blocked = true;
+      return;
+    }
+    drag.blocked = Boolean(target);
+    if (!target) return;
     try {
-      const result = simulate(drag.source, target, event);
+      const result = simulate(drag.source, target, drag.point);
       target.node.dataset.hover = 'yes';
-      if (!result.value?.input) return;
-      const { id, input: port } = result.value;
-      const block = result.bench.blocks[port.split(':')[0]] ?? result.bench.blocks[id];
-      const shape = blockType(result.bench, block);
-      preview.innerHTML = `<span>接続後</span>${boardPiece({
-        block, shape, bindings: result.bindings, filled: i => Boolean(result.bench.edges[inPort(block.id,i)]),
-        ports: { out: '', in: () => '', handle: '' }, slots: false
-      })}`;
-      for (const node of preview.querySelectorAll('[data-piece],button')) {
-        delete node.dataset.piece;
-        if (node.matches('button')) node.tabIndex = -1;
-      }
-      preview.hidden = false;
-      void math.render(preview);
+      drag.drop = { target, result };
+      showPreview(result);
     } catch (error) {
       target.node.dataset.hover = error.reason ?? 'shape';
+      drag.drop = { target, error };
     }
   }
 
@@ -391,7 +503,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const point = drag.point;
     if (point) {
       const element = document.elementFromPoint(point.clientX, point.clientY);
-      const viewport = element?.closest('.ps-room, .ps-bench, .ps-shelf');
+      const viewport = element?.closest('.ps-room, .ps-workpieces, .ps-shelf, .ps-formula-stock, .ps-formula-scraps');
       function delta(position, low, high) {
         const edge = 22;
         if (position - low < edge) return -Math.min(11, (edge - position + low) / 2);
@@ -412,8 +524,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (!event.isPrimary || event.button !== 0) return;
     suppressClick = 0;
     const source = at(event.target, true);
-    if (!source || ['unpin','formulaTarget'].includes(source.kind)) return;
-    drag = { source, pointer: event.pointerId, x: event.clientX, y: event.clientY, active: false };
+    if (!source || source.kind === 'formulaTarget') return;
+    drag = { source, pointer: event.pointerId, x: event.clientX, y: event.clientY, touch: event.pointerType === 'touch', active: false };
   }, opts);
 
   root.addEventListener('pointermove', event => {
@@ -428,15 +540,25 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const node = drag.source.node;
       const assembly = ['move','copy','out'].includes(drag.source.kind) && node.closest('[data-assembly]');
       const original = assembly || node.closest('[data-piece],.ps-assumption,.ps-formula-palette') || node;
+      const rect = original.getBoundingClientRect();
       const silhouette = original.cloneNode(true);
+      const parents = [original, ...original.querySelectorAll('*')];
+      const children = [silhouette, ...silhouette.querySelectorAll('*')];
+      const outlet = ['move','copy'].includes(drag.source.kind) ||
+        drag.source.kind === 'shelf' && drag.source.side === 'handle'
+        ? node.closest('[data-piece]')?.querySelector('.ps-tail .ps-peg') : node;
+      drag.anchor = children[parents.indexOf(outlet)] ?? silhouette;
       for (const node of [silhouette, ...silhouette.querySelectorAll(interactive)]) {
         for (const attribute of ['data-shelf', 'data-ref', 'data-port', 'data-move', 'data-slot', 'data-loose',
-          'data-formula-source', 'data-formula-target', 'data-unpin', 'data-picked','data-copy']) node.removeAttribute(attribute);
+          'data-formula-source', 'data-formula-target', 'data-pin-control', 'data-picked','data-copy']) node.removeAttribute(attribute);
         node.tabIndex = -1;
       }
       ghost.replaceChildren(silhouette);
       ghost.hidden = false;
-      candidateTargets(drag.source);
+      const drawn = silhouette.getBoundingClientRect();
+      drag.grip = { x: (drag.x - rect.left) * drawn.width / Math.max(rect.width, 1),
+        y: (drag.y - rect.top) * drawn.height / Math.max(rect.height, 1) };
+      drag.candidates = candidateTargets(drag.source);
       frame = requestAnimationFrame(panWhileDragging);
     }
     hover(event);
@@ -444,15 +566,26 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function endPointer(event, cancelled) {
     if (!drag || event.pointerId !== drag.pointer) return;
-    const { source, active, hover } = drag;
+    if (!cancelled && drag.active) hover(event);
+    const { source, active, drop, blocked } = drag;
     drag = null;
     cancelAnimationFrame(frame);
     ghost.hidden = true;
     ghost.replaceChildren();
     if (!active) return;
     suppressClick = performance.now() + 350;
-    if (cancelled) removeHighlights();
-    else finish(source, hover, event);
+    removeHighlights();
+    if (cancelled) return;
+    if (drop?.result) commit(drop.result);
+    else if (drop?.error) {
+      drop.target.node.dataset.hover = drop.error.reason ?? 'shape';
+      notice.textContent = drop.error.message;
+    } else if (!blocked) {
+      const hit = document.elementFromPoint(event.clientX, event.clientY);
+      const surface = hit?.closest('[data-loose]');
+      const target = surface ? at(surface) : null;
+      if (target?.kind === 'room') finish(source, target, event);
+    }
   }
   root.addEventListener('pointerup', event => endPointer(event, false), opts);
   root.addEventListener('pointercancel', event => endPointer(event, true), opts);
@@ -482,12 +615,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (picked) {
       const source = picked;
       picked = null;
+      if (source.kind === 'formula' && ['in','out','ref'].includes(target.kind)) {
+        const slots = [...target.node.querySelectorAll('[data-slot]')];
+        const selected = slots.find(node => node.dataset.keySlot !== undefined) ??
+          (slots.length === 1 ? slots[0] : null);
+        if (selected) target = at(selected);
+      }
       finish(source, target);
     } else if (!['room','formulaTarget','unpin'].includes(target.kind)) {
       picked = target;
       removeHighlights();
       target.node.dataset.picked = '';
-      candidateTargets(target);
+      candidateTargets(target, true);
       const long = target.node.querySelector('[data-long-tex]');
       if (long) {
         const expression = document.createElement('span');
@@ -520,21 +659,30 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if (action === 'zoom') zoom = !zoom;
       if (action === 'undo') cursor--;
       if (action === 'redo') cursor++;
-      if (action === 'formulas' || action === 'rules') palette = action;
       void render();
       return;
     }
-    const target = at(event.target);
+    const target = at(event.target, !picked);
     if (target) activate(target);
   }, opts);
   root.addEventListener('keydown', event => {
+    if (picked?.kind === 'formula' && ['ArrowLeft','ArrowRight'].includes(event.key)) {
+      const slots = [...(event.target.closest('[data-port],[data-ref]')?.querySelectorAll('[data-slot]') ?? [])];
+      if (slots.length) {
+        event.preventDefault();
+        const former = slots.findIndex(node => node.dataset.keySlot !== undefined);
+        const delta = event.key === 'ArrowRight' ? 1 : -1;
+        if (former >= 0) delete slots[former].dataset.keySlot;
+        slots[(Math.max(0, former) + delta + slots.length) % slots.length].dataset.keySlot = '';
+      }
+    }
     if (event.key === 'Escape') {
       picked = null;
       if (drag) endPointer({ pointerId: drag.pointer }, true);
       removeHighlights();
     }
     if (['Enter', ' '].includes(event.key) && !event.target.closest('button')) {
-      const target = at(event.target);
+      const target = at(event.target, !picked);
       if (!target || event.target.closest('input, select')) return;
       event.preventDefault();
       activate(target);
