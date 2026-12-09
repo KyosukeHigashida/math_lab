@@ -1,0 +1,124 @@
+name: Deploy math_lab Atelier
+
+on:
+  workflow_run:
+    workflows: [Validate math_lab and prepare Pages]
+    types: [completed]
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: math-lab-atelier
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >-
+      vars.ATELIER_ENABLED == 'true' &&
+      github.event.workflow_run.path == '.github/workflows/pages.yml' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'develop' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+      - name: Verify current develop SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq '.object.sha')" == "$REVISION" ]]
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          path: source
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build preview from the validated revision
+        working-directory: source
+        run: |
+          node ../trusted/atelier/check-versions.mjs origin/main --preflight
+          node scripts/build.mjs --atelier
+          node ../trusted/atelier/check-versions.mjs origin/main
+          git rev-parse HEAD > dist-atelier/atelier-revision.txt
+      - name: Encrypt the preview artifact
+        env:
+          PUBLIC_KEY: ${{ vars.ATELIER_ARTIFACT_PUBLIC_KEY }}
+        run: |
+          set -euo pipefail
+          export GNUPGHOME="$(mktemp -d)"
+          fingerprint=$(printf '%s\n' "$PUBLIC_KEY" | gpg --batch --with-colons --import-options show-only --import | awk -F: '$1=="fpr" && !seen++ {print $10}')
+          [[ "$fingerprint" =~ ^[A-F0-9]{40}$ ]]
+          printf '%s\n' "$PUBLIC_KEY" | gpg --batch --import
+          # Do not upload a plaintext preview artifact from a public repository.
+          tar -C source/dist-atelier -cf - . | gpg --batch --trust-model always --recipient "$fingerprint" --output preview.tar.gpg --encrypt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atelier-encrypted
+          path: preview.tar.gpg
+          retention-days: 1
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: atelier-deploy
+      url: https://${{ vars.ATELIER_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: atelier-encrypted
+      - name: Decrypt and validate the asset archive
+        env:
+          PRIVATE_KEY: ${{ secrets.ATELIER_ARTIFACT_PRIVATE_KEY }}
+          REVISION: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          export GNUPGHOME="$(mktemp -d)"
+          trap 'rm -rf "$GNUPGHOME" preview.tar' EXIT
+          printf '%s\n' "$PRIVATE_KEY" | gpg --batch --import
+          gpg --batch --output preview.tar --decrypt preview.tar.gpg
+          python3 atelier/extract-assets.py preview.tar dist-atelier
+          [[ "$(cat dist-atelier/atelier-revision.txt)" == "$REVISION" ]]
+      - name: Configure the authenticated Worker
+        env:
+          ATELIER_HOST: ${{ vars.ATELIER_HOST }}
+          ACCESS_TEAM: ${{ vars.ACCESS_TEAM }}
+          ATELIER_AUD: ${{ vars.ATELIER_AUD }}
+        run: node atelier/deploy-config.mjs
+      - name: Confirm current develop and deploy static assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVISION: ${{ github.event.workflow_run.head_sha }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq '.object.sha')" == "$REVISION" ]]
+          unset GH_TOKEN
+          npx --yes wrangler@4.65.0 deploy --config atelier/wrangler.generated.json
+      - name: Verify real URLs and record the deployment
+        env:
+          ATELIER_HOST: ${{ vars.ATELIER_HOST }}
+          ACCESS_TEAM: ${{ vars.ACCESS_TEAM }}
+          ATELIER_ACCESS_ID: ${{ secrets.ATELIER_ACCESS_ID }}
+          ATELIER_ACCESS_SECRET: ${{ secrets.ATELIER_ACCESS_SECRET }}
+        run: bash atelier/verify-deployment.sh

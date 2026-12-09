@@ -1,3 +1,7 @@
 /dist/
 /.build-*/
 /node_modules/
+
+/dist-atelier/
+/.wrangler/
+/atelier/wrangler.generated.json

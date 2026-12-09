@@ -1,4 +1,4 @@
 interface:
   display_name: "Math Lab 制作サイクル"
   short_description: "Run a bounded cycle of making, critique, and revision"
-  default_prompt: "$math-cycle で、対象1作品を企画から再検証まで進めてください。"
+  default_prompt: "$math-cycle で、既定の目標3作品を制作し、独立批評と再検証を経てAtelierに配信してください。"
