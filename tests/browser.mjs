@@ -7,13 +7,22 @@ import { resolve, join } from "node:path";
 import { chromium, firefox } from "playwright";
 import { discoverScenarios, runScenario } from "../scripts/browser-scenarios.mjs";
 
+import { workSlugs } from "../scripts/work-scope.mjs";
+
+const args = process.argv.slice(2);
+const scoped = args.length > 0;
+if (scoped && args[0] !== "--works") throw new Error("Expected --works followed by work slugs.");
+const selected = scoped ? workSlugs(args.slice(1)) : [];
+const dist = scoped ? process.env.MATH_LAB_SCOPED_DIST : "dist";
+if (!dist) throw new Error("Run scoped browser checks through npm run check:work.");
+
 const temp = await mkdtemp(join(tmpdir(), "math-lab-browser-"));
 const screenshots = process.env.SCREENSHOTS;
 const engines = process.env.BROWSER === "firefox" ? [firefox] : [chromium];
 const launcher = spawn("python3", ["-u", "-m", "http.server", "0", "--bind", "127.0.0.1", "--directory", temp]);
 let context = "browser setup";
 try {
-  await symlink(resolve("dist"), join(temp, "math_lab"), "dir");
+  await symlink(resolve(dist), join(temp, "math_lab"), "dir");
   if (screenshots) await mkdir(screenshots, { recursive: true });
   const port = await new Promise((ready, fail) => {
     launcher.stdout.on("data", (chunk) => {
@@ -25,7 +34,7 @@ try {
   });
   launcher.stderr.resume();
   const base = `http://127.0.0.1:${port}/math_lab/`;
-  const ids = (await readdir("dist/works", { withFileTypes: true }))
+  const ids = scoped ? selected : (await readdir(join(dist, "works"), { withFileTypes: true }))
     .filter((entry) => entry.isDirectory()).map((entry) => entry.name);
 
   const scenarios = await discoverScenarios(resolve("works"), ids);
@@ -46,125 +55,133 @@ try {
         page.on("console", (msg) => { if (msg.type() === "error") errors.push(msg.text()); });
         page.on("request", (request) => requests.push(request.url()));
         page.on("response", (response) => { if (response.status() >= 400) errors.push(response.url()); });
-        if (width === 1360) {
-          const plain = await browser.newPage({ javaScriptEnabled: false });
-          try {
-            await plain.goto(base);
-            assert.equal(await plain.locator(".work-card:visible").count(), ids.length);
-            assert(await plain.locator(".catalog-controls").isHidden());
-          } finally { await plain.close(); }
-        }
         const fit = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-        await page.goto(base + "exhibition-compare.html");
-        const reference = await page.locator("html").getAttribute("data-theme");
-        assert.equal(await page.locator(".work-card").count(), ids.length);
-        await page.locator(".catalog-filters summary").click();
-        await page.getByRole("searchbox").fill("長方形");
-        assert.equal(await page.locator(".work-card:visible").count(), 1);
-        assert.equal(new URL(page.url()).searchParams.get("q"), "長方形");
-        await page.goto(base);
-        const publishedTheme = await page.locator("html").getAttribute("data-theme");
-        assert.notEqual(publishedTheme, reference);
-        if (publishedTheme === "salon") {
-          const faces = await page.evaluate(async () => {
-            const japanese = await document.fonts.load('400 24px "Zen Kaku Gothic New"', '数学');
-            const latin = await document.fonts.load('500 24px "Cormorant Garamond"', 'math_lab');
-            return [japanese.length, latin.length];
-          });
-          assert.deepEqual(faces, [1, 1], "salon loads the Japanese and Latin exhibition faces");
-        }
-        assert.equal(await page.locator(".work-card").count(), ids.length);
-        assert.equal(await page.locator(".work-caption > :not(h3, .work-question, .card-arrow)").count(), 0);
-        assert(await fit());
-        assert(await page.locator(".catalog-controls").isHidden());
-        for (const selector of [".preview img", ".work-question"]) {
-          const item = page.locator(selector).first();
-          const bounds = await item.boundingBox();
-          assert(bounds && bounds.y >= 0 && bounds.y + bounds.height <= 700, `First view: ${selector}`);
-        }
-        if (screenshots) await page.screenshot({ path: join(screenshots, `gallery-${engine.name()}-${width}.png`), fullPage: true });
-        for (const filter of await page.locator("[data-filter]").evaluateAll(
-          (items) => items.slice(1).map((item) => [item.href, item.dataset.filter]),
-        )) {
-          const [url, field] = filter;
-          await page.goto(url);
-          assert.equal(await page.locator("[data-filter][aria-current]").getAttribute("data-filter"), field);
-          assert.deepEqual(await page.locator(".work-grid > li:visible").evaluateAll(
-            (items) => [...new Set(items.map((item) => item.dataset.field))],
-          ), [field]);
-        }
-        await page.getByRole("link", { name: "すべて", exact: true }).click();
-        assert.equal(await page.locator(".work-card:visible").count(), ids.length);
-        await page.locator(".catalog-filters summary").click();
-        const search = page.getByRole("searchbox", { name: "作品を検索" });
-        await search.fill("__no_matching_work__");
-        assert.equal(await page.locator(".work-card:visible").count(), 0);
-        assert(await page.locator("[data-empty]").isVisible());
-        await page.getByRole("button", { name: "絞り込みを解除" }).click();
-        assert.equal(await page.locator(".work-card:visible").count(), ids.length);
-        const title = await page.locator(".work-card h3").first().textContent();
-        await search.fill(title);
-        assert.equal(await page.locator(".work-card:visible").count(), 1);
-        await page.reload();
-        assert.equal(await search.inputValue(), title);
-        assert.equal(await page.locator(".work-card:visible").count(), 1);
-        await page.getByRole("button", { name: "絞り込みを解除" }).click();
-        const tags = await page.locator("select[name=tag] option").evaluateAll(options => options.map(option => option.value).filter(Boolean));
-        if (tags.length) {
-          await page.locator("select[name=tag]").selectOption(tags[0]);
-          assert((await page.locator(".work-grid > li:visible").count()) > 0);
-          assert(await page.locator(".work-grid > li:visible").evaluateAll((cards, tag) => cards.every(card => JSON.parse(card.dataset.tags).includes(tag)), tags[0]));
-          const matching = page.locator(".work-grid > li:visible").first();
-          const matchingTitle = await matching.locator("h3").textContent();
-          const matchingField = await matching.getAttribute("data-field");
-          await search.fill(matchingTitle);
-          await page.getByRole("link", { name: matchingField, exact: true }).click();
-          assert.equal(await search.inputValue(), matchingTitle);
-          assert.equal(await page.locator("select[name=tag]").inputValue(), tags[0]);
+        if (!scoped) {
+          if (width === 1360) {
+            const plain = await browser.newPage({ javaScriptEnabled: false });
+            try {
+              await plain.goto(base);
+              assert.equal(await plain.locator(".work-card:visible").count(), ids.length);
+              assert(await plain.locator(".catalog-controls").isHidden());
+            } finally { await plain.close(); }
+          }
+          await page.goto(base + "exhibition-compare.html");
+          const reference = await page.locator("html").getAttribute("data-theme");
+          assert.equal(await page.locator(".work-card").count(), ids.length);
+          await page.locator(".catalog-filters summary").click();
+          await page.getByRole("searchbox").fill("長方形");
+          assert.equal(await page.locator(".work-card:visible").count(), 1);
+          assert.equal(new URL(page.url()).searchParams.get("q"), "長方形");
+          await page.goto(base);
+          const publishedTheme = await page.locator("html").getAttribute("data-theme");
+          assert.notEqual(publishedTheme, reference);
+          if (publishedTheme === "salon") {
+            const faces = await page.evaluate(async () => {
+              const japanese = await document.fonts.load('400 24px "Zen Kaku Gothic New"', '数学');
+              const latin = await document.fonts.load('500 24px "Cormorant Garamond"', 'math_lab');
+              return [japanese.length, latin.length];
+            });
+            assert.deepEqual(faces, [1, 1], "salon loads the Japanese and Latin exhibition faces");
+          }
+          assert.equal(await page.locator(".work-card").count(), ids.length);
+          assert.equal(await page.locator(".work-caption > :not(h3, .work-question, .card-arrow)").count(), 0);
+          assert(await fit());
+          assert(await page.locator(".catalog-controls").isHidden());
+          for (const selector of [".preview img", ".work-question"]) {
+            const item = page.locator(selector).first();
+            const bounds = await item.boundingBox();
+            assert(bounds && bounds.y >= 0 && bounds.y + bounds.height <= 700, `First view: ${selector}`);
+          }
+          if (screenshots) await page.screenshot({ path: join(screenshots, `gallery-${engine.name()}-${width}.png`), fullPage: true });
+          for (const filter of await page.locator("[data-filter]").evaluateAll(
+            (items) => items.slice(1).map((item) => [item.href, item.dataset.filter]),
+          )) {
+            const [url, field] = filter;
+            await page.goto(url);
+            assert.equal(await page.locator("[data-filter][aria-current]").getAttribute("data-filter"), field);
+            assert.deepEqual(await page.locator(".work-grid > li:visible").evaluateAll(
+              (items) => [...new Set(items.map((item) => item.dataset.field))],
+            ), [field]);
+          }
+          await page.getByRole("link", { name: "すべて", exact: true }).click();
+          assert.equal(await page.locator(".work-card:visible").count(), ids.length);
+          await page.locator(".catalog-filters summary").click();
+          const search = page.getByRole("searchbox", { name: "作品を検索" });
+          await search.fill("__no_matching_work__");
+          assert.equal(await page.locator(".work-card:visible").count(), 0);
+          assert(await page.locator("[data-empty]").isVisible());
+          await page.getByRole("button", { name: "絞り込みを解除" }).click();
+          assert.equal(await page.locator(".work-card:visible").count(), ids.length);
+          const title = await page.locator(".work-card h3").first().textContent();
+          await search.fill(title);
           assert.equal(await page.locator(".work-card:visible").count(), 1);
           await page.reload();
+          assert.equal(await search.inputValue(), title);
           assert.equal(await page.locator(".work-card:visible").count(), 1);
+          await page.getByRole("button", { name: "絞り込みを解除" }).click();
+          const tags = await page.locator("select[name=tag] option").evaluateAll(options => options.map(option => option.value).filter(Boolean));
+          if (tags.length) {
+            await page.locator("select[name=tag]").selectOption(tags[0]);
+            assert((await page.locator(".work-grid > li:visible").count()) > 0);
+            assert(await page.locator(".work-grid > li:visible").evaluateAll((cards, tag) => cards.every(card => JSON.parse(card.dataset.tags).includes(tag)), tags[0]));
+            const matching = page.locator(".work-grid > li:visible").first();
+            const matchingTitle = await matching.locator("h3").textContent();
+            const matchingField = await matching.getAttribute("data-field");
+            await search.fill(matchingTitle);
+            await page.getByRole("link", { name: matchingField, exact: true }).click();
+            assert.equal(await search.inputValue(), matchingTitle);
+            assert.equal(await page.locator("select[name=tag]").inputValue(), tags[0]);
+            assert.equal(await page.locator(".work-card:visible").count(), 1);
+            await page.reload();
+            assert.equal(await page.locator(".work-card:visible").count(), 1);
+          }
+          await page.getByRole("button", { name: "絞り込みを解除" }).click();
+          for (const status of ["prototype", "in-progress", "complete"]) {
+            const expected = await page.locator(".work-grid > li").evaluateAll((cards, value) => cards.filter(card => card.dataset.status === value).length, status);
+            await page.locator("select[name=status]").selectOption(status);
+            assert.equal(await page.locator(".work-card:visible").count(), expected);
+          }
+          await page.getByRole("button", { name: "絞り込みを解除" }).click();
+          assert(await fit(), "gallery controls");
+          await page.locator('[data-tour-filter="fibonacci"]').click();
+          await page.locator('[data-tour-filter="fibonacci"][aria-current="true"]').waitFor();
+          assert.equal(await page.locator(".work-card:visible").count(), 3);
+          await page.locator(".catalog-filters summary").click();
+          await search.fill("長方形");
+          await page.reload();
+          assert.equal(await search.inputValue(), "長方形");
+          assert.equal(new URL(page.url()).searchParams.get("series"), "fibonacci");
+          assert.equal(await page.locator(".work-card:visible").count(), 1);
+          await page.locator(".work-card:visible").click();
+          await page.locator('[data-example="fibonacci-square-sum"][data-ready="true"]').waitFor();
+          assert(await page.locator('.related-works a[href="../fibonacci-recurrence/"]').isVisible());
+          assert(await page.locator('.related-works a[href="../fibonacci-tilings/"]').isVisible());
+          await page.locator('.related-works a[href="../fibonacci-recurrence/"]').click();
+          await page.locator('[data-example="fibonacci-recurrence"][data-ready="true"]').waitFor();
+          assert(await page.locator('.related-works a[href="../fibonacci-square-sum/"]').isVisible());
+          assert(await page.locator('.related-works a[href="../fibonacci-tilings/"]').isVisible());
+          await page.goto(base);
+          await page.locator('[data-tour-filter="moves"]').click();
+          await page.locator('[data-tour-filter="moves"][aria-current="true"]').waitFor();
+          assert.equal(await page.locator(".work-card:visible").count(), 3);
+          await page.locator('.work-card[href="works/domino-tiling-space/"]').click();
+          await page.locator('[data-example="domino-tiling-space"][data-ready="true"]').waitFor();
+          await page.locator('.related-works a[href="../hanoi/"]').click();
+          await page.locator('[data-example="hanoi"][data-ready="true"]').waitFor();
+          assert(await page.locator('.related-works a[href="../sliding-puzzle-invariant/"]').isVisible());
         }
-        await page.getByRole("button", { name: "絞り込みを解除" }).click();
-        for (const status of ["prototype", "in-progress", "complete"]) {
-          const expected = await page.locator(".work-grid > li").evaluateAll((cards, value) => cards.filter(card => card.dataset.status === value).length, status);
-          await page.locator("select[name=status]").selectOption(status);
-          assert.equal(await page.locator(".work-card:visible").count(), expected);
-        }
-        await page.getByRole("button", { name: "絞り込みを解除" }).click();
-        assert(await fit(), "gallery controls");
-        await page.locator('[data-tour-filter="fibonacci"]').click();
-        await page.locator('[data-tour-filter="fibonacci"][aria-current="true"]').waitFor();
-        assert.equal(await page.locator(".work-card:visible").count(), 3);
-        await page.locator(".catalog-filters summary").click();
-        await search.fill("長方形");
-        await page.reload();
-        assert.equal(await search.inputValue(), "長方形");
-        assert.equal(new URL(page.url()).searchParams.get("series"), "fibonacci");
-        assert.equal(await page.locator(".work-card:visible").count(), 1);
-        await page.locator(".work-card:visible").click();
-        await page.locator('[data-example="fibonacci-square-sum"][data-ready="true"]').waitFor();
-        assert(await page.locator('.related-works a[href="../fibonacci-recurrence/"]').isVisible());
-        assert(await page.locator('.related-works a[href="../fibonacci-tilings/"]').isVisible());
-        await page.locator('.related-works a[href="../fibonacci-recurrence/"]').click();
-        await page.locator('[data-example="fibonacci-recurrence"][data-ready="true"]').waitFor();
-        assert(await page.locator('.related-works a[href="../fibonacci-square-sum/"]').isVisible());
-        assert(await page.locator('.related-works a[href="../fibonacci-tilings/"]').isVisible());
-        await page.goto(base);
-        await page.locator('[data-tour-filter="moves"]').click();
-        await page.locator('[data-tour-filter="moves"][aria-current="true"]').waitFor();
-        assert.equal(await page.locator(".work-card:visible").count(), 3);
-        await page.locator('.work-card[href="works/domino-tiling-space/"]').click();
-        await page.locator('[data-example="domino-tiling-space"][data-ready="true"]').waitFor();
-        await page.locator('.related-works a[href="../hanoi/"]').click();
-        await page.locator('[data-example="hanoi"][data-ready="true"]').waitFor();
-        assert(await page.locator('.related-works a[href="../sliding-puzzle-invariant/"]').isVisible());
         for (const id of ids) {
           context = `${engine.name()} ${width}px ${id}`;
-          await page.goto(base);
-          requests.length = 0;
-          await page.locator(`.work-card[href="works/${id}/"]`).click();
-          await page.waitForURL(base + `works/${id}/`);
+          const workURL = base + `works/${id}/`;
+          if (scoped) {
+            requests.length = 0;
+            await page.goto(workURL);
+          } else {
+            await page.goto(base);
+            requests.length = 0;
+            await page.locator(`.work-card[href="works/${id}/"]`).click();
+            await page.waitForURL(workURL);
+          }
           const work = page.locator(`[data-example="${id}"][data-ready="true"]`);
           await work.waitFor();
           assert(await fit(), id);
@@ -180,7 +197,7 @@ try {
             await settle();
           };
           if (scenarios.has(id)) {
-            await runScenario(scenarios.get(id), { id, page, work, baseURL: base, workURL: base + `works/${id}/`, width, browserName: engine.name(), assert, settle, perform });
+            await runScenario(scenarios.get(id), { id, page, work, baseURL: base, workURL, width, browserName: engine.name(), assert, settle, perform });
             console.log(`PASS scenario ${id} ${engine.name()} ${width}px`);
           }
           assert(await fit(), `${id}: layout after scenario`);
@@ -211,12 +228,17 @@ try {
             if (url.includes("/works/")) assert(url.startsWith(base + `works/${id}/`), `Other work dependency: ${url}`);
           }
           if (screenshots && width === 390) await page.screenshot({ path: join(screenshots, `${id}-${engine.name()}.png`), fullPage: true });
-          await page.getByRole("link", { name: "ギャラリーに戻る" }).click();
-          await page.locator("#works").waitFor();
+          const back = page.getByRole("link", { name: "ギャラリーに戻る" });
+          if (scoped) {
+            assert.equal(new URL(await back.getAttribute("href"), workURL).href, base + "#works");
+          } else {
+            await back.click();
+            await page.locator("#works").waitFor();
+          }
         }
         assert.deepEqual(errors, []);
         await page.close();
-        console.log(`PASS ${engine.name()} ${width}px: gallery, filters, ${ids.length} independent works, ${scenarios.size} scenarios, catalog and SiteMath`);
+        console.log(`PASS ${engine.name()} ${width}px: ${ids.length} works, ${scenarios.size} scenarios, SiteMath${scoped ? `: ${ids.join(", ")}` : ", gallery and catalog"}`);
       }
     } finally {
       await browser.close();

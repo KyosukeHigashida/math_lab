@@ -1,0 +1,49 @@
+import { execFileSync } from "node:child_process";
+import { appendFileSync, existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { workSlugs } from "./work-scope.mjs";
+
+const ids = workSlugs(process.argv.slice(2));
+const temp = mkdtempSync(join(tmpdir(), "math-lab-work-"));
+const dist = join(temp, "dist");
+const started = performance.now();
+const timings = [];
+
+function run(label, args, overrides = {}) {
+  const start = performance.now();
+  try {
+    execFileSync(process.execPath, args, {
+      stdio: "inherit",
+      env: { ...process.env, MATH_LAB_SCOPED_DIST: dist, ...overrides },
+    });
+  } finally {
+    console.log(`${label}: ${((performance.now() - start) / 1000).toFixed(2)} s`);
+  }
+}
+
+console.log(`Checking works: ${ids.join(", ")}`);
+try {
+  const modelTests = [];
+  for (const id of ids) {
+    const files = readdirSync(join("works", id))
+      .filter(name => /\.test\.(?:mjs|cjs|js)$/.test(name))
+      .map(name => join("works", id, name));
+    if (!files.length) console.log(`SKIP ${id}: no model test file`);
+    modelTests.push(...files);
+  }
+  if (modelTests.length) run("Model tests", ["--test", ...modelTests]);
+  run("Scoped build", ["scripts/build.mjs", "--works", ...ids]);
+  const actual = readdirSync(join(dist, "works")).sort();
+  if (actual.join(",") !== ids.join(",") || existsSync(join(dist, "index.html"))) {
+    throw new Error(`Unexpected output for partial build: ${actual.join(", ")}`);
+  }
+  const browsers = process.env.BROWSER ? [process.env.BROWSER] : ["chromium", "firefox"];
+  for (const browser of browsers) {
+    if (!["chromium", "firefox"].includes(browser)) throw new Error(`Unknown browser: ${browser}`);
+    run(browser, ["tests/browser.mjs", "--works", ...ids], { BROWSER: browser });
+  }
+} finally {
+  rmSync(temp, { recursive: true, force: true });
+  console.log(`Scoped verification time: ${((performance.now() - started) / 1000).toFixed(2)} s`);
+}

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { key, moves, shortestDistance, shortestRoute, states } from './model.js';
+import * as hanoi from "./model.js";
+import { position } from "./view.js";
 
 test('弧を一手ずつたどる最短路と同長経路の個数', () => {
   const all = states(3);
@@ -83,5 +85,41 @@ test("1〜5枚で、固定した外側三頂点と同じ向きの正三角形が
       const step = Math.hypot(...position(left).map((v, axis) => v - position(right)[axis]));
       near(step, 2 ** left.findIndex((peg, i) => peg !== right[i]) * length / (2 ** n - 1));
     }
+  }
+});
+
+test("ハノイの合法手・連結性・最短距離と描画位置", () => {
+  for (const n of [1, 2, 3]) {
+    const all = hanoi.states(n);
+    assert.equal(all.length, 3 ** n);
+    assert.equal(hanoi.edges(n).length, (3 ** (n + 1) - 3) / 2);
+    assert.equal(
+      new Set(all.map((s) => position(s).join(","))).size,
+      all.length,
+      "drawing positions must be distinct",
+    );
+    const seen = new Set(),
+      pending = [Array(n).fill(0)];
+    for (let i = 0; i < pending.length; i++) {
+      const s = pending[i];
+      if (seen.has(hanoi.key(s))) continue;
+      seen.add(hanoi.key(s));
+      for (const t of hanoi.moves(s)) {
+        const changed = s
+          .map((p, j) => (p !== t[j] ? j : -1))
+          .filter((j) => j >= 0);
+        assert.equal(changed.length, 1);
+        const disk = changed[0];
+        assert(!s.slice(0, disk).includes(s[disk]));
+        assert(!s.slice(0, disk).includes(t[disk]));
+        assert(hanoi.moves(t).some((u) => hanoi.key(u) === hanoi.key(s)));
+        pending.push(t);
+      }
+    }
+    assert.equal(seen.size, 3 ** n);
+    assert.equal(
+      hanoi.shortestDistance(Array(n).fill(0), Array(n).fill(2)),
+      2 ** n - 1,
+    );
   }
 });

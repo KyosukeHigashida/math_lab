@@ -11,7 +11,7 @@ math_lab は数学インタラクティブの試作・鑑賞・評価用の静�
 
 ビルド・CI・公開フローを改修するときは、[作品単位の検証と公開仕様](docs/WORK_VALIDATION.md)に従う。通常の検証手順は、対応するコマンドと CI の実装と同時に更新する。
 
-実際の設定は [.github/workflows/pages.yml](.github/workflows/pages.yml) を正とします。`main`・`bootstrap/**` へのpushと、`main`宛てPRは検証のみです。公開は `workflow_dispatch` を **mainで、publish=true** として実行した場合に限り、検証成功後にGitHub Pagesへデプロイします。mainへのpushだけでは公開されません。
+実際の設定は [.github/workflows/pages.yml](.github/workflows/pages.yml) を正とします。`main`・`bootstrap/**` へのpushと、PRは検証のみです。公開は `workflow_dispatch` を **mainで、publish=true** として実行した場合に限り、検証成功後にGitHub Pagesへデプロイします。mainへのpushだけでは公開されません。
 
 通常の制作では、検証済みの作品ブランチをPR経由でmainへマージし、エージェントが続けて上記の公開実行を開始して成功まで確認します。これは著者からの継続的な許可に基づく運用で、作品ごとの再確認は不要です。CI・保護ルール・他の制作との競合を無視して進めません。著者による鑑賞・承認は公開とは別の記録です。
 
@@ -20,7 +20,7 @@ math_lab は数学インタラクティブの試作・鑑賞・評価用の静�
 1. [構成と作品追加](docs/ARCHITECTURE.md)を読み、`works/<slug>/` に `work.json`・`model.js`・`view.js`・`style.css` を置く。通常の作品追加では共通ギャラリー・登録表・他作品を変更しない。
 2. [デザイン原則](docs/DESIGN_GUIDELINES.md)に従い、数学モデルはDOMから分離する。図と数式の対応、キーボード操作、狭い幅での読みやすさを確認する。
 3. 数式はすべてLaTeXから共通 `SiteMath` で描く。作品は自分のモデルと共通アセットだけに依存し、`math_platform` への実行時アクセスを作らない。
-4. `npm test` と `npm run build`、`npm run test:browser`、HTTPでの試用を行う。作品固有の操作試験は担当作品内の `browser.scenario.mjs` に置く。共通ランナーへ作品IDの分岐を追加しない。新作の数学的不変条件は作品内の `model.test.mjs` に置ける。ブラウザの実操作、数式エラー、狭幅を確認し、SHA・確認条件・既知の制約をPRに記録する。
+4. 作品に閉じた変更では `npm run check:work -- <slug>` とHTTPでの試用を行う。共通基盤を変更したときは全体検証を行う。作品固有の操作試験は担当作品内の `browser.scenario.mjs` に置く。共通ランナーへ作品IDの分岐を追加しない。新作の数学的不変条件は作品内の `model.test.mjs` に置ける。ブラウザの実操作、数式エラー、狭幅を確認し、SHA・確認条件・既知の制約をPRに記録する。
 5. 移植する場合は元のコードや試作を保存し、元のリビジョンと差異を記録する。記録先は[資産の出典](docs/ASSET_PROVENANCE.md)または作品内の `PROVENANCE.md`。
 6. 夜間の並列制作は作品ごとに別ブランチ・別作業ツリーを使う。制作後は作品ブランチで検証し、必要なテストとCIが成功した変更をPR経由でmainへマージし、GitHub Pagesの公開デプロイ完了まで確認する。著者から継続的な自動マージ・デプロイの許可を受けているため、通常の制作ごとに再確認しない。検証失敗や競合がある場合は原因を解消してから進め、保護ルールを回避しない。
 
