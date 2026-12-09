@@ -175,6 +175,11 @@ try {
           const exhibitionCards = await page.locator("[data-exhibition-card]").evaluateAll(groups =>
             groups.map(group => [group.dataset.exhibitionCard, group.querySelector("a").href]));
           for (const [id, url] of exhibitionCards) {
+            // Returning to the gallery resets the disclosure on each visit.
+            const catalog = page.locator(".catalog-filters");
+            if (!(await catalog.evaluate(details => details.open))) {
+              await catalog.locator("summary").click();
+            }
             const members = page.locator(`[data-exhibition-member="${id}"]`);
             const links = await members.locator("a").evaluateAll(nodes => nodes.map(node => node.href));
             const title = await members.locator("h3").first().textContent();
