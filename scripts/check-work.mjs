@@ -18,7 +18,9 @@ function run(label, args, overrides = {}) {
       env: { ...process.env, MATH_LAB_SCOPED_DIST: dist, ...overrides },
     });
   } finally {
-    console.log(`${label}: ${((performance.now() - start) / 1000).toFixed(2)} s`);
+    const line = `${label}: ${((performance.now() - start) / 1000).toFixed(2)} s`;
+    timings.push(line);
+    console.log(line);
   }
 }
 
@@ -45,5 +47,10 @@ try {
   }
 } finally {
   rmSync(temp, { recursive: true, force: true });
-  console.log(`Scoped verification time: ${((performance.now() - started) / 1000).toFixed(2)} s`);
+  const total = `Scoped verification time: ${((performance.now() - started) / 1000).toFixed(2)} s`;
+  console.log(total);
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, [`\n### ${ids.join(", ")}\n`,
+      ...[...timings, total].map(line => `- ${line}`), ""].join("\n"));
+  }
 }
