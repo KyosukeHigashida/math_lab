@@ -91,9 +91,8 @@
 }
 [data-example="logic-proof-reduction"] .pr-guide { fill: none; stroke: var(--pr-active); stroke-dasharray: 4 4; stroke-opacity: .54; }
 [data-example="logic-proof-reduction"] .pr-copy-paper {
-  position: absolute;
-  background: #eff3eb;
-  border: 1px solid #28665f40;
+  fill: #eff3eb;
+  stroke: #28665f40;
 }
 [data-example="logic-proof-reduction"] .pr-moving .pr-proposition { color: #153f39; }
 [data-example="logic-proof-reduction"] .pr-anchor {

@@ -24,10 +24,11 @@ export async function measureMath(root, math, expressions, cache) {
   }
 }
 
-export function scene(layout, canvas, cache, { include, omit, marks = new Map(), guides = [], copy = false } = {}) {
+export function scene(layout, canvas, cache, { include, omit, marks = new Map(), guides = [], copy = null } = {}) {
   const { width,height,cx,cy } = canvas;
   const selected = id => (!include || include.has(id)) && !omit?.has(id);
-  const ink = [];
+  const ink = copy ? [`<rect class="pr-copy-paper" x="${copy.left+cx-5}" y="${copy.top+cy-5}"
+    width="${copy.right-copy.left+10}" height="${copy.bottom-copy.top+10}"/>`] : [];
   const labels = [];
   const visible = (tex, x, y, attrs = '', classes = '') =>
     `<span class="pr-label ${classes}" style="left:${x+cx}px;top:${y+cy}px" ${attrs}>${cache.get(tex).html}</span>`;
@@ -80,9 +81,7 @@ export function movingGroup(layer, layout, canvas, cache, proof, id) {
   group.dataset.copy = id;
   group.setAttribute('aria-hidden','true');
   const include = new Set(proofNodes(proof).map(node=>node.id));
-  const area = layout.bounds.get(proof.id);
-  group.innerHTML = `<div class="pr-copy-paper" style="left:${area.left+canvas.cx-5}px;top:${area.top+canvas.cy-5}px;width:${area.right-area.left+10}px;height:${area.bottom-area.top+10}px"></div>`+
-    scene(layout,canvas,cache,{include,copy:true});
+  group.innerHTML = scene(layout,canvas,cache,{include,copy:layout.bounds.get(proof.id)});
   layer.append(group);
   return group;
 }
