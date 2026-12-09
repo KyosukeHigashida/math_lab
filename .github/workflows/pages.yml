@@ -122,7 +122,8 @@ jobs:
           esac
 
   deploy:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+    # A skipped full-browser job is expected for scoped runs. Use the aggregate gate.
+    if: ${{ !cancelled() && needs.check.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)) }}
     needs: check
     runs-on: ubuntu-24.04
     permissions:
