@@ -1,5 +1,4 @@
 const terminal = id => '[data-terminal="'+id+'"]';
-const entry = id => '[data-enter="'+id+'"]';
 
 export async function dragWire(page, work, from, to, { offset = 0, onSnap, onLift } = {}) {
   const source = work.locator(terminal(from));
@@ -24,9 +23,8 @@ export default async function ({page,work,assert,perform,width}) {
   const choose=value=>perform(()=>work.locator('select').selectOption(value));
   const rule=(name,index='')=>perform(()=>work.locator('[data-add="'+name+'"][data-index="'+index+'"]').click());
   const extend=async(id,name,index='')=>{await click(id);await rule(name,index);};
-  const link=async(a,b)=>{await click(a);await perform(()=>click(b));};
+  const link=async(a,b)=>{await click(a);await perform(()=>work.locator(terminal(b)).press('Enter'));};
   const drag=(a,b)=>perform(()=>dragWire(page,work,a,b));
-  const room=id=>perform(()=>work.locator(entry(id)).click());
   const done=async expected=>assert.equal(await board.getAttribute('data-solved'),String(expected));
   const cmd=name=>work.locator('[data-command="'+name+'"]');
 
@@ -47,7 +45,6 @@ export default async function ({page,work,assert,perform,width}) {
 
   await choose('2');
   await extend('goal','arrowI');
-  await room('n1:0');
   await extend('n1:0','andI');
   await extend('h/n1:0','andR','0');
   await extend('h/n1:0','andL','0');
@@ -58,38 +55,62 @@ export default async function ({page,work,assert,perform,width}) {
 
   await choose('3');
   await extend('goal','arrowI');
-  await room('n1:0');
   await extend('n1:0','arrowI');
-  await room('n2:0');
-  await drag('n2:0|h/n1:0','n2:0');
+  await drag('h/n1:0','n2:0');
   await done(true);
   assert.equal(await board.locator('.sd-stop').count(),1);
 
   await choose('4');
   await extend('goal','arrowI');
-  await room('n1:0');
   await extend('n1:0','arrowI');
-  await room('n2:0');
   await extend('n2:0','arrowI');
-  await room('n3:0');
-  await extend('n3:0|h/n1:0','arrowE','0');
   await extend('n3:0','arrowE');
-  await link('h/n3:0','n4:1');
-  await link('n3:0|h/n2:0','n5:0');
-  await drag('n4>','n5:1');
+  await extend('h/n3:0','arrowE','1');
+  await drag('h/n1:0','n5:0');
+  await link('h/n2:0','n4:0');
+  await drag('n5>','n4:1');
   await done(true);
+  assert.equal(await board.locator('.sd-enclosure').count(),3);
+  assert.equal(await board.locator('[data-rule=arrowE]').count(),2);
+  assert.equal(await board.locator('[data-edge="n5:0"]').getAttribute('data-crossings'),'2');
+  assert.equal(await board.locator('[data-terminal=goal]').count(),1);
+  if(width===1360) {
+    await perform(()=>cmd('fit').click());
+    const diagram=await board.evaluate(el=>{
+      const limits=el.parentElement.getBoundingClientRect();
+      const names=[...el.querySelectorAll('.sd-type')].map(n=>n.getBoundingClientRect());
+      const overlaps=names.some((a,i)=>names.slice(i+1).some(b=>
+        Math.min(a.right,b.right)-Math.max(a.left,b.left)>1 &&
+        Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1));
+      const cut=names.some(a=>a.bottom>limits.bottom+1 || a.right>limits.right+1 || a.top<limits.top-1 || a.left<limits.left-1);
+      return {overlaps,cut};
+    });
+    assert.deepEqual(diagram,{overlaps:false,cut:false});
+    const outer=board.locator('[data-node=n1]');
+    await outer.scrollIntoViewIfNeeded();
+    const before=await outer.boundingBox();
+    const child=board.locator('[data-node=n4]');
+    const inside=await child.boundingBox();
+    await perform(async()=>{
+      const x=before.x+before.width/2,y=before.y+before.height/2;
+      await page.mouse.move(x,y);
+      await page.mouse.down();
+      await page.mouse.move(x+43,y+12,{steps:5});
+      await page.mouse.up();
+    });
+    assert.notEqual(Math.round((await child.boundingBox()).x),Math.round(inside.x));
+    await done(true);
+    await perform(()=>cmd('undo').click());
+    assert.equal(Math.round((await child.boundingBox()).x),Math.round(inside.x));
+  }
 
   await choose('5');
   await extend('goal','arrowI');
-  await room('n1:0');
   await extend('n1:0','orE');
   await link('h/n1:0','n2:0');
-  await room('n2:1');
   await extend('n2:1','orR');
   await link('h/n2:1','n3:0');
   await done(false);
-  await room('n1:0');
-  await room('n2:2');
   await extend('n2:2','orL');
   await drag('h/n2:2','n4:0');
   await done(true);
@@ -97,7 +118,6 @@ export default async function ({page,work,assert,perform,width}) {
   await choose('0');
   await work.locator(terminal('goal')).press('Enter');
   await rule('arrowI');
-  await room('n1:0');
   await drag('h/n1:0','n1:0');
   await done(true);
 
@@ -114,20 +134,17 @@ export default async function ({page,work,assert,perform,width}) {
 
   await choose('6');
   await extend('goal','arrowI');
-  await room('n1:0');
   await extend('h/n1:0','andR','0');
   await extend('h/n1:0','andL','0');
   await extend('n1:0','orE');
   await link('n2>','n4:0');
   for (const [branch,injection,projected] of [[1,'orL','n3>'],[2,'orR','n3>']]) {
-    await room('n4:'+branch);
     await extend('n4:'+branch,injection);
     const injectionId=branch===1?'n5':'n7';
     const conjunction=branch===1?'n6':'n8';
     await extend(injectionId+':0','andI');
-    await link('n4:'+branch+'|'+projected,conjunction+':0');
+    await link(projected,conjunction+':0');
     await link('h/n4:'+branch,conjunction+':1');
-    await room('n1:0');
   }
   await done(true);
 
@@ -155,8 +172,7 @@ export default async function ({page,work,assert,perform,width}) {
   await done(false);
   await cmd('formula').click();
   await extend('goal','arrowI');
-  const freeBox=await board.locator('[data-enter]').getAttribute('data-enter');
-  await room(freeBox);
+  const freeBox=(await board.locator('[data-rule=arrowI]').getAttribute('data-node'))+':0';
   await drag('h/'+freeBox,freeBox);
   await done(true);
 
