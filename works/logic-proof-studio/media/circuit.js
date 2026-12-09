@@ -53,16 +53,34 @@ export function terminals(board) {
       put(id, 'in', port.assumption ? id : node.scope, port.type, { node: node.id, index: i });
     });
   }
-  const outputs = [...result.values()].filter(port => port.direction === 'out');
-  for (const scope of Object.values(board.scopes)) {
-    for (let outer = scope.parent; outer; outer = board.scopes[outer].parent) {
-      for (const port of outputs) {
-        if (port.scope !== outer) continue;
-        put(boundary(port.id, scope.id), 'out', scope.id, port.type, { origin: port.id, binder: port.binder, node: port.node });
-      }
-    }
+  for (const id of Object.values(board.edges)) {
+    const port = resolveBoundary(board, result, id);
+    if (port?.origin) result.set(id, port);
   }
   return result;
+}
+
+// Only used aliases are materialized. Visibility is derived from the lexical
+// parent chain, so a drag cannot manufacture a sibling or outward reference.
+function resolveBoundary(board, available, id) {
+  if (available.has(id)) return available.get(id);
+  const split = id.indexOf('|');
+  if (split === -1) return null;
+  const scope = id.slice(0,split);
+  const source = available.get(original(id));
+  if (source?.direction !== 'out') return null;
+  for (let parent = board.scopes[scope]?.parent; parent; parent = board.scopes[parent].parent) {
+    if (parent === source.scope) return { ...source, id, scope, origin:source.id };
+  }
+  return null;
+}
+
+export function wireAcross(board, a, b) {
+  const available = terminals(board);
+  const first = available.get(a), second = available.get(b);
+  require(first && second && first.direction !== second.direction, 'direction', '紐の入力と出力を合わせます。');
+  const [from,to] = first.direction === 'out' ? [first,second] : [second,first];
+  wire(board, from.scope === to.scope ? from.id : boundary(original(from.id),to.scope), to.id);
 }
 
 export function removeNode(board, id) {
@@ -83,7 +101,7 @@ export function removeNode(board, id) {
 
 export function wire(board, a, b) {
   const available = terminals(board);
-  const first = available.get(a), second = available.get(b);
+  const first = resolveBoundary(board, available, a), second = resolveBoundary(board, available, b);
   require(first && second, 'scope', '箱の境界を越える紐は境界端子からつなぎます。');
   require(first.direction !== second.direction, 'direction', '紐の入力と出力を合わせます。');
   const [from, to] = first.direction === 'out' ? [first, second] : [second, first];
@@ -124,7 +142,7 @@ export function editCircuit(board, edit) {
 
 // Every occurrence in the expanded tree gets fresh local binders. A boundary
 // terminal follows its source with the enclosing environment intact.
-export function derivation(state, portId) {
+function expandDerivation(state, portId, budget) {
   const { board, available, bindings } = state;
   const start = available.get(portId);
   if (!start) return null;
@@ -135,9 +153,9 @@ export function derivation(state, portId) {
     if (concrete(formula)) assumptions.push({ id: scope.binder, formula });
   }
   let next = 0;
-  let remaining = 8192;
-  function expand(id, bound) {
-    if (--remaining < 0) return null;
+  let remaining = budget;
+  function expand(id, bound, depth = 0) {
+    if (--remaining < 0 || depth > 512) throw expansionLimit;
     const port = available.get(original(id ?? ''));
     if (!port) return null;
     const formula = typeOf(port.type);
@@ -153,7 +171,7 @@ export function derivation(state, portId) {
       const target = input(node.id, i);
       const opened = premise.opened && { id: 'local' + next++, formula: premise.opened };
       const inside = opened ? new Map([...bound, [board.scopes[target].binder, opened.id]]) : bound;
-      const proof = expand(board.edges[target], inside);
+      const proof = expand(board.edges[target], inside, depth+1);
       if (!proof) return null;
       children.push({ proof, opened });
     }
@@ -164,18 +182,42 @@ export function derivation(state, portId) {
   return proof && validate(proof, expected, assumptions, board.classical) ? proof : null;
 }
 
+const expansionLimit = Symbol('expansion limit');
+const proofCache = new WeakMap();
+
+export function proofResult(state, portId, budget = 8192) {
+  let cache = proofCache.get(state.board);
+  if (!cache) proofCache.set(state.board,cache = new Map());
+  const key = budget + ':' + portId;
+  if (cache.has(key)) return cache.get(key);
+  let result;
+  try {
+    const proof = expandDerivation(state,portId,budget);
+    result = { kind:proof ? 'proved' : 'open', proof };
+  } catch (error) {
+    if (error !== expansionLimit) throw error;
+    result = { kind:'limit', proof:null };
+  }
+  cache.set(key,result);
+  return result;
+}
+
+export function derivation(state, portId) {
+  return proofResult(state,portId).proof;
+}
+
 export function ruleChoices(state, scope, selected) {
   const port = state.available.get(selected);
   return Object.keys(rules).flatMap(rule => {
     if (rule === 'dne' && !state.board.classical) return [];
-    if (!port) return [{ rule }];
     const shape = signature('option', rule);
+    if (!port) return [{ rule, shape, bindings:new Map() }];
     const options = port.direction === 'in' ? [[shape.output, null]] : shape.inputs
       .flatMap((item, i) => item.assumption ? [] : [[item.type, i]]);
     return options.flatMap(([type, index]) => {
       try {
-        unify([[substitute(port.type, state.bindings), type]]);
-        return [{ rule, index }];
+        const bindings = unify([[substitute(port.type, state.bindings), type]]);
+        return [{ rule, index, shape, bindings }];
       } catch {
         return [];
       }

@@ -270,3 +270,37 @@ test('回路の共有・スコープ横断の循環・禁止された接続を�
   assert.throws(()=>editCircuit(cases.board,draft=>wire(draft,draft.scopes['n1:2'].binder,'n1:2')),{reason:'shape'});
   assert.throws(()=>editCircuit(cases.board,draft=>wire(draft,draft.scopes['n1:1'].binder,'n1:2')),{reason:'scope'});
 });
+
+test('境界取り込みの外向き・兄弟間の拒否と資源上限の区別', () => {
+  const {circuit,editCircuit,addNode,input,output,wireAcross,proofResult}=strings;
+  const branches=editCircuit(circuit('free'),board=>{
+    board.context.push({id:'given',type:parse('A∨B')});
+    const split=addNode(board,'orE');
+    const child=addNode(board,'arrowI',input(split,1));
+    wireAcross(board,'h/given',input(split,0));
+    wireAcross(board,'h/given',input(child,0));
+  });
+  assert.equal(branches.board.edges['n2:0'],'n2:0|h/given');
+  assert.equal([...branches.available.values()].filter(port=>port.origin).length,1);
+  assert.throws(()=>editCircuit(branches.board,board=>wireAcross(board,'h/n2:0','n1:2')),{reason:'scope'});
+  assert.throws(()=>editCircuit(branches.board,board=>{
+    delete board.edges['n1:0'];
+    wireAcross(board,'h/n1:1','n1:0');
+  }),{reason:'scope'});
+  const tree=editCircuit(circuit(),board=>{
+    let source='h/given0';
+    for(let i=0;i<12;i++) {
+      const pair=addNode(board,'andI');
+      const take=addNode(board,'andL');
+      wireAcross(board,source,input(pair,0));
+      wireAcross(board,source,input(pair,1));
+      wireAcross(board,output(pair),input(take,0));
+      source=output(take);
+    }
+    return source;
+  });
+  assert.equal(proofResult(tree,'n2>').kind,'proved');
+  assert.equal(proofResult(tree,'goal').kind,'open');
+  assert.equal(proofResult(tree,tree.value).kind,'limit');
+  assert.equal(proofResult(tree,tree.value),proofResult(tree,tree.value));
+});
