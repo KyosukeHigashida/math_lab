@@ -1,5 +1,5 @@
 .weyl-studio { margin-top:1.5rem; color:#293f38; }
-.weyl-board { display:block; width:100%; height:auto; border:1px solid #d4dbcd; border-radius:1rem; }
+.weyl-board { display:block; width:100%; height:auto; }
 .weyl-board [data-grid] { fill:none; stroke:#dce2d3; stroke-width:1.2; }
 .weyl-origin { fill:#eadbc3; stroke:#ac8e63; stroke-width:2; }
 .weyl-tile { fill:#e3eae0; stroke:#a8b6a6; stroke-width:1.3; }
@@ -21,7 +21,7 @@
 .weyl-toolbar button { font:inherit; font-size:.85rem; min-height:44px; border:1px solid #a9b7a7; border-radius:.45rem; padding:.38rem .75rem; background:#fffdf4; color:#30443b; }
 .weyl-word,.weyl-compare { margin-top:.55rem; font-size:.85rem; overflow:auto; }
 .weyl-word:not([hidden]),.weyl-compare div { white-space:nowrap; }
-.weyl-compare { background:#f4f0e4; padding:.5rem .65rem; border-radius:.4rem; }
+.weyl-compare { padding:.5rem .65rem; }
 .weyl-studio details { margin-top:.8rem; border-top:1px solid #d5ddcf; padding-block:.7rem; font-size:.86rem; }
 .weyl-studio details p { margin:.65rem 0; }
 .weyl-studio details summary { cursor:pointer; }

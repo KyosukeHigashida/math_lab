@@ -63,7 +63,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         </figcaption>
       </figure>
       <div class="hanoi-side">
-        <svg class="hanoi-board" viewBox="0 0 480 180" role="group" aria-label="ハノイの塔の操作盤">
+        <svg class="hanoi-board" data-work-surface="円盤を動かす盤" viewBox="0 0 480 180" role="group" aria-label="ハノイの塔の操作盤">
           ${pegs.map((x, peg) => `<g data-peg="${peg}" tabindex="0" role="button" aria-label="${names[peg]}の棒">
             <rect class="hanoi-peg-hit" x="${x - 76}" y="4" width="152" height="171"/>
             <path d="M${x - 67} 150h134 M${x} 39v110"/>

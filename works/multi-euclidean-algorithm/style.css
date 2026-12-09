@@ -1,7 +1,6 @@
 [data-example="multi-euclidean-algorithm"] {
   --eu-ink: #2c2924;
   --eu-mute: #645d50;
-  --eu-paper: #fbf7ec;
   --eu-line: #d4c8ac;
   --eu-unit: #6e5030;
   --eu-origin: 7%;
@@ -17,14 +16,10 @@
   gap: 1px;
   margin: 0;
   overflow: hidden;
-  border: 1px solid var(--eu-line);
-  border-radius: 14px;
-  background: var(--eu-line);
 }
 [data-example="multi-euclidean-algorithm"] .eu-panel {
   min-width: 0;
   padding: clamp(.85rem, 2vw, 1.55rem);
-  background: var(--eu-paper);
 }
 [data-example="multi-euclidean-algorithm"] .eu-head {
   display: flex;

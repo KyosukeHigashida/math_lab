@@ -36,16 +36,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       </select></label><label>太さ <select data-width aria-label="筆の太さ">
         <option value="1">細い</option><option value="4" selected>中</option><option value="8">太い</option><option value="14">幅広</option>
       </select></label><button type="button" data-undo title="Ctrl+Z / ⌘Z" disabled>一筆戻す</button></div>
-      <canvas width="780" height="780" data-board tabindex="0" role="application" aria-label="対称性を描く画面"></canvas>
+      <canvas data-work-surface="対称性を描く画素盤" width="780" height="780" data-board tabindex="0" role="application" aria-label="対称性を描く画面"></canvas>
     </section>
     <aside class="ss-comparison" aria-label="同じ場所を比べる">
-      <figure><canvas width="300" height="300" data-reference role="img"></canvas><figcaption data-reference-title></figcaption></figure>
-      <figure data-drop="add"><button type="button" data-mix-view aria-pressed="false" aria-label="重ね合わせを大きく表示"><canvas width="300" height="300" data-composition aria-hidden="true"></canvas></button><figcaption>重ね合わせ・成分をここへ</figcaption></figure>
+      <figure><canvas data-work-surface="対称性を描く画素盤" width="300" height="300" data-reference role="img"></canvas><figcaption data-reference-title></figcaption></figure>
+      <figure data-drop="add"><button type="button" data-mix-view aria-pressed="false" aria-label="重ね合わせを大きく表示"><canvas data-work-surface="対称性を描く画素盤" width="300" height="300" data-composition aria-hidden="true"></canvas></button><figcaption>重ね合わせ・成分をここへ</figcaption></figure>
     </aside>
   </section>
   <p data-guide></p>
   <div class="ss-palette" aria-label="描く絵を選ぶ">${['source', ...types].map(type =>
-    `<button type="button" data-layer="${type}" aria-label="${labels[type]}"><canvas width="150" height="150" aria-hidden="true"></canvas><span${type === 'source' ? '' : ` data-tex="${type.replace(/([A-B])(\d)/, '$1_$2')}"`}>${type === 'source' ? '原画' : ''}</span></button>`).join('')}</div>
+    `<button type="button" data-layer="${type}" aria-label="${labels[type]}"><canvas data-work-surface="対称性を描く画素盤" width="150" height="150" aria-hidden="true"></canvas><span${type === 'source' ? '' : ` data-tex="${type.replace(/([A-B])(\d)/, '$1_$2')}"`}>${type === 'source' ? '原画' : ''}</span></button>`).join('')}</div>
   <div class="ss-layer-tools" aria-label="選んだ成分を重ねる">
     <label>選んだ成分の濃度 <input data-gain type="range" min="0" max="2" step="0.05" value="1"><output data-gain-value>1.00</output></label>
     <button data-toggle>重ね合わせから外す</button><div data-drop="remove" aria-hidden="true">ここへ運んで外す</div>

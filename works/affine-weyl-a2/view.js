@@ -22,7 +22,6 @@ export async function mount(root, {math = window.SiteMath} = {}) {
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   root.classList.add('weyl-studio');
   root.innerHTML = `<svg class="weyl-board" viewBox="0 0 720 495" role="group" aria-label="三角形の鏡。辺にフォーカスして Enter、または 1・2・3 キーで反射できます。">
-    <rect width="720" height="495" rx="16" fill="#f1f3e9"/>
     <g data-grid aria-hidden="true"></g><g data-past aria-hidden="true"></g>
     <g data-paths aria-hidden="true"></g><g data-hero aria-hidden="true"></g><g data-landmarks aria-hidden="true"></g><g data-fold aria-hidden="true"></g>
     <g data-mirrors></g>

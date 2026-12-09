@@ -39,7 +39,7 @@ const layout = `
   <p class="osc-first">ばねを引き、同じ色の波がどう変わるか見てみよう。</p>
   <div class="osc-cards">${kinds.map(card).join('')}</div>
   <nav class="osc-stages" aria-label="波形をそろえる段階">${phases.map((p,i)=>`<button data-stage="${i}">${p}</button>`).join('')}</nav>
-  <figure class="osc-record">
+  <figure class="osc-record" data-work-surface="時間波形の記録面">
     <figcaption class="osc-record-title"><strong>三つの運動の記録</strong><span data-stage-label></span></figcaption>
     <svg data-record viewBox="0 0 640 258" role="img" aria-label="実時間の波形を、中心・振幅・周期・位相の順に変換して重ねる図">
       <defs><clipPath><rect x="51" y="18" width="574" height="218"/></clipPath></defs>
@@ -54,7 +54,7 @@ const layout = `
   <details data-compare>
     <summary>大きく振れる振り子と比べる</summary>
     <div class="osc-comparison">
-      <svg data-nonlinear viewBox="0 0 640 202" role="group" aria-label="大振幅の振り子と線形波形を比較する図">
+      <svg data-nonlinear data-work-surface="振り子の比較座標面" viewBox="0 0 640 202" role="group" aria-label="大振幅の振り子と線形波形を比較する図">
         <path d="M108 31V160 M138 106H624 M138 35V175" class="rail"/>
         <path data-swing class="rail"/><path data-rod class="mechanism"/><circle cx="74" cy="63" r="4"/>
         <circle data-large r="15"/>
@@ -72,7 +72,7 @@ const layout = `
   <details data-shared>
     <summary>そろえた後の位相とエネルギー</summary>
     <div class="osc-shared">
-      <svg viewBox="0 0 640 297" role="group" aria-label="共通の位相平面と保存されるエネルギー">
+      <svg viewBox="0 0 640 297" data-work-surface="位相平面" role="group" aria-label="共通の位相平面と保存されるエネルギー">
         <path d="M54 97H240 M146 21V171" class="rail"/>
         <circle cx="146" cy="97" r="73" class="rail"/><circle data-shared-orbit cx="146" cy="97" class="mechanism"/>
         <path data-shared-radius class="mechanism"/><circle data-shared-pin r="14"/>

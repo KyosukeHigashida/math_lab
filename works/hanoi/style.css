@@ -1,13 +1,10 @@
 [data-example="hanoi"].hanoi-example {
-  --hanoi-paper: #fcfaf5;
   --hanoi-ink: #48453d;
   --hanoi-line: #d7cfc0;
   --hanoi-marker: #9d483d;
   --hanoi-trail: #695852;
   --art-control-ink: #554940;
   color: var(--hanoi-ink);
-  background: var(--hanoi-paper);
-  border-block: 1px solid var(--hanoi-line);
   margin-block: .9rem 1.2rem;
 }
 .hanoi-example .hanoi-field { display: grid; gap: clamp(.55rem, 2vw, 1.35rem); padding: .75rem clamp(.55rem, 2vw, 1.15rem); }

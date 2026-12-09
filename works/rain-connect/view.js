@@ -40,7 +40,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <div class="rain-pair">
         <figure class="rain-map">
           <figcaption>上端から水が入る</figcaption>
-          <canvas data-map width="${side}" height="${side}" tabindex="0"
+          <canvas data-work-surface="開閉と水の到達を表す格子" data-map width="${side}" height="${side}" tabindex="0"
             aria-label="浸透格子。矢印で選択を移動。介入モードではEnterで開閉。"
             aria-describedby="rain-inspect-${id}"></canvas>
           <div class="rain-outlet">下端</div>
@@ -48,7 +48,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <aside class="rain-side">
           <figure>
             <figcaption>拡大図</figcaption>
-            <canvas data-detail width="264" height="264" aria-label="選んだマスの拡大図。格子の矢印キーでもマスを選択できます。"></canvas>
+            <canvas data-work-surface="開閉と水の到達を表す格子" data-detail width="264" height="264" aria-label="選んだマスの拡大図。格子の矢印キーでもマスを選択できます。"></canvas>
           </figure>
           <p id="rain-inspect-${id}" class="rain-inspect"></p>
           <label class="rain-edit"><input name="edit" type="checkbox">マスの開閉に介入する</label>

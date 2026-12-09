@@ -40,7 +40,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     </div>
     <div class="mc-stage">
       <div>
-        <div class="mc-tray">
+        <div class="mc-tray" data-work-surface="ドミノを置く盤">
           <svg class="mc-board" role="grid">
             <g data-cells></g>
             <g class="mc-ink" aria-hidden="true"><g data-holes></g><g data-pieces></g><g data-marks></g><g data-turn></g><g data-ghost></g></g>

@@ -42,7 +42,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
   let phase = 'ready', tried = null, hint = false, frame = 0, generation = 0, suppressClick = false;
   const state = () => history.at(-1);
   root.innerHTML = `
-    <div class="fib-square-stage">
+    <div class="fib-square-stage" data-work-surface="正方形タイルを敷く盤">
       <svg viewBox="0 0 ${WIDTH} ${HEIGHT}" role="group" aria-label="手元の正方形を選び、長方形の辺に添える図" data-board>
         <g data-world></g>
         <g data-measures aria-hidden="true"></g>

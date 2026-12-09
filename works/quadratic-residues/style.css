@@ -1,5 +1,5 @@
 .qr-exhibit { margin-top: 1.2rem; color: #25392d; }
-.qr-exhibit .qr-stage { display: block; width: 100%; height: auto; border-radius: .65rem; background: #f7f5eb; user-select: none; }
+.qr-exhibit .qr-stage { display: block; width: 100%; height: auto; user-select: none; }
 .qr-exhibit .qr-origin-field { fill: #e6ece0; }
 .qr-exhibit .qr-target-field { fill: #f2e7d1; }
 .qr-exhibit .qr-heading { font: 650 21px system-ui; fill: #435e4b; }

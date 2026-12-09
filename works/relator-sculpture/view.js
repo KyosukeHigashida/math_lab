@@ -85,7 +85,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
           <li data-fold-stage="group">点の対応</li><li data-fold-stage="edges">辺の対応</li><li data-fold-stage="merge">融合</li>
         </ol>
       </div>
-      <svg viewBox="0 0 492 492" tabindex="0" aria-label="ケイリーグラフ。道の先端から光る辺を選びます。" aria-describedby="${markerId}-keys">
+      <svg viewBox="0 0 492 492" data-work-surface="ケイリーグラフの描画面" tabindex="0" aria-label="ケイリーグラフ。道の先端から光る辺を選びます。" aria-describedby="${markerId}-keys">
         <defs>${["a", "b"].map(letter => `<marker id="${markerId}-${letter}" orient="auto" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="8" refY="5"><path class="ink-${letter}" d="M0,1 L9,5 L0,9Z"/></marker>`).join("")}</defs>
         <g data-art></g>
       </svg>

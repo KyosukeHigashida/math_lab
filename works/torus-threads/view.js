@@ -10,9 +10,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const { signal } = events;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   root.innerHTML = `<div class="tt-figure">
-    <figure class="tt-shape"><canvas data-torus width="1200" height="880" tabindex="0" aria-label="トーラス。ドラッグ、または矢印で角度を変えます。糸を押すか Enter で追う糸を選びます"></canvas><figcaption>トーラス上の糸 <small>立体をドラッグして裏側へ</small></figcaption></figure>
-    <div class="tt-plan"><figure><canvas data-flat width="320" height="320" tabindex="0" aria-label="貼り合わせる正方形。糸をなぞる。矢印で位置を動かし、Enterで次の継ぎ目へ進みます"></canvas><figcaption>正方形の糸をなぞる</figcaption></figure>
-    <figure><canvas data-cover width="320" height="320" tabindex="0" aria-label="糸の終点をドラッグ、または矢印で一目盛ずつ動かします"></canvas><figcaption>終点を動かして巻き数を変える</figcaption></figure></div>
+    <figure class="tt-shape"><canvas data-work-surface="トーラスまたは展開図の描画面" data-torus width="1200" height="880" tabindex="0" aria-label="トーラス。ドラッグ、または矢印で角度を変えます。糸を押すか Enter で追う糸を選びます"></canvas><figcaption>トーラス上の糸 <small>立体をドラッグして裏側へ</small></figcaption></figure>
+    <div class="tt-plan"><figure><canvas data-work-surface="トーラスまたは展開図の描画面" data-flat width="320" height="320" tabindex="0" aria-label="貼り合わせる正方形。糸をなぞる。矢印で位置を動かし、Enterで次の継ぎ目へ進みます"></canvas><figcaption>正方形の糸をなぞる</figcaption></figure>
+    <figure><canvas data-work-surface="トーラスまたは展開図の描画面" data-cover width="320" height="320" tabindex="0" aria-label="糸の終点をドラッグ、または矢印で一目盛ずつ動かします"></canvas><figcaption>終点を動かして巻き数を変える</figcaption></figure></div>
   </div>
   <p class="tt-hint">正方形の糸をなぞると、同じ点が立体の糸を進みます。立体では表の糸を選べます。橙の印は継ぎ目です。正方形の二つの印が、立体では一つに重なります。</p>
   <p data-status role="status"></p>

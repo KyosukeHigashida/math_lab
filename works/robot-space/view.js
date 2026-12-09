@@ -28,7 +28,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
   root.classList.add('robot-space-example');
   root.innerHTML = `<div class="robot-maps">
     <figure><figcaption>部屋 <small>円盤や障害物を動かす</small></figcaption>
-    <svg data-room viewBox="0 0 600 500" aria-label="実空間の部屋">
+    <svg data-room data-work-surface="実空間の部屋" viewBox="0 0 600 500" aria-label="実空間の部屋">
       <rect width="600" height="500" rx="10" class="robot-paper"/>
       <g class="robot-wave" data-wave></g><polyline class="robot-route" data-route/><circle data-goal r="11" class="robot-goal"/>
       <g data-blocks>${barriers.map((rect,i)=>rectSVG(rect,`tabindex="0" role="button" aria-label="障害物 ${i+1}。矢印キーで移動" data-block="${i}"`)).join('')}</g>
@@ -37,7 +37,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
       <path class="robot-gap" data-room-gap/><circle class="robot-contact" data-room-contact r="6"/>
     </svg></figure>
     <figure><figcaption>中心だけの地図 <small>丸い領域もつかめる</small></figcaption>
-    <svg data-map viewBox="0 0 600 500" tabindex="0" role="group" aria-label="中心の配置空間。矢印キーで行き先を動かし、Enterで経路を探す">
+    <svg data-map data-work-surface="中心の配置空間" viewBox="0 0 600 500" tabindex="0" role="group" aria-label="中心の配置空間。矢印キーで行き先を動かし、Enterで経路を探す">
       <rect width="600" height="500" rx="10" class="robot-forbidden"/>
       <rect data-inset class="robot-free"/>
       <g data-buffers>${barriers.map((rect,i)=>rectSVG(rect,`tabindex="0" role="button" aria-label="障害物 ${i+1} の禁止領域。矢印キーで移動" data-expanded-block="${i}" class="robot-forbidden"`)).join('')}</g><g class="robot-wave" data-wave></g>

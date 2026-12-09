@@ -1,7 +1,7 @@
 import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
 import { check, checkPolish } from "./browser-check.mjs";
 
-export default async function ({ page, work, settle, width, browserName, assert }) {
+export default async function ({ page, work, settle, width, browserName, assert, checkBackground }) {
   await check(page, work);
   await checkPolish(page, work);
   const camera = work.locator(".rs-stage > svg");
@@ -65,6 +65,7 @@ export default async function ({ page, work, settle, width, browserName, assert 
     const origin = work.locator('[data-station="0"]');
     const initial = await origin.getAttribute("cx");
     await work.locator('[data-fold-stage="merge"][aria-current="step"]').waitFor();
+    await checkBackground();
     assert.equal(await graph.getAttribute("viewBox"), "0 0 492 492");
     assert(Math.abs(Number(await origin.getAttribute("cx")) - Number(initial)) < 1e-8);
 

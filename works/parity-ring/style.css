@@ -1,5 +1,5 @@
 .pr-lab { padding: 16px 0; }
-.pr-lab > svg { width: min(100%, 560px); margin: auto; display: block; background: #eff1e8; border-radius: 16px; touch-action: none; }
+.pr-lab > svg { width: min(100%, 560px); margin: auto; display: block; touch-action: none; }
 .pr-lab [data-wire] { stroke: #638275; stroke-width: 4; }
 .pr-lab [data-wire][data-bad=true] { stroke: #ad4f28; stroke-width: 5; stroke-dasharray: 7 5; }
 .pr-lab [data-edge] { stroke: transparent; stroke-width: 24; cursor: pointer; }

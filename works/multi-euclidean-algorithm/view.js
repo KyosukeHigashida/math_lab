@@ -79,7 +79,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         </div>
       </div>
       <p class="eu-instruction">短い棒を長い棒へ。棒を順に押しても重なります。</p>
-      <div class="eu-board" data-board>${ruler()}<div data-rows></div><span class="eu-unit-mark" data-unit-mark hidden></span></div>
+      <div class="eu-board" data-work-surface="棒を重ねる方眼盤" data-board>${ruler()}<div data-rows></div><span class="eu-unit-mark" data-unit-mark hidden></span></div>
       <p class="eu-status" data-cut-status aria-live="polite">始点をそろえると、右に余りが見えます。</p>
       <p class="eu-witness" data-witness hidden>元の棒で同じ長さを作る <span data-witness-tex></span></p>
     </section>
@@ -191,7 +191,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     center = 0;
     lastInk = INKS[0];
     cut = null;
-    rows.innerHTML = original.map((_, index) => `<div class="eu-row" data-row="${index}" style="${rodColors(index)}">
+    rows.innerHTML = original.map((_, index) => `<div class="eu-row" data-work-surface="棒の長さを測る目盛り" data-row="${index}" style="${rodColors(index)}">
       <button type="button" class="eu-rod" data-rod="${index}" aria-description="棒を二本続けて選ぶと重ねられます"></button>
       <span class="eu-length" aria-hidden="true"></span></div>`).join("");
     get("move-controls").innerHTML = original.map((length, index) => `<div class="eu-signs" style="${rodColors(index)}">
