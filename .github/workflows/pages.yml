@@ -61,7 +61,7 @@ jobs:
       - run: npm ci
       - name: Install browsers for scoped verification
         if: steps.scope.outputs.mode != 'full' && steps.scope.outputs.works != ''
-        run: npx playwright install --with-deps chromium firefox
+        run: time bash scripts/prepare-ci-browsers.sh chromium firefox
       - name: Verify changed works
         if: steps.scope.outputs.mode != 'full' && steps.scope.outputs.works != ''
         env:
@@ -97,7 +97,8 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps "${{ matrix.browser }}"
+      - name: Prepare browser for full verification
+        run: time bash scripts/prepare-ci-browsers.sh "${{ matrix.browser }}"
       - run: npm run build
       - run: time npm run test:browser
         env:
