@@ -123,3 +123,5 @@ test("ハノイの合法手・連結性・最短距離と描画位置", () => {
     );
   }
 });
+
+// Scoped-CI verification fixture for PR #52.
