@@ -1,6 +1,6 @@
 # 抵抗橋の静けさ
 - ID: resistance-bridge
-- status: ready
+- status: reviewed
 - 基準: main `4fb78ef220ae350e0bfe7e2f4c58d77267d81a52`
 - 企画・実装・批評は夜間サイクル内で担当を分ける。著者の承認は未記録。
 

@@ -1,0 +1,131 @@
+{
+  "results": [
+    {
+      "width": 1360,
+      "states": [
+        {
+          "absoluteShift": 1.47540283203125,
+          "zoomShift": 7.3770751953125,
+          "zoomLabelVisible": false,
+          "direction": "right",
+          "scrollY": 0
+        },
+        {
+          "absoluteShift": 0,
+          "zoomShift": 0,
+          "zoomLabelVisible": false,
+          "direction": "balanced",
+          "scrollY": 0
+        },
+        {
+          "absoluteShift": -1.13922119140625,
+          "zoomShift": -5.6961669921875,
+          "zoomLabelVisible": false,
+          "direction": "left",
+          "scrollY": 0
+        },
+        {
+          "absoluteShift": -3.272705078125,
+          "zoomShift": -16.3636474609375,
+          "zoomLabelVisible": false,
+          "direction": "open",
+          "scrollY": 0
+        },
+        {
+          "absoluteShift": 36,
+          "zoomShift": 77.142822265625,
+          "zoomLabelVisible": true,
+          "direction": "open",
+          "scrollY": 0
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "states": [
+        {
+          "absoluteShift": 0.943084716796875,
+          "zoomShift": 4.7154541015625,
+          "zoomLabelVisible": false,
+          "direction": "right",
+          "scrollY": 0
+        },
+        {
+          "absoluteShift": 0,
+          "zoomShift": 0,
+          "zoomLabelVisible": false,
+          "direction": "balanced",
+          "scrollY": 0
+        },
+        {
+          "absoluteShift": -0.72821044921875,
+          "zoomShift": -3.641021728515625,
+          "zoomLabelVisible": false,
+          "direction": "left",
+          "scrollY": 0
+        },
+        {
+          "absoluteShift": -2.091949462890625,
+          "zoomShift": -10.459716796875,
+          "zoomLabelVisible": false,
+          "direction": "open",
+          "scrollY": 0
+        },
+        {
+          "absoluteShift": 23.011383056640625,
+          "zoomShift": 49.31005859375,
+          "zoomLabelVisible": true,
+          "direction": "open",
+          "scrollY": 0
+        }
+      ]
+    },
+    {
+      "width": 320,
+      "states": [
+        {
+          "absoluteShift": 0.7586669921875,
+          "zoomShift": 3.7933349609375,
+          "zoomLabelVisible": false,
+          "direction": "right",
+          "scrollY": 0
+        },
+        {
+          "absoluteShift": 0,
+          "zoomShift": 0,
+          "zoomLabelVisible": false,
+          "direction": "balanced",
+          "scrollY": 0
+        },
+        {
+          "absoluteShift": -0.5858154296875,
+          "zoomShift": -2.92901611328125,
+          "zoomLabelVisible": false,
+          "direction": "left",
+          "scrollY": 0
+        },
+        {
+          "absoluteShift": -1.682861328125,
+          "zoomShift": -8.41424560546875,
+          "zoomLabelVisible": false,
+          "direction": "open",
+          "scrollY": 0
+        },
+        {
+          "absoluteShift": 18.5113525390625,
+          "zoomShift": 39.667236328125,
+          "zoomLabelVisible": true,
+          "direction": "open",
+          "scrollY": 0
+        }
+      ]
+    }
+  ],
+  "scroll": [
+    20,
+    20,
+    20,
+    20,
+    20
+  ]
+}
