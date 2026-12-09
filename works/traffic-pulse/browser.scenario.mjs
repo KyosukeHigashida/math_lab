@@ -205,6 +205,8 @@ export default async function ({page,work,assert,width,browserName,checkBackgrou
   await q('reset').click();
   const viewport=page.viewportSize();
   await page.setViewportSize({width:320,height:viewport.height});
+  const playBox=await q('play').boundingBox(), speedBox=await q('speed').boundingBox();
+  assert(Math.abs(playBox.y-speedBox.y)<=1,'transport fits in one row at 320px');
   await tapCell(0);
   assert.equal(await read('tracked-car'),'1');
   await q('brake').press('Enter');

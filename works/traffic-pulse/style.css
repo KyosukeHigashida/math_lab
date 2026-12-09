@@ -190,7 +190,7 @@
   .traffic-trials > div { grid-template-columns:2.7rem minmax(0,1fr) auto; gap:.3rem; }
 }
 @media (max-width:360px) {
-  .traffic-controls { display:grid; grid-template-columns:4rem 2.65rem 4.2rem minmax(0,5rem); }
+  .traffic-studio .traffic-controls[data-control-strip] { display:grid; grid-template-columns:4rem 2.65rem 4.2rem minmax(0,5rem); }
   .traffic-speed { min-inline-size:0; }
   .traffic-controls [data-play] { min-inline-size:4rem; }
   .traffic-controls [data-step] { min-inline-size:2.65rem; }
