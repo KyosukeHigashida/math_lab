@@ -68,7 +68,7 @@
   "aiValidation": {
     "status": "passed",
     "date": "2026-12-09",
-    "revision": "351583bd56f6f2db5ad5ed02bdc81c02ad1c8fcb",
-    "note": "モデル15件、作品単位のChromium検証（1360・390・320px）、同条件の新旧撮影と操作動画。著者の美的評価とは別の記録。"
+    "revision": "cc97a3191e39eb384632a8ced7f3876d15e68b4d",
+    "note": "モデル15件で全型の距離100までを照合。Chromiumで同じ状態の柄切替、作品の操作と画面幅の回帰、新旧の距離18比較、距離60・100を計測。"
   }
 }

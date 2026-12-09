@@ -528,8 +528,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     witness() { route.hint=!route.hint; route.witness=null; update(); },
     'growth-zoom'() {
       growth.zoom=!growth.zoom;
+      // Inspect at the destination resolution immediately. The overview
+      // bitmap is several dozen times too small to interpolate usefully.
+      camera=desiredCamera();
       update();
-      beginCamera(desiredCamera());
     },
     zoom() {
       if (goal()) closeGoal=!closeGoal;
