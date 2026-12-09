@@ -1,0 +1,50 @@
+[data-example="logic-algebra"] { --la-ink: #344e40; --la-line: #879083; --la-card: #eae8d9; }
+[data-example="logic-algebra"] [data-control-strip] { display: flex; flex-wrap: wrap; gap: .4rem; }
+[data-example="logic-algebra"] select { min-height: 44px; color: inherit; background: transparent; }
+[data-example="logic-algebra"] .la-stage {
+  height: clamp(345px, 55vw, 495px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable both-edges;
+  display: grid;
+  place-items: safe center;
+}
+[data-example="logic-algebra"] .la-map { position: relative; }
+[data-example="logic-algebra"] .la-map > svg { position: absolute; inset: 0; pointer-events: none; }
+[data-example="logic-algebra"] .la-expression svg { position: static; }
+[data-example="logic-algebra"] line { stroke: var(--la-line); stroke-opacity: .63; }
+[data-example="logic-algebra"] [data-vertex] {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 2px;
+  background: transparent;
+  color: var(--la-ink);
+}
+[data-example="logic-algebra"] [data-vertex] span {
+  background: var(--la-card);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  min-width: 27px;
+  gap: 1px;
+  padding: 3px;
+  border: 1px solid var(--la-line);
+  box-shadow: 1px 2px #61705d32;
+}
+[data-example="logic-algebra"] [data-vertex] i { width: 4px; height: 4px; border: 1px solid currentColor; }
+[data-example="logic-algebra"] [data-vertex] i[data-on=true] { background: currentColor; }
+[data-example="logic-algebra"] [data-candidate=true] span { outline: 1px dashed var(--la-ink); outline-offset: 1px; }
+[data-example="logic-algebra"] [data-selected]:not([data-selected=""]) span { outline: 2px solid #9a5c48; outline-offset: 2px; }
+[data-example="logic-algebra"] [data-result=true] span { outline: 4px double var(--la-ink); outline-offset: 3px; }
+[data-example="logic-algebra"] [data-vertex]:hover span { border-color: var(--la-ink); transform: scale(1.14); }
+[data-example="logic-algebra"] .la-readout { min-height: 105px; }
+[data-example="logic-algebra"] .la-readout p { margin: .25rem 0; }
+[data-example="logic-algebra"] .la-expression { min-height: 48px; overflow: auto; display: flex; align-items: center; }
+
+[data-example="logic-algebra"] .la-readout form { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+[data-example="logic-algebra"] .la-readout input { background: transparent; color: inherit; min-height: 44px; width: 6.1rem; }
