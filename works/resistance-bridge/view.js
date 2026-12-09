@@ -1,4 +1,4 @@
-import { INITIAL_RESISTANCE, SETTINGS, SUPPLY, solveBridge } from "./model.js";
+import { BRIDGE_RESISTANCE, INITIAL_RESISTANCE, SETTINGS, SUPPLY, solveBridge } from "./model.js";
 
 const resistors = [
   { side: "左上", x: 142, y: 96 },
@@ -15,6 +15,21 @@ const outerPaths = [
 ];
 const arrowPositions = [[198, 32, 180], [187, 280, 0], [362, 32, 0], [373, 280, 180]];
 const arrow = "M-8 -5L0 0L-8 5";
+const magnification = 5;
+
+function levelPlot(id, x, leftX, rightX) {
+  return `<g class="rb-${id}-plot" transform="translate(${x} 0)">
+    <path class="rb-level-link"/>
+    <g class="rb-left-level">
+      <path d="M${leftX - 22} 0H${leftX + 22}"/>
+      <circle class="rb-left-mark" cx="${leftX}" cy="0" r="5"/>
+    </g>
+    <g class="rb-right-level">
+      <path d="M${rightX - 22} 0H${rightX + 22}"/>
+      <path class="rb-right-mark" d="M${rightX} -6l6 6-6 6-6-6z"/>
+    </g>
+  </g>`;
+}
 
 export async function mount(root, { math = window.SiteMath } = {}) {
   root.innerHTML = `
@@ -48,26 +63,29 @@ export async function mount(root, { math = window.SiteMath } = {}) {
               <circle class="rb-equilibrium" cx="280" cy="156" r="7"/>
             </g>
           </g>
+          <rect class="rb-fixed-resistor" x="219" y="149" width="28" height="14" rx="2"/>
           <circle class="rb-left-mark" cx="142" cy="156" r="7"/>
           <path class="rb-right-mark" d="M418 147l9 9-9 9-9-9z"/>
         </svg>
         <span class="rb-terminal rb-supply" data-tex="10\\,\\mathrm{V}"></span>
         <span class="rb-terminal rb-ground" data-tex="0\\,\\mathrm{V}"></span>
+        <span class="rb-terminal rb-fixed-label" data-tex="${BRIDGE_RESISTANCE}\\,\\Omega"></span>
         ${resistors.map(({ side, x, y }, index) => `
           <button type="button" class="rb-resistor" data-resistor="${index}"
             style="--x:${x / 5.6}%;--y:${y / 3.12}%;" aria-label="${side}の抵抗"></button>`).join("")}
-        <button type="button" class="rb-switch" aria-pressed="true">中央の接続</button>
+        <button type="button" class="rb-switch" aria-pressed="true" aria-label="中央の接続">開閉</button>
       </div>
       <div class="rb-readout">
-        <div class="rb-scale-name">二点の電位</div>
+        <div class="rb-scale-names"><span>二点の電位</span><span>高さの差を${magnification}倍</span></div>
         <div class="rb-levels">
-          <svg viewBox="0 0 560 105" class="rb-meter" aria-hidden="true">
-            <g class="rb-ruling"><path d="M92 16H468M92 50H468M92 84H468"/><path d="M280 16V84"/></g>
-            <path class="rb-link"/>
-            <g class="rb-left-level"><path d="M98 0H239"/><circle class="rb-left-mark" cx="142" cy="0" r="6"/></g>
-            <g class="rb-right-level"><path d="M321 0H462"/><path class="rb-right-mark" d="M418 -7l7 7-7 7-7-7z"/></g>
+          <svg viewBox="0 0 560 132" class="rb-meter" aria-hidden="true">
+            <g class="rb-ruling"><path d="M48 23H256M48 68H256M48 113H256"/>
+              <path d="M332 23H540M332 113H540"/><path class="rb-mid-rule" d="M332 68H540"/></g>
+            ${levelPlot("absolute", 0, 100, 204)}
+            ${levelPlot("zoom", 280, 104, 208)}
           </svg>
           <span class="rb-scale-cap rb-ceiling">10</span><span class="rb-scale-cap rb-floor">0</span>
+          <span class="rb-zoom-range" hidden>拡大範囲外</span>
         </div>
         <div class="rb-values">
           <div class="rb-value rb-value-left">左 <output aria-label="左の電位"></output></div>
@@ -88,9 +106,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const motion = find(".rb-motion");
   const reset = find(".rb-reset");
   const status = find(".rb-status");
+  const zoomRange = find(".rb-zoom-range");
   const buttons = [...root.querySelectorAll("[data-resistor]")];
+  const bindPlot = id => {
+    const group = find(`.rb-${id}-plot`);
+    return {
+      group,
+      left: group.querySelector(".rb-left-level"), right: group.querySelector(".rb-right-level"),
+      link: group.querySelector(".rb-level-link"),
+    };
+  };
   const meter = {
-    left: find(".rb-left-level"), right: find(".rb-right-level"), link: find(".rb-link"),
+    absolute: bindPlot("absolute"), zoom: bindPlot("zoom"),
     leftValue: find(".rb-value-left output"), rightValue: find(".rb-value-right output"),
   };
   const tracks = [...root.querySelectorAll(".rb-branch, .rb-middle")].map(group => {
@@ -111,15 +138,26 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let lastTime = 0;
   let visible = true;
 
+  function moveLevels(plot, left, right, leftX, rightX) {
+    plot.left.setAttribute("transform", `translate(0 ${left})`);
+    plot.right.setAttribute("transform", `translate(0 ${right})`);
+    plot.link.setAttribute("d", `M${leftX} ${left}L${rightX} ${right}`);
+  }
+
   function draw(state, delta = 0) {
     const current = state.current[4];
     const direction = closed ? current === 0 ? "balanced" : current > 0 ? "right" : "left" : "open";
-    diagram.dataset.flow = direction;
-    const left = 84 - state.left * 68 / SUPPLY;
-    const right = 84 - state.right * 68 / SUPPLY;
-    meter.left.setAttribute("transform", `translate(0 ${left})`);
-    meter.right.setAttribute("transform", `translate(0 ${right})`);
-    meter.link.setAttribute("d", `M142 ${left}L418 ${right}`);
+    if (diagram.dataset.flow !== direction) diagram.dataset.flow = direction;
+    const pixelsPerVolt = 90 / SUPPLY;
+    moveLevels(meter.absolute, 113 - state.left * pixelsPerVolt, 113 - state.right * pixelsPerVolt, 100, 204);
+    // Center the close-up on the mean and preserve one fixed scale on both sides.
+    const offset = (state.left - state.right) * pixelsPerVolt * magnification / 2;
+    const outside = Math.abs(offset) > 45;
+    if (zoomRange.hidden === outside) {
+      zoomRange.hidden = !outside;
+      meter.zoom.group.classList.toggle("rb-zoom-outside", outside);
+    }
+    if (!outside) moveLevels(meter.zoom, 68 - offset, 68 + offset, 104, 208);
 
     for (const [index, track] of tracks.entries()) {
       const speed = state.current[index];
@@ -138,12 +176,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function announce() {
     meter.leftValue.value = target.left.toFixed(2);
     meter.rightValue.value = target.right.toFixed(2);
-    status.textContent = {
+    const message = {
       open: "中央は開放",
       balanced: "中央の電流は零",
       right: "中央は右へ",
       left: "中央は左へ",
     }[diagram.dataset.flow];
+    if (status.textContent !== message) status.textContent = message;
     root.dataset.settled = "true";
   }
 

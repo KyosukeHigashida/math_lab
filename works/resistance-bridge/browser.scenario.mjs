@@ -10,15 +10,22 @@ export default async function ({ page, work, assert }) {
   const left = work.locator(".rb-value-left output");
   const right = work.locator(".rb-value-right output");
   const direction = async expected => assert.equal(await diagram.getAttribute("data-flow"), expected);
+  const difference = plot => work.locator(`.rb-${plot}-plot`).evaluate(group => {
+    const y = selector => Number(group.querySelector(selector).getAttribute("transform").slice(12, -1));
+    return y(".rb-right-level") - y(".rb-left-level");
+  });
 
   await direction("right");
+  assert(await work.locator(".rb-fixed-resistor").isVisible());
+  assert(Math.abs(await difference("zoom") - 5 * await difference("absolute")) < 1e-9);
   assert.equal(await motion.getAttribute("aria-pressed"), "false", "reduced motion starts still");
   await resistance.click();
   await direction("balanced");
   assert(await work.locator(".rb-equilibrium").isVisible());
-  assert(await work.locator(".rb-joined").isVisible());
+  assert.notEqual(await work.locator(".rb-joined").evaluate(path => getComputedStyle(path).display), "none");
   assert.equal(await left.textContent(), "6.00");
   assert.equal(await left.textContent(), await right.textContent());
+  assert.equal(await difference("zoom"), 0);
   await resistance.press("ArrowUp");
   await direction("left");
   await bridge.click();
@@ -36,8 +43,8 @@ export default async function ({ page, work, assert }) {
     [".rb-diagram", ".rb-readout", ".rb-status"], [".rb-status"]);
   await resistance.click();
   await page.waitForSelector('[data-example="resistance-bridge"][data-settled="false"]');
-  const start = await work.locator(".rb-left-level").getAttribute("transform");
-  await page.waitForFunction(previous => document.querySelector(".rb-left-level").getAttribute("transform") !== previous, start);
+  const start = await work.locator(".rb-absolute-plot .rb-left-level").getAttribute("transform");
+  await page.waitForFunction(previous => document.querySelector(".rb-absolute-plot .rb-left-level").getAttribute("transform") !== previous, start);
   await checkWorkBackground(work);
   await resistance.press("ArrowUp");
   await page.waitForSelector('[data-example="resistance-bridge"][data-settled="true"]');
@@ -49,4 +56,23 @@ export default async function ({ page, work, assert }) {
   assert.equal(await work.locator(".rb-particle:visible").count(), 0);
   await reset.click();
   await direction("right");
+
+  const viewport = page.viewportSize();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ ...viewport, width: 320 });
+  for (const [button, nearLeftEdge] of [[resistance, true], [work.getByRole("button", { name: /^左下の抵抗/ }), false]]) {
+    await button.scrollIntoViewIfNeeded();
+    const box = await button.boundingBox();
+    const value = await button.textContent();
+    await page.mouse.click(nearLeftEdge ? box.x + 3 : box.x + box.width - 3, box.y + box.height / 2);
+    assert.notEqual(await button.textContent(), value);
+    assert.equal(await bridge.getAttribute("aria-pressed"), "true");
+  }
+  await bridge.click();
+  const leftUpper = work.getByRole("button", { name: /^左上の抵抗/ });
+  for (let index = 0; index < 6; index++) await leftUpper.press("ArrowUp");
+  assert(await work.getByText("拡大範囲外").isVisible());
+  await reset.click();
+  assert(await work.getByText("拡大範囲外").isHidden());
+  await page.setViewportSize(viewport);
 }
