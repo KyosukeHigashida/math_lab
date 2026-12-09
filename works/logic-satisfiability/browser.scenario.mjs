@@ -1,0 +1,32 @@
+export default async function ({page,work,assert,settle,checkBackground}) {
+  const a=work.locator('[data-cell="0"]'), level=work.locator('[data-level]');
+  const top=await page.locator('.work-interpretation').evaluate(node=>node.offsetTop);
+  assert.equal(await level.locator('option').count(),21);
+  await a.click();
+  await a.press('Enter');
+  await work.locator('[data-cell="4"]').press('Enter');
+  await work.locator('[data-cell="4"]').press('Enter');
+  assert.equal(await work.getAttribute('data-solved'),'true');
+  assert.equal(await page.locator('.work-interpretation').evaluate(node=>node.offsetTop),top);
+  await work.locator('[data-notation]').selectOption('both');
+  await work.locator('[data-inspect="0"][data-lang=math][data-part=true]').click();
+  assert.equal(await work.locator('[data-inspect="0"][data-lang=words][data-part=true]').getAttribute('aria-pressed'),'true');
+  assert.equal(await a.getAttribute('data-witness'),'for');
+  await work.locator('[data-notation]').selectOption('math');
+  assert.equal(await work.getAttribute('data-solved'),'true');
+  await level.selectOption('18');
+  await settle();
+  assert.equal(await work.getAttribute('data-solved'),'false');
+  await work.locator('[data-claim="0"]').click();
+  await work.locator('[data-claim="1"]').click();
+  await work.locator('[data-judge]').press('Enter');
+  assert.equal(await work.getAttribute('data-solved'),'true');
+  await level.selectOption('20');
+  await work.locator('[data-claim="1"]').click();
+  await work.locator('[data-judge]').press('Enter');
+  assert.equal(await work.getAttribute('data-solved'),'true');
+  await level.selectOption('16');
+  await settle();
+  await work.locator('[data-reset]').click();
+  await checkBackground();
+}
