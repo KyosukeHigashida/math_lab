@@ -1,4 +1,5 @@
 import { createModel, key, seededRandom, types } from './model.js';
+import { patterns } from './media/patterns.js';
 import { createPlate, timing } from './media/plate.js';
 
 const levels = { easy: [2,3], normal: [4,6], hard: [7,10], far: [11,18] };
@@ -22,7 +23,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       </div>
       <select data-type aria-label="鏡の型">${Object.entries(types).map(([id,type])=>`<option value="${id}">${type.label}</option>`).join('')}</select>
     </header>
-    <svg class="weyl-board" role="group" aria-label="鏡の図。三辺を押すか 1・2・3 キーで渡る"></svg>
+    <div class="weyl-stage">
+      <canvas hidden aria-hidden="true"></canvas>
+      <svg class="weyl-board" role="group" aria-label="鏡の図。三辺を押すか 1・2・3 キーで渡る"></svg>
+    </div>
     <div class="weyl-readout">
       <div class="weyl-metrics" aria-label="進み具合">
         <span><span data-label-a>歩数</span> <b data-count-a>0</b></span>
@@ -44,6 +48,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <button type="button" data-witness aria-pressed="false">最短の道</button>
       <button type="button" data-zoom aria-pressed="false">全体を見る</button>
       <button type="button" data-new-target hidden>新しい目的地</button>
+    </div>
+    <div class="weyl-detail-row weyl-art-tools">
+      <label class="weyl-art-picker">柄 <svg data-swatch viewBox="0 0 32 25" aria-hidden="true"><use/></svg><select data-artwork>${Object.entries(patterns).map(([id,pattern])=>`<option value="${id}">${pattern.label}</option>`).join('')}</select></label>
+      <label data-growth-range hidden>範囲 <select data-limit>
+        <option value="18">小景 18</option><option value="60" selected>標準 60</option><option value="100">広域 100</option>
+      </select></label>
+      <button type="button" data-growth-zoom aria-pressed="false" hidden>中央を拡大</button>
     </div>
     <details class="weyl-settings">
       <summary>経路比較と詳細設定</summary>
@@ -73,11 +84,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     </details>`;
   const q = name => root.querySelector(`[data-${name}]`);
   const svg = root.querySelector('svg');
-  const plate = createPlate(svg);
+  const plate = createPlate(svg,root.querySelector("canvas"));
   const states = new Map();
   let model, route, mode = 'explore';
   let growth, run, animation, frame = 0, lastTime = null, camera, width = 850, height = 500;
   let speed = 1, overview = false, closeGoal = false;
+  let art = 'ground';
   let disposed = false, lastWords = '';
   const text = (name,value) => { if (q(name).textContent !== String(value)) q(name).textContent = value; };
   const pressed = (name,value) => q(name).setAttribute('aria-pressed',String(value));
@@ -85,8 +97,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const current = () => route.path.at(-1);
   const busy = () => Boolean(run || animation?.kind === 'fold');
   const goal = () => mode === 'goal' ? route.target : null;
+  const phase = () => timing.growth[growth.stage];
   const seed = () => q('seed').value === '' ? newSeed() : Number(q('seed').value) >>> 0;
 
+  function updateSwatch() {
+    const points=model.origin.map(model.plane);
+    const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
+    const left=Math.min(...xs), right=Math.max(...xs), top=Math.min(...ys), bottom=Math.max(...ys);
+    const scale=Math.min(26/(right-left),19/(bottom-top));
+    const [[x,y],[b,c],[d,e]]=points;
+    const matrix=[(b-x)*scale,(c-y)*scale,(d-x)*scale,(e-y)*scale,
+      16+(x-(left+right)/2)*scale,12.5+(y-(top+bottom)/2)*scale];
+    q('swatch').firstElementChild.setAttribute('href',plate.motifHref);
+    q('swatch').firstElementChild.setAttribute('transform',`matrix(${matrix.join(' ')})`);
+  }
   function setType(id) {
     cancel();
     if (!states.has(id)) {
@@ -96,6 +120,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     route = states.get(id);
     model = route.model;
+    updateSwatch();
     overview = closeGoal = false;
     if (mode === 'goal' && !route.target) chooseTarget();
     if (mode === 'growth') emptyGrowth();
@@ -111,7 +136,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     route.hint = false;
   }
   function emptyGrowth() {
-    growth = { tiles:new Map([[key(model.origin),model.origin]]), stage:0, state:'ready' };
+    growth = { tiles:new Map([[key(model.origin),model.origin]]), stage:0, state:'ready', limit:Number(q('limit').value), zoom:false, bounds:new Map() };
   }
   function defaultScale() {
     return Math.min(width * .63,height * .55) / model.span;
@@ -120,17 +145,38 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return fit([tile,...model.neighbors(tile).map(next=>next.tile)],18);
   }
   function fit(tiles, margin = 36) {
-    const points = tiles.flatMap(tile=>tile.map(model.plane));
-    const x = points.map(p=>p[0]), y = points.map(p=>p[1]);
-    const left=Math.min(...x),right=Math.max(...x),top=Math.min(...y),bottom=Math.max(...y);
+    let left=Infinity, right=-Infinity, top=Infinity, bottom=-Infinity;
+    for (const tile of tiles) for (const point of tile) {
+      const [x,y] = model.plane(point);
+      left=Math.min(left,x); right=Math.max(right,x);
+      top=Math.min(top,y); bottom=Math.max(bottom,y);
+    }
+    return fitBounds([left,right,top,bottom],margin);
+  }
+  function fitBounds([left,right,top,bottom], margin) {
     return { x:(left+right)/2, y:(top+bottom)/2,
       s:Math.min(defaultScale(),(width-2*margin)/(right-left),(height-2*margin)/(bottom-top)) };
   }
-  function desiredCamera() {
-    if (mode === 'growth') {
-      if (growth.state === 'ready') return focusCamera(model.origin);
-      return fit(model.shells(model.origin,timing.growth[growth.stage].radius).flat(),22);
+  function growthCamera() {
+    if (growth.zoom || growth.state === 'ready') return focusCamera(model.origin);
+    const radius = phase().radius;
+    if (!growth.bounds.has(radius)) {
+      // For the long view, estimate the next envelope from the distance-18
+      // ball. A slightly wider frame leaves room for the outer lattice edge.
+      const anchor = Math.min(radius,18);
+      const points = model.shells(model.origin,anchor).flat().flatMap(tile=>tile.map(model.plane));
+      const xs = points.map(p=>p[0]), ys = points.map(p=>p[1]);
+      const [x,y] = model.plane(model.origin[0]);
+      const factor = radius <= 18 ? 1 : (radius+1)/(anchor-1);
+      growth.bounds.set(radius,[
+        x+(Math.min(...xs)-x)*factor, x+(Math.max(...xs)-x)*factor,
+        y+(Math.min(...ys)-y)*factor, y+(Math.max(...ys)-y)*factor,
+      ]);
     }
+    return fitBounds(growth.bounds.get(radius),22);
+  }
+  function desiredCamera() {
+    if (mode === 'growth') return growthCamera();
     if (goal() && !closeGoal) return fit([model.origin,goal(),current(),...route.path,...(route.saved?.path ?? [])],32);
     const comparison = [...route.path,...(route.saved?.path ?? [])];
     if (overview) return fit(comparison);
@@ -155,6 +201,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (camera.x === to.x && camera.y === to.y && camera.s === to.s || reduced.matches) {
       camera = to;
       next?.();
+      draw();
       return;
     }
     animation = { kind:'camera', from:camera, to, elapsed:0, duration:timing.camera, next };
@@ -175,11 +222,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       walls = [...new Map(all.map(wall=>[wall.join(','),wall])).values()];
     }
     plate.paint(model,{
-      mode, tiles:mode==='growth' ? growth.tiles : route.tiles,
+      mode, art, cameraMoving:animation?.kind==='camera',
+      bulk:mode==='growth' && phase().radius>18 && !growth.zoom,
+      quiet:reduced.matches,
+      fresh:animation?.kind==='sweep' ? animation.moves : [],
+      freshOpacity:animation?.kind==='sweep' ? 1-animation.elapsed/animation.duration : 0,
+      tiles:mode==='growth' ? growth.tiles : route.tiles,
       current:current(), start:model.origin, target, route:route.path, saved:route.saved, shortest, walls,
       moves:moving?.moves ?? [], t, foldFocus:mode!=='growth' || growth.stage===0,
       inspect:overview, locate:closeGoal, blocked:Boolean(run),
     },camera,width,height);
+    root.dataset.artwork = art;
+    root.dataset.camera = [camera.x,camera.y,camera.s].join(',');
     root.dataset.motion = animation?.kind ?? 'still';
     root.dataset.progress = moving ? t.toFixed(3) : '';
   }
@@ -217,7 +271,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.word = route.word.join('');
     if (growing) {
       text('label-a','模様'); text('count-a',growth.tiles.size);
-      text('label-b','範囲'); text('count-b',timing.growth[growth.stage].radius);
+      text('label-b','範囲'); text('count-b',phase().radius);
       text('label-c','段階'); text('count-c',growth.stage+1);
     } else {
       text('label-a','歩数'); text('count-a',route.word.length);
@@ -241,6 +295,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     unavailable('auto-compare',busy() || (!atGoal && !route.saved));
     unavailable('witness',growing || busy());
     unavailable('zoom',growing || busy());
+    unavailable('growth-zoom',growing && !['done','interrupted'].includes(growth.state));
+    pressed('growth-zoom',growing && growth.zoom);
+    text('growth-zoom',growing && growth.zoom?'全景に戻る':'中央を拡大');
     pressed('witness',route.hint && !growing);
     pressed('zoom',goal() ? closeGoal : overview);
     text('zoom',goal() ? (closeGoal?'全体を見る':'足もとへ') : (overview?'足もとへ':'全体を見る'));
@@ -365,29 +422,45 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       });
       return;
     }
-    const phase=timing.growth[growth.stage], moves=[], occupied=new Set();
+    const step = phase(), moves=[], occupied=new Set();
+    if (step.radius>18) {
+      const started=performance.now();
+      while (moves.length < step.batch && (moves.length===0 || performance.now()-started < 4)) {
+        const next=growth.front.next(step.radius);
+        if (!next) break;
+        moves.push(next);
+        growth.tiles.set(key(next.tile),next.tile);
+      }
+      if (moves.length) {
+        if (!reduced.matches) animation={kind:'sweep',moves,duration:step.rest,elapsed:0};
+        update();
+        return;
+      }
+    }
     const vertices = next => [...next.parent,...next.tile].map(p=>p.join(','));
-    for (let i=0;i<phase.batch;i++) {
-      const next=growth.front.next(phase.radius,next=>vertices(next).every(id=>!occupied.has(id)));
+    for (let i=0;step.radius<=18 && i<step.batch;i++) {
+      const next=growth.front.next(step.radius,next=>vertices(next).every(id=>!occupied.has(id)));
       if (!next) break;
       moves.push(next);
       for (const id of vertices(next)) occupied.add(id);
     }
     if (moves.length) {
-      fold(moves,phase.fold,()=>{
+      fold(moves,step.fold,()=>{
         for (const move of moves) growth.tiles.set(key(move.tile),move.tile);
-        run.rest=reduced.matches?0:phase.rest;
+        run.rest=reduced.matches?0:step.rest;
         update();
       });
       return;
     }
-    if (growth.stage+1===timing.growth.length) {
+    if (step.radius===growth.limit) {
       growth.state='done';
+      growth.front=null;
       run=null;
       update();
       return;
     }
     growth.stage++;
+    run.rest=reduced.matches?0:220;
     update();
     beginCamera(desiredCamera());
   }
@@ -424,6 +497,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     q('route-controls').hidden=mode==='growth';
     q('goal-controls').hidden=mode!=='goal';
     q('growth-controls').hidden=mode!=='growth';
+    q('growth-range').hidden=mode!=='growth';
+    q('growth-zoom').hidden=mode!=='growth';
     camera=focusCamera(model.origin);
     camera=desiredCamera();
     update();
@@ -451,6 +526,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     save:saveRoute,
     clear() { route.saved=null; update(); beginCamera(desiredCamera()); },
     witness() { route.hint=!route.hint; route.witness=null; update(); },
+    'growth-zoom'() {
+      growth.zoom=!growth.zoom;
+      // Inspect at the destination resolution immediately. The overview
+      // bitmap is several dozen times too small to interpolate usefully.
+      camera=desiredCamera();
+      update();
+    },
     zoom() {
       if (goal()) closeGoal=!closeGoal;
       else overview=!overview;
@@ -498,6 +580,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
   },{signal});
   q('type').addEventListener('change',()=>setType(q('type').value),{signal});
+  q('artwork').addEventListener('change',event=>{ art=event.target.value; draw(); },{signal});
   q('speed').addEventListener('change',()=>{ speed=Number(q('speed').value); },{signal});
   root.querySelector('details').addEventListener('toggle',updateWords,{signal});
   document.addEventListener('visibilitychange',()=>{ if(document.hidden)pause(); },{signal});

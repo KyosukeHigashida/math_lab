@@ -112,34 +112,75 @@ export function createModel(id) {
   }
 
   function growth(random, method) {
-    const filled = new Set([key(origin)]), frontier = new Map();
+    const filled = new Set([key(origin)]), frontier = new Map(), shells = [];
     function expose(parent) {
       for (const next of neighbors(parent)) {
         const id = key(next.tile);
         if (filled.has(id)) continue;
         const edge = { ...next, parent };
-        if (frontier.has(id)) frontier.get(id).edges.push(edge);
-        else frontier.set(id, { distance: distance(next.tile), edges: [edge] });
+        const existing = frontier.get(id);
+        if (existing) { existing.edges.push(edge); continue; }
+        const layer = distance(next.tile);
+        const bucket = shells[layer] ??= [];
+        const item = { id, layer, bucket, index: bucket.length, edges: [edge] };
+        bucket.push(item);
+        frontier.set(id, item);
+      }
+    }
+    function select(radius) {
+      let size = 0;
+      for (let i = 1; i <= radius; i++) {
+        const bucket = shells[i];
+        if (!bucket?.length) continue;
+        if (method === 'ripple') return bucket[Math.floor(random() * bucket.length)];
+        size += bucket.length;
+      }
+      if (!size) return null;
+      // Branching gives the outer frontier more weight without stranding holes.
+      const fraction = method === 'branch' ? (1 - Number.EPSILON) * (1 - random() ** 3) : random();
+      let index = Math.floor(fraction * size);
+      for (let i = 1; i <= radius; i++) {
+        const bucket = shells[i];
+        if (!bucket?.length) continue;
+        if (index < bucket.length) return bucket[index];
+        index -= bucket.length;
       }
     }
     expose(origin);
     return {
-      next(radius, accepts = () => true) {
-        let entries = [...frontier].filter(([, item]) => item.distance <= radius)
-          .map(([id, item]) => [id, { ...item, edges: item.edges.filter(accepts) }])
-          .filter(([, item]) => item.edges.length);
-        if (!entries.length) return null;
-        if (method === 'ripple') {
-          const shell = Math.min(...entries.map(([, item]) => item.distance));
-          entries = entries.filter(([, item]) => item.distance === shell);
+      next(radius, accepts) {
+        let item, edges;
+        if (accepts) {
+          // Close-up folds share no vertices. The short-range path retains
+          // the insertion order and seeded selection used for these folds.
+          let eligible = [], nearest = Infinity;
+          for (const entry of frontier.values()) {
+            const { layer } = entry;
+            if (layer > radius || method === 'ripple' && layer > nearest) continue;
+            const edges = entry.edges.filter(accepts);
+            if (!edges.length) continue;
+            if (method === 'ripple' && layer < nearest) {
+              eligible = [];
+              nearest = layer;
+            }
+            eligible.push({ item: entry, edges });
+          }
+          if (!eligible.length) return null;
+          const fraction = method === 'branch' ? (1 - Number.EPSILON) * (1 - random() ** 3) : random();
+          ({ item, edges } = eligible[Math.floor(fraction * eligible.length)]);
+        } else {
+          item = select(radius);
+          if (!item) return null;
+          edges = item.edges;
         }
-        // Bias toward newer fronts. Every cell remains eligible, and on a
-        // finite ball the process must exhaust all entries, including holes.
-        const fraction = method === 'branch' ? (1 - Number.EPSILON) * (1 - random() ** 3) : random();
-        const [id, item] = entries[Math.floor(fraction * entries.length)];
-        const next = item.edges[Math.floor(random() * item.edges.length)];
-        frontier.delete(id);
-        filled.add(id);
+        const next = edges[Math.floor(random() * edges.length)];
+        const last = item.bucket.pop();
+        if (item !== last) {
+          last.index = item.index;
+          item.bucket[item.index] = last;
+        }
+        frontier.delete(item.id);
+        filled.add(item.id);
         expose(next.tile);
         return next;
       },

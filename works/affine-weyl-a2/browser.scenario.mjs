@@ -10,7 +10,7 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   const play = q('play'), board=work.locator('.weyl-board');
   const mode = value => work.locator(`button[data-mode="${value}"]`).click();
   const control = ['[data-play]','[data-stop]','[data-reset]'];
-  const layout = ['.weyl-board','.weyl-heading','.weyl-readout','.weyl-transport','.weyl-tools','.weyl-settings'];
+  const layout = ['.weyl-board','.weyl-heading','.weyl-readout','.weyl-transport','.weyl-tools','.weyl-art-tools','.weyl-settings'];
   const observe = () => observePlayback(work,control,layout,['[data-status]']);
   const moves = async (word)=>{
     const next=Number(await read('steps'))+word.length;
@@ -143,6 +143,13 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   await wait('motion','fold');
   await play.press('Enter');
   await wait('playback','paused');
+  const snapshot = async () => Promise.all(['tile','target','word','run-seed','camera','visited','progress'].map(read));
+  const frozen = await snapshot();
+  for (const art of ['ground','bauhaus','abstract','construct','inlay','playful']) {
+    await q('artwork').selectOption(art);
+    assert.equal(await read('artwork'),art);
+    assert.deepEqual(await snapshot(),frozen);
+  }
   assert.equal(await read('visited'),'1');
   await play.press('Enter');
   await waitForGrowth();
@@ -156,6 +163,8 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   await page.emulateMedia({reducedMotion:'reduce'});
   await q('speed').selectOption('2');
   const fullGrowth = width===390?'G2':browserName==='firefox'?'B2':'A2';
+  const longRange = width===390 ? 100 : 60;
+  await q('limit').selectOption(String(longRange));
   for(const [type,pattern] of [['A2','frontier'],['B2','ripple'],['G2','branch']]) {
     await q('type').selectOption(type);
     await work.locator('summary').click();
@@ -166,9 +175,16 @@ export default async function ({ page, work, assert, width, browserName, checkBa
     if (type === fullGrowth) {
       await wait('growth','done');
       const model=createModel(type);
-      const size=model.shells(model.origin,18).flat().length;
+      const size=model.shells(model.origin,longRange).flat().length;
       assert.equal(Number(await read('visited')),size);
-      assert.equal(await board.locator('[data-inlay] use').count(),size);
+      assert.equal(await board.locator('[data-inlay] use').count(),0);
+      assert(await work.locator('canvas').isVisible());
+      const whole=await read('camera');
+      await q('growth-zoom').press('Enter');
+      assert.notEqual(await read('camera'),whole);
+      assert.equal(await read('visited'),String(size));
+      await q('growth-zoom').press('Enter');
+      assert.equal(await read('camera'),whole);
       await checkBackground();
     } else {
       await waitForGrowth();

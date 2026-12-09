@@ -79,10 +79,11 @@ for (const [type,angles] of Object.entries(anglesByType)) {
     assert(words.includes(alternation(1,0,m).join('')));
   });
   test(`${type}: frontier methods fill the same balls with unique reflected children and reproducible order`,()=>{
+    const balls=model.shells(origin,100);
     function grow(method,seed) {
       const grown=new Set([key(origin)]), history=[];
       const frontier=model.growth(seededRandom(seed),method);
-      for(const radius of [2,4,8,13,18]) {
+      for(const radius of [2,4,8,13,18,60,100]) {
         let last=0;
         for(let event; (event=frontier.next(radius));) {
           const {parent,tile,side}=event, id=key(tile);
@@ -96,7 +97,7 @@ for (const [type,angles] of Object.entries(anglesByType)) {
           history.push(id);
           grown.add(id);
         }
-        assert.deepEqual(grown,new Set(home.slice(0,radius+1).flat().map(key)));
+        assert.deepEqual(grown,new Set(balls.slice(0,radius+1).flat().map(key)));
       }
       return history;
     }
