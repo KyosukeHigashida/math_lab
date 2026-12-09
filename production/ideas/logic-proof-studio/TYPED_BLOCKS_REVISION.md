@@ -73,3 +73,6 @@
 
 ## 9. Codex向け注意
 本書のASCII図と接続シナリオが仕様の参照であり、文字ラベル付きボタンに戻す解釈は不可。現在の model.js の具体導出検証は再利用できるが、自由接続・単一化モデルは新たに必要。変更範囲は logic-proof-studio とその企画/レビューのみ。既存の AGENTS.md、ARCHITECTURE、INTERACTION_MOTION、WORK_VALIDATION 等を最新版で読み、他PRと競合しないこと。仕様の初期寸法・初回課題案・実装データ構造は調整可能だが、ドラッグ完結、両方向接続、式の自然な具体化、視覚的パーツ、仮定の安全性は必須。
+
+## 後続仕様（2026-12-09）
+[MINIMAL_CONNECTIONS_REVISION.md](MINIMAL_CONNECTIONS_REVISION.md) が造形・操作・配置に優先する。木片・凹凸・日本語規則ラベル・メタ変数の表示を必須とする解釈は廃止。数学モデルと数学的受入条件は維持する。
