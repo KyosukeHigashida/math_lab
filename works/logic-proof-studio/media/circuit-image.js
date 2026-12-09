@@ -1,0 +1,76 @@
+const svgNS='http://www.w3.org/2000/svg';
+
+export function diagramImage(board,geometry,scale) {
+  const result=document.createElementNS(svgNS,'svg');
+  result.setAttribute('viewBox',`0 0 ${geometry.width} ${geometry.height}`);
+  result.setAttribute('width',geometry.width);
+  result.setAttribute('height',geometry.height);
+  const styles=document.createElementNS(svgNS,'style');
+  styles.textContent=`
+    svg {color:#263d37} path {fill:none;stroke:#456b60;stroke-width:1.5}
+    .sd-wire[data-verified="false"],.sd-gate,.sd-region {stroke-dasharray:4 4}
+    .sd-wire[data-route="true"] {stroke:#216a53;stroke-width:2}
+    .sd-enclosure {fill:#ecf1e9;stroke:#78978b}.sd-region {fill:none;stroke:#91a59b}
+    .sd-crossing {fill:#e6ede4;stroke:#426e60}.sd-branch {fill:#345d51}
+    .sd-symbol {fill:#edf1eb;stroke:#78978b}
+    .sd-formula-paper {fill:#f5f4ee}
+    .sd-port-shape {stroke:#426e60;stroke-width:1.3;fill:#f5f4ee}
+    .sd-port-shape[data-proven="true"] {fill:#426e60}
+    .sd-math-image path {fill:currentColor;stroke:none}
+    text {font:10px sans-serif;fill:#426e60}
+  `;
+  result.append(styles);
+  const base=board.getBoundingClientRect();
+  const background=document.createElementNS(svgNS,'rect');
+  background.setAttribute('width',geometry.width);
+  background.setAttribute('height',geometry.height);
+  background.setAttribute('fill','#f5f4ee');
+  result.append(background);
+  result.append(...[...board.querySelector('.sd-ink').children].map(element=>element.cloneNode(true)));
+  function area(element) {
+    const rect=element.getBoundingClientRect();
+    return { x:(rect.left-base.left)/scale, y:(rect.top-base.top)/scale, width:rect.width/scale,height:rect.height/scale };
+  }
+  function shape(tag,rect,className) {
+    const vector=document.createElementNS(svgNS,tag);
+    vector.setAttribute('class',className);
+    for(const [key,value] of Object.entries(rect)) vector.setAttribute(key,value);
+    result.append(vector);
+    return vector;
+  }
+  for(const node of board.querySelectorAll('.sd-node:not(.sd-box-handle)')) shape('rect',area(node),'sd-symbol');
+  for(const label of board.querySelectorAll('.sd-type')) shape('rect',area(label),'sd-formula-paper');
+  for(const marker of board.querySelectorAll('.sd-terminal i')) {
+    const a=area(marker);
+    const terminal=marker.parentElement;
+    const element=terminal.dataset.direction==='in'
+      ? shape('circle',{cx:a.x+a.width/2,cy:a.y+a.height/2,r:8},'sd-port-shape')
+      : shape('rect',{x:a.x+a.width/2-6,y:a.y+a.height/2-6,width:12,height:12},'sd-port-shape');
+    if(terminal.dataset.direction==='out' && terminal.dataset.reference!=='true') {
+      element.setAttribute('transform',`rotate(45 ${a.x+a.width/2} ${a.y+a.height/2})`);
+    }
+    element.dataset.proven=terminal.dataset.proven;
+  }
+  for(const glyph of board.querySelectorAll('.sd-node svg,.sd-type svg')) {
+    const image=glyph.cloneNode(true);
+    for(const [key,value] of Object.entries(area(glyph))) image.setAttribute(key,value);
+    image.removeAttribute('style');
+    image.classList.add('sd-math-image');
+    result.append(image);
+  }
+  for(const mark of board.querySelectorAll('.sd-origin,.sd-type strong')) {
+    const a=area(mark);
+    const text=shape('text',{x:a.x,y:a.y+a.height*.82},'');
+    text.textContent=mark.textContent;
+  }
+  return new Blob([new XMLSerializer().serializeToString(result)],{type:'image/svg+xml;charset=utf-8'});
+}
+
+export function downloadDiagram(blob) {
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='proof-circuit.svg';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+}

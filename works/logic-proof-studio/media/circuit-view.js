@@ -1,8 +1,10 @@
 import { format, parse, tasks } from '../model.js';
 import { concrete, detachPin, expressionPiece, placeExpression, signature, specifiedSlots, substitute } from './connection.js';
 import { escape, formula, names } from './pieces.js';
-import { addNode, circuit, editCircuit, goal, ground, input, output, proofResult, removeNode, ruleChoices, wireAcross } from './circuit.js';
-import { interpolateCircuit, layoutCircuit } from './circuit-layout.js';
+import { addNode, editCircuit, goal, ground, input, output, proofResult, ruleChoices, wireAcross } from './circuit.js';
+import { interpolateCircuit, layoutCircuit, placeCircuit } from './circuit-layout.js';
+import { discard, duplicateNodes, lessons, restoreWorkspace, selectionContents, selectionRoots, starterCircuit } from './circuit-editor.js';
+import { diagramImage, downloadDiagram } from './circuit-image.js';
 import { visibleBounds } from './proximity.js';
 
 const portSelector = '[data-terminal]';
@@ -25,9 +27,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const events = { signal: controller.signal };
   let selected = '';
   let selectedNode = '';
+  let selectedNodes = new Set();
+  let selectedWire = '';
+  let spaceDown = false;
+  let autoFrame = 0;
+  let expanded = false;
+  let range = null;
+  let pinching = null;
+  const fingers = new Map();
+  const storageKey='math-lab:proof-studio:editor:v1';
+  let workspaces={};
   let expression = '';
   let formulaOpen = false;
-  let revision = 0;
+
   let drag;
   let ignoreClick = false;
   let history = [];
@@ -42,16 +54,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const state = () => history[cursor];
   const notice = message => { if (message !== status.textContent) status.textContent = message; };
 
-  root.innerHTML = `<div class="sd-head" data-control-strip>
+  root.innerHTML = `<div class="sd-editor"><div class="sd-head" data-control-strip>
     <select aria-label="課題"><option value="intro">はじめての連言</option><option value="implication">含意の接続</option>
       <option value="compound">複合式の接続</option>${tasks.map((_,i)=>`<option value="${i}">課題 ${i+1}</option>`).join('')}
-      <option value="free">自由制作</option></select>
+      <option value="free">自由制作</option><optgroup label="短い導入">${Object.entries(lessons).map(([id,lesson])=>
+      `<option value="${id}">${lesson.label}</option>`).join('')}</optgroup></select>
     <label><input data-mode type="checkbox"> 古典</label>
-    ${glyphButton('元に戻す','↶','undo')}${glyphButton('やり直す','↷','redo')}${glyphButton('リセット','↺','reset')}
+    ${glyphButton('元に戻す','↶','undo')}${glyphButton('やり直す','↷','redo')}${glyphButton('リセット','↺','reset')}${glyphButton('全画面編集','⤢','fullscreen')}${glyphButton('完成回路の画像','⇩','image')}
   </div>
   <div class="sd-viewport" tabindex="0" aria-label="証明回路">
     <div class="sd-board" tabindex="0" aria-label="作業面。空白を選ぶと規則を追加できます。"></div>
-    <div class="sd-camera" data-control-strip>${glyphButton('縮小','−','minus')}${glyphButton('拡大','＋','plus')}${glyphButton('全体表示','□','fit')}</div>
+    <div class="sd-camera" data-control-strip>${glyphButton('縮小','−','minus')}${glyphButton('拡大','＋','plus')}${glyphButton('全体表示','□','fit')}${glyphButton('100%表示','1∶1','actual')}</div>
   </div>
   <div class="sd-tools">
     <div class="sd-actions" data-control-strip>${glyphButton('規則を追加','＋','rules')}${glyphButton('式の組立','式','formula')}</div>
@@ -59,8 +72,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <div class="sd-expressions" data-work-surface="式だけを組み立てる局所編集面" hidden aria-label="式の組立"></div>
   </div>
   <p class="sd-status" role="status"></p>
-  <svg class="sd-overlay" aria-hidden="true"><path/></svg>`;
+  <svg class="sd-overlay" aria-hidden="true"><path/></svg>
+  <div class="sd-range" hidden aria-hidden="true"></div>
+  <div class="sd-place-preview" hidden aria-hidden="true"></div>
+  <div class="sd-trash" role="img" aria-label="ゴミ箱" hidden>
+    <svg viewBox="0 0 40 40" aria-hidden="true">
+      <path class="sd-trash-lid" d="M9 13h22m-15 0V9h8v4"/>
+      <path d="M12 16l2 16h12l2-16m-10 3v9m4-9v9"/>
+    </svg>
+  </div></div>`;
   const find = selector => root.querySelector(selector);
+  const editor = find('.sd-editor');
   const board = find('.sd-board');
   const viewport = find('.sd-viewport');
   const menu = find('.sd-menu');
@@ -69,9 +91,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const select = find('select');
   const mode = find('[data-mode]');
   const ghost = find('.sd-overlay path');
+  const trash = find('.sd-trash');
+  const marquee=find('.sd-range');
+  const stencil=find('.sd-place-preview');
 
   function reset(example, classical) {
-    const first = editCircuit(circuit(example, classical), draft => example === 'intro' ? addNode(draft, 'andI') : null);
+    const first=editCircuit(starterCircuit(example,classical),draft=>{
+      for(const rule of lessons[example]?.rules??(example==='intro'?['andI']:[])) addNode(draft,rule);
+    });
     history = [{ ...first, places: {} }];
     cursor = 0;
     fit = false;
@@ -81,31 +108,95 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     formulaOpen = false;
     clearSelection();
     notice('');
+    saveWorkspace();
     return render();
   }
 
   function clearSelection() {
     selected = '';
     selectedNode = '';
+    selectedNodes.clear();
+    selectedWire='';
     expression = '';
     blankLocation = undefined;
     showRules = false;
     inspected = '';
   }
 
-  function commit(next, places = state().places) {
-    history.splice(++cursor, history.length, { ...next, places });
-    clearSelection();
-    notice('');
-    render();
+  function saveWorkspace() {
+    try {
+      const {board,places}=state();
+      const active=board.task+'/'+Number(board.classical);
+      workspaces[active]={version:1,board,places};
+      localStorage.setItem(storageKey,JSON.stringify({version:2,active,workspaces}));
+    } catch {
+      // Local storage can be disabled or full; the live workspace remains usable.
+    }
   }
 
-  function apply(edit, places) {
+  function openWorkspace(example,classical) {
+    const recent=workspaces[example+'/'+Number(classical)];
+    if(!recent) return reset(example,classical);
     try {
-      commit(editCircuit(state().board, edit), places);
+      history=[restoreWorkspace(recent)];
+      cursor=0;
+      clearSelection();
+      formulaOpen=false;
+      fit=false;
+      scale=1;
+      previousComplete=false;
+      viewport.scrollTo(0,0);
+      notice('');
+      saveWorkspace();
+      return render();
+    } catch {
+      return reset(example,classical);
+    }
+  }
+
+  function positionSnapshot() {
+    return {...plan?.positions,...state().places};
+  }
+
+  function commit(next, places = positionSnapshot(), keepNodes = []) {
+    places=Object.fromEntries(Object.entries(places).filter(([id])=>next.board.blocks[id]));
+    history.splice(++cursor,history.length,{...next,places});
+    clearSelection();
+    selectedNodes=new Set(keepNodes);
+    selectedNode=selectedNodes.size===1?[...selectedNodes][0]:'';
+    notice('');
+    saveWorkspace();
+    void render();
+  }
+
+  function apply(edit, places = positionSnapshot(), keepNodes = []) {
+    try {
+      commit(editCircuit(state().board,edit),places,keepNodes);
     } catch (error) {
       notice(error.message);
     }
+  }
+
+  function removeSelection() {
+    if(selectedNodes.size) {
+      apply(board=>discard(board,selectedNodes));
+      viewport.focus({preventScroll:true});
+    }
+    else if(selectedWire || selected && state().board.edges[selected]) {
+      apply(board=>{delete board.edges[selectedWire||selected];});
+    }
+  }
+
+  function duplicateSelection() {
+    if(!selectedNodes.size) return;
+    const places=positionSnapshot();
+    const ids=selectionRoots(state().board,selectedNodes);
+    const extents=plan.nodes.filter(node=>ids.includes(node.id)).map(node=>node.frame??{x:node.x-51,width:102});
+    const distance=Math.max(...extents.map(box=>box.x+box.width))-Math.min(...extents.map(box=>box.x))+44;
+    try {
+      const next=editCircuit(state().board,board=>duplicateNodes(board,selectedNodes,places,places,{x:distance,y:26}));
+      commit(next,places,next.value);
+    } catch(error) { notice(error.message); }
   }
 
   function label(port, bindings) {
@@ -231,7 +322,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     for (const node of nodes) {
       const {frame,x,y,id,rooms} = node;
       if (frame) {
-        draw(id+'frame',`<rect class="sd-enclosure" x="${frame.x}" y="${frame.y}" width="${frame.width}" height="${frame.height}"/>`);
+        draw(id+'frame',`<rect class="sd-enclosure" data-move-box="${id}" x="${frame.x}" y="${frame.y}" width="${frame.width}" height="${frame.height}"/>`);
         for (const room of rooms) {
           const box=scopes.get(room);
           draw(room+'region',`<rect class="sd-region" x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}"/>`);
@@ -243,7 +334,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
           }
         }
       }
-      const position=frame ? {x:frame.x+20,y:frame.y+16} : {x,y};
+      const position=node.handle??{x,y};
       place(id,`<button type="button" class="sd-node ${frame?'sd-box-handle':''}" data-node="${id}" data-rule="${node.rule}"
         data-content="${node.rule}" aria-label="${names[node.rule][1]}" style="left:${position.x}px;top:${position.y}px">${mathLabel(names[node.rule][0])}</button>`);
       if (!frame) {
@@ -262,7 +353,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if (targets.length<2) continue;
       const p=coordinates.get(source);
       draw('join'+source,`<path class="sd-wire" data-source="${escape(source)}" d="M${p.x} ${p.y} v14"/>`);
-      draw('branch'+source,`<circle class="sd-branch" cx="${p.x}" cy="${p.y+14}" r="3"/>`);
+      draw('branch'+source,`<circle class="sd-branch" cx="${p.x}" cy="${p.y+14}" r="4.5"/>`);
     }
     for (const edge of edgeList) {
       const start=coordinates.get(edge.from);
@@ -286,6 +377,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const name=label(type,typeBindings);
       const content=escape(notation(type,typeBindings)+(target?verified:''));
       const supplied=port.direction==='out'?verified==='proved':Boolean(model.edges[id]);
+      if(reference && model.task==='free' && id.startsWith('h/given')) {
+        place('grip'+id,`<button type="button" class="sd-given-grip" data-form-source="given:${id.slice(2)}"
+          style="left:${p.x+32}px;top:${p.y-17}px" aria-label="自由制作の仮定を持つ">⋮</button>`);
+      }
       if (reference && !used.has(id)) {
         draw('stop'+id,`<path class="sd-stop" d="M${p.x} ${p.y}v16m-4 0h8"/>`);
       }
@@ -299,9 +394,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     sweep(parts,live);
     sweep(lines,strokes);
+    const priorOrigin=board.dataset.originX===undefined ? null :
+      {x:Number(board.dataset.originX),y:Number(board.dataset.originY)};
     board.style.width=width+'px';
     board.style.height=height+'px';
     board.style.zoom=scale;
+    board.style.setProperty('--sd-zoom',scale);
+    board.dataset.originX=plan.origin.x;
+    board.dataset.originY=plan.origin.y;
+    if(priorOrigin && !fit && (priorOrigin.x!==plan.origin.x || priorOrigin.y!==plan.origin.y)) {
+      viewport.scrollBy((plan.origin.x-priorOrigin.x)*scale,(plan.origin.y-priorOrigin.y)*scale);
+    }
     ink.setAttribute('width',width);
     ink.setAttribute('height',height);
     board.dataset.solved=String(complete);
@@ -309,7 +412,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function makePlan(current,places=current.places) {
-    return layoutCircuit(current,port=>measured.get(notation(port,current.bindings))?.width??32,viewport.clientWidth-2,places);
+    const natural=layoutCircuit(current,port=>measured.get(notation(port,current.bindings))?.width??32,viewport.clientWidth-2,Math.max(360,viewport.clientHeight-2));
+    return placeCircuit(current,natural,places);
   }
 
   async function render() {
@@ -388,23 +492,25 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.revision=String(ticket);
     find('[data-command=undo]').disabled=cursor===0;
     find('[data-command=redo]').disabled=cursor===history.length-1;
+    find('[data-command=image]').disabled=!complete;
   }
 
   function selectionMarks() {
     for (const element of board.querySelectorAll(portSelector)) element.dataset.selected = String(element.dataset.terminal === selected);
-    for (const element of board.querySelectorAll('[data-node]')) element.dataset.selected = String(element.dataset.node === selectedNode);
+    for (const element of board.querySelectorAll('[data-node],[data-move-box]')) {
+      element.dataset.selected=String(selectedNodes.has(element.dataset.node??element.dataset.moveBox));
+    }
     for (const element of board.querySelectorAll('[data-source]')) element.dataset.inspect=String(Boolean(inspected) && inspected===element.dataset.source);
   }
 
   function positionMenu() {
     if (menu.hidden) return;
-    const anchor = parts.get(selected || selectedNode)?.element;
-    const field = viewport.getBoundingClientRect();
+    const anchor = parts.get(selected || selectedNode || [...selectedNodes][0])?.element;
     const rect = anchor?.getBoundingClientRect();
     if (anchor && !visibleBounds(anchor)) { menu.style.visibility='hidden'; return; }
     menu.style.visibility='';
-    const x = rect ? (rect.left+rect.right)/2 : field.left+(blankLocation?.x ?? 24)*scale-viewport.scrollLeft;
-    const y = rect ? (rect.top+rect.bottom)/2 : field.top+(blankLocation?.y ?? 35)*scale-viewport.scrollTop;
+    const x = rect ? (rect.left+rect.right)/2 : board.getBoundingClientRect().left+((blankLocation?.x ?? 24)+plan.origin.x)*scale;
+    const y = rect ? (rect.top+rect.bottom)/2 : board.getBoundingClientRect().top+((blankLocation?.y ?? 35)+plan.origin.y)*scale;
     const w=menu.offsetWidth,h=menu.offsetHeight;
     const right=x+30+w<innerWidth-7;
     const left=x-30-w>7;
@@ -417,16 +523,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const { available, board:model }=state();
     const active=available.get(selected);
     const occupied=active?.direction==='in' && model.edges[selected];
-    menu.hidden=!selected && !selectedNode && !showRules;
-    if (menu.hidden) { selectionMarks(); return; }
-    const choices=selectedNode || occupied ? [] : ruleChoices(state(),active?.scope,selected);
+    menu.hidden=!selected && !selectedNodes.size && !showRules;
+    if (menu.hidden) { stencil.hidden=true; selectionMarks(); return; }
+    const choices=selectedNodes.size || occupied ? [] : ruleChoices(state(),active?.scope,selected);
     const markup=choices.map(({rule,index,shape,bindings})=>`<button type="button" data-add="${rule}" data-index="${index??''}"
        aria-label="${names[rule][1]}${index===1?'・右入力':''}" title="${names[rule][1]}">
        <span class="sd-preview-input">${shape.inputs.map(port=>`<span>${formula(port.assumption??port.type,bindings)}${port.assumption?' ⊢':''}</span>`).join('')}</span>
        <span class="sd-preview-rule">${mathLabel(names[rule][0])}${index===1?'<small>₂</small>':''}</span>
        <span class="sd-preview-output">${formula(shape.output,bindings)}</span></button>`).join('')+
        (occupied?glyphButton('紐を外す','↥','cut'):'')+
-       (selectedNode?glyphButton('箱を削除','×','remove'):'')+glyphButton('式の組立','式','type');
+       (selectedNodes.size?glyphButton('複製','⧉','duplicate')+glyphButton('削除','×','remove'):'')+glyphButton('式の組立','式','type');
     if (markup!==menuMarkup) { menuMarkup=markup; menu.innerHTML=markup; }
     selectionMarks();
     positionMenu();
@@ -459,21 +565,68 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     void math.render(tray);
   }
 
-  function placeRule(rule,index,location) {
+  function ruleDraft(rule,index,location) {
     const active=state().available.get(selected);
-    const at=location && [...plan.scopes].reverse().find(([,box])=>
-      location.x>box.x && location.x<box.x+box.width && location.y>box.y && location.y<box.y+box.height);
-    const scope=active?.scope ?? at?.[0] ?? ground;
-    apply(draft=>{
+    const at=location && [...plan.scopes].filter(([,box])=>
+      location.x+plan.origin.x>box.x && location.x+plan.origin.x<box.x+box.width &&
+      location.y+plan.origin.y>box.y && location.y+plan.origin.y<box.y+box.height)
+      .sort((a,b)=>a[1].width*a[1].height-b[1].width*b[1].height)[0];
+    const scope=active?.scope??at?.[0]??ground;
+    const places=positionSnapshot();
+    const next=editCircuit(state().board,draft=>{
       const id=addNode(draft,rule,scope);
-      if (active) {
+      let connection;
+      if(active) {
         const target=active.direction==='in'?output(id):input(id,index);
         wireAcross(draft,selected,target);
-        newConnection=active.direction==='in'?selected:target;
+        connection=active.direction==='in'?selected:target;
+      } else if(location) {
+        const origin=plan.scopeOrigins.get(scope);
+        places[id]={x:location.x-origin.x,y:location.y-origin.y};
       }
-      return id;
+      return {id,connection};
     });
+    return {next,places};
   }
+
+  function placeRule(rule,index,location) {
+    try {
+      const {next,places}=ruleDraft(rule,index,location);
+      newConnection=next.value.connection;
+      stencil.hidden=true;
+      commit(next,places);
+    } catch(error) { notice(error.message); }
+  }
+
+  function previewRule(button) {
+    if(!button || menu.hidden) { stencil.hidden=true; return; }
+    try {
+      const {next,places}=ruleDraft(button.dataset.add,Number(button.dataset.index),blankLocation);
+      const geometry=makePlan(next,places);
+      const node=geometry.nodes.find(item=>item.id===next.value.id);
+      const visible=viewport.getBoundingClientRect();
+      const boardBox=board.getBoundingClientRect();
+      const part=node.frame??{x:node.x-51,y:node.y-22,width:102,height:44};
+      const x=boardBox.left+(part.x-geometry.origin.x+plan.origin.x)*scale;
+      const y=boardBox.top+(part.y-geometry.origin.y+plan.origin.y)*scale;
+      const l=Math.max(visible.left,x),t=Math.max(visible.top,y);
+      const w=Math.min(visible.right,x+part.width*scale)-l,h=Math.min(visible.bottom,y+part.height*scale)-t;
+      stencil.hidden=w<8||h<8;
+      const rule=button.dataset.add;
+      if(stencil.dataset.rule!==rule) {
+        stencil.dataset.rule=rule;
+        stencil.innerHTML=`<span class="sd-placement-inputs" aria-hidden="true">${'○'.repeat(signature('preview',rule).inputs.filter(port=>!port.assumption).length)}</span>
+          ${mathLabel(names[rule][0])}<span class="sd-placement-output" aria-hidden="true">◇</span>`;
+        void math.render(stencil);
+      }
+      Object.assign(stencil.style,{left:l+'px',top:t+'px',width:w+'px',height:h+'px'});
+    } catch { stencil.hidden=true; }
+  }
+
+  menu.addEventListener('pointerover',event=>previewRule(event.target.closest('[data-add]')),events);
+  menu.addEventListener('focusin',event=>previewRule(event.target.closest('[data-add]')),events);
+  menu.addEventListener('pointerleave',()=>{stencil.hidden=true;},events);
+  menu.addEventListener('focusout',()=>{stencil.hidden=true;},events);
 
   function tryWire(a,b) {
     return editCircuit(state().board,draft=>wireAcross(draft,a,b));
@@ -488,7 +641,178 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     } catch (error) { notice(error.message); }
   }
 
+  function inside(rect,x,y) {
+    return x>=rect.left && x<=rect.right && y>=rect.top && y<=rect.bottom;
+  }
+
+  function world(x,y) {
+    const box=board.getBoundingClientRect();
+    return {x:(x-box.left)/scale-plan.origin.x,y:(y-box.top)/scale-plan.origin.y};
+  }
+
+  function zoomAt(next,x,y,afterX=x,afterY=y) {
+    const before=board.getBoundingClientRect();
+    const localX=(x-before.left)/scale,localY=(y-before.top)/scale;
+    fit=false;
+    scale=Math.max(.14,Math.min(3,next));
+    board.style.zoom=scale;
+    board.style.setProperty('--sd-zoom',scale);
+    const after=board.getBoundingClientRect();
+    viewport.scrollBy(after.left+localX*scale-afterX,after.top+localY*scale-afterY);
+    positionMenu();
+  }
+
+  function stageZoom(next) {
+    const box=viewport.getBoundingClientRect();
+    zoomAt(next,(box.left+box.right)/2,(box.top+box.bottom)/2);
+  }
+
+  function fullscreen() {
+    const position={x:viewport.scrollLeft,y:viewport.scrollTop};
+    if(!expanded) root.style.minHeight=editor.getBoundingClientRect().height+'px';
+    expanded=!expanded;
+    editor.dataset.expanded=String(expanded);
+    if(!expanded) root.style.removeProperty('min-height');
+    find('[data-command=fullscreen]').setAttribute('aria-pressed',String(expanded));
+    fit=false;
+    viewport.scrollTo(position.x,position.y);
+    positionMenu();
+  }
+
+  function positionTrash() {
+    if(trash.hidden) return;
+    const area=viewport.getBoundingClientRect();
+    trash.style.left=Math.max(4,Math.min(innerWidth-86,area.right-91))+'px';
+    trash.style.top=Math.max(4,Math.min(innerHeight-91,area.bottom-138))+'px';
+  }
+
+  function markDeletion(on) {
+    trash.dataset.accept=String(on);
+    const roots=drag?.nodes??[];
+    const selected=selectionContents(state().board,roots);
+    const given=drag?.kind==='formula' && drag.id.startsWith('given:')?'h/'+drag.id.slice(6):'';
+    const belongs=id=>{
+      const port=state().available.get(id);
+      return Boolean(id&&id===given || selected.has(port?.node) || port?.binder&&selected.has(state().board.scopes[port.scope]?.owner));
+    };
+    for(const element of board.querySelectorAll('[data-node],[data-move-box],[data-terminal],[data-edge]')) {
+      const {node,moveBox,terminal,source,edge}=element.dataset;
+      const involved=selected.has(node??moveBox) || [terminal,source,edge].some(belongs);
+      if(on&&involved) element.dataset.discard='true';
+      else delete element.dataset.discard;
+    }
+    if(drag?.kind==='formula' && drag.element) {
+      if(on) drag.element.dataset.discard='true';
+      else delete drag.element.dataset.discard;
+    }
+  }
+
+  function edgePan() {
+    if(!drag?.active || !drag.last) return;
+    const {clientX:x,clientY:y}=drag.last;
+    if(['node','port'].includes(drag.kind) && trash.dataset.accept!=='true') {
+      const area=viewport.getBoundingClientRect();
+      const radius=30;
+      const velocity=(value,low,high)=>value<low+radius?Math.max(-14,(value-low-radius)*.45):
+        value>high-radius?Math.min(14,(value-high+radius)*.45):0;
+      if(inside(area,x,y)) {
+        const beforeX=viewport.scrollLeft,beforeY=viewport.scrollTop;
+        viewport.scrollBy(velocity(x,area.left,area.right),velocity(y,area.top,area.bottom));
+        if(beforeX!==viewport.scrollLeft || beforeY!==viewport.scrollTop) dragPoint(drag.last);
+      }
+    }
+    autoFrame=requestAnimationFrame(edgePan);
+  }
+
+  function candidateOverlap(draft, moved) {
+    const members=selectionContents(state().board,moved);
+    const affected=new Set(members);
+    for(const id of moved) {
+      const node=state().board.blocks[id];
+      for(let scope=state().board.scopes[node.scope];scope?.owner;scope=state().board.scopes[scope.parent]) affected.add(scope.owner);
+    }
+    const shape=node=>node.frame??{x:node.x-50,y:node.y-25,width:100,height:50};
+    const collides=(a,b)=>Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)>10 &&
+      Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)>10;
+    return draft.nodes.some(a=>affected.has(a.id)&&draft.nodes.some(b=>
+      a.id!==b.id&&a.scope===b.scope&&!members.has(b.id)&&collides(shape(a),shape(b))));
+  }
+
+  function beginDrag(event) {
+    root.setPointerCapture(event.pointerId);
+    drag.active=true;
+    menu.hidden=true;
+    stencil.hidden=true;
+    if(drag.kind==='port') {
+      drag.targets=targets(drag.id);
+      for(const entry of drag.targets) if(!entry.error) entry.el.dataset.candidate='yes';
+    }
+    if(drag.kind==='node') {
+      const all=selectedNodes.has(drag.id)?[...selectedNodes]:[drag.id];
+      drag.nodes=selectionRoots(state().board,all);
+      drag.places=positionSnapshot();
+      drag.stationaryPlan=plan;
+      drag.start=world(drag.x,drag.y);
+    }
+    if(drag.kind==='node' || drag.kind==='formula' && /^(scrap:|pin:|given:)/.test(drag.id)) {
+      trash.hidden=false;
+      positionTrash();
+    }
+    autoFrame=requestAnimationFrame(edgePan);
+  }
+
+  function moveWorkspace(event) {
+    const {clientX:x,clientY:y}=event;
+    drag.last=event;
+    if(!trash.hidden) {
+      const accept=inside(trash.getBoundingClientRect(),x,y);
+      if(accept && drag.kind==='node' && !drag.inTrash) {
+        plan=drag.stationaryPlan;
+        paint(state(),state(),null,previousComplete);
+        viewport.scrollTo(drag.scrollX,drag.scrollY);
+      }
+      drag.inTrash=accept;
+      markDeletion(accept);
+      if(accept) return true;
+    }
+    if(drag.kind==='node') {
+      const current=world(x,y);
+      const dx=current.x-drag.start.x,dy=current.y-drag.start.y;
+      const places={...drag.places};
+      for(const id of drag.nodes) {
+        const previous=drag.places[id];
+        places[id]={x:previous.x+dx,y:previous.y+dy};
+      }
+      const preview=makePlan(state(),places);
+      drag.invalid=candidateOverlap(preview,drag.nodes);
+      drag.preview=places;
+      plan=preview;
+      paint(state(),state(),null,previousComplete);
+      for(const id of drag.nodes) {
+        const element=parts.get(id)?.element;
+        if(element) element.dataset.overlap=String(drag.invalid);
+      }
+      return true;
+    }
+    if(drag.kind==='range') {
+      range={x:Math.min(x,drag.x),y:Math.min(y,drag.y),width:Math.abs(x-drag.x),height:Math.abs(y-drag.y)};
+      marquee.hidden=false;
+      for(const [key,value] of Object.entries({left:range.x,top:range.y,width:range.width,height:range.height})) marquee.style[key]=value+'px';
+      return true;
+    }
+    return false;
+  }
+
+  function pinchValues() {
+    const [a,b]=fingers.values();
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)};
+  }
+
   function clearDrag() {
+    cancelAnimationFrame(autoFrame);
+    markDeletion(false);
+    trash.hidden=true;
+    marquee.hidden=true;
     ghost.removeAttribute('d');
     for (const el of root.querySelectorAll('[data-candidate],[data-snap]')) {
       delete el.dataset.candidate;
@@ -508,6 +832,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function dragPoint(event) {
     const { clientX:x, clientY:y } = event;
+    if(moveWorkspace(event)) return;
     if (drag.kind === 'formula') {
       const el = document.elementFromPoint(x,y)?.closest('[data-form-target]');
       drag.hit?.removeAttribute('data-snap');
@@ -517,13 +842,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     if (drag.kind === 'pan') {
       viewport.scrollTo(drag.scrollX + drag.x-x,drag.scrollY + drag.y-y);
-      return;
-    }
-    if (drag.kind === 'node') {
-      const previous=state().places[drag.id]??{dx:0,dy:0};
-      const places={...state().places,[drag.id]:{dx:previous.dx+(x-drag.x)/scale,dy:previous.dy+(y-drag.y)/scale}};
-      plan=makePlan(state(),places);
-      paint(state(),state(),null,previousComplete);
       return;
     }
     for (const entry of drag.targets) delete entry.el.dataset.snap;
@@ -545,58 +863,98 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     ghost.dataset.snap = String(Boolean(drag.hit?.next));
   }
 
-  root.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0) return;
-    ignoreClick = false;
-    if (event.target.closest('[data-edge]')) return;
-    const terminal = event.target.closest(portSelector);
-    const node = event.target.closest('[data-node]');
-    const source = event.target.closest('[data-form-source]');
-    const kind = terminal ? 'port' : node ? 'node' : source ? 'formula' : event.target.closest('.sd-board') && !event.target.closest('button') ? 'pan' : null;
-    if (!kind) return;
-    drag = { kind, pointer:event.pointerId, x:event.clientX,y:event.clientY, element:terminal??node??source,
-      id:terminal?.dataset.terminal??node?.dataset.node??source?.dataset.formSource,
-      touch:event.pointerType==='touch', scrollX:viewport.scrollLeft,scrollY:viewport.scrollTop };
-  },events);
-
-  root.addEventListener('pointermove', event => {
-    if (drag?.pointer !== event.pointerId) return;
-    if (!drag.active && Math.hypot(event.clientX-drag.x,event.clientY-drag.y) < 7) return;
-    if (!drag.active) {
-      root.setPointerCapture(event.pointerId);
-      drag.active = true;
-      menu.hidden=true;
-      if (drag.kind === 'port') {
-        drag.targets = targets(drag.id);
-        for (const entry of drag.targets) if (!entry.error) entry.el.dataset.candidate = 'yes';
+  root.addEventListener('pointerdown',event=>{
+    if(event.pointerType==='touch' && event.target.closest('.sd-viewport')) {
+      fingers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+      if(fingers.size===2) {
+        const restore=drag?.kind==='node';
+        clearDrag();
+        if(restore) void render();
+        pinching=pinchValues();
+        for(const id of fingers.keys()) root.setPointerCapture(id);
+        ignoreClick=true;
+        return;
       }
     }
+    if (!event.isPrimary || event.button!==0 || pinching) return;
+    ignoreClick=false;
+    const terminal=event.target.closest(portSelector);
+    const movement=event.target.closest('[data-node],[data-move-box]');
+    const source=event.target.closest('[data-form-source],[data-unpin]');
+    const inCanvas=event.target.closest('.sd-board');
+    if(!spaceDown&&event.target.closest('[data-edge]')) return;
+    const empty=inCanvas&&!event.target.closest('button')&&!movement;
+    const kind=spaceDown&&inCanvas?'pan':terminal?'port':movement?'node':source?'formula':
+      empty?(event.shiftKey?'range':'pan'):null;
+    if(!kind) return;
+    drag={kind,pointer:event.pointerId,x:event.clientX,y:event.clientY,element:terminal??movement??source,
+      id:terminal?.dataset.terminal??movement?.dataset.node??movement?.dataset.moveBox??source?.dataset.formSource??
+        (source?.dataset.unpin?'pin:'+source.dataset.unpin:null),
+      touch:event.pointerType==='touch',scrollX:viewport.scrollLeft,scrollY:viewport.scrollTop};
+  },events);
+
+  root.addEventListener('pointermove',event=>{
+    if(fingers.has(event.pointerId)) fingers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+    if(pinching && fingers.size>=2) {
+      const now=pinchValues();
+      if(pinching.d>5 && now.d>5) zoomAt(scale*now.d/pinching.d,pinching.x,pinching.y,now.x,now.y);
+      pinching=now;
+      return;
+    }
+    if(drag?.pointer!==event.pointerId) return;
+    if(!drag.active && Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<7) return;
+    if(!drag.active) beginDrag(event);
     dragPoint(event);
   },events);
 
-  function end(event, cancelled) {
-    if (drag?.pointer !== event.pointerId) return;
-    const { active, kind, id, hit, x,y } = drag;
+  function end(event,cancelled) {
+    fingers.delete(event.pointerId);
+    if(pinching) {
+      if(fingers.size<2) pinching=null;
+      ignoreClick=true;
+      return;
+    }
+    if(drag?.pointer!==event.pointerId) return;
+    const {active,kind,id,hit,nodes,preview,invalid}=drag;
+    const dropping=!trash.hidden && inside(trash.getBoundingClientRect(),event.clientX,event.clientY);
+    const within=inside(viewport.getBoundingClientRect(),event.clientX,event.clientY);
+    const selection=range;
+    range=null;
+    const stationary=drag.places??positionSnapshot();
     clearDrag();
-    if (!active) return;
-    ignoreClick = true;
+    if(!active) return;
+    ignoreClick=true;
     if(cancelled) { if(kind==='node') void render(); return; }
-    if (kind === 'port' && hit?.next) {
-      newConnection = state().available.get(id).direction === 'in' ? id : hit.id;
+    if(dropping) {
+      apply(board=>discard(board,nodes??[],kind==='formula'?id:null),stationary);
+      viewport.focus({preventScroll:true});
+      return;
+    }
+    if(kind==='port' && hit?.next) {
+      newConnection=state().available.get(id).direction==='in'?id:hit.id;
       commit(hit.next);
-    } else if (kind === 'port' && hit?.error) notice(hit.error.message);
-    else if (kind === 'port' && state().board.edges[id] && document.elementFromPoint(event.clientX,event.clientY)?.closest('.sd-board')) {
-      apply(draft=>{delete draft.edges[id];});
-    } else if (kind === 'node') {
-      const before=state().places[id]??{dx:0,dy:0};
-      commit(state(),{...state().places,[id]:{dx:before.dx+(event.clientX-x)/scale,dy:before.dy+(event.clientY-y)/scale}});
-    } else if (kind === 'formula' && hit) {
-      apply(draft => placeExpression(draft,id,hit.dataset.formTarget,{copy:event.shiftKey}));
+    } else if(kind==='port' && hit?.error) notice(hit.error.message);
+    else if(kind==='port' && state().board.edges[id] && within) {
+      apply(board=>{delete board.edges[id];});
+    } else if(kind==='node') {
+      if(within&&!invalid&&preview) commit(state(),preview,nodes);
+      else void render();
+    } else if(kind==='range' && selection) {
+      clearSelection();
+      for(const el of board.querySelectorAll('[data-node]')) {
+        const p=point(el);
+        if(p.x>=selection.x&&p.x<=selection.x+selection.width&&p.y>=selection.y&&p.y<=selection.y+selection.height) {
+          selectedNodes.add(el.dataset.node);
+        }
+      }
+      renderMenu();
+    } else if(kind==='formula' && hit && !id.startsWith('pin:')) {
+      apply(board=>placeExpression(board,id,hit.dataset.formTarget,{copy:event.shiftKey}));
     }
   }
-  root.addEventListener('pointerup', event=>end(event,false),events);
-  root.addEventListener('pointercancel', event=>end(event,true),events);
-  root.addEventListener('lostpointercapture', event=>{ if (event.target === root) end(event,true); },events);
+  root.addEventListener('pointerup',event=>end(event,false),events);
+  root.addEventListener('pointercancel',event=>end(event,true),events);
+  root.addEventListener('lostpointercapture',event=>{if(event.target===root&&drag) end(event,true);},events);
 
   root.addEventListener('click', event => {
     if (ignoreClick && event.detail) { ignoreClick=false; return; }
@@ -606,16 +964,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const earlier=inspected;
       clearSelection();
       inspected=earlier===source?'':source;
+      selectedWire=inspected?edge.dataset.edge:'';
       renderMenu();
       return;
     }
-    const el = event.target.closest('button,[data-form-source]');
+    const border=event.target.closest('[data-move-box]');
+    const el = event.target.closest('button,[data-form-source]') ?? (border && parts.get(border.dataset.moveBox)?.element);
     if (!el) {
       if (event.target.closest('.sd-board')) {
         clearSelection();
-        const rect = board.getBoundingClientRect();
         showRules = true;
-        blankLocation = { x:(event.clientX-rect.left)/scale, y:(event.clientY-rect.top)/scale };
+        blankLocation = world(event.clientX,event.clientY);
         renderMenu();
       }
       return;
@@ -628,6 +987,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       }
       selected = selected === data.terminal ? '' : data.terminal;
       selectedNode = '';
+      selectedNodes.clear();
       for (const port of board.querySelectorAll(portSelector)) delete port.dataset.candidate;
       if (selected) for (const entry of targets(selected)) if (!entry.error) entry.el.dataset.candidate = 'yes';
       renderMenu();
@@ -635,8 +995,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       return;
     }
     if (data.node) {
-      selectedNode = data.node;
+      if(!event.shiftKey) selectedNodes.clear();
+      if(event.shiftKey&&selectedNodes.has(data.node)) selectedNodes.delete(data.node);
+      else selectedNodes.add(data.node);
+      selectedNode=selectedNodes.size===1?[...selectedNodes][0]:'';
       selected = '';
+      selectedWire='';
       renderMenu();
       renderTray();
       return;
@@ -659,19 +1023,24 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       return;
     }
     if (data.command === 'cut') return apply(draft=>{delete draft.edges[selected];});
-    if (data.command === 'remove') return apply(draft=>removeNode(draft,selectedNode));
+    if(data.command==='remove') return removeSelection();
+    if(data.command==='duplicate') return duplicateSelection();
+    if(data.command==='fullscreen') return fullscreen();
+    if(data.command==='image' && previousComplete) return downloadDiagram(diagramImage(board,plan,scale));
     if (data.command === 'reset') return reset(select.value, select.value==='10' || mode.checked);
-    if (['fit','minus','plus'].includes(data.command)) {
-      fit=data.command==='fit';
-      if (!fit) scale=Math.max(.24,Math.min(1.65,scale+(data.command==='plus'?.2:-.2)));
-      else viewport.scrollTo(0,0);
-      render();
+    if(data.command==='fit') {
+      fit=true;
+      viewport.scrollTo(0,0);
+      void render();
       return;
     }
+    if(['minus','plus','actual'].includes(data.command)) return stageZoom(data.command==='actual'?1:
+      scale*(data.command==='plus'?1.22:1/1.22));
     if (['undo','redo'].includes(data.command)) {
       cursor=Math.max(0,Math.min(history.length-1,cursor+(data.command==='undo'?-1:1)));
       clearSelection();
       notice('');
+      saveWorkspace();
       render();
     }
   },events);
@@ -679,11 +1048,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.addEventListener('change', event => {
     if (event.target === select) {
       if (select.value === '10') mode.checked = true;
-      reset(select.value, mode.checked);
+      openWorkspace(select.value,mode.checked);
     }
     if (event.target === mode) {
       if (!mode.checked && select.value === '10') select.value = 'intro';
-      reset(select.value, mode.checked);
+      openWorkspace(select.value,mode.checked);
     }
   },events);
 
@@ -700,21 +1069,76 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   root.addEventListener('keydown', event => {
     if (event.key==='ArrowDown' && event.target.matches(portSelector) && !menu.hidden) { event.preventDefault(); menu.querySelector('button')?.focus(); }
-    if (event.key === 'Escape') { clearDrag(); clearSelection(); renderMenu(); return; }
+    if(event.target.matches('input,select,textarea,[contenteditable=true]')) return;
+    if(event.key===' ' && event.target.closest('.sd-viewport')) {
+      spaceDown=true;
+      if(!event.target.closest('button')) event.preventDefault();
+    }
+    if(event.key==='Escape') {
+      const wasDragging=Boolean(drag?.active);
+      const restore=drag?.kind==='node';
+      clearDrag();
+      clearSelection();
+      formulaOpen=false;
+      renderTray();
+      renderMenu();
+      if(restore) void render();
+      if(!wasDragging&&expanded) fullscreen();
+      return;
+    }
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='z') {
+      event.preventDefault();
+      find('[data-command="'+(event.shiftKey?'redo':'undo')+'"]').click();
+      return;
+    }
+    if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='d'&&selectedNodes.size) {
+      event.preventDefault();
+      duplicateSelection();
+      return;
+    }
     if (event.target.matches('[role=button]') && ['Enter',' '].includes(event.key)) {
       event.preventDefault();
       event.target.click();
     }
     if (event.target === board && event.key === 'Enter') { showRules = true; renderMenu(); menu.querySelector('button')?.focus(); }
-    if (event.key === 'Delete' && selected && state().board.edges[selected]) {
-      apply(draft=>{delete draft.edges[selected];});
+    if(['Delete','Backspace'].includes(event.key) && (selectedNodes.size||selectedWire||state().board.edges[selected])) {
+      event.preventDefault();
+      removeSelection();
     }
   },events);
 
-  document.addEventListener('scroll',positionMenu,{capture:true,signal:controller.signal});
+  document.addEventListener('keyup',event=>{
+    if(event.key!==' ') return;
+    if(spaceDown && (drag?.kind==='pan' || ignoreClick) && root.contains(event.target)) event.preventDefault();
+    spaceDown=false;
+  },events);
+  document.addEventListener('scroll',()=>{positionMenu();positionTrash();},{capture:true,signal:controller.signal});
+  viewport.addEventListener('wheel',event=>{
+    if(!expanded&&!event.ctrlKey&&!event.metaKey) return;
+    event.preventDefault();
+    zoomAt(scale*Math.exp(-event.deltaY*.0021),event.clientX,event.clientY);
+  },{passive:false,signal:controller.signal});
   const resize = new ResizeObserver(() => { if (!drag?.active) render(); });
-  await reset('intro',false);
+  let saved;
+  try {
+    const text=localStorage.getItem(storageKey);
+    if(text) {
+      const storage=JSON.parse(text);
+      if(storage.version===2 && storage.workspaces && Object.hasOwn(storage.workspaces,storage.active)) {
+        workspaces=storage.workspaces;
+        saved=restoreWorkspace(workspaces[storage.active]);
+      } else saved=restoreWorkspace(storage);
+    }
+  } catch {
+    notice('保存データを読み込めませんでした。');
+  }
+  if(saved) {
+    history=[saved];
+    select.value=saved.board.task;
+    mode.checked=saved.board.classical;
+    await render();
+  } else await reset('intro',false);
   resize.observe(viewport);
   root.dataset.ready = 'true';
-  return { destroy() { controller.abort(); resize.disconnect(); root.replaceChildren(); } };
+  return { destroy() { clearDrag(); controller.abort(); resize.disconnect(); root.style.removeProperty("'min-height'"); root.replaceChildren(); } };
 }

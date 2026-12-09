@@ -304,3 +304,34 @@ test('境界取り込みの外向き・兄弟間の拒否と資源上限の区�
   assert.equal(proofResult(tree,tree.value).kind,'limit');
   assert.equal(proofResult(tree,tree.value),proofResult(tree,tree.value));
 });
+
+test('複製・削除・保存復元は束縛と接続を保存し、不正な保存を拒否する', async () => {
+  const {duplicateNodes,discard,restoreWorkspace}=await import('./media/circuit-editor.js');
+  const {circuit,editCircuit,addNode,input,output,wireAcross,derivation,goal}=strings;
+  const closed=editCircuit(circuit('3'),board=>{
+    const a=addNode(board,'arrowI');
+    const b=addNode(board,'arrowI',input(a,0));
+    wireAcross(board,output(a),goal);
+    wireAcross(board,output(b),input(a,0));
+    wireAcross(board,'h/n1:0',input(b,0));
+  });
+  const places={n1:{x:160,y:-50},n2:{x:50,y:81}};
+  const expanded={...places};
+  const cloned=editCircuit(closed.board,board=>duplicateNodes(board,['n1','n2'],places,expanded));
+  assert.deepEqual(cloned.value,['n3']);
+  assert.equal(cloned.board.edges['n4:0'],'n4:0|h/n3:0');
+  assert(derivation(cloned,'n3>'));
+  const removed=editCircuit(cloned.board,board=>discard(board,['n1','n2']));
+  assert(!removed.board.edges.goal);
+  assert(derivation(removed,'n3>'));
+  const persisted={version:1,board:closed.board,places};
+  const restored=restoreWorkspace(JSON.parse(JSON.stringify(persisted)));
+  assert.deepEqual(restored.places,places);
+  assert(derivation(restored,goal));
+  const tampered=structuredClone(persisted);
+  tampered.board.edges.goal='n2>';
+  assert.throws(()=>restoreWorkspace(tampered),{reason:'scope'});
+  tampered.board.edges.goal='n1>';
+  tampered.board.goal=parse('B');
+  assert.throws(()=>restoreWorkspace(tampered));
+});
