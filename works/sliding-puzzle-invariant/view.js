@@ -1,359 +1,417 @@
-import { playbackControl } from "../../assets/playback-control.js";
-import { arrowSource, examples, goal, inversionChanges, inversions, neighbors, reading, readingTrace } from "./model.js";
+import { arrowSource, exchange, neighbors, opening, readingTrace, standardGoal, stateCount, stateId, world } from './model.js';
+import { edgeId, walkSource } from './media/explore.js';
+import { mapView, miniature } from './media/map.js';
+import { readingView } from './media/reading.js';
 
-const values = reading(goal);
-const pairLabel = pair => `${Math.floor(pair / 10)}–${pair % 10}`;
-const slotX = slot => (slot % 3) * 100 / 3 + "%";
-const slotY = slot => Math.floor(slot / 3) * 100 / 3 + "%";
-const isSolved = board => board.every((tile, cell) => tile === goal[cell]);
-const almost = [1, 2, 3, 4, 5, 6, 8, 7, 0];
+const slot = (cell, width) => `translate(${100 * (cell % width)}%, ${100 * Math.floor(cell / width)}%)`;
+const label = board => board.map(tile => tile || '空白').join('、');
+const pace = { tile: 215, travel: 170, recenter: 205, interval: 310 };
 
-function panelMarkup(side) {
-  return `<section class="slide-panel" data-panel="${side === "A" ? 0 : 1}" aria-label="盤 ${side}">
-    <h2>盤 ${side} <span data-solved hidden>完成</span></h2>
-    <p class="slide-board-time">いまの盤</p>
-    <div class="slide-board" data-board role="group" aria-label="盤 ${side} のタイル。矢印キーで空白を動かす">
-      ${goal.map(() => '<span class="slide-cell" aria-hidden="true"></span>').join("")}
-      ${values.map(tile => `<button type="button" class="slide-tile" data-tile="${tile}">${tile}</button>`).join("")}
+function panelMarkup(index) {
+  return `<section class="sw-station" data-panel="${index}" aria-label="盤 ${index + 1}">
+    <header class="sw-caption"><h2>盤 ${index + 1}</h2><span class="sw-world" data-world-label></span><span data-solved>目標到着</span></header>
+    <div class="sw-stage">
+    <div class="sw-board" data-board data-work-surface="タイル盤と空白を区別する盤面" role="group" aria-label="盤 ${index + 1}。矢印キーで空白を動かす" tabindex="0"></div>
+    <div class="sw-map-title"><span data-map-title></span><span data-map-key></span></div>
+    <svg class="sw-map" data-map viewBox="0 0 360 332" role="group" aria-label="合法手でつながる配置">
+      <g data-edges aria-hidden="true"></g><line data-track aria-hidden="true"/>
+      <g data-nodes></g>
+      <g data-marker aria-hidden="true"><path d="M0 -5 5 0 0 5 -5 0Z"/></g>
+    </svg>
     </div>
-    <div class="slide-reading">
-      <div class="slide-caption">
-        <button type="button" data-unfold>盤を一列に読む</button>
-        <button type="button" data-next aria-disabled="true">次の段階へ</button>
-      </div>
-      <p class="slide-reading-time" data-reading-time></p>
-      <div class="slide-graph">
-        <svg class="slide-arcs" viewBox="0 0 320 94" preserveAspectRatio="none" aria-hidden="true"></svg>
-        <div class="slide-stage" role="img">
-          ${[0, ...values].map(tile => `<span data-token="${tile}"><b>${tile || ""}</b></span>`).join("")}
-        </div>
-        <div class="slide-order" role="group" aria-label="空白を除いた読み順" hidden>
-          ${values.map((_, index) => `<button type="button" data-chip="${index}"></button>`).join("")}
-        </div>
-      </div>
-      <div class="slide-key"><span class="slide-parity" data-parity hidden></span></div>
-      <p class="slide-speech" data-change role="status"></p>
-      <p class="slide-speech" data-inspection role="status" hidden></p>
+    <div class="sw-map-note" data-map-note>
+      <span data-map-copy></span>
+      <svg data-peek-plate data-work-surface="選んだ配置の番号を読める小盤" viewBox="0 0 104 104" role="img"><g transform="translate(52 52)" data-peek></g></svg>
     </div>
+    <div class="sw-operate">
+      <label>自動操作 <select data-action><option value="tour">自動巡回</option><option value="walk">ランダムウォーク</option><option value="solve">自動ソルブ</option></select></label>
+      <div class="sw-transport">
+        <button type="button" data-start>再生</button>
+        <button type="button" data-pause aria-pressed="false" disabled>一時停止</button>
+        <button type="button" data-stop disabled>停止</button>
+        <button type="button" data-swap aria-pressed="false">二枚交換</button>
+      </div>
+    </div>
+    <p class="sw-notice" data-message>空白の隣を押すと一手進みます。</p>
+    <span class="sw-sr" role="status" data-live></span>
   </section>`;
 }
 
 export async function mount(root, { math = window.SiteMath } = {}) {
   await math.ready;
-  root.classList.add("slide-lab");
-  const events = new AbortController();
-  const { signal } = events;
-  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  const lifetime = new AbortController(), { signal } = lifetime;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const on = (node, name, handler) => node.addEventListener(name, handler, { signal });
+  root.classList.add('slide-worlds');
   root.innerHTML = `
-    <div class="slide-goal"><span>目標</span><div aria-label="目標の読み順、1から8、最後は空白">
-      ${goal.map(tile => `<i aria-hidden="true">${tile || ""}</i>`).join("")}
-    </div><span>最初の二盤は 7 と 8 だけが逆。</span></div>
-    <div class="slide-pair">${panelMarkup("A")}${panelMarkup("B")}</div>
-    <p class="slide-legend">弧は読み順が逆の組。太い実線は増えた組、破線は消えた組。</p>
-    <div class="slide-foot"><button data-reset type="button">二つの盤を初めに戻す</button>
-      <span>キー操作は矢印で空白を動かすか、タイルを選んで Enter。</span></div>`;
-  const panels = [...root.querySelectorAll("[data-panel]")].map((element, index) => ({
-    element, index, board: [...examples[index]],
-    area: element.querySelector("[data-board]"),
-    tiles: [...element.querySelectorAll("[data-tile]")],
-    chips: [...element.querySelectorAll("[data-chip]")],
-    orderRow: element.querySelector(".slide-order"),
-    stage: element.querySelector(".slide-stage"),
-    tokens: [...element.querySelectorAll("[data-token]")],
-    unfold: element.querySelector("[data-unfold]"),
-    next: element.querySelector("[data-next]"),
-    plot: element.querySelector(".slide-arcs"),
-    parity: element.querySelector("[data-parity]"),
-    message: element.querySelector("[data-change]"),
-    inspection: element.querySelector("[data-inspection]"),
-    solved: element.querySelector("[data-solved]"),
-    move: null, evidence: null, inspect: null, phase: "grid", revealed: false, queue: [], timer: null,
-  }));
-
-  function layout(state) {
-    const blank = state.board.indexOf(0);
-    const sources = neighbors(blank);
-    state.element.dataset.state = state.board.join("");
-    state.area.setAttribute("aria-busy", String(Boolean(state.move)));
-    state.tiles.forEach((button, i) => {
-      const slot = state.board.indexOf(i + 1);
-      const legal = sources.includes(slot);
-      button.style.left = slotX(slot);
-      button.style.top = slotY(slot);
-      button.dataset.legal = String(legal);
-      button.tabIndex = legal ? 0 : -1;
-      button.setAttribute("aria-disabled", String(!legal));
-      button.setAttribute("aria-label", `${i + 1}、${Math.floor(slot / 3) + 1}行${slot % 3 + 1}列${legal ? "。空白へ移動" : ""}`);
+    <div class="sw-settings">
+      <label>盤の大きさ <select data-width>${[2, 3, 4, 5, 6].map(n => `<option value="${n}">${n} × ${n}</option>`).join('')}</select></label>
+      <button type="button" data-reset>この問題に戻す</button>
+      <details class="sw-options"><summary>別の問題・速度</summary>
+        <div><label>シャッフル手数 <select data-shuffle><option value="12">12 手</option><option value="32">32 手</option><option value="80">80 手</option></select></label>
+        <button type="button" data-new>新しい問題</button>
+        <label>速度 <select data-speed><option value=".65">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label></div>
+      </details>
+    </div>
+    <div class="sw-index">
+      <div class="sw-target"><span>標準目標</span><svg data-goal data-work-surface="標準目標を表す小盤" viewBox="0 0 60 60" role="img"><g transform="translate(30 30)"></g></svg></div>
+      <p><span data-total></span><span data-component></span></p>
+    </div>
+    <div class="sw-pair">${panelMarkup(0)}${panelMarkup(1)}</div>
+    <details class="sw-observation">
+      <summary>一手を読み解く</summary>
+      <div class="sw-reading-controls">
+        <label>観察する盤 <select data-reading-panel><option value="0">盤 1</option><option value="1">盤 2</option></select></label>
+        <button type="button" data-read-next>次の段階</button><button type="button" data-read-replay>最初の段階</button>
+      </div>
+      <p data-read-stage></p><svg data-reading viewBox="0 0 650 252" role="group" aria-label="盤から列への展開と反転の弧"></svg>
+      <p class="sw-reading-values"><span data-read-count></span><span data-read-result></span></p>
+      <p data-read-pairs></p>
+      <p class="sw-exact" data-exact></p>
+      <p class="sw-reading-key">太い実線は増えた反転、破線は消えた反転。仮の列は途中の並びです。5・6幅では表示する弧を、動いた番号か選んだ番号に絞ります。</p>
+    </details>`;
+  const q = name => root.querySelector(`[data-${name}]`);
+  const observer = readingView(root);
+  let width = 2, initial = opening(width), speed = 1;
+  const panels = [...root.querySelectorAll('[data-panel]')].map((element, index) => {
+    const pick = name => element.querySelector(`[data-${name}]`);
+    return { element, index, pick, boardArea: pick('board'), graph: mapView(pick('map'), reduced) };
+  });
+  const fixedWorld = panel => panel.index ? "B" : "A";
+  const mapFor = panel => width === 2 ? panels[world(panel.board) === "A" ? 0 : 1] : panel;
+  const selectedReader = () => panels[Number(q('reading-panel').value)];
+  function updateReading(panel) {
+    if (selectedReader() === panel) observer.setup(panel.trace?.before ?? panel.board, panel.trace);
+  }
+  function say(panel, text) {
+    const live = panel.pick('live'), notice = panel.pick('message');
+    notice.textContent = text;
+    if (live.textContent !== text) live.textContent = text;
+  }
+  function controls(panel) {
+    const active = Boolean(panel.run), swap = panel.exchange !== null;
+    panel.pick('start').disabled = active || swap || Boolean(panel.move);
+    panel.pick('pause').disabled = !active || Boolean(panel.worker);
+    panel.pick('stop').disabled = !active;
+    panel.pick('pause').textContent = panel.run?.paused ? '再開' : '一時停止';
+    panel.pick('pause').setAttribute('aria-pressed', String(Boolean(panel.run?.paused)));
+    panel.pick('swap').setAttribute('aria-pressed', String(swap));
+    panel.element.dataset.playing = panel.worker ? 'searching' : active ? panel.run.paused ? 'paused' : 'running' : 'idle';
+  }
+  function paintBoard(panel) {
+    const blank = panel.board.indexOf(0);
+    const legal = neighbors(blank, width);
+    panel.tiles.forEach(button => {
+      const tile = Number(button.dataset.tile), index = panel.board.indexOf(tile);
+      button.style.transform = slot(index, width);
+      button.dataset.legal = String(legal.includes(index));
+      button.setAttribute('aria-disabled', String(panel.exchange === null && !legal.includes(index)));
+      button.setAttribute('aria-pressed', String(panel.exchange === tile));
+      button.setAttribute('aria-label', `${tile}、${Math.floor(index / width) + 1}行${index % width + 1}列${legal.includes(index) ? '、空白に隣接' : ''}`);
+      button.tabIndex = panel.exchange !== null || legal.includes(index) ? 0 : -1;
     });
-    state.solved.hidden = !isSolved(state.board);
+    panel.pick('world-label').textContent = '世界 ' + world(panel.board);
+    panel.element.dataset.world = world(panel.board);
+    panel.element.dataset.state = stateId(panel.board);
+    panel.element.dataset.exchange = String(panel.exchange !== null);
+    panel.pick('solved').style.visibility = stateId(panel.board) === stateId(standardGoal(width)) ? 'visible' : 'hidden';
+    controls(panel);
   }
-
-  function drawReading(state, order, { added = [], removed = [] } = {}) {
-    const active = inversions(order);
-    const x = tile => 20 + 40 * order.indexOf(tile);
-    const includes = (pair, tile) => Math.floor(pair / 10) === tile || pair % 10 === tile;
-    const inspect = state.inspect;
-    state.chips.forEach((chip, index) => {
-      const tile = order[index];
-      chip.textContent = tile;
-      chip.dataset.value = String(tile);
-      chip.setAttribute("aria-label", `番号 ${tile} に関わる反転の組`);
-      chip.setAttribute("aria-pressed", String(inspect === tile));
-    });
-    if (state.phase === "ready") for (const tile of state.tiles) tile.dataset.linked = String(Number(tile.dataset.tile) === inspect);
-    state.plot.innerHTML = [...active, ...removed].sort((a, b) => grade(a) - grade(b)).map(pair => {
-      const left = x(Math.floor(pair / 10)), right = x(pair % 10);
-      const lift = Math.min(105, 25 + Math.abs(right - left) * .29);
-      const kind = added.includes(pair) ? "added" : removed.includes(pair) ? "removed" : "kept";
-      return `<path data-arc="${pair}" data-kind="${kind}" data-linked="${inspect !== null && includes(pair, inspect)}" data-muted="${inspect !== null && !includes(pair, inspect)}" d="M${left},94 Q${(left + right) / 2},${94 - lift} ${right},94"/>`;
-    }).join("");
-    function grade(pair) {
-      return Number(added.includes(pair) || removed.includes(pair)) + 2 * Number(inspect !== null && includes(pair, inspect));
-    }
-    state.parity.textContent = `反転 ${active.length} 組 · ${active.length % 2 ? "奇数" : "偶数"}`;
-    state.parity.dataset.parity = String(active.length % 2);
-    state.inspection.hidden = inspect === null;
-    if (inspect !== null) {
-      const pairs = active.filter(pair => includes(pair, inspect)).map(pairLabel);
-      state.inspection.textContent = pairs.length ? `${inspect} の反転　${pairs.join("、")}` : `${inspect} に関わる反転はありません。`;
-    }
+  function peek(panel, board) {
+    if (width < 4) return;
+    panel.pick('peek').innerHTML = miniature(board, width, 100);
+    panel.pick('peek-plate').setAttribute('aria-label', label(board));
+    panel.pick('peek-plate').dataset.peekState = stateId(board);
   }
-
-  function settledMessage(state) {
-    if (!state.evidence) return "列の番号を押すと、関わる弧を調べられます。";
-    const { before, changes, tile, vertical } = state.evidence;
-    const after = inversions(state.board).length;
-    const parity = after % 2 ? "奇数" : "偶数";
-    if (!vertical) {
-      return state.board.every((value, slot) => value === almost[slot])
-        ? "横の手で読み順は変わらず、7 と 8 の弧が残りました。"
-        : `${tile} が横へ。読み順は同じで ${after} 組のまま。`;
-    }
-    const marks = [
-      changes.added.length ? `増えた組 ${changes.added.map(pairLabel).join("、")}。` : "",
-      changes.removed.length ? `消えた組 ${changes.removed.map(pairLabel).join("、")}。` : "",
-    ].join("");
-    return `${tile} が縦へ。反転 ${before} から ${after} 組、${parity}のまま。${marks}`;
-  }
-
-  function frame(state, current) {
-    const { phase, order, count, changes, focus = [], hop = false } = current;
-    state.phase = phase;
-    const readingTime = !state.motionTile || state.readingCurrent ? "いまの盤から"
-      : phase === "ready" ? "移動後の盤から"
-      : phase === "exchange" || phase === "observed" ? "移動前 → 移動後"
-      : "移動前の盤から";
-    const caption = state.element.querySelector("[data-reading-time]");
-    if (caption.textContent !== readingTime) caption.textContent = readingTime;
-    state.element.dataset.readingPhase = phase;
-    state.element.dataset.readingOrder = order.join("");
-    const sequence = order.map(tile => tile || "空白").join("、");
-    const stageLabel = `${readingTime}。読み順 ${sequence}`;
-    if (state.stage.getAttribute("aria-label") !== stageLabel) state.stage.setAttribute("aria-label", stageLabel);
-    state.orderRow.hidden = phase !== "ready";
-    state.parity.hidden = !count;
-
-    state.tokens.forEach((token, tile) => {
-      const index = order.indexOf(tile);
-      const row = Math.floor(index / 3);
-      const grid = phase === "grid";
-      if (index !== -1) {
-        token.style.left = grid ? `${50 + (index % 3 - 1) * 13}%` : `${(index + .5) * 100 / order.length}%`;
-        token.style.setProperty("--row", row);
+  function chart(panel, animate = false) {
+    if (width === 2) {
+      for (const display of panels) {
+        const key = fixedWorld(display);
+        const residents = panels.filter(item => world(item.board) === key);
+        const primary = residents.includes(display) ? display : residents[0];
+        const visited = new Set(residents.flatMap(item => [...item.visited]));
+        const traveled = new Set(residents.flatMap(item => [...item.traveled]));
+        display.graph.draw(primary?.board, width, key, visited, traveled, false,
+          residents.map(item => [stateId(item.board), item.index + 1]));
       }
-      token.dataset.gone = String(index === -1 || (tile === 0 && phase === "omit"));
-      token.dataset.focus = String(focus.includes(tile));
-      token.dataset.moved = String(tile === state.motionTile);
-      token.dataset.hop = String(hop && tile === focus[0]);
+      return;
+    }
+    panel.graph.draw(panel.board, width, world(panel.board), panel.visited, panel.traveled, animate);
+    peek(panel, panel.board);
+  }
+  function stop(panel) {
+    clearTimeout(panel.timer);
+    panel.worker?.terminate();
+    panel.worker = null;
+    panel.run = null;
+    controls(panel);
+  }
+  function requestStop(panel) {
+    if (!panel.run) return;
+    stop(panel);
+    if (panel.move) panel.stopping = true;
+    else {
+      say(panel, '自動操作を停止しました。');
+      updateReading(panel);
+    }
+  }
+  function delay(duration, stopSignal) {
+    return new Promise(resolve => {
+      const timer = setTimeout(done, duration);
+      function done() {
+        clearTimeout(timer);
+        stopSignal.removeEventListener('abort', done);
+        resolve();
+      }
+      stopSignal.addEventListener('abort', done, { once: true });
     });
-    for (const tile of state.tiles) {
-      tile.dataset.linked = String(focus.includes(Number(tile.dataset.tile)));
-      tile.dataset.moved = String(Number(tile.dataset.tile) === state.motionTile);
+  }
+  async function travel(panel, source, manual) {
+    if (panel.move || panel.exchange !== null) return;
+    if (manual) stop(panel);
+    const trace = readingTrace(panel.board, source);
+    if (!trace) return;
+    const before = panel.board;
+    const from = stateId(before), to = stateId(trace.next);
+    const display = mapFor(panel);
+    const motion = new AbortController();
+    panel.move = motion;
+    panel.element.dataset.phase = 'slide';
+    controls(panel);
+    const tile = panel.tiles.find(button => Number(button.dataset.tile) === trace.tile);
+    if (!reduced.matches) {
+      const animation = tile.animate([{ transform: slot(source, width) }, { transform: slot(before.indexOf(0), width) }],
+        { duration: pace.tile / speed, easing: 'cubic-bezier(.2,.65,.27,1)', fill: 'forwards' });
+      const cancel = () => animation.cancel();
+      motion.signal.addEventListener('abort', cancel, { once: true });
+      try { await animation.finished; } catch { return; }
+      finally { motion.signal.removeEventListener('abort', cancel); }
+      tile.style.transform = slot(before.indexOf(0), width);
+      animation.cancel();
     }
-    state.inspection.hidden = true;
-    if (count) drawReading(state, count, changes);
-    else state.plot.replaceChildren();
-  }
-
-  function ready(state) {
-    const order = reading(state.board);
-    state.revealed = true;
-    frame(state, { phase: "ready", order, count: order, changes: state.evidence?.changes });
-    const message = settledMessage(state);
-    if (state.message.textContent !== message) state.message.textContent = message;
-  }
-
-  function unfold(board, focus = []) {
-    return [
-      { phase: "line", order: board, focus, time: 690 },
-      { phase: "omit", order: board, focus, time: 180, motionOnly: true },
-      { phase: "compact", order: reading(board), count: reading(board), focus, time: 420 },
-    ];
-  }
-
-  function exchangeFrames(trace) {
-    const result = [];
-    for (const { withTile, order, changes } of trace.exchanges) {
-      const focus = [trace.tile, withTile];
-      result.push({
-        phase: "exchange", order, focus, hop: true,
-        time: 430, motionOnly: true,
-      });
-      result.push({
-        phase: "observed", order, count: order, focus, changes,
-        time: 450,
-      });
+    if (motion.signal.aborted) return;
+    panel.board = trace.next;
+    panel.trace = { ...trace, before };
+    panel.previous = before.indexOf(0);
+    panel.visited.add(to);
+    panel.traveled.add(edgeId(from, to));
+    paintBoard(panel);
+    panel.element.dataset.phase = 'travel';
+    if (!reduced.matches) await display.graph.travel(from, to, pace.travel / speed, motion.signal);
+    if (motion.signal.aborted) return;
+    panel.element.dataset.phase = 'recenter';
+    chart(panel, !reduced.matches);
+    if (width > 2 && !reduced.matches) await delay(pace.recenter, motion.signal);
+    if (motion.signal.aborted) return;
+    panel.move = null;
+    panel.element.dataset.phase = 'rest';
+    controls(panel);
+    const atGoal = to === stateId(standardGoal(width));
+    if (panel.stopping) {
+      panel.stopping = false;
+      say(panel, '自動操作を停止しました。');
+    } else if (manual || !panel.run) {
+      say(panel, atGoal ? '標準目標に着きました。' : `${trace.tile} が滑りました。世界 ${world(panel.board)}。`);
     }
-    return result;
+    if (manual || !panel.run) updateReading(panel);
+    if (panel.run) schedule(panel);
   }
 
-  function discardReading(state) {
-    clearTimeout(state.timer);
-    state.timer = null;
-    state.queue = [];
-    playbackControl(state.next, "次の段階へ", false);
-  }
-
-  function plan(state, frames, time = 0) {
-    discardReading(state);
-    state.queue = frames;
-    continueReading(state, time);
-  }
-
-  function continueReading(state, time) {
-    clearTimeout(state.timer);
-    state.timer = null;
-    if (motion.matches) {
-      while (state.queue[0]?.motionOnly) state.queue.shift();
-      playbackControl(state.next, "次の段階へ", true);
+  function schedule(panel, wait = pace.interval / speed) {
+    clearTimeout(panel.timer);
+    if (!panel.run || panel.run.paused || panel.move) return;
+    if (panel.run.left === 0 || (panel.run.path && panel.run.path.length === 0)) {
+      stop(panel);
+      updateReading(panel);
+      say(panel, stateId(panel.board) === stateId(standardGoal(width)) ? '標準目標に着きました。' : '巡回が終わりました。');
       return;
     }
-    playbackControl(state.next, "次の段階へ", false);
-    state.timer = setTimeout(() => advance(state), time);
+    panel.timer = setTimeout(() => {
+      if (!panel.run || panel.run.paused) return;
+      const source = panel.run.path ? panel.run.path.shift() : walkSource(panel.board, panel.previous);
+      if (Number.isFinite(panel.run.left)) panel.run.left--;
+      travel(panel, source, false);
+    }, wait);
   }
 
-  function advance(state) {
-    const current = state.queue.shift();
-    if (!current) {
-      playbackControl(state.next, "次の段階へ", false);
-      ready(state);
+  function start(panel) {
+    if (panel.move || panel.run || panel.exchange !== null) return;
+    const mode = panel.pick('action').value;
+    if (mode === 'solve' && world(panel.board) === 'B') {
+      say(panel, '世界 B から標準目標への合法経路はありません。');
       return;
     }
-    frame(state, current);
-    continueReading(state, current.time);
+    if (mode === 'solve' && stateId(panel.board) === stateId(standardGoal(width))) {
+      say(panel, 'すでに標準目標にいます。');
+      return;
+    }
+    panel.previous = -1;
+    panel.run = { paused: false, left: mode === 'tour' ? width === 2 ? 12 : 20 : Infinity };
+    if (mode === 'solve') {
+      const worker = new Worker(new URL('./media/solver-worker.js', import.meta.url), { type: 'module' });
+      panel.worker = worker;
+      say(panel, '標準目標までの経路を計算中。');
+      function finish(path) {
+        if (panel.worker !== worker) return;
+        worker.terminate();
+        panel.worker = null;
+        if (!path) { stop(panel); say(panel, '経路を取得できませんでした。'); return; }
+        panel.run.path = path;
+        controls(panel);
+        say(panel, `${path.length} 手の経路を再生します。`);
+        schedule(panel, 40);
+      }
+      worker.onmessage = ({ data }) => finish(data.path);
+      worker.onerror = () => finish(null);
+      worker.postMessage(panel.board);
+    } else schedule(panel, 25);
+    controls(panel);
   }
 
-  function startUnfold(state) {
-    if (state.move) return;
-    state.inspect = null;
-    state.readingCurrent = true;
-    frame(state, { phase: "grid", order: state.board });
-    plan(state, unfold(state.board), 100);
-    if (motion.matches) advance(state);
+  function chooseTile(panel, tile) {
+    if (panel.move) { requestStop(panel); return; }
+    if (panel.exchange === null) {
+      if (neighbors(panel.board.indexOf(0), width).includes(panel.board.indexOf(tile))) travel(panel, panel.board.indexOf(tile), true);
+      return;
+    }
+    if (panel.exchange === 0 || tile === panel.exchange) {
+      panel.exchange = panel.exchange === tile ? 0 : tile;
+      paintBoard(panel);
+      return;
+    }
+    const selected = panel.exchange;
+    const opposite = exchange(panel.board, selected, tile);
+    panel.board = opposite;
+    panel.exchange = null;
+    panel.previous = -1;
+    panel.trace = null;
+    panel.visited = new Set([stateId(opposite)]);
+    panel.traveled.clear();
+    paintBoard(panel);
+    chart(panel);
+    updateReading(panel);
+    if (!reduced.matches) {
+      panel.pick('world-label').animate([{ opacity: .48 }, { opacity: 1 }], { duration: 300 });
+      for (const button of panel.tiles) if ([selected, tile].includes(Number(button.dataset.tile))) {
+        button.animate([{ outline: '2px dashed currentColor', outlineOffset: '-3px' },
+          { outline: '1px dashed transparent', outlineOffset: '-3px' }], { duration: 430 });
+      }
+    }
+    say(panel, `二枚交換で世界 ${world(opposite)} へ。合法手の辺は通りません。`);
+  }
+  function useNode(event, display) {
+    const node = event.target.closest('[data-node]');
+    if (!node) return;
+    if (event.type === 'keydown' && !['Enter', ' '].includes(event.key)) return;
+    event.preventDefault();
+    const key = node.dataset.node;
+    const target = display.graph.boardFor(key);
+    peek(display, target);
+    const candidates = width === 2 ? [display, panels[1 - display.index]] : [display];
+    const panel = candidates.find(item => item.exchange === null && mapFor(item) === display &&
+      display.graph.isEdge(stateId(item.board), key));
+    if (panel?.move) requestStop(panel);
+    else if (panel) travel(panel, target.indexOf(0), true);
   }
 
-  function cancel(state) {
-    const move = state.move;
-    state.move = null;
-    move?.animation.cancel();
-    discardReading(state);
-  }
-
-  function go(state, source) {
-    const trace = readingTrace(state.board, source);
-    if (state.move || !trace) return;
-    const from = state.board, blank = from.indexOf(0);
-    const button = state.tiles[trace.tile - 1];
-    discardReading(state);
-    state.inspect = null;
-    state.motionTile = trace.tile;
-    state.readingCurrent = false;
-    const oldOrder = state.revealed ? trace.start : from;
-    frame(state, {
-      phase: state.revealed ? "compact" : "grid", order: oldOrder,
-      count: state.revealed ? oldOrder : undefined, focus: [trace.tile],
+  for (const panel of panels) {
+    on(panel.boardArea, 'click', event => {
+      const tile = event.target.closest('[data-tile]');
+      if (tile) chooseTile(panel, Number(tile.dataset.tile));
     });
-    function land() {
-      state.move = null;
-      state.board = trace.next;
-      state.evidence = {
-        tile: trace.tile, vertical: trace.exchanges.length > 0,
-        before: inversions(from).length, changes: inversionChanges(from, trace.next),
-      };
-      state.inspect = null;
-      layout(state);
-      const exchange = exchangeFrames(trace);
-      if (!state.revealed) {
-        frame(state, { phase: "grid", order: from, focus: [trace.tile] });
-        plan(state, [...unfold(from, [trace.tile]), ...exchange], 260);
-      } else if (exchange.length) {
-        frame(state, { phase: "compact", order: trace.start, count: trace.start, focus: [trace.tile] });
-        plan(state, exchange, 180);
-      } else ready(state);
-    }
-    if (motion.matches) {
-      land();
-      return;
-    }
-    const animation = button.animate([
-      { left: slotX(source), top: slotY(source) }, { left: slotX(blank), top: slotY(blank) },
-    ], {duration: 320, easing: "cubic-bezier(.25, .7, .25, 1)"});
-    state.move = { animation };
-    state.area.setAttribute("aria-busy", "true");
-    animation.onfinish = () => { if (state.move?.animation === animation) land(); };
-  }
-
-  function reset(state) {
-    cancel(state);
-    state.board = [...examples[state.index]];
-    state.evidence = null;
-    state.readingCurrent = true;
-    state.motionTile = null;
-    state.inspect = null;
-    state.revealed = false;
-    state.message.textContent = "";
-    layout(state);
-    frame(state, { phase: "grid", order: state.board });
-  }
-
-  for (const state of panels) {
-    reset(state);
-    state.unfold.addEventListener("click", () => startUnfold(state), { signal });
-    state.next.addEventListener("click", () => { if (state.next.getAttribute("aria-disabled") === "false") advance(state); }, { signal });
-    state.area.addEventListener("click", event => {
-      const tile = event.target.closest("[data-tile]");
-      if (tile) go(state, state.board.indexOf(Number(tile.dataset.tile)));
-    }, { signal });
-    state.area.addEventListener("keydown", event => {
-      if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+    on(panel.boardArea, 'keydown', event => {
+      if (!event.key.startsWith('Arrow') || panel.exchange !== null) return;
       event.preventDefault();
-      const source = arrowSource(state.board.indexOf(0), event.key);
-      if (source === null || state.move) return;
-      state.tiles[state.board[source] - 1].focus({preventScroll:true});
-      go(state, source);
-    }, { signal });
-    state.element.querySelector(".slide-order").addEventListener("click", event => {
-      const chip = event.target.closest("[data-chip]");
-      if (!chip) return;
-      const tile = Number(chip.dataset.value);
-      state.inspect = state.inspect === tile ? null : tile;
-      drawReading(state, reading(state.board), state.evidence?.changes);
-    }, { signal });
+      const source = arrowSource(panel.board.indexOf(0), event.key, width);
+      if (panel.move) requestStop(panel);
+      else if (source !== null) travel(panel, source, true);
+    });
+    const map = panel.pick('map');
+    on(map, 'click', event => useNode(event, panel));
+    on(map, 'keydown', event => useNode(event, panel));
+    for (const type of ['pointerover', 'focusin']) on(map, type, event => {
+      const key = event.target.closest('[data-node]')?.dataset.node;
+      if (key && !panel.move) peek(panel, panel.graph.boardFor(key));
+    });
+    on(panel.pick('start'), 'click', () => start(panel));
+    on(panel.pick('stop'), 'click', () => requestStop(panel));
+    on(panel.pick('pause'), 'click', () => {
+      if (!panel.run) return;
+      panel.run.paused = !panel.run.paused;
+      clearTimeout(panel.timer);
+      controls(panel);
+      if (!panel.run.paused) schedule(panel, 0);
+    });
+    on(panel.pick('swap'), 'click', () => {
+      if (panel.move) return;
+      stop(panel);
+      panel.exchange = panel.exchange === null ? 0 : null;
+      paintBoard(panel);
+      say(panel, panel.exchange === null ? '空白の隣を押すと一手進みます。' : '番号のタイルを二枚選びます。特別な操作です。');
+    });
   }
-  root.querySelector("[data-reset]").addEventListener("click", () => panels.forEach(reset), { signal });
-  motion.addEventListener("change", () => {
-    for (const state of panels) {
-      if (motion.matches) state.move?.animation.finish();
-      if (state.timer !== null || state.next.getAttribute("aria-disabled") === "false") continueReading(state, 0);
+
+  function reset() {
+    root.dataset.width = width;
+    const handCounts = width === 2 ? [2, 4, 6] : [12, 32, 80];
+    if (Number(q('shuffle').options[0].value) !== handCounts[0]) {
+      q('shuffle').replaceChildren(...handCounts.map(count => new Option(count + ' 手', String(count))));
     }
-  }, { signal });
-  await math.render(root);
-  root.dataset.ready = "true";
+    const goal = standardGoal(width);
+    q('goal').setAttribute('aria-label', '標準目標、' + label(goal));
+    q('goal').firstElementChild.innerHTML = miniature(goal, width, 56);
+    q('exact').textContent = '全配置 ' + stateCount(width).toLocaleString('ja-JP') + ' ／ 各世界 ' + (stateCount(width) / 2n).toLocaleString('ja-JP');
+    q('total').textContent = width === 2 ? '全24配置・24辺' : `全配置 ${width ** 2}! 通り`;
+    q('component').textContent = width < 4 ? `各世界 ${(stateCount(width) / 2n).toLocaleString('ja-JP')} 配置` : '二つの世界に半分ずつ';
+    for (const panel of panels) {
+      stop(panel);
+      panel.move?.abort();
+      panel.move = null;
+      panel.stopping = false;
+      panel.element.dataset.phase = 'rest';
+      panel.board = initial[panel.index].slice();
+      panel.trace = null;
+      panel.exchange = null;
+      panel.previous = -1;
+      panel.visited = new Set([stateId(panel.board)]);
+      panel.traveled = new Set();
+      panel.boardArea.style.setProperty('--width', width);
+      if (panel.tiles?.length !== goal.length - 1) {
+        panel.boardArea.innerHTML = goal.slice(0, -1).map(tile => `<button type="button" data-tile="${tile}">${tile}</button>`).join('');
+        panel.tiles = [...panel.boardArea.children];
+      }
+      panel.pick('map-key').textContent = width === 2 ? '太枠は現在地　点線は目標' : '◆ 現在地　点線は目標';
+      panel.pick('map-title').textContent = width === 2 ? `世界 ${fixedWorld(panel)}　12 配置の環` : '現在地から二手以内';
+      panel.pick('map-copy').textContent = width === 2 ? '環の外の数字は、その配置にいる盤の番号。' : width >= 4
+        ? '点を選ぶと、正確な盤をここで読めます。' : 'ここから先にも配置は続きます。';
+      paintBoard(panel);
+      say(panel, '空白の隣を押すと一手進みます。');
+    }
+    for (const panel of panels) chart(panel);
+    updateReading(selectedReader());
+  }
+  on(q('width'), 'change', () => { width = Number(q('width').value); initial = opening(width); reset(); });
+  on(q('new'), 'click', () => { initial = opening(width, Number(q('shuffle').value)); reset(); });
+  on(q('reset'), 'click', reset);
+  on(q('speed'), 'change', () => { speed = Number(q('speed').value); });
+  on(q('reading-panel'), 'change', () => updateReading(selectedReader()));
+  on(document, 'visibilitychange', () => {
+    if (document.hidden) for (const panel of panels) if (panel.run && !panel.worker) {
+      panel.run.paused = true;
+      clearTimeout(panel.timer);
+      controls(panel);
+    }
+  });
+  const resize = new ResizeObserver(() => { if (q('reading').clientWidth) observer.draw(); });
+  resize.observe(q('reading'));
+  reset();
+  root.dataset.ready = 'true';
   return { destroy() {
-    events.abort();
-    panels.forEach(cancel);
-    root.replaceChildren();
-    root.classList.remove("slide-lab");
+    for (const panel of panels) { stop(panel); panel.move?.abort(); panel.graph.destroy(); }
+    resize.disconnect();
+    lifetime.abort();
     delete root.dataset.ready;
+    root.classList.remove('slide-worlds');
+    root.replaceChildren();
   } };
 }
