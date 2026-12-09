@@ -1,125 +1,153 @@
-export function dragDriver(page, work) {
-  return async function drag(source, target, { blank = false, pause, reject, grab = [.5,.5], drop = [.5,.5] } = {}) {
-    const before = await work.getAttribute('data-revision');
-    const a = work.locator(source);
-    const b = work.locator(blank && target === '.ps-bench' ? '.ps-landing' : target);
-    await a.scrollIntoViewIfNeeded();
-    const first = await a.boundingBox();
-    const x = first.x + first.width * grab[0];
-    const y = first.y + first.height * grab[1];
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x + 9, y, { steps: 2 });
-    await b.scrollIntoViewIfNeeded();
-    const second = await b.boundingBox();
-    await page.mouse.move(second.x + second.width * drop[0], second.y + second.height * drop[1], { steps: 4 });
-    if (pause) await pause(b);
-    await page.mouse.up();
-    if (reject) {
-      await b.locator('xpath=self::*[@data-hover="' + reject + '"]').waitFor();
-      return before;
-    }
-    try {
-      await page.waitForFunction(previous =>
-        document.querySelector('[data-example="logic-proof-studio"]').dataset.revision !== previous, before, {timeout: 3500});
-    } catch (error) {
-      throw Error(`Drag ${source} → ${target}: ${await work.locator('[role=status]').textContent()}`, {cause:error});
-    }
-    return before;
-  };
+const terminal = id => '[data-terminal="'+id+'"]';
+const entry = id => '[data-enter="'+id+'"]';
+
+export async function dragWire(page, work, from, to, { offset = 0, onSnap, onLift } = {}) {
+  const source = work.locator(terminal(from));
+  const target = work.locator(terminal(to));
+  await source.scrollIntoViewIfNeeded();
+  const a = await source.boundingBox();
+  const x = a.x+a.width*.56, y = a.y+a.height*.56;
+  await page.mouse.move(x,y);
+  await page.mouse.down();
+  await page.mouse.move(x+11,y+2,{steps:2});
+  if (onLift) await onLift();
+  await target.scrollIntoViewIfNeeded();
+  const b = await target.boundingBox();
+  await page.mouse.move(b.x+b.width/2+offset,b.y+b.height/2,{steps:5});
+  if (onSnap) await onSnap(target);
+  await page.mouse.up();
 }
 
-export default async function ({ page, work, assert, perform }) {
-  const drag = dragDriver(page, work);
-  const tex = selector => work.locator(selector).locator('[data-tex]').evaluateAll(nodes => nodes.map(node => node.dataset.tex));
-  const room = '.ps-bench';
-  const put = (rule, target = room) => drag('[data-shelf=' + rule + '][data-side=out]', target, { blank: target === room });
-  assert.equal(await work.locator('[data-port=goal]').count(),1);
-  assert.equal(await work.locator('[data-tex^="?"]').count(),0);
-  await drag('[data-shelf=andI][data-side=handle]', '.ps-bench', { blank:true, grab:[.78,.5] });
-  await drag('[data-ref=given0]', '[data-port="b1:0"]', { grab:[.18,.5], drop:[-.12,.5],
-    pause: async target => assert.equal(await target.getAttribute('data-hover'), 'yes') });
-  await drag('[data-ref=given1]', '[data-port="b1:1"]');
-  assert.deepEqual(await tex('[data-port=b1]'), ['A', '\\land', 'B']);
-  await drag('[data-port=b1]', '[data-port=goal]');
-  assert.equal(await work.locator(room).getAttribute('data-solved'), 'true');
-  assert.equal(await work.locator('.ps-goal').getAttribute('data-complete'),'true');
-  assert.equal(await work.locator('[data-port=goal]').count(),1);
-  await perform(() => work.locator('[data-action=undo]').click());
-  assert.equal(await work.locator('.ps-goal').getAttribute('data-complete'),'false');
-  await perform(() => work.locator('[data-action=redo]').click());
-  await perform(() => work.locator('select').selectOption('implication'));
-  await put('arrowE');
-  await drag('[data-ref=given0]', '[data-port="b1:0"]');
-  assert.deepEqual(await tex('[data-port="b1:1"]'), ['P']);
-  const unchanged = await drag('[data-ref=given2]', '[data-port="b1:1"]', { reject: 'shape' });
-  assert.equal(await work.getAttribute('data-revision'), unchanged);
-  await drag('[data-port="b1:0"]', room, { blank: true });
-  assert.equal(await work.locator('[data-port="b1:1"] .ps-meta').count(),1);
-  await put('andI');
-  await drag('[data-shelf=andL][data-side=in]', '[data-port=b3]');
-  await drag('[data-ref=given1]', '[data-port="b3:0"]');
-  assert.deepEqual(await tex('[data-port=b4]'), ['P']);
-  await drag('[data-port="b3:0"]', room, { blank: true });
-  assert.equal(await work.locator('[data-port=b4] .ps-meta').count(),1);
-  const choice = name => perform(() => work.locator('select').selectOption(name));
-  const ref = name => '[data-ref="' + name + '"]';
-  const port = name => '[data-port="' + name + '"]';
-  const solved = () => work.locator(room).getAttribute('data-solved');
-  const bounds = () => work.locator(room).evaluate(node => {
-    const box = node.getBoundingClientRect();
-    return [box.x + scrollX, box.y + scrollY, box.width, box.height];
+export default async function ({page,work,assert,perform}) {
+  const board=work.locator('.sd-board');
+  const click=id=>work.locator(terminal(id)).click();
+  const choose=value=>perform(()=>work.locator('select').selectOption(value));
+  const rule=(name,index='')=>perform(()=>work.locator('[data-add="'+name+'"][data-index="'+index+'"]').click());
+  const extend=async(id,name,index='')=>{await click(id);await rule(name,index);};
+  const link=async(a,b)=>{await click(a);await perform(()=>click(b));};
+  const drag=(a,b)=>perform(()=>dragWire(page,work,a,b));
+  const room=id=>perform(()=>work.locator(entry(id)).click());
+  const done=async expected=>assert.equal(await board.getAttribute('data-solved'),String(expected));
+  const cmd=name=>work.locator('[data-command="'+name+'"]');
+
+  await perform(()=>dragWire(page,work,'h/given0','n1:0',{offset:13,onSnap:async port=>assert.equal(await port.getAttribute('data-snap'),'yes')}));
+  await perform(()=>dragWire(page,work,'n1:1','h/given1'));
+  await link('n1>','goal');
+  await done(true);
+  await perform(()=>cmd('undo').click());
+  await done(false);
+  await perform(()=>cmd('redo').click());
+  await done(true);
+
+  await click('goal');
+  await perform(()=>cmd('cut').click());
+  await done(false);
+  await perform(()=>cmd('undo').click());
+  await done(true);
+
+  await choose('2');
+  await extend('goal','arrowI');
+  await room('n1:0');
+  await extend('n1:0','andI');
+  await extend('h/n1:0','andR','0');
+  await extend('h/n1:0','andL','0');
+  await drag('n3>','n2:0');
+  await link('n4>','n2:1');
+  await done(true);
+  assert.equal(await board.locator('.sd-branch').count(),1);
+
+  await choose('3');
+  await extend('goal','arrowI');
+  await room('n1:0');
+  await extend('n1:0','arrowI');
+  await room('n2:0');
+  await drag('n2:0|h/n1:0','n2:0');
+  await done(true);
+  assert.equal(await board.locator('.sd-stop').count(),1);
+
+  await choose('4');
+  await extend('goal','arrowI');
+  await room('n1:0');
+  await extend('n1:0','arrowI');
+  await room('n2:0');
+  await extend('n2:0','arrowI');
+  await room('n3:0');
+  await extend('n3:0|h/n1:0','arrowE','0');
+  await extend('n3:0','arrowE');
+  await link('h/n3:0','n4:1');
+  await link('n3:0|h/n2:0','n5:0');
+  await drag('n4>','n5:1');
+  await done(true);
+
+  await choose('5');
+  await extend('goal','arrowI');
+  await room('n1:0');
+  await extend('n1:0','orE');
+  await link('h/n1:0','n2:0');
+  await room('n2:1');
+  await extend('n2:1','orR');
+  await link('h/n2:1','n3:0');
+  await done(false);
+  await room('n1:0');
+  await room('n2:2');
+  await extend('n2:2','orL');
+  await drag('h/n2:2','n4:0');
+  await done(true);
+
+  await choose('0');
+  await work.locator(terminal('goal')).press('Enter');
+  await rule('arrowI');
+  await room('n1:0');
+  await drag('h/n1:0','n1:0');
+  await done(true);
+
+  await choose('implication');
+  await extend('goal','arrowE');
+  await drag('h/given0','n1:0');
+  const beforeRejected=await work.getAttribute('data-revision');
+  await dragWire(page,work,'h/given0','n1:1',{
+    onSnap:async target=>assert.equal(await target.getAttribute('data-snap'),'shape')
   });
+  assert.equal(await work.getAttribute('data-revision'),beforeRejected);
+  await drag('h/given1','n1:1');
+  await done(true);
 
-  await choice('2');
-  const before = await bounds();
-  await put('arrowI', port('goal'));
-  await put('andI', port('b1:0'));
-  await put('andR', port('b2:0'));
-  await put('andL', port('b2:1'));
-  await drag(ref('b1:0'), port('b3:0'));
-  await drag(ref('b1:0'), port('b4:0'));
-  assert.equal(await solved(), 'true');
-  assert.deepEqual(await bounds(), before);
+  await choose('6');
+  await extend('goal','arrowI');
+  await room('n1:0');
+  await extend('h/n1:0','andR','0');
+  await extend('h/n1:0','andL','0');
+  await extend('n1:0','orE');
+  await link('n2>','n4:0');
+  for (const [branch,injection,projected] of [[1,'orL','n3>'],[2,'orR','n3>']]) {
+    await room('n4:'+branch);
+    await extend('n4:'+branch,injection);
+    const injectionId=branch===1?'n5':'n7';
+    const conjunction=branch===1?'n6':'n8';
+    await extend(injectionId+':0','andI');
+    await link('n4:'+branch+'|'+projected,conjunction+':0');
+    await link('h/n4:'+branch,conjunction+':1');
+    await room('n1:0');
+  }
+  await done(true);
 
-  await choice('3');
-  await put('arrowI', port('goal'));
-  await put('arrowI', port('b1:0'));
-  await drag(ref('b1:0'), port('b2:0'));
-  assert.equal(await solved(), 'true');
-  await drag('[data-copy=b1]', room, { blank: true });
-  assert.equal(await work.locator('[data-piece=b4]').count(), 1);
-
-  await choice('5');
-  await put('arrowI', port('goal'));
-  await put('orE', port('b1:0'));
-  await drag(ref('b1:0'), port('b2:0'));
-  await put('orR', port('b2:1'));
-  await put('orL', port('b2:2'));
-  const scopeReject = await drag(ref('b2:1'), port('b5:0'), { reject: 'scope' });
-  assert.equal(await work.getAttribute('data-revision'), scopeReject);
-  await drag(ref('b2:1'), port('b4:0'));
-  await drag(ref('b2:2'), port('b5:0'));
-  assert.equal(await solved(), 'true');
-  await perform(() => work.locator('[data-action=undo]').click());
-  assert.equal(await solved(), 'false');
-  await perform(() => work.locator('[data-action=redo]').click());
-  assert.equal(await solved(), 'true');
-  await choice('free');
-  assert.equal(await work.locator(port('goal')).count(), 0);
-  await put('andI');
-  await perform(() => work.locator('[data-action=zoom]').click());
-  await drag('[data-formula-source="atom:A"]', '[data-port="b1:0"] [data-slot="b1/X"]');
-  assert.deepEqual(await tex(port('b1:0')), ['A']);
-  await drag('[data-formula-source="atom:A"]', port('b1:0'));
-  assert.equal(await work.locator(port('b1:0')).getAttribute('data-filled'), 'false');
-  await drag('[data-pin-control="b1/X"]', '[data-formula-target=tray]');
-  assert.equal(await work.locator(port('b1:0')).locator('.ps-meta').count(),1);
-  await drag('[data-formula-source="frame:and"]', '[data-formula-target=tray]');
-  await drag('[data-formula-source="atom:A"]', '[data-formula-target$=":l"]');
-  await drag('[data-formula-source="atom:B"]', '[data-formula-target$=":r"]');
-  const constructed = await work.locator('[data-formula-source^="scrap:"]:has(> .ps-edit-term)').first().getAttribute('data-formula-source');
-  await drag('[data-formula-source="' + constructed + '"]', '[data-formula-target=context]');
-  assert.deepEqual(await tex('[data-ref]'), ['A','\\land','B']);
-  assert.equal(await work.locator('[data-piece=b1]').getAttribute('data-verified'), 'false');
+  await choose('free');
+  await cmd('formula').click();
+  const pick=id=>work.locator('[data-form-source="'+id+'"]').click();
+  const drop=id=>perform(()=>work.locator('[data-form-target="'+id+'"]').click());
+  await pick('frame:arrow');
+  await drop('tray');
+  await pick('atom:A');
+  await drop('f1:l');
+  await pick('atom:A');
+  await drop('f1:r');
+  await pick('scrap:f1:');
+  await drop('goal');
+  await done(false);
+  await cmd('formula').click();
+  await extend('goal','arrowI');
+  const freeBox=await board.locator('[data-enter]').getAttribute('data-enter');
+  await room(freeBox);
+  await drag('h/'+freeBox,freeBox);
+  await done(true);
 }

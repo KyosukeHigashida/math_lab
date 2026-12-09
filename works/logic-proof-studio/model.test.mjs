@@ -1,3 +1,4 @@
+import * as strings from './media/circuit.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compose, equal, format, forward, hole, parse, tasks, validate } from './model.js';
@@ -59,6 +60,23 @@ test('11課題の導出を検査する', () => {
     });
     const derived = proofAt(assembled.bench, assembled.value, assembled.bindings);
     assert(derived && equal(derived.formula, tasks[i]), '組み木の課題 ' + (i + 1));
+    const diagram = strings.editCircuit(strings.circuit(String(i), i === 10), board => {
+      function draw(node, scope, bound) {
+        if (node.rule === 'assumption') {
+          const source = bound.get(node.assumption);
+          return source.scope === scope ? source.id : strings.boundary(source.id, scope);
+        }
+        const id = strings.addNode(board, node.rule, scope);
+        node.children.forEach(({opened, proof}, index) => {
+          const to = strings.input(id,index);
+          const inside = opened ? new Map([...bound,[opened.id,{ id:board.scopes[to].binder, scope:to }]]) : bound;
+          strings.wire(board,draw(proof,opened ? to : scope,inside),to);
+        });
+        return strings.output(id);
+      }
+      strings.wire(board,draw(proof,strings.ground,new Map()),strings.goal);
+    });
+    assert(strings.derivation(diagram,strings.goal), 'ストリング図の課題 ' + (i + 1));
   });
   assert(!validate(proofs[10], tasks[10]));
   for (const formula of tasks) assert(equal(parse(format(formula)), formula));
@@ -211,4 +229,44 @@ test('連言除去の捨てる側と箱の仮定を、証明と独立に指定�
   assert.deepEqual(substitute(blockType(bench, bench.blocks[box]).inputs[0].assumption, bindings), parse('C'));
   assert.equal(proofAt(bench, projection, bindings), null);
   assert.equal(proofAt(bench, box, bindings), null);
+});
+
+test('回路の共有・スコープ横断の循環・禁止された接続を独立して検査する', () => {
+  const { circuit, editCircuit, addNode, input, output, wire, derivation, goal, boundary } = strings;
+  const base = editCircuit(circuit('free'), draft => {
+    draft.goal = parse('(A→A)∧(A→A)');
+    const a = addNode(draft,'arrowI');
+    const b = addNode(draft,'andI');
+    wire(draft,draft.scopes[input(a,0)].binder,input(a,0));
+    wire(draft,output(a),input(b,0));
+    wire(draft,output(a),input(b,1));
+    wire(draft,output(b),goal);
+  });
+  const proof = derivation(base,goal);
+  assert(proof);
+  assert.notEqual(proof.children[0].proof.children[0].opened.id,proof.children[1].proof.children[0].opened.id);
+  assert.throws(()=>editCircuit(base.board, draft => {
+    delete draft.edges['n1:0'];
+    wire(draft,boundary(output('n2'),'n1:0'),'n1:0');
+  }),{reason:'cycle'});
+  assert.throws(()=>editCircuit(base.board, draft => {
+    delete draft.edges['n2:1'];
+    wire(draft,draft.scopes['n1:0'].binder,'n2:1');
+  }),{reason:'scope'});
+  assert.throws(()=>editCircuit(base.board, draft=>addNode(draft,'dne')),{reason:'rule'});
+  const disconnected = editCircuit(base.board,draft=>{delete draft.edges['n2:0'];});
+  assert.equal(derivation(disconnected,goal),null);
+  assert(derivation(base,goal));
+
+  const cases = editCircuit(circuit('free'),draft=>{
+    draft.context.push({ id:'disjunction', type:parse('A∨B') });
+    draft.goal = parse('A');
+    const split = addNode(draft,'orE');
+    wire(draft,'h/disjunction',input(split,0));
+    wire(draft,output(split),goal);
+    wire(draft,draft.scopes[input(split,1)].binder,input(split,1));
+  });
+  assert.equal(derivation(cases,goal),null);
+  assert.throws(()=>editCircuit(cases.board,draft=>wire(draft,draft.scopes['n1:2'].binder,'n1:2')),{reason:'shape'});
+  assert.throws(()=>editCircuit(cases.board,draft=>wire(draft,draft.scopes['n1:1'].binder,'n1:2')),{reason:'scope'});
 });
