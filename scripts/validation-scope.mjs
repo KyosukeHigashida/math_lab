@@ -32,11 +32,20 @@ function affectedWorks(base) {
   };
 }
 
+function comparisonBase() {
+  if (process.env.GITHUB_EVENT_NAME !== "pull_request") return process.argv[2];
+  // Checkout tests GitHub's merge result, so compare it to its actual base parent.
+  if (git("rev-parse", "HEAD^2").trim() !== process.env.PR_HEAD) {
+    throw new Error("Checkout is not the expected PR merge commit");
+  }
+  return git("rev-parse", "HEAD^1").trim();
+}
+
 let scope;
 try {
   scope = process.env.GITHUB_EVENT_NAME === "workflow_dispatch"
     ? full("Manual site validation")
-    : affectedWorks(process.argv[2]);
+    : affectedWorks(comparisonBase());
 } catch {
   scope = full("Unable to determine the Git diff");
 }

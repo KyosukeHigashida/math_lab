@@ -28,7 +28,8 @@ jobs:
       - name: Select validation scope
         id: scope
         env:
-          DIFF_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          DIFF_BASE: ${{ github.event.before }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
         run: node scripts/validation-scope.mjs "$DIFF_BASE"
       - run: npm ci
       - name: Install browsers
