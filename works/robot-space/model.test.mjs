@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {isAllowed,segmentAllowed,findRoute,clearanceWitness} from './model.js';
+import * as robot from "./model.js";
 
 const barrier={x:2.35,y:1,width:.72,height:4};
 const start={x:.8,y:1},goal={x:5.35,y:1};
@@ -41,4 +42,38 @@ test('壁・障害物の余裕は接触条件と一致する',()=>{
     const point={x,y:2,r:.4};
     assert.equal(isAllowed(point,[obstacle]),clearanceWitness(point,[obstacle]).margin>1e-10);
   }
+});
+
+test("配置空間の壁・角への接触、半径と許容領域の単調性", () => {
+  assert(robot.isAllowed(robot.initial));
+  assert(!robot.isAllowed({ x: 0.4, y: 1, r: 0.4 }));
+  assert(robot.isAllowed({ x: 0.40001, y: 1, r: 0.4 }));
+  assert(!robot.isAllowed({ x: 1.4, y: 2, r: 0.4 }));
+  assert(robot.isAllowed({ x: 1.39999, y: 2, r: 0.4 }));
+  const o = robot.obstacles[0];
+  assert(
+    !robot.isAllowed({
+      x: o.x - 0.4 / Math.sqrt(2),
+      y: o.y - 0.4 / Math.sqrt(2),
+      r: 0.4,
+    }),
+  );
+  assert(
+    robot.isAllowed({
+      x: o.x - 0.401 / Math.sqrt(2),
+      y: o.y - 0.401 / Math.sqrt(2),
+      r: 0.4,
+    }),
+  );
+  for (let x = 0; x <= 6; x += 0.1)
+    for (let y = 0; y <= 5; y += 0.1)
+      for (let r = 0.1; r < 0.8; r += 0.1) {
+        if (robot.isAllowed({ x, y, r: r + 0.1 }))
+          assert(robot.isAllowed({ x, y, r }));
+      }
+  for (const r of [0.1, 0.4, 0.8])
+    for (const [i, box] of robot.forbiddenGeometry(r).rounded.entries()) {
+      assert.equal(box.radius, r);
+      assert.equal(box.width, robot.obstacles[i].width + 2 * r);
+    }
 });

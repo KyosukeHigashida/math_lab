@@ -24,7 +24,7 @@ slugには小文字英数字とハイフンを使用。メタデータの日付�
 
 ## 起動と検証
 
-`npm run build` → `python3 -m http.server 3000 --bind 127.0.0.1 --directory dist`。生成物はGitには含めません。数学テストは `npm test`。ブラウザテストは `npm ci` と `npx playwright install chromium firefox` 後に `npm run test:browser`、Firefoxは `BROWSER=firefox npm run test:browser`。試験は `/math_lab/` 配下、PCとスマートフォン幅で行います。
+`npm run build` → `python3 -m http.server 3000 --bind 127.0.0.1 --directory dist`。生成物はGitには含めません。作品内に閉じた修正は `npm run check:work -- <slug>` で検証する。対象と公開のルールは[作品単位の検証と公開仕様](WORK_VALIDATION.md)を参照。全体の数学テストは `npm test`。ブラウザテストは `npm ci` と `npx playwright install chromium firefox` 後に `npm run test:browser`、Firefoxは `BROWSER=firefox npm run test:browser`。試験は `/math_lab/` 配下、PCとスマートフォン幅で行います。
 
 ## 検証・マージ・公開
 

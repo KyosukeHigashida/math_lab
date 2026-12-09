@@ -17,7 +17,9 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory dist
 
 [AGENTS.md](AGENTS.md) を読み、`works/<slug>/` に作品を置いてビルドします。共通一覧の登録作業は不要です。複数タグ、制作状況、前提知識、AI検証、著者評価は任意のメタデータで記録できます。旧作品のメタデータは変更不要です。
 
-数学テストは `npm test`。ブラウザテストは `npm ci`、`npx playwright install chromium firefox` の後に `npm run test:browser`。`BROWSER=firefox npm run test:browser` でFirefoxを使います。各作品の `browser.scenario.mjs` を自動検出し、共通の画面確認と個別操作試験を実行します。
+作品だけを変更した場合は、Node.js 22以降とPython 3を用意し、`npm ci` と `npx playwright install chromium firefox` の後に `npm run check:work -- <slug>` を実行します。対象作品を一時ディレクトリにビルドし、数学とブラウザのテストを実行します。複数のslugを空白区切りで指定できます。
+
+全作品の数学テストは `npm test`。ブラウザテストは `npm ci`、`npx playwright install chromium firefox` の後に `npm run test:browser`。`BROWSER=firefox npm run test:browser` でFirefoxを使います。各作品の `browser.scenario.mjs` を自動検出し、共通の画面確認と個別操作試験を実行します。
 
 一覧は題名・概念・前提知識の検索、分野・タグ・制作状況の組合せで絞り込めます。条件はURLに保持します。詳しい記録は各作品の「作品情報・検証と評価」にあります。
 
@@ -25,7 +27,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory dist
 
 ## 検証・マージ・公開
 
-実際の設定は [.github/workflows/pages.yml](.github/workflows/pages.yml) を正とします。`main`・`bootstrap/**` へのpushと、`main`宛てPRは検証のみです。公開は `workflow_dispatch` を **mainで、publish=true** として実行した場合に限り、検証成功後にGitHub Pagesへデプロイします。mainへのpushだけでは公開されません。
+実際の設定は [.github/workflows/pages.yml](.github/workflows/pages.yml) を正とします。`main`・`bootstrap/**` へのpushと、PRは検証のみです。作品内の変更は対象作品に絞り、共通基盤の変更では全体を検証します。公開は `workflow_dispatch` を **mainで、publish=true** として実行した場合に限り、検証成功後にGitHub Pagesへデプロイします。mainへのpushだけでは公開されません。
 
 通常の制作では、検証済みの作品ブランチをPR経由でmainへマージし、エージェントが続けて上記の公開実行を開始して成功まで確認します。これは著者からの継続的な許可に基づく運用で、作品ごとの再確認は不要です。CI・保護ルール・他の制作との競合を無視して進めません。著者による鑑賞・承認は公開とは別の記録です。
 

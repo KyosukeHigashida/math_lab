@@ -4,7 +4,6 @@ on:
   push:
     branches: [main, 'bootstrap/**']
   pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       publish:
@@ -20,19 +19,44 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
-      - run: npm ci
-      - run: npm test
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium firefox
-      - run: npm run test:browser
-      - run: npm run test:browser
+      - name: Select validation scope
+        id: scope
         env:
-          BROWSER: firefox
+          DIFF_BASE: ${{ github.event.before }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/validation-scope.mjs "$DIFF_BASE"
+      - run: npm ci
+      - name: Install browsers
+        if: steps.scope.outputs.mode == 'full' || steps.scope.outputs.works != ''
+        run: npx playwright install --with-deps chromium firefox
+      - name: Verify changed works
+        if: steps.scope.outputs.mode != 'full' && steps.scope.outputs.works != ''
+        env:
+          AFFECTED_WORKS: ${{ steps.scope.outputs.works }}
+        run: |
+          read -r -a works <<< "$AFFECTED_WORKS"
+          npm run check:work -- "${works[@]}"
+      - name: Build and verify catalog
+        if: steps.scope.outputs.mode == 'catalog'
+        run: |
+          npm run build
+          node scripts/check-catalog.mjs
+      - name: Verify full site
+        if: steps.scope.outputs.mode == 'full'
+        run: |
+          time npm test
+          time npm run build
+          time node scripts/check-catalog.mjs
+          time npm run test:browser
+          time env BROWSER=firefox npm run test:browser
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish
         with:
           path: dist
 

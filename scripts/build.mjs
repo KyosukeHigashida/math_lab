@@ -1,10 +1,17 @@
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const worksDir = join(root, "works");
-const output = join(root, "dist");
+import { slugPattern, workSlugs } from "./work-scope.mjs";
+
+const args = process.argv.slice(2);
+const scoped = args.length > 0;
+if (scoped && args[0] !== "--works") throw new Error("Expected --works followed by work slugs.");
+const ids = scoped ? workSlugs(args.slice(1)) : [];
+const output = scoped ? process.env.MATH_LAB_SCOPED_DIST : join(root, "dist");
+if (!output) throw new Error("Run a scoped build through npm run check:work.");
 import { normalizeWorkMetadata, validateWorkReading, STATUS, AI, AUTHOR } from "./work-metadata.mjs";
 
 import { concepts, selectedTheme, themes, validateArtDirection } from "./art-direction.mjs";
@@ -31,11 +38,13 @@ const tours = [
 ];
 const tourFor = id => tours.find(tour => Object.hasOwn(tour.works, id));
 
-function loadWork({ name: id }) {
+function loadWork({ name: id }, selected) {
   const dir = join(worksDir, id);
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))
+  if (!slugPattern.test(id))
     throw Error(`作品ディレクトリ名が不正です: ${id}`);
-  const work = normalizeWorkMetadata(JSON.parse(readFileSync(join(dir, "work.json"), "utf8")), id);
+  const metadata = JSON.parse(readFileSync(join(dir, "work.json"), "utf8"));
+  if (!selected) return { id, title: metadata.title };
+  const work = normalizeWorkMetadata(metadata, id);
   validateWorkReading(work, id);
   validateArtDirection(work.artDirection, id);
   for (const file of requiredFiles)
@@ -243,12 +252,19 @@ function individual(work, works) {
   });
 }
 
-const works = readdirSync(worksDir, { withFileTypes: true }).filter((entry) => entry.isDirectory())
-  .map(loadWork).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
-const temp = mkdtempSync(join(root, ".build-"));
+const entries = readdirSync(worksDir, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+const selected = entries.filter(entry => !scoped || ids.includes(entry.name))
+  .map(entry => loadWork(entry, true)).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+const related = new Set(selected.flatMap(work => [
+  ...Object.keys(tourFor(work.id)?.works ?? {}), ...(work.relatedWorks ?? []),
+]));
+const works = scoped ? [...selected, ...entries.filter(entry =>
+  related.has(entry.name) && !ids.includes(entry.name),
+).map(entry => loadWork(entry, false))] : selected;
+const temp = mkdtempSync(join(dirname(output), ".build-"));
 try {
   cpSync(join(root, "assets"), join(temp, "assets"), { recursive: true });
-  for (const work of works) {
+  for (const work of selected) {
     const dest = join(temp, "works", work.id);
     mkdirSync(dest, { recursive: true });
     for (const file of [...requiredFiles, ...(work.preview ? ["preview.png"] : [])])
@@ -261,14 +277,16 @@ try {
       writeFileSync(join(dest, "compare", "index.html"), artComparison(work));
     }
   }
-  writeFileSync(join(temp, "index.html"), gallery(works));
-  writeFileSync(join(temp, "exhibition-compare.html"), gallery(works, referenceTheme));
+  if (!scoped) {
+    writeFileSync(join(temp, "index.html"), gallery(works));
+    writeFileSync(join(temp, "exhibition-compare.html"), gallery(works, referenceTheme));
+  }
   writeFileSync(join(temp, ".nojekyll"), "");
-  rmSync(output, { recursive: true, force: true });
+  if (!scoped) rmSync(output, { recursive: true, force: true });
   renameSync(temp, output);
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
-console.log(`Built ${works.length} works in dist/ (${theme})`);
-const legacyWorks = works.filter(work => !work.artDirection);
+console.log(`Built ${selected.length} works (${theme})${scoped ? `: ${ids.join(", ")}` : " in dist/"}`);
+const legacyWorks = selected.filter(work => !work.artDirection);
 if (legacyWorks.length) console.log(`Art direction pending (${legacyWorks.length}): ${legacyWorks.map(work => work.id).join(", ")}`);
