@@ -1,7 +1,7 @@
 # 格子の秤
 
 - ID: lattice-balance
-- status: ready
+- status: reviewed
 - 基準: main `f75d022a3bb58c8ebfc8fc31e78108bee792c692`
 
 ## 数学と発見

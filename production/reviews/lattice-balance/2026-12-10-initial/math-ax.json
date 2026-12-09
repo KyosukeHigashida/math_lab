@@ -1,0 +1,1084 @@
+{
+  "range": [
+    1,
+    1,
+    9,
+    5
+  ],
+  "checks": [
+    {
+      "coordinate": [
+        1,
+        1
+      ],
+      "actual": [
+        1,
+        1
+      ],
+      "observed": [
+        0,
+        8,
+        3
+      ],
+      "model": [
+        0,
+        8,
+        3
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        2,
+        1
+      ],
+      "actual": [
+        2,
+        1
+      ],
+      "observed": [
+        0,
+        8,
+        3
+      ],
+      "model": [
+        0,
+        8,
+        3
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        3,
+        1
+      ],
+      "actual": [
+        3,
+        1
+      ],
+      "observed": [
+        0,
+        8,
+        3
+      ],
+      "model": [
+        0,
+        8,
+        3
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        4,
+        1
+      ],
+      "actual": [
+        4,
+        1
+      ],
+      "observed": [
+        0,
+        8,
+        3
+      ],
+      "model": [
+        0,
+        8,
+        3
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        5,
+        1
+      ],
+      "actual": [
+        5,
+        1
+      ],
+      "observed": [
+        0,
+        8,
+        3
+      ],
+      "model": [
+        0,
+        8,
+        3
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        6,
+        1
+      ],
+      "actual": [
+        6,
+        1
+      ],
+      "observed": [
+        0,
+        8,
+        3
+      ],
+      "model": [
+        0,
+        8,
+        3
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        7,
+        1
+      ],
+      "actual": [
+        7,
+        1
+      ],
+      "observed": [
+        0,
+        8,
+        3
+      ],
+      "model": [
+        0,
+        8,
+        3
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        8,
+        1
+      ],
+      "actual": [
+        8,
+        1
+      ],
+      "observed": [
+        0,
+        8,
+        3
+      ],
+      "model": [
+        0,
+        8,
+        3
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        9,
+        1
+      ],
+      "actual": [
+        9,
+        1
+      ],
+      "observed": [
+        0,
+        8,
+        3
+      ],
+      "model": [
+        0,
+        8,
+        3
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        1,
+        2
+      ],
+      "actual": [
+        1,
+        2
+      ],
+      "observed": [
+        3,
+        8,
+        6
+      ],
+      "model": [
+        3,
+        8,
+        6
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        2,
+        2
+      ],
+      "actual": [
+        2,
+        2
+      ],
+      "observed": [
+        2,
+        10,
+        6
+      ],
+      "model": [
+        2,
+        10,
+        6
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        3,
+        2
+      ],
+      "actual": [
+        3,
+        2
+      ],
+      "observed": [
+        3,
+        8,
+        6
+      ],
+      "model": [
+        3,
+        8,
+        6
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        4,
+        2
+      ],
+      "actual": [
+        4,
+        2
+      ],
+      "observed": [
+        2,
+        10,
+        6
+      ],
+      "model": [
+        2,
+        10,
+        6
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        5,
+        2
+      ],
+      "actual": [
+        5,
+        2
+      ],
+      "observed": [
+        3,
+        8,
+        6
+      ],
+      "model": [
+        3,
+        8,
+        6
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        6,
+        2
+      ],
+      "actual": [
+        6,
+        2
+      ],
+      "observed": [
+        2,
+        10,
+        6
+      ],
+      "model": [
+        2,
+        10,
+        6
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        7,
+        2
+      ],
+      "actual": [
+        7,
+        2
+      ],
+      "observed": [
+        3,
+        8,
+        6
+      ],
+      "model": [
+        3,
+        8,
+        6
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        8,
+        2
+      ],
+      "actual": [
+        8,
+        2
+      ],
+      "observed": [
+        2,
+        10,
+        6
+      ],
+      "model": [
+        2,
+        10,
+        6
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        9,
+        2
+      ],
+      "actual": [
+        9,
+        2
+      ],
+      "observed": [
+        3,
+        8,
+        6
+      ],
+      "model": [
+        3,
+        8,
+        6
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        1,
+        3
+      ],
+      "actual": [
+        1,
+        3
+      ],
+      "observed": [
+        6,
+        8,
+        9
+      ],
+      "model": [
+        6,
+        8,
+        9
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        2,
+        3
+      ],
+      "actual": [
+        2,
+        3
+      ],
+      "observed": [
+        4,
+        12,
+        9
+      ],
+      "model": [
+        4,
+        12,
+        9
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        3,
+        3
+      ],
+      "actual": [
+        3,
+        3
+      ],
+      "observed": [
+        6,
+        8,
+        9
+      ],
+      "model": [
+        6,
+        8,
+        9
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        4,
+        3
+      ],
+      "actual": [
+        4,
+        3
+      ],
+      "observed": [
+        6,
+        8,
+        9
+      ],
+      "model": [
+        6,
+        8,
+        9
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        5,
+        3
+      ],
+      "actual": [
+        5,
+        3
+      ],
+      "observed": [
+        4,
+        12,
+        9
+      ],
+      "model": [
+        4,
+        12,
+        9
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        6,
+        3
+      ],
+      "actual": [
+        6,
+        3
+      ],
+      "observed": [
+        6,
+        8,
+        9
+      ],
+      "model": [
+        6,
+        8,
+        9
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        7,
+        3
+      ],
+      "actual": [
+        7,
+        3
+      ],
+      "observed": [
+        6,
+        8,
+        9
+      ],
+      "model": [
+        6,
+        8,
+        9
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        8,
+        3
+      ],
+      "actual": [
+        8,
+        3
+      ],
+      "observed": [
+        4,
+        12,
+        9
+      ],
+      "model": [
+        4,
+        12,
+        9
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        9,
+        3
+      ],
+      "actual": [
+        9,
+        3
+      ],
+      "observed": [
+        6,
+        8,
+        9
+      ],
+      "model": [
+        6,
+        8,
+        9
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        1,
+        4
+      ],
+      "actual": [
+        1,
+        4
+      ],
+      "observed": [
+        9,
+        8,
+        12
+      ],
+      "model": [
+        9,
+        8,
+        12
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        2,
+        4
+      ],
+      "actual": [
+        2,
+        4
+      ],
+      "observed": [
+        7,
+        12,
+        12
+      ],
+      "model": [
+        7,
+        12,
+        12
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        3,
+        4
+      ],
+      "actual": [
+        3,
+        4
+      ],
+      "observed": [
+        9,
+        8,
+        12
+      ],
+      "model": [
+        9,
+        8,
+        12
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        4,
+        4
+      ],
+      "actual": [
+        4,
+        4
+      ],
+      "observed": [
+        7,
+        12,
+        12
+      ],
+      "model": [
+        7,
+        12,
+        12
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        5,
+        4
+      ],
+      "actual": [
+        5,
+        4
+      ],
+      "observed": [
+        9,
+        8,
+        12
+      ],
+      "model": [
+        9,
+        8,
+        12
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        6,
+        4
+      ],
+      "actual": [
+        6,
+        4
+      ],
+      "observed": [
+        7,
+        12,
+        12
+      ],
+      "model": [
+        7,
+        12,
+        12
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        7,
+        4
+      ],
+      "actual": [
+        7,
+        4
+      ],
+      "observed": [
+        9,
+        8,
+        12
+      ],
+      "model": [
+        9,
+        8,
+        12
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        8,
+        4
+      ],
+      "actual": [
+        8,
+        4
+      ],
+      "observed": [
+        7,
+        12,
+        12
+      ],
+      "model": [
+        7,
+        12,
+        12
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        9,
+        4
+      ],
+      "actual": [
+        9,
+        4
+      ],
+      "observed": [
+        9,
+        8,
+        12
+      ],
+      "model": [
+        9,
+        8,
+        12
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        1,
+        5
+      ],
+      "actual": [
+        1,
+        5
+      ],
+      "observed": [
+        12,
+        8,
+        15
+      ],
+      "model": [
+        12,
+        8,
+        15
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        2,
+        5
+      ],
+      "actual": [
+        2,
+        5
+      ],
+      "observed": [
+        10,
+        12,
+        15
+      ],
+      "model": [
+        10,
+        12,
+        15
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        3,
+        5
+      ],
+      "actual": [
+        3,
+        5
+      ],
+      "observed": [
+        10,
+        12,
+        15
+      ],
+      "model": [
+        10,
+        12,
+        15
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        4,
+        5
+      ],
+      "actual": [
+        4,
+        5
+      ],
+      "observed": [
+        12,
+        8,
+        15
+      ],
+      "model": [
+        12,
+        8,
+        15
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        5,
+        5
+      ],
+      "actual": [
+        5,
+        5
+      ],
+      "observed": [
+        12,
+        8,
+        15
+      ],
+      "model": [
+        12,
+        8,
+        15
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        6,
+        5
+      ],
+      "actual": [
+        6,
+        5
+      ],
+      "observed": [
+        12,
+        8,
+        15
+      ],
+      "model": [
+        12,
+        8,
+        15
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        7,
+        5
+      ],
+      "actual": [
+        7,
+        5
+      ],
+      "observed": [
+        10,
+        12,
+        15
+      ],
+      "model": [
+        10,
+        12,
+        15
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        8,
+        5
+      ],
+      "actual": [
+        8,
+        5
+      ],
+      "observed": [
+        10,
+        12,
+        15
+      ],
+      "model": [
+        10,
+        12,
+        15
+      ],
+      "correct": true
+    },
+    {
+      "coordinate": [
+        9,
+        5
+      ],
+      "actual": [
+        9,
+        5
+      ],
+      "observed": [
+        12,
+        8,
+        15
+      ],
+      "model": [
+        12,
+        8,
+        15
+      ],
+      "correct": true
+    }
+  ],
+  "failures": [],
+  "statuses": [
+    {
+      "name": "内点の数",
+      "properties": [
+        {
+          "name": "live",
+          "value": {
+            "type": "token",
+            "value": "polite"
+          }
+        },
+        {
+          "name": "atomic",
+          "value": {
+            "type": "boolean",
+            "value": true
+          }
+        },
+        {
+          "name": "relevant",
+          "value": {
+            "type": "tokenList",
+            "value": "additions text"
+          }
+        },
+        {
+          "name": "invalid",
+          "value": {
+            "type": "token",
+            "value": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "境界点の数",
+      "properties": [
+        {
+          "name": "live",
+          "value": {
+            "type": "token",
+            "value": "polite"
+          }
+        },
+        {
+          "name": "atomic",
+          "value": {
+            "type": "boolean",
+            "value": true
+          }
+        },
+        {
+          "name": "relevant",
+          "value": {
+            "type": "tokenList",
+            "value": "additions text"
+          }
+        },
+        {
+          "name": "invalid",
+          "value": {
+            "type": "token",
+            "value": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "面積",
+      "properties": [
+        {
+          "name": "live",
+          "value": {
+            "type": "token",
+            "value": "polite"
+          }
+        },
+        {
+          "name": "atomic",
+          "value": {
+            "type": "boolean",
+            "value": true
+          }
+        },
+        {
+          "name": "relevant",
+          "value": {
+            "type": "tokenList",
+            "value": "additions text"
+          }
+        },
+        {
+          "name": "invalid",
+          "value": {
+            "type": "token",
+            "value": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "",
+      "properties": [
+        {
+          "name": "live",
+          "value": {
+            "type": "token",
+            "value": "polite"
+          }
+        },
+        {
+          "name": "atomic",
+          "value": {
+            "type": "boolean",
+            "value": true
+          }
+        },
+        {
+          "name": "relevant",
+          "value": {
+            "type": "tokenList",
+            "value": "additions text"
+          }
+        }
+      ]
+    }
+  ],
+  "background": "数学的な背景\nピックの定理\n\n単位正方形からなる格子に、頂点がすべて乗った単純多角形を考えます。面積をエー、厳密に内部にある格子点数をアイ、辺や頂点の格子点数をビーとすると、二つの測り方は次の式でつながります。\n\n𝐴\n+\n1\n=\n𝐼\n+\n𝐵\n2\n\n図では底辺を固定し、頂点が整数の正の高さにある状態に限ります。面積は底辺と高さの積の半分です。点の分類には、各辺の向きに対してどちら側にあるかを、座標の積の差で調べています。表示上の丸めで点が辺に乗ることはありません。\n\n三角形を数える理由\n\n格子点をすべて頂点に使って多角形を三角形に分けます。他の格子点を含まない格子三角形の面積は半分です。その理由は、二辺が張る平行四辺形の面積が行列式の絶対値に等しく、その値は半開平行四辺形の格子点数でもあるためです。値が1を超えれば追加の格子点があり、三角形の外側にあれば対頂点へ反転すると元の三角形に入ります。\n\n小三角形の枚数をティー、分割全体の辺の数をイーとします。内部の辺は二度、境界の辺は一度数えるので、三角形の辺の総数は次の式になります。穴のない多角形のオイラー標数と組み合わせるとピックの式が得られます。\n\n3\n𝑇\n=\n2\n𝐸\n−\n𝐵\n,\n𝐼\n+\n𝐵\n−\n𝐸\n+\n𝑇\n=\n1\n,\n𝐴\n=\n𝑇\n2\n=\n𝐼\n+\n𝐵\n2\n−\n1"
+}

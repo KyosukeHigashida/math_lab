@@ -1,0 +1,1624 @@
+{
+  "version": "156.0.8078.79",
+  "desktop": {
+    "initial": {
+      "stage": {
+        "dragging": "false",
+        "x": "4",
+        "y": "4"
+      },
+      "root": {
+        "example": "lattice-balance",
+        "artConcept": "graphic",
+        "ready": "true"
+      },
+      "apex": "left: 41.791%; top: 28.4722%;",
+      "focus": false,
+      "focusVisible": false,
+      "values": [
+        "7",
+        "12",
+        "12"
+      ],
+      "tracks": [
+        [
+          518.921875,
+          803.09375,
+          401.078125,
+          12
+        ],
+        [
+          518.921875,
+          836.234375,
+          401.078125,
+          12
+        ]
+      ],
+      "segments": [
+        [
+          518.921875,
+          804.09375,
+          175.46875,
+          10
+        ],
+        [
+          694.390625,
+          804.09375,
+          150.390625,
+          10
+        ],
+        [
+          518.921875,
+          837.234375,
+          300.796875,
+          10
+        ],
+        [
+          819.71875,
+          837.234375,
+          25.0625,
+          10
+        ]
+      ],
+      "styles": [
+        [
+          "lb-segment lb-fill-interior",
+          null,
+          0
+        ],
+        [
+          "lb-segment lb-fill-boundary",
+          null,
+          0
+        ],
+        [
+          "lb-segment lb-fill-area",
+          null,
+          0
+        ],
+        [
+          "lb-segment lb-fill-offset",
+          null,
+          0
+        ]
+      ],
+      "transitionMarkup": [],
+      "polygon": "136,258 400,258 224,82",
+      "page": [
+        1360,
+        1360,
+        0
+      ],
+      "text": "",
+      "error": 0,
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "geometry": {
+      "x": 620.890625,
+      "y": 466.765625,
+      "step": 59.103515625,
+      "hit": [
+        48,
+        48
+      ]
+    },
+    "right-partial": {
+      "stage": {
+        "dragging": "true",
+        "x": "4",
+        "y": "4"
+      },
+      "root": {
+        "example": "lattice-balance",
+        "artConcept": "graphic",
+        "ready": "true"
+      },
+      "apex": "left: 41.791%; top: 28.4722%;",
+      "focus": true,
+      "focusVisible": false,
+      "values": [
+        "7",
+        "12",
+        "12"
+      ],
+      "tracks": [
+        [
+          518.921875,
+          803.09375,
+          401.078125,
+          12
+        ],
+        [
+          518.921875,
+          836.234375,
+          401.078125,
+          12
+        ]
+      ],
+      "segments": [
+        [
+          518.921875,
+          804.09375,
+          175.46875,
+          10
+        ],
+        [
+          694.390625,
+          804.09375,
+          150.390625,
+          10
+        ],
+        [
+          518.921875,
+          837.234375,
+          300.796875,
+          10
+        ],
+        [
+          819.71875,
+          837.234375,
+          25.0625,
+          10
+        ]
+      ],
+      "styles": [
+        [
+          "lb-segment lb-fill-interior",
+          null,
+          0
+        ],
+        [
+          "lb-segment lb-fill-boundary",
+          null,
+          0
+        ],
+        [
+          "lb-segment lb-fill-area",
+          null,
+          0
+        ],
+        [
+          "lb-segment lb-fill-offset",
+          null,
+          0
+        ]
+      ],
+      "transitionMarkup": [],
+      "polygon": "136,258 400,258 224,82",
+      "page": [
+        1360,
+        1360,
+        0
+      ],
+      "text": "",
+      "error": 0,
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "right-snapped": {
+      "stage": {
+        "dragging": "true",
+        "x": "5",
+        "y": "4"
+      },
+      "root": {
+        "example": "lattice-balance",
+        "artConcept": "graphic",
+        "ready": "true"
+      },
+      "apex": "left: 50%; top: 28.4722%;",
+      "focus": true,
+      "focusVisible": false,
+      "values": [
+        "9",
+        "8",
+        "12"
+      ],
+      "tracks": [
+        [
+          518.921875,
+          803.09375,
+          401.078125,
+          12
+        ],
+        [
+          518.921875,
+          836.234375,
+          401.078125,
+          12
+        ]
+      ],
+      "segments": [
+        [
+          518.921875,
+          804.09375,
+          196.65625,
+          10
+        ],
+        [
+          715.578125,
+          804.09375,
+          129.203125,
+          10
+        ],
+        [
+          518.921875,
+          837.234375,
+          300.796875,
+          10
+        ],
+        [
+          819.71875,
+          837.234375,
+          25.0625,
+          10
+        ]
+      ],
+      "styles": [
+        [
+          "lb-segment lb-fill-interior",
+          null,
+          1
+        ],
+        [
+          "lb-segment lb-fill-boundary",
+          null,
+          2
+        ],
+        [
+          "lb-segment lb-fill-area",
+          null,
+          0
+        ],
+        [
+          "lb-segment lb-fill-offset",
+          null,
+          0
+        ]
+      ],
+      "transitionMarkup": [],
+      "polygon": "136,258 400,258 268,82",
+      "page": [
+        1360,
+        1360,
+        0
+      ],
+      "text": "",
+      "error": 0,
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "rightFinal": {
+      "stage": {
+        "dragging": "false",
+        "x": "5",
+        "y": "4"
+      },
+      "root": {
+        "example": "lattice-balance",
+        "artConcept": "graphic",
+        "ready": "true"
+      },
+      "apex": "left: 50%; top: 28.4722%;",
+      "focus": true,
+      "focusVisible": false,
+      "values": [
+        "9",
+        "8",
+        "12"
+      ],
+      "tracks": [
+        [
+          518.921875,
+          803.09375,
+          401.078125,
+          12
+        ],
+        [
+          518.921875,
+          836.234375,
+          401.078125,
+          12
+        ]
+      ],
+      "segments": [
+        [
+          518.921875,
+          804.09375,
+          225.59375,
+          10
+        ],
+        [
+          744.515625,
+          804.09375,
+          100.265625,
+          10
+        ],
+        [
+          518.921875,
+          837.234375,
+          300.796875,
+          10
+        ],
+        [
+          819.71875,
+          837.234375,
+          25.0625,
+          10
+        ]
+      ],
+      "styles": [
+        [
+          "lb-segment lb-fill-interior",
+          null,
+          0
+        ],
+        [
+          "lb-segment lb-fill-boundary",
+          null,
+          0
+        ],
+        [
+          "lb-segment lb-fill-area",
+          null,
+          0
+        ],
+        [
+          "lb-segment lb-fill-offset",
+          null,
+          0
+        ]
+      ],
+      "transitionMarkup": [],
+      "polygon": "136,258 400,258 268,82",
+      "page": [
+        1360,
+        1360,
+        0
+      ],
+      "text": "内側 9、境界 8、面積 12",
+      "error": 0,
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "upMotion": {
+      "stage": {
+        "dragging": "false",
+        "x": "5",
+        "y": "5"
+      },
+      "root": {
+        "example": "lattice-balance",
+        "artConcept": "graphic",
+        "ready": "true"
+      },
+      "apex": "left: 50%; top: 13.1944%;",
+      "focus": true,
+      "focusVisible": false,
+      "values": [
+        "12",
+        "8",
+        "15"
+      ],
+      "tracks": [
+        [
+          518.921875,
+          803.09375,
+          401.078125,
+          12
+        ],
+        [
+          518.921875,
+          836.234375,
+          401.078125,
+          12
+        ]
+      ],
+      "segments": [
+        [
+          518.921875,
+          804.09375,
+          296.515625,
+          10
+        ],
+        [
+          815.4375,
+          804.09375,
+          100.265625,
+          10
+        ],
+        [
+          518.921875,
+          837.234375,
+          371.71875,
+          10
+        ],
+        [
+          890.640625,
+          837.234375,
+          25.0625,
+          10
+        ]
+      ],
+      "styles": [
+        [
+          "lb-segment lb-fill-interior",
+          null,
+          1
+        ],
+        [
+          "lb-segment lb-fill-boundary",
+          null,
+          1
+        ],
+        [
+          "lb-segment lb-fill-area",
+          null,
+          1
+        ],
+        [
+          "lb-segment lb-fill-offset",
+          null,
+          1
+        ]
+      ],
+      "transitionMarkup": [],
+      "polygon": "136,258 400,258 268,38",
+      "page": [
+        1360,
+        1360,
+        0
+      ],
+      "text": "内側 12、境界 8、面積 15",
+      "error": 0,
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "upFinal": {
+      "stage": {
+        "dragging": "false",
+        "x": "5",
+        "y": "5"
+      },
+      "root": {
+        "example": "lattice-balance",
+        "artConcept": "graphic",
+        "ready": "true"
+      },
+      "apex": "left: 50%; top: 13.1944%;",
+      "focus": true,
+      "focusVisible": false,
+      "values": [
+        "12",
+        "8",
+        "15"
+      ],
+      "tracks": [
+        [
+          518.921875,
+          803.09375,
+          401.078125,
+          12
+        ],
+        [
+          518.921875,
+          836.234375,
+          401.078125,
+          12
+        ]
+      ],
+      "segments": [
+        [
+          518.921875,
+          804.09375,
+          300.796875,
+          10
+        ],
+        [
+          819.71875,
+          804.09375,
+          100.265625,
+          10
+        ],
+        [
+          518.921875,
+          837.234375,
+          376,
+          10
+        ],
+        [
+          894.921875,
+          837.234375,
+          25.0625,
+          10
+        ]
+      ],
+      "styles": [
+        [
+          "lb-segment lb-fill-interior",
+          null,
+          0
+        ],
+        [
+          "lb-segment lb-fill-boundary",
+          null,
+          0
+        ],
+        [
+          "lb-segment lb-fill-area",
+          null,
+          0
+        ],
+        [
+          "lb-segment lb-fill-offset",
+          null,
+          0
+        ]
+      ],
+      "transitionMarkup": [],
+      "polygon": "136,258 400,258 268,38",
+      "page": [
+        1360,
+        1360,
+        0
+      ],
+      "text": "内側 12、境界 8、面積 15",
+      "error": 0,
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "reset": {
+      "stage": {
+        "dragging": "false",
+        "x": "4",
+        "y": "4"
+      },
+      "root": {
+        "example": "lattice-balance",
+        "artConcept": "graphic",
+        "ready": "true"
+      },
+      "apex": "left: 41.791%; top: 28.4722%;",
+      "focus": false,
+      "focusVisible": false,
+      "values": [
+        "7",
+        "12",
+        "12"
+      ],
+      "tracks": [
+        [
+          518.921875,
+          803.09375,
+          401.078125,
+          12
+        ],
+        [
+          518.921875,
+          836.234375,
+          401.078125,
+          12
+        ]
+      ],
+      "segments": [
+        [
+          518.921875,
+          804.09375,
+          175.46875,
+          10
+        ],
+        [
+          694.390625,
+          804.09375,
+          150.390625,
+          10
+        ],
+        [
+          518.921875,
+          837.234375,
+          300.796875,
+          10
+        ],
+        [
+          819.71875,
+          837.234375,
+          25.0625,
+          10
+        ]
+      ],
+      "styles": [
+        [
+          "lb-segment lb-fill-interior",
+          null,
+          0
+        ],
+        [
+          "lb-segment lb-fill-boundary",
+          null,
+          0
+        ],
+        [
+          "lb-segment lb-fill-area",
+          null,
+          0
+        ],
+        [
+          "lb-segment lb-fill-offset",
+          null,
+          0
+        ]
+      ],
+      "transitionMarkup": [],
+      "polygon": "136,258 400,258 224,82",
+      "page": [
+        1360,
+        1360,
+        0
+      ],
+      "text": "内側 7、境界 12、面積 12",
+      "error": 0,
+      "background": "rgba(0, 0, 0, 0)"
+    },
+    "observation": {
+      "frames": 195,
+      "dragging": 28,
+      "bandAnimation": 48,
+      "max": 0,
+      "scroll": [
+        0,
+        0
+      ],
+      "notices": [
+        "内側 9、境界 8、面積 12",
+        "内側 12、境界 8、面積 15",
+        "内側 7、境界 12、面積 12"
+      ]
+    },
+    "math": {
+      "errors": 0,
+      "count": 3
+    },
+    "errors": []
+  },
+  "mobile": [
+    {
+      "width": 390,
+      "initial": {
+        "stage": {
+          "dragging": "false",
+          "x": "4",
+          "y": "4"
+        },
+        "root": {
+          "example": "lattice-balance",
+          "artConcept": "graphic",
+          "ready": "true"
+        },
+        "apex": "left: 41.791%; top: 28.4722%;",
+        "focus": false,
+        "focusVisible": false,
+        "values": [
+          "7",
+          "12",
+          "12"
+        ],
+        "tracks": [
+          [
+            106.609375,
+            633.046875,
+            255.703125,
+            12
+          ],
+          [
+            106.609375,
+            666.1875,
+            255.703125,
+            12
+          ]
+        ],
+        "segments": [
+          [
+            106.609375,
+            634.046875,
+            111.859375,
+            10
+          ],
+          [
+            218.46875,
+            634.046875,
+            95.875,
+            10
+          ],
+          [
+            106.609375,
+            667.1875,
+            191.765625,
+            10
+          ],
+          [
+            298.375,
+            667.1875,
+            15.96875,
+            10
+          ]
+        ],
+        "styles": [
+          [
+            "lb-segment lb-fill-interior",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-boundary",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-area",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-offset",
+            null,
+            0
+          ]
+        ],
+        "transitionMarkup": [],
+        "polygon": "136,258 400,258 224,82",
+        "page": [
+          390,
+          390,
+          0
+        ],
+        "text": "",
+        "error": 0,
+        "background": "rgba(0, 0, 0, 0)"
+      },
+      "geometry": {
+        "x": 165.609375,
+        "y": 435.84375,
+        "step": 29.385850694444443,
+        "hit": [
+          48,
+          48
+        ]
+      },
+      "touchDuring": {
+        "stage": {
+          "dragging": "true",
+          "x": "5",
+          "y": "4"
+        },
+        "root": {
+          "example": "lattice-balance",
+          "artConcept": "graphic",
+          "ready": "true"
+        },
+        "apex": "left: 50%; top: 28.4722%;",
+        "focus": false,
+        "focusVisible": false,
+        "values": [
+          "9",
+          "8",
+          "12"
+        ],
+        "tracks": [
+          [
+            106.609375,
+            633.046875,
+            255.703125,
+            12
+          ],
+          [
+            106.609375,
+            666.1875,
+            255.703125,
+            12
+          ]
+        ],
+        "segments": [
+          [
+            106.609375,
+            634.046875,
+            143.828125,
+            10
+          ],
+          [
+            250.4375,
+            634.046875,
+            63.921875,
+            10
+          ],
+          [
+            106.609375,
+            667.1875,
+            191.765625,
+            10
+          ],
+          [
+            298.375,
+            667.1875,
+            15.96875,
+            10
+          ]
+        ],
+        "styles": [
+          [
+            "lb-segment lb-fill-interior",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-boundary",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-area",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-offset",
+            null,
+            0
+          ]
+        ],
+        "transitionMarkup": [],
+        "polygon": "136,258 400,258 268,82",
+        "page": [
+          390,
+          390,
+          0
+        ],
+        "text": "",
+        "error": 0,
+        "background": "rgba(0, 0, 0, 0)"
+      },
+      "touchFinal": {
+        "stage": {
+          "dragging": "false",
+          "x": "5",
+          "y": "4"
+        },
+        "root": {
+          "example": "lattice-balance",
+          "artConcept": "graphic",
+          "ready": "true"
+        },
+        "apex": "left: 50%; top: 28.4722%;",
+        "focus": false,
+        "focusVisible": false,
+        "values": [
+          "9",
+          "8",
+          "12"
+        ],
+        "tracks": [
+          [
+            106.609375,
+            633.046875,
+            255.703125,
+            12
+          ],
+          [
+            106.609375,
+            666.1875,
+            255.703125,
+            12
+          ]
+        ],
+        "segments": [
+          [
+            106.609375,
+            634.046875,
+            143.828125,
+            10
+          ],
+          [
+            250.4375,
+            634.046875,
+            63.921875,
+            10
+          ],
+          [
+            106.609375,
+            667.1875,
+            191.765625,
+            10
+          ],
+          [
+            298.375,
+            667.1875,
+            15.96875,
+            10
+          ]
+        ],
+        "styles": [
+          [
+            "lb-segment lb-fill-interior",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-boundary",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-area",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-offset",
+            null,
+            0
+          ]
+        ],
+        "transitionMarkup": [],
+        "polygon": "136,258 400,258 268,82",
+        "page": [
+          390,
+          390,
+          0
+        ],
+        "text": "内側 9、境界 8、面積 12",
+        "error": 0,
+        "background": "rgba(0, 0, 0, 0)"
+      },
+      "keyboardUp": {
+        "stage": {
+          "dragging": "false",
+          "x": "5",
+          "y": "5"
+        },
+        "root": {
+          "example": "lattice-balance",
+          "artConcept": "graphic",
+          "ready": "true"
+        },
+        "apex": "left: 50%; top: 13.1944%;",
+        "focus": true,
+        "focusVisible": true,
+        "values": [
+          "12",
+          "8",
+          "15"
+        ],
+        "tracks": [
+          [
+            106.609375,
+            633.046875,
+            255.703125,
+            12
+          ],
+          [
+            106.609375,
+            666.1875,
+            255.703125,
+            12
+          ]
+        ],
+        "segments": [
+          [
+            106.609375,
+            634.046875,
+            191.765625,
+            10
+          ],
+          [
+            298.375,
+            634.046875,
+            63.921875,
+            10
+          ],
+          [
+            106.609375,
+            667.1875,
+            239.71875,
+            10
+          ],
+          [
+            346.328125,
+            667.1875,
+            15.96875,
+            10
+          ]
+        ],
+        "styles": [
+          [
+            "lb-segment lb-fill-interior",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-boundary",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-area",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-offset",
+            null,
+            0
+          ]
+        ],
+        "transitionMarkup": [],
+        "polygon": "136,258 400,258 268,38",
+        "page": [
+          390,
+          390,
+          0
+        ],
+        "text": "内側 12、境界 8、面積 15",
+        "error": 0,
+        "background": "rgba(0, 0, 0, 0)"
+      },
+      "reset": {
+        "stage": {
+          "dragging": "false",
+          "x": "4",
+          "y": "4"
+        },
+        "root": {
+          "example": "lattice-balance",
+          "artConcept": "graphic",
+          "ready": "true"
+        },
+        "apex": "left: 41.791%; top: 28.4722%;",
+        "focus": false,
+        "focusVisible": false,
+        "values": [
+          "7",
+          "12",
+          "12"
+        ],
+        "tracks": [
+          [
+            106.609375,
+            633.046875,
+            255.703125,
+            12
+          ],
+          [
+            106.609375,
+            666.1875,
+            255.703125,
+            12
+          ]
+        ],
+        "segments": [
+          [
+            106.609375,
+            634.046875,
+            111.859375,
+            10
+          ],
+          [
+            218.46875,
+            634.046875,
+            95.875,
+            10
+          ],
+          [
+            106.609375,
+            667.1875,
+            191.765625,
+            10
+          ],
+          [
+            298.375,
+            667.1875,
+            15.96875,
+            10
+          ]
+        ],
+        "styles": [
+          [
+            "lb-segment lb-fill-interior",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-boundary",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-area",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-offset",
+            null,
+            0
+          ]
+        ],
+        "transitionMarkup": [],
+        "polygon": "136,258 400,258 224,82",
+        "page": [
+          390,
+          390,
+          0
+        ],
+        "text": "内側 7、境界 12、面積 12",
+        "error": 0,
+        "background": "rgba(0, 0, 0, 0)"
+      }
+    },
+    {
+      "width": 320,
+      "initial": {
+        "stage": {
+          "dragging": "false",
+          "x": "4",
+          "y": "4"
+        },
+        "root": {
+          "example": "lattice-balance",
+          "artConcept": "graphic",
+          "ready": "true"
+        },
+        "apex": "left: 41.791%; top: 28.4722%;",
+        "focus": false,
+        "focusVisible": false,
+        "values": [
+          "7",
+          "12",
+          "12"
+        ],
+        "tracks": [
+          [
+            104.515625,
+            621.828125,
+            189.890625,
+            12
+          ],
+          [
+            104.515625,
+            654.96875,
+            189.890625,
+            12
+          ]
+        ],
+        "segments": [
+          [
+            104.515625,
+            622.828125,
+            83.0625,
+            10
+          ],
+          [
+            187.578125,
+            622.828125,
+            71.203125,
+            10
+          ],
+          [
+            104.515625,
+            655.96875,
+            142.40625,
+            10
+          ],
+          [
+            246.921875,
+            655.96875,
+            11.859375,
+            10
+          ]
+        ],
+        "styles": [
+          [
+            "lb-segment lb-fill-interior",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-boundary",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-area",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-offset",
+            null,
+            0
+          ]
+        ],
+        "transitionMarkup": [],
+        "polygon": "136,258 400,258 224,82",
+        "page": [
+          320,
+          320,
+          0
+        ],
+        "text": "",
+        "error": 0,
+        "background": "rgba(0, 0, 0, 0)"
+      },
+      "geometry": {
+        "x": 136.34375,
+        "y": 451.53125,
+        "step": 23.639973958333343,
+        "hit": [
+          48,
+          48
+        ]
+      },
+      "touchDuring": {
+        "stage": {
+          "dragging": "true",
+          "x": "5",
+          "y": "4"
+        },
+        "root": {
+          "example": "lattice-balance",
+          "artConcept": "graphic",
+          "ready": "true"
+        },
+        "apex": "left: 50%; top: 28.4722%;",
+        "focus": false,
+        "focusVisible": false,
+        "values": [
+          "9",
+          "8",
+          "12"
+        ],
+        "tracks": [
+          [
+            104.515625,
+            621.828125,
+            189.890625,
+            12
+          ],
+          [
+            104.515625,
+            654.96875,
+            189.890625,
+            12
+          ]
+        ],
+        "segments": [
+          [
+            104.515625,
+            622.828125,
+            106.8125,
+            10
+          ],
+          [
+            211.328125,
+            622.828125,
+            47.46875,
+            10
+          ],
+          [
+            104.515625,
+            655.96875,
+            142.40625,
+            10
+          ],
+          [
+            246.921875,
+            655.96875,
+            11.859375,
+            10
+          ]
+        ],
+        "styles": [
+          [
+            "lb-segment lb-fill-interior",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-boundary",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-area",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-offset",
+            null,
+            0
+          ]
+        ],
+        "transitionMarkup": [],
+        "polygon": "136,258 400,258 268,82",
+        "page": [
+          320,
+          320,
+          0
+        ],
+        "text": "",
+        "error": 0,
+        "background": "rgba(0, 0, 0, 0)"
+      },
+      "touchFinal": {
+        "stage": {
+          "dragging": "false",
+          "x": "5",
+          "y": "4"
+        },
+        "root": {
+          "example": "lattice-balance",
+          "artConcept": "graphic",
+          "ready": "true"
+        },
+        "apex": "left: 50%; top: 28.4722%;",
+        "focus": false,
+        "focusVisible": false,
+        "values": [
+          "9",
+          "8",
+          "12"
+        ],
+        "tracks": [
+          [
+            104.515625,
+            621.828125,
+            189.890625,
+            12
+          ],
+          [
+            104.515625,
+            654.96875,
+            189.890625,
+            12
+          ]
+        ],
+        "segments": [
+          [
+            104.515625,
+            622.828125,
+            106.8125,
+            10
+          ],
+          [
+            211.328125,
+            622.828125,
+            47.46875,
+            10
+          ],
+          [
+            104.515625,
+            655.96875,
+            142.40625,
+            10
+          ],
+          [
+            246.921875,
+            655.96875,
+            11.859375,
+            10
+          ]
+        ],
+        "styles": [
+          [
+            "lb-segment lb-fill-interior",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-boundary",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-area",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-offset",
+            null,
+            0
+          ]
+        ],
+        "transitionMarkup": [],
+        "polygon": "136,258 400,258 268,82",
+        "page": [
+          320,
+          320,
+          0
+        ],
+        "text": "内側 9、境界 8、面積 12",
+        "error": 0,
+        "background": "rgba(0, 0, 0, 0)"
+      },
+      "keyboardUp": {
+        "stage": {
+          "dragging": "false",
+          "x": "5",
+          "y": "5"
+        },
+        "root": {
+          "example": "lattice-balance",
+          "artConcept": "graphic",
+          "ready": "true"
+        },
+        "apex": "left: 50%; top: 13.1944%;",
+        "focus": true,
+        "focusVisible": true,
+        "values": [
+          "12",
+          "8",
+          "15"
+        ],
+        "tracks": [
+          [
+            104.515625,
+            621.828125,
+            189.890625,
+            12
+          ],
+          [
+            104.515625,
+            654.96875,
+            189.890625,
+            12
+          ]
+        ],
+        "segments": [
+          [
+            104.515625,
+            622.828125,
+            142.40625,
+            10
+          ],
+          [
+            246.921875,
+            622.828125,
+            47.46875,
+            10
+          ],
+          [
+            104.515625,
+            655.96875,
+            178.015625,
+            10
+          ],
+          [
+            282.53125,
+            655.96875,
+            11.859375,
+            10
+          ]
+        ],
+        "styles": [
+          [
+            "lb-segment lb-fill-interior",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-boundary",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-area",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-offset",
+            null,
+            0
+          ]
+        ],
+        "transitionMarkup": [],
+        "polygon": "136,258 400,258 268,38",
+        "page": [
+          320,
+          320,
+          0
+        ],
+        "text": "内側 12、境界 8、面積 15",
+        "error": 0,
+        "background": "rgba(0, 0, 0, 0)"
+      },
+      "reset": {
+        "stage": {
+          "dragging": "false",
+          "x": "4",
+          "y": "4"
+        },
+        "root": {
+          "example": "lattice-balance",
+          "artConcept": "graphic",
+          "ready": "true"
+        },
+        "apex": "left: 41.791%; top: 28.4722%;",
+        "focus": false,
+        "focusVisible": false,
+        "values": [
+          "7",
+          "12",
+          "12"
+        ],
+        "tracks": [
+          [
+            104.515625,
+            621.828125,
+            189.890625,
+            12
+          ],
+          [
+            104.515625,
+            654.96875,
+            189.890625,
+            12
+          ]
+        ],
+        "segments": [
+          [
+            104.515625,
+            622.828125,
+            83.0625,
+            10
+          ],
+          [
+            187.578125,
+            622.828125,
+            71.203125,
+            10
+          ],
+          [
+            104.515625,
+            655.96875,
+            142.40625,
+            10
+          ],
+          [
+            246.921875,
+            655.96875,
+            11.859375,
+            10
+          ]
+        ],
+        "styles": [
+          [
+            "lb-segment lb-fill-interior",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-boundary",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-area",
+            null,
+            0
+          ],
+          [
+            "lb-segment lb-fill-offset",
+            null,
+            0
+          ]
+        ],
+        "transitionMarkup": [],
+        "polygon": "136,258 400,258 224,82",
+        "page": [
+          320,
+          320,
+          0
+        ],
+        "text": "内側 7、境界 12、面積 12",
+        "error": 0,
+        "background": "rgba(0, 0, 0, 0)"
+      }
+    }
+  ]
+}

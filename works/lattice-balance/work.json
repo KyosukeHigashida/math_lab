@@ -51,5 +51,11 @@
   "artDirection": {
     "concept": "graphic",
     "rationale": "輪と丸を同じ形で帯の凡例へ渡し、格子点の数が面積の長さに読み替わるところを印刷図版のように見せる。"
+  },
+  "aiValidation": {
+    "status": "passed",
+    "date": "2026-12-10",
+    "revision": "83316ae063b522943c09b8f1a8cf75435884a9c6",
+    "note": "45配置の数学照合。Chromium 1360・390pxの作品単体、320pxの数式、独立したドラッグ・途中・タッチ相当の再操作。"
   }
 }
