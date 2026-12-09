@@ -132,3 +132,15 @@ test("同じ配置への最短経路は0手で、その配置だけを含む", (
     }
   }
 });
+
+test("往路と復路の最短距離と最短経路の本数は等しい", () => {
+  const configurations = states(3);
+  for (const [index, start] of configurations.entries()) {
+    for (const goal of configurations.slice(index + 1)) {
+      const forward = shortestRoute(start, goal);
+      const backward = shortestRoute(goal, start);
+      assert.equal(forward.route.length, backward.route.length);
+      assert.equal(forward.ways, backward.ways);
+    }
+  }
+});
