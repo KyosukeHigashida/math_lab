@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compose, equal, format, forward, hole, parse, tasks, validate } from './model.js';
+import { addBlock, blockType, concrete, connect, copyAssembly, expressionPiece, goalPort, inPort, moveAssembly,
+  newBench, operator, placeExpression, proofAt, rootScope, substitute, transaction, unify, unplug, variable } from './media/connection.js';
 
 let lastId = 0;
 const allocate = () => lastId++;
@@ -38,7 +40,26 @@ test('11課題の導出を検査する', () => {
     intro(tasks[9], (inner, a) => intro(inner, (_, notA) => app(notA, a))),
     intro(tasks[10], (goal, nnA) => prove('dne', goal, [nnA]))
   ];
-  proofs.forEach((proof, i) => assert(validate(proof, tasks[i], [], i === 10), '課題 ' + (i + 1)));
+  proofs.forEach((proof, i) => {
+    assert(validate(proof, tasks[i], [], i === 10), '課題 ' + (i + 1));
+    const assembled = transaction(newBench(String(i), i === 10), bench => {
+      function blocks(node, scope, bound) {
+        const id = addBlock(bench, node.rule, scope, bound.get(node.assumption));
+        node.children.forEach(({ opened, proof }, index) => {
+          const input = inPort(id, index);
+          const source = opened ? blocks(proof, input, new Map([...bound, [opened.id, input]]))
+            : blocks(proof, scope, bound);
+          connect(bench, source, input);
+        });
+        return id;
+      }
+      const root = blocks(proof, rootScope, new Map());
+      connect(bench, root, goalPort);
+      return root;
+    });
+    const derived = proofAt(assembled.bench, assembled.value, assembled.bindings);
+    assert(derived && equal(derived.formula, tasks[i]), '組み木の課題 ' + (i + 1));
+  });
   assert(!validate(proofs[10], tasks[10]));
   for (const formula of tasks) assert(equal(parse(format(formula)), formula));
 });
@@ -62,4 +83,93 @@ test('自由仮定・内部スコープ・穴・循環・構文不一致', () =>
   const disjunction = { formula: or, rule: 'assumption', assumption: 6, children: [] };
   const mismatch = prove('orE', a, [disjunction, (_, local) => local, (_, local) => local], or);
   assert(!validate(mismatch, a, [{ id: 6, formula: or }]));
+});
+
+test('単一化の残余変数・構文の不一致・occurs check', () => {
+  const x = variable('x');
+  const y = variable('y');
+  const z = variable('z');
+  const p = parse('P');
+  const q = parse('Q');
+  const eqs = [[operator('→', x, y), operator('→', p, z)], [x, p]];
+  const result = unify(eqs);
+  assert.deepEqual(substitute(x, result), p);
+  assert.deepEqual(substitute(y, result), substitute(z, result));
+  assert(!concrete(substitute(y, result)));
+  assert.throws(() => unify([[x, operator('∧', x, p)]]), { reason: 'occurs' });
+  assert.throws(() => unify([[p, q]]), { reason: 'shape' });
+  assert.throws(() => unify([[parse('P∧Q'), parse('Q∧P')]]), { reason: 'shape' });
+  assert.throws(() => unify([[operator('∧', x, x), parse('P∧Q')]]), { reason: 'shape' });
+  assert.deepEqual(substitute(x, unify(eqs.reverse())), p);
+});
+
+test('グラフの伝播、両方向、仮の接続・切断の原子性と履歴', () => {
+  let and, left, separate, given;
+  const start = transaction(newBench(), bench => {
+    and = addBlock(bench, 'andI');
+    left = addBlock(bench, 'andL');
+    separate = addBlock(bench, 'andI');
+    given = addBlock(bench, 'assumption', rootScope, 'given0');
+    connect(bench, and, inPort(left, 0));
+  });
+  const wired = transaction(start.bench, bench => connect(bench, given, inPort(and, 0)));
+  const output = (version, id) => substitute(blockType(version.bench, version.bench.blocks[id]).output, version.bindings);
+  assert.deepEqual(output(wired, left), parse('A'));
+  assert(!concrete(output(wired, separate)));
+  assert(!concrete(output(start, left)));
+  assert.equal(proofAt(wired.bench, left, wired.bindings), null);
+  const before = structuredClone(wired.bench);
+  assert.throws(() => transaction(wired.bench, bench => connect(bench, left, inPort(and, 1))), { reason: 'cycle' });
+  assert.deepEqual(wired.bench, before);
+  const pinned = transaction(wired.bench, bench => placeExpression(bench, 'atom:A', 'pin:' + left + '/X'));
+  const removed = transaction(pinned.bench, bench => unplug(bench, inPort(and, 0)));
+  assert.deepEqual(output(removed, left), parse('A'));
+  const unpinned = transaction(removed.bench, bench => { delete bench.pins[left + '/X']; });
+  assert(!concrete(output(unpinned, left)));
+  const inverse = transaction(start.bench, bench => {
+    connect(bench, separate, goalPort); // The constraint comes from the output.
+  });
+  assert.deepEqual(output(inverse, separate), parse('A∧B'));
+  assert.equal(proofAt(inverse.bench, separate, inverse.bindings), null);
+});
+
+test('仮定の束縛・同一式の別ID・移動先の検査・組み木の複製', () => {
+  let outer, inner, outerRef, innerRef;
+  const closed = transaction(newBench('3'), bench => {
+    outer = addBlock(bench, 'arrowI');
+    inner = addBlock(bench, 'arrowI', inPort(outer, 0));
+    outerRef = addBlock(bench, 'assumption', inPort(inner, 0), inPort(outer, 0));
+    innerRef = addBlock(bench, 'assumption', inPort(inner, 0), inPort(inner, 0));
+    connect(bench, outerRef, inPort(inner, 0));
+    connect(bench, inner, inPort(outer, 0));
+    connect(bench, outer, goalPort);
+  });
+  assert(proofAt(closed.bench, outer, closed.bindings));
+  assert.throws(() => transaction(closed.bench, bench => moveAssembly(bench, inner, rootScope)), { reason: 'scope' });
+  assert.throws(() => transaction(closed.bench, bench => moveAssembly(bench, innerRef, inPort(outer, 0))), { reason: 'scope' });
+  const copied = transaction(closed.bench, bench => {
+    const id = copyAssembly(bench, outer, rootScope);
+    return id;
+  });
+  const proof = proofAt(copied.bench, copied.value, copied.bindings);
+  assert(proof);
+  assert.notEqual(proof.children[0].opened.id, inPort(outer, 0));
+  assert.equal(proof.children[0].proof.children[0].proof.assumption, proof.children[0].opened.id);
+  assert.notEqual(inPort(outer, 0), inPort(inner, 0));
+  assert.throws(() => transaction(newBench(), bench => addBlock(bench, 'dne')), { reason: 'classical' });
+});
+
+test('式の型枠と証明は別で、論理接続は構文だけを見る', () => {
+  const terms = transaction(newBench('free'), bench => {
+    placeExpression(bench, 'frame:arrow', 'tray');
+    const [{ id }] = bench.scraps;
+    placeExpression(bench, 'atom:P', id + ':l');
+    placeExpression(bench, 'atom:Q', id + ':r');
+    const item = 'scrap:' + id;
+    assert.deepEqual(expressionPiece(bench, item), parse('P→Q'));
+    placeExpression(bench, item, 'goal');
+  });
+  assert.deepEqual(terms.bench.goal, parse('P→Q'));
+  assert.deepEqual(terms.bench.edges, {});
+  assert.throws(() => transaction(terms.bench, bench => connect(bench, 'f1', goalPort)), { reason: 'port' });
 });
