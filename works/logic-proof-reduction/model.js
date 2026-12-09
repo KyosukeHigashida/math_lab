@@ -6,6 +6,9 @@ const apply = (fn, arg) => ({ kind: 'apply', children: [fn, arg] });
 const pair = (left, right) => ({ kind: 'pair', children: [left, right] });
 const project = (index, arg) => ({ kind: 'project', index, children: [arg] });
 const v = variable;
+const argumentProof = () => apply(v('f'), v('c'));
+const compoundContext = { f: arrow('C','A'), c: 'C', g: arrow('D','B'), d: 'D' };
+const identity = name => lambda(name, 'A', v(name));
 
 export const examples = [
   { title: '射影', context: { x: 'A', y: 'B' }, term: project(0, pair(v('x'), v('y'))) },
@@ -13,7 +16,20 @@ export const examples = [
   { title: '複製', context: { y: 'A' }, term: apply(lambda('x', 'A', pair(v('x'), v('x'))), v('y')) },
   { title: '未使用の仮定', context: { y: 'B', z: 'A' }, term: apply(lambda('x', 'A', v('y')), v('z')) },
   { title: '捕獲回避', context: { y: 'A' }, term: apply(lambda('x', 'A', lambda('y', 'B', v('x'))), v('y')) },
-  { title: '二つの順序', context: { z: 'A' }, term: apply(lambda('x', 'A', v('x')), apply(lambda('y', 'A', v('y')), v('z'))) }
+  { title: '二つの順序', context: { z: 'A' }, term: apply(identity('x'), apply(identity('y'), v('z'))) },
+  { title: '右を残す', group: '相殺', context: compoundContext,
+    term: project(1, pair(argumentProof(), apply(v('g'), v('d')))) },
+  { title: '使用なし', group: '代入', context: { ...compoundContext, y: 'B' },
+    term: apply(lambda('x','A',v('y')), argumentProof()) },
+  { title: '一か所へ', group: '代入', context: compoundContext, term: apply(identity('x'), argumentProof()) },
+  { title: '二か所へ', group: '代入', context: compoundContext,
+    term: apply(lambda('x','A',pair(v('x'),v('x'))), argumentProof()) },
+  { title: '三か所へ', group: '代入', context: compoundContext,
+    term: apply(lambda('x','A',pair(v('x'),pair(v('x'),v('x')))), argumentProof()) },
+  { title: '箱をまたぐ参照', group: '代入', context: { y: 'A' },
+    term: apply(lambda('x','A',lambda('y','A',pair(v('x'),v('y')))), v('y')) },
+  { title: '複製と順序', group: '経路', context: { z: 'A' },
+    term: apply(lambda('x','A',pair(v('x'),v('x'))), apply(identity('y'),v('z'))) }
 ];
 
 export const children = node => node.children ?? [];
@@ -78,13 +94,17 @@ export function reduce(term, path) {
   let next = Math.max(term.nextId ?? 0, Math.max(...nodes.map(({ node }) => node.id)) + 1);
   const uses = [];
   const renames = [];
+  const copies = [];
   const [left, argument] = redex.children;
   function substitute(node, name, parameter, copy) {
     if (node.kind === 'variable') {
       if (node.name !== name) return node;
       if (copy) {
         uses.push(node.id);
-        return copyTree(parameter);
+        const lineage = new Map();
+        const tree = copyTree(parameter, lineage);
+        copies.push({ use: node.id, root: tree.id, lineage });
+        return tree;
       }
       return { ...node, name: parameter };
     }
@@ -99,8 +119,10 @@ export function reduce(term, path) {
     return { ...node, children: children(node).map(child => substitute(child, name, parameter, copy)) };
   }
 
-  function copyTree(node) {
-    return { ...node, id: next++, children: children(node).map(copyTree) };
+  function copyTree(node, lineage) {
+    const id = next++;
+    lineage.set(node.id, id);
+    return { ...node, id, children: children(node).map(child => copyTree(child, lineage)) };
   }
 
   const kept = redex.kind === 'project' ? left.children[redex.index] : argument;
@@ -114,7 +136,7 @@ export function reduce(term, path) {
   const preview = redex.kind === 'apply'
     ? replace(term, path, { ...redex, children: [{ ...left, children: [replacement] }, argument] })
     : term;
-  return { term: { ...replace(term, path, replacement), nextId: next }, preview, redex, kept, uses, renames };
+  return { term: { ...replace(term, path, replacement), nextId: next }, preview, redex, kept, uses, renames, copies };
 }
 
 export function alphaKey(node, bindings = []) {
