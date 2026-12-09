@@ -64,5 +64,11 @@
   "artDirection": {
     "concept": "craft",
     "rationale": "縁でつながる象嵌模様は一枚では向きを、反復では鏡の網を見せる。細い輪郭と淡い地の上で、模様と歩行の痕跡を見分けられる。"
+  },
+  "aiValidation": {
+    "status": "passed",
+    "date": "2026-12-09",
+    "revision": "351583bd56f6f2db5ad5ed02bdc81c02ad1c8fcb",
+    "note": "モデル15件、作品単位のChromium検証（1360・390・320px）、同条件の新旧撮影と操作動画。著者の美的評価とは別の記録。"
   }
 }
