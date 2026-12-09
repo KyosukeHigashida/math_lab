@@ -140,20 +140,6 @@ export function validate(proof, goal, assumptions = [], classical = false, compl
   }
 }
 
-export function inspect(proof, assumptions, path = '', result = []) {
-  result.push({ proof, scope: assumptions, path });
-  proof.children.forEach((input, index) => inspect(input.proof,
-    input.opened ? [...assumptions, input.opened] : assumptions, path + index, result));
-  return result;
-}
-
-export function place(proof, path, replacement) {
-  if (!path) return replacement;
-  const index = Number(path[0]);
-  return { ...proof, children: proof.children.map((child, i) => i === index
-    ? { ...child, proof: place(child.proof, path.slice(1), replacement) } : child) };
-}
-
 export function forward(rule, sources, parameter, classical, allocate) {
   const [first, second] = sources.map(source => source.formula);
   let goal;
@@ -185,13 +171,4 @@ export function forward(rule, sources, parameter, classical, allocate) {
   const proof = compose(rule, goal, extra, classical, allocate);
   requireShape(proof.children.length === sources.length && proof.children.every((input, i) => equal(input.proof.formula, sources[i].formula)));
   return { ...proof, children: sources.map(source => ({ opened: null, proof: source })) };
-}
-
-export function freshen(proof, allocate, bindings = new Map()) {
-  if (proof.rule === 'assumption') return { ...proof, assumption: bindings.get(proof.assumption) ?? proof.assumption };
-  return { ...proof, children: proof.children.map(({ opened, proof: input }) => {
-    if (!opened) return { opened, proof: freshen(input, allocate, bindings) };
-    const id = allocate();
-    return { opened: { ...opened, id }, proof: freshen(input, allocate, new Map([...bindings, [opened.id, id]])) };
-  }) };
 }
