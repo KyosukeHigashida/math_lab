@@ -1,407 +1,466 @@
-import { playbackControl } from "../../assets/playback-control.js";
-import { step, carDestination, carTrail, jamTails, presentCar } from './model.js';
+import {
+  N, WINDOW, BRAKE_BEATS, experiments, startExperiment, advanceTraffic, appendRecord,
+  carInRecord, carTrack, editPosition, observations, describeTraffic, brakeTrial, mod,
+} from './model.js';
+import { createPlate, roadGeometry, timeGeometry, flowPaths } from './media/plate.js';
 
-const CELLS = 36;
-const CELL = 20;
-const ROAD_Y = 20;
-const ROAD_H = 55;
-const HISTORY_Y = 98;
-const HISTORY_ROWS = 27;
-const HISTORY_ROW_H = 10;
-const HEIGHT = HISTORY_Y + HISTORY_ROWS * HISTORY_ROW_H;
-const start = () => Array.from({ length: CELLS }, (_, index) => Number(
-  (index >= 7 && index <= 20) || [1, 24, 28, 31, 34].includes(index),
-));
+const beatDuration = { '820':820, '480':480, '225':225 };
+const number = (n,places) => n===null ? '–' : n.toFixed(places);
+const between = (n,min,max) => Math.max(min,Math.min(max,n));
+const formats = {
+  select:'道路で一台を選ぶと、青い印が付きます。',
+  edit:'確定した拍で配置を編集します。',
+  brake:'減速を指示しました。',
+  release:'減速の解除を指示しました。',
+  density:'車の台数を調整します。',
+  probability:'減速確率を変更します。',
+  historic:'実験の記録を見ています。',
+};
 
-export async function mount(root, { math = window.SiteMath } = {}) {
-  root.classList.add('traffic-workshop');
-  root.innerHTML = `
-    <div class="traffic-start">
-      <button data-play type="button">走らせる</button>
-      <span data-history-hint>走らせると、下に一拍ずつ履歴がたまります。</span>
-    </div>
-    <canvas data-work-surface="環状道路と時空図" width="1440" height="${HEIGHT * 2}" tabindex="0" aria-label="環状道路と時空図。上下キーで過去の行を調べる" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space Shift+ArrowLeft Shift+ArrowRight T"
-      data-road></canvas>
-    <p class="traffic-legend"><span data-leg="car">青い輪と線 · 同じ一台</span><span data-leg="jam">橙の三角 · 車列の最後尾</span></p>
-    <p class="traffic-hint">下の時空図を押すか、なぞって、過去の車と最後尾を調べられます。</p>
-    <p data-observation role="status"></p>
-    <div class="traffic-controls">
-      <label>速さ <select data-speed aria-label="速さ"><option value="900">ゆっくり</option><option value="440" selected>ふつう</option><option value="210">はやく</option></select></label>
-      <button data-reset type="button">初期配置</button>
-    </div>
-    <details><summary>操作と図の読み方</summary>
-      <p>時空図のマスを押すか上下左右キーで移ると、その拍を調べられます。車がいた場所を選ぶと、同じ車を今まで青い線で追います。橙の三角はその拍で車列の最後尾だった場所です。最新行より上へ移ると道路の編集に戻ります。</p>
-      <p>走行中は車を押して追跡し、停止中は空きに車を置いたり、車をつかんで動かしたりできます。キーボードは左右矢印で場所を選び、Tで追跡、Enterで置く・除く。Shiftと左右矢印で車を移します。Spaceで一拍進みます。</p>
-    </details>`;
+export async function mount(root,{math=window.SiteMath}={}) {
   await math.ready;
-  await math.render(root);
-  const canvas = root.querySelector('canvas');
-  const context = canvas.getContext('2d');
-  const presentation = getComputedStyle(root);
-  const labelSize = parseFloat(presentation.getPropertyValue('--art-label-size')) || 13;
-  const trackWidth = parseFloat(presentation.getPropertyValue('--art-curve-width')) || 3;
-  const trackInk = presentation.getPropertyValue('--traffic-track-ink').trim() || '#0d4266';
-  const tailInk = presentation.getPropertyValue('--traffic-tail-ink').trim() || '#a8421b';
-  const observation = root.querySelector('[data-observation]');
-  const play = root.querySelector('[data-play]');
-  const speed = root.querySelector('[data-speed]');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const events = new AbortController();
-  let row = start();
-  let history = [row];
-  let tracked = 20;
-  let probe = null;
-  let cursor = 12;
-  let pointer = null;
-  let running = false;
-  let tick = 0;
-  let frame = 0;
-  let elapsed = 0;
-  let beatMs = Number(speed.value);
-  let last = null;
-
-  const occupied = (state, index) => state[(index + CELLS) % CELLS];
-  const moving = (state, index) => !occupied(state, index + 1);
-  const announce = (text) => { if (observation.textContent !== text) observation.textContent = text; };
-
+  const events=new AbortController(), {signal}=events;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  root.classList.add('traffic-studio');
+  root.innerHTML=`
+    <div class="traffic-ring">
+      <canvas data-road data-work-surface="環状の車線のみを塗る" tabindex="0"
+        aria-label="環状道路。左右で位置を選び、Enterで車を選択。スペースで一拍。"
+        aria-keyshortcuts="ArrowLeft ArrowRight Enter Space"></canvas>
+      <div class="traffic-density">
+        <span class="traffic-density-heading">車の密度</span>
+        <p class="traffic-density-number"><output aria-live="off" data-density-label>12</output><span> / ${N} 台</span></p>
+        <input data-density type="range" min="0" max="${N}" value="12" aria-label="車の密度（環状道路の台数）">
+        <span class="traffic-count-caption"><span data-density-mark></span></span>
+      </div>
+    </div>
+    <div class="traffic-controls" data-control-strip>
+      <button type="button" data-play data-control="primary">再生</button>
+      <button type="button" data-step>一拍</button>
+      <button type="button" data-reset>初めから</button>
+      <label class="traffic-speed"><span>速さ</span><select data-speed aria-label="速さ">
+        <option value="820">ゆっくり</option><option value="480" selected>標準</option><option value="225">速い</option>
+      </select></label>
+    </div>
+    <div class="traffic-intervene">
+      <button type="button" data-brake aria-disabled="true">一台を止める</button>
+      <button type="button" data-release aria-disabled="true">減速解除</button>
+      <span class="traffic-position"><span>第 </span><output aria-live="off" data-clock>0</output><span> 拍</span></span>
+    </div>
+    <p class="traffic-status" data-announce role="status"></p>
+    <div class="traffic-legend" aria-label="図の凡例">
+      <span><i class="traffic-key-car" aria-hidden="true"></i> 選んだ車</span>
+      <span><i class="traffic-key-tail" aria-hidden="true"></i> 車列の後端</span>
+      <span><i class="traffic-key-event" aria-hidden="true"></i> 介入</span>
+    </div>
+    <canvas data-history data-work-surface="車と密度を記録する時空間座標面" tabindex="0"
+      aria-label="時空間図。上が過去、下が表示範囲の最後。矢印で拍と位置を選び、Enterで車を追跡。"
+      aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight Enter"></canvas>
+    <div class="traffic-history-tools">
+      <label class="traffic-scrub"><span>記録</span><input type="range" data-scrub min="0" max="1" value="0" aria-label="表示する拍"></label>
+      <label><select data-span aria-label="表示する履歴の長さ"><option value="24">24拍</option><option value="48">48拍</option><option value="96">96拍</option></select></label>
+      <button type="button" data-live>現在へ</button>
+    </div>
+    <div class="traffic-observations" aria-label="表示中の拍の観測値">
+      <span>速度 <output aria-live="off" data-mean>3.0</output></span>
+      <span>停止 <output aria-live="off" data-stopped>0</output></span>
+      <span>車列 <output aria-live="off" data-jams>0</output></span>
+      <span data-phase>自由走行</span>
+    </div>
+    <details class="traffic-experiments">
+      <summary>実験条件・比べ方</summary>
+      <div class="traffic-conditions">
+        <label>初期配置 <select data-experiment>${Object.entries(experiments).map(([id,o])=>`<option value="${id}">${o.label}</option>`).join('')}</select></label>
+        <label>規則 <select data-model><option value="nasch">NaSch</option><option value="rule184">Rule 184</option></select></label>
+        <label>最高速度 <select data-limit><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option></select></label>
+        <label>初期シード <input data-seed type="number" min="0" max="4294967295" value="91"></label>
+        <button type="button" data-start>新しい実験</button>
+        <button type="button" data-lineup>現在の台数で整列</button>
+      </div>
+      <div class="traffic-conditions">
+        <label>減速確率 <input type="range" data-probability min="0" max=".5" step=".01" value="0"> <output aria-live="off" data-probability-label>0.00</output></label>
+        <button type="button" data-edit aria-pressed="false">確定拍を編集</button>
+        <button type="button" data-add aria-disabled="true">空きに追加</button>
+        <button type="button" data-remove aria-disabled="true">選んだ車を除く</button>
+      </div>
+      <p>編集では車をつかんで空きへ移せます。左右キーで場所を選び、編集時は Shift＋左右キーでも車を移せます。</p>
+      <p>比較では最初の位置 0 の車を3拍止めます。以下は同じ最高速度3・減速確率0での24拍です。</p>
+      <div class="traffic-trials">
+        ${[12,15].map(count=>{
+          const trial=brakeTrial(count), jam=trial.filter(row=>row.jamCount).length, peak=Math.max(...trial.map(row=>row.stopped));
+          return `<div><span>${count}台</span><div class="traffic-spark" aria-hidden="true">${trial.map(row=>`<i style="--level:${row.jamCars}"></i>`).join('')}</div>
+            <span>車列 ${jam}拍 · 最大 ${peak}台停止</span></div>`;
+        }).join('')}
+      </div>
+      <div class="traffic-conditions">
+        <button type="button" data-trial="free">12台で試す</button>
+        <button type="button" data-trial="near">15台で試す</button>
+      </div>
+      <figure class="traffic-flow">
+        <svg data-flow viewBox="0 0 276 108" role="img" aria-label="横軸が密度、縦軸が流量の実測図"></svg>
+        <figcaption>
+          <span>流量 <output aria-live="off" data-flow-now>–</output></span>
+          <span>直近${WINDOW}拍の平均 <output aria-live="off" data-flow-mean>–</output></span>
+          <span>低速 <output aria-live="off" data-slow>0%</output> · 車列内 <output aria-live="off" data-queued>0</output> 台</span>
+          <small>流量の単位は一拍・一セル当たりの移動数。実測は青点、Rule 184の定常理論値は細線。</small>
+        </figcaption>
+      </figure>
+    </details>`;
+  const q=name=>root.querySelector(`[data-${name}]`);
+  const road=q('road'), historyCanvas=q('history'), details=root.querySelector('details');
+  const plate=createPlate(road,historyCanvas);
+  let baseline=experiments.free, state, records=[], current, pending=[];
+  let running=false, frame=0, lastTime=null, plan=null, elapsed=0, duration=480;
+  let tracked=null, cursor=0, probe=null, viewEnd=null, rows=24, editing=false, drag=null;
+  let align=null, densityPreview=null, phase='自由走行', disposed=false;
+  let announcement='', lastFlowSnapshot=null, lastFlowModel=null;
+  const text=(name,value)=>{if(q(name).textContent!==String(value))q(name).textContent=value;};
+  const flag=(name,value)=>{const node=q(name), next=String(value);if(node.getAttribute('aria-disabled')!==next)node.setAttribute('aria-disabled',next);};
+  const announce=value=>{ if(value!==announcement){text('announce',value);announcement=value;} };
+  const stamp=(name,value)=>{const string=String(value);if(root.dataset[name]!==string)root.dataset[name]=string;};
+  const occupied=()=>state.cars.some(car=>car.x===cursor);
+  const selectCar=car=>{tracked=car?.id??null;};
+  const displayed=()=>probe ? records.find(r=>r.state.tick===probe.tick) ?? current : current;
+  const activeCommands=()=>[...(plan?.commands??[]),...pending];
+  function queue(command) {
+    const kind=command.kind;
+    pending=pending.filter(item=> kind==='brake'||kind==='release'
+      ? !(['brake','release'].includes(item.kind)&&item.id===command.id)
+      : item.kind!==kind);
+    pending.push(command);
+  }
+  function updateFlow() {
+    if(!details.open)return;
+    const record=displayed();
+    if (lastFlowSnapshot!==record || lastFlowModel!==state.model) {
+      q('flow').innerHTML=flowPaths(records.filter(item=>item.state.tick<=record.state.tick),state.model==='rule184');
+      lastFlowSnapshot=record;
+      lastFlowModel=state.model;
+    }
+  }
+  function update() {
+    const record=displayed(), now=record.state;
+    const metrics=observations(now,record.groups);
+    const count=activeCommands().findLast(c=>c.kind==='density')?.count??state.cars.length;
+    const p=activeCommands().findLast(c=>c.kind==='probability')?.value??state.probability;
+    const wanted=probe?now.cars.length:densityPreview??count;
+    q('density').disabled=Boolean(probe);
+    if (String(wanted)!==q('density').value) q('density').value=wanted;
+    text('density-label',wanted);
+    text('density-mark',probe?'記録の台数':wanted!==state.cars.length?'次の拍で適用':'');
+    q('probability').disabled=state.model==='rule184'||Boolean(probe);
+    if(q('probability').value!==String(p)&&document.activeElement!==q('probability'))q('probability').value=p;
+    text('probability-label',Number(q('probability').value).toFixed(2));
+    text('play',running?'停止':'再生');
+    text('clock',now.tick);
+    text('mean',number(metrics.speed,1));
+    text('stopped',metrics.stopped);
+    text('jams',metrics.jamCount);
+    text('phase',probe?'記録':phase);
+    text('flow-now',number(metrics.flow,3));
+    const latest=records.filter(r=>r.state.tick<=now.tick&&r.state.flow!==null).slice(-WINDOW);
+    text('flow-mean',number(latest.length ? latest.reduce((n,r)=>n+r.state.flow,0)/latest.length : null,3));
+    text('queued',metrics.jamCars);
+    text('slow',metrics.slowRate===null?'–':Math.round(metrics.slowRate*100)+'%');
+    const selected=state.cars.find(car=>car.id===tracked);
+    const queued=activeCommands().findLast(command=>command.id===tracked && ['brake','release'].includes(command.kind));
+    const held=queued ? queued.kind==='brake' : state.holds.some(hold=>hold.id===tracked);
+    flag('brake',!selected||Boolean(probe)||held||editing);
+    flag('release',!selected||Boolean(probe)||!held||editing);
+    flag('live',!probe);
+    flag('add',!editing||Boolean(align)||occupied());
+    flag('remove',!editing||Boolean(align)||!selected);
+    root.classList.toggle('traffic-editing',editing);
+    q('edit').setAttribute('aria-pressed',String(editing));
+    q('scrub').min=records[0].state.tick;
+    q('scrub').max=Math.max(records[0].state.tick+1,state.tick);
+    q('scrub').value=now.tick;
+    q('scrub').disabled=state.tick===records[0].state.tick;
+    stamp('tick',state.tick);
+    stamp('cars',state.cars.length);
+    stamp('playing',running);
+    stamp('model',state.model);
+    stamp('seed',baseline.seed);
+    stamp('trackedCar',tracked??'');
+    stamp('trackLength',carTrack(records,tracked).filter(Boolean).length);
+    stamp('jamTails',current.groups.flatMap(group=>group.tail===null?[]:[group.tail]).join(','));
+    stamp('jamCars',observations(state,current.groups).jamCars);
+    stamp('historyLength',records.length);
+    stamp('probeTick',probe?.tick??'');
+    stamp('probeCell',probe?.cell??'');
+    stamp('event',state.events.map(event=>event.kind).join(','));
+    updateFlow();
+  }
+  function visibleRecords() {
+    const end=viewEnd===null?records.length:records.findIndex(r=>r.state.tick===viewEnd)+1;
+    return records.slice(Math.max(0,end-rows),end);
+  }
   function draw() {
-    context.setTransform(2, 0, 0, 2, 0, 0);
-    context.fillStyle = '#f7f3e9';
-    context.fillRect(0, 0, 720, HEIGHT);
-    context.fillStyle = '#162d32';
-    context.fillRect(0, ROAD_Y, 720, ROAD_H);
-    context.fillStyle = '#ded8c9';
-    context.fillRect(0, HISTORY_Y, 720, HEIGHT - HISTORY_Y);
-    const progress = reduced.matches ? 0 : Math.min(1, elapsed / beatMs);
-
-    const tails = jamTails(row);
-    context.fillStyle = '#e89356';
-    for (const tail of tails) {
-      const x = tail * CELL;
-      context.beginPath();
-      context.moveTo(x, ROAD_Y + ROAD_H - 6);
-      context.lineTo(x + 10, ROAD_Y + ROAD_H - 2);
-      context.lineTo(x + 10, ROAD_Y + ROAD_H - 10);
-      context.closePath();
-      context.fill();
-    }
-    for (let index = 0; index < CELLS; index++) {
-      context.fillStyle = '#395255';
-      context.fillRect(index * CELL, ROAD_Y, 0.6, ROAD_H);
-      if (!row[index]) continue;
-      const canMove = moving(row, index);
-      const x = (index + (canMove ? progress : 0)) * CELL;
-      context.fillStyle = canMove ? '#79aaa8' : '#bca383';
-      context.fillRect(x + 2, ROAD_Y + 13, CELL - 4, 29);
-      if (x + CELL > 720) context.fillRect(x - 720 + 2, ROAD_Y + 13, CELL - 4, 29);
-      if (index === tracked) {
-        context.strokeStyle = '#b6e7ff';
-        context.lineWidth = 2.8;
-        context.strokeRect(x + 3, ROAD_Y + 13, CELL - 6, 28);
-        if (x + CELL > 720) context.strokeRect(x - 720 + 3, ROAD_Y + 13, CELL - 6, 28);
-        // The dot stays on the same car through intermediate display positions.
-        context.fillStyle = '#d6f3ff';
-        context.beginPath();
-        context.arc((x + CELL / 2) % 720, ROAD_Y + 27, 3.6, 0, 2 * Math.PI);
-        context.fill();
-      }
-    }
-    if (canvas.matches(':focus-visible') || pointer) {
-      context.strokeStyle = '#fff8da';
-      context.lineWidth = 2;
-      context.strokeRect(cursor * CELL + 1, ROAD_Y + 4, CELL - 2, ROAD_H - 8);
-    }
-    if (pointer?.origin !== cursor && pointer && row[pointer.origin] && !row[cursor]) {
-      context.fillStyle = '#fff8da';
-      context.fillRect(cursor * CELL + 4, ROAD_Y + 18, CELL - 8, 19);
-    }
-    for (const [age, state] of history.entries()) {
-      for (let index = 0; index < CELLS; index++) {
-        if (!state[index]) continue;
-        context.fillStyle = moving(state, index) ? '#6f9391' : '#9a8374';
-        context.fillRect(index * CELL + 0.4, HISTORY_Y + age * HISTORY_ROW_H, CELL - 0.8, HISTORY_ROW_H - 0.55);
-      }
-    }
-    // The newest row uses the committed model positions. Guides have no
-    // bearing on the fractional positions shown on the road above it.
-    context.strokeStyle = '#91887555';
-    context.lineWidth = 0.7;
-    for (let age = 5; age < history.length; age += 5) {
-      const y = HISTORY_Y + age * HISTORY_ROW_H;
-      context.beginPath();
-      context.moveTo(0, y);
-      context.lineTo(720, y);
-      context.stroke();
-    }
-    const track = tracked === null ? [] : carTrail(history, tracked);
-    track.forEach((cell, age) => {
-      const x = (cell + 0.5) * CELL, y = HISTORY_Y + (age + 0.5) * HISTORY_ROW_H;
-      if (age && Math.abs(cell - track[age - 1]) < 2) {
-        context.beginPath();
-        context.moveTo((track[age - 1] + 0.5) * CELL, y - HISTORY_ROW_H);
-        context.lineTo(x, y);
-        context.strokeStyle = trackInk;
-        context.lineWidth = trackWidth;
-        context.stroke();
-      }
-      context.fillStyle = '#c5eaff';
-      context.strokeStyle = trackInk;
-      context.lineWidth = 1.1;
-      context.beginPath();
-      context.arc(x, y, 3.3, 0, 2 * Math.PI);
-      context.fill();
-      context.stroke();
-    });
-    for (const [age, state] of history.entries()) for (const tail of jamTails(state)) {
-      const left = tail * CELL + 1;
-      const middle = HISTORY_Y + (age + .5) * HISTORY_ROW_H;
-      context.fillStyle = tailInk;
-      context.beginPath();
-      context.moveTo(left, middle);
-      context.lineTo(left + 8, middle - 4);
-      context.lineTo(left + 8, middle + 4);
-      context.closePath();
-      context.fill();
-    }
-    if (probe) {
-      const y = HISTORY_Y + probe.age * HISTORY_ROW_H;
-      const x = probe.cell * CELL;
-      context.strokeStyle = '#5a4474';
-      context.lineWidth = 1.3;
-      context.beginPath();
-      context.moveTo(0, y);
-      context.lineTo(720, y);
-      context.stroke();
-      context.strokeStyle = '#f9f0ff';
-      context.lineWidth = 3.4;
-      context.strokeRect(x + 1, y + 1, CELL - 2, HISTORY_ROW_H - 2);
-      context.strokeStyle = '#5a4474';
-      context.lineWidth = 1.6;
-      context.strokeRect(x + 1, y + 1, CELL - 2, HISTORY_ROW_H - 2);
-    }
-    context.fillStyle = '#405753';
-    context.font = '600 ' + labelSize + 'px system-ui';
-    context.fillText('右へ走る →', 4, 12);
-    context.fillText('最新の一拍', 4, 90);
-    context.textAlign = 'right';
-    context.fillText('下ほど古い時刻 ↓', 716, 90);
-    context.textAlign = 'start';
-    root.dataset.tick = String(tick);
-    root.dataset.cars = String(row.reduce((sum, car) => sum + car, 0));
-    root.dataset.playing = String(running);
-    root.dataset.trackedCar = tracked === null ? '' : String(tracked);
-    root.dataset.jamTails = tails.join(',');
-    root.dataset.trackLength = String(track.length);
-    root.dataset.beatProgress = String(progress);
-    root.dataset.probeAge = probe ? String(probe.age) : '';
-    root.dataset.probeCell = probe ? String(probe.cell) : '';
-    root.dataset.probeKind = probe?.kind ?? '';
+    if(disposed)return;
+    const progress=plan&&!reduced.matches&&!probe ? elapsed/duration : 0;
+    plate.paint({record:displayed(),activePlan:progress>0?plan.state:null,progress,
+      tracked,cursor,drawCursor:editing||document.activeElement===road,drag,records:visibleRecords(),rows,probe});
+    stamp('beatProgress',progress.toFixed(3));
   }
-
-  function advance() {
-    probe = null;
-    const result = step(row);
-    if (tracked !== null) tracked = carDestination(row, tracked);
-    row = result.row;
-    history = [row, ...history].slice(0, HISTORY_ROWS);
-    tick++;
-    if (tick === 1 || !running) {
-      announce(result.moves ? '同じ車は右へ。橙の最後尾は別の車に引き継がれます。' : '前に空きがなく、今の拍では車が進みません。');
-    }
+  function refresh(){update();draw();}
+  function beginBeat() {
+    if(plan)return;
+    plan={state:advanceTraffic(state,pending),commands:pending};
+    pending=[];elapsed=0;
   }
-
-  function stop({ align = false } = {}) {
-    if (frame) cancelAnimationFrame(frame);
-    frame = 0;
-    last = null;
-    if (align) elapsed = 0;
-    running = false;
-    playbackControl(play, '走らせる', true);
-    draw();
+  function land() {
+    beginBeat();
+    state=plan.state;
+    current=appendRecord(records,state);
+    plan=null;elapsed=0;
+    if (state.tick%4===0) phase=describeTraffic(records);
+    refresh();
   }
-
   function animate(time) {
-    if (!running) return;
-    elapsed += last === null ? 0 : Math.min(time - last, 100);
-    last = time;
-    if (elapsed >= beatMs) {
-      elapsed = 0;
-      advance();
+    frame=0;
+    if(disposed)return;
+    const dt=lastTime===null?0:Math.min(48,time-lastTime);
+    lastTime=time;
+    if(align) {
+      align.time+=dt;
+      elapsed=align.from*Math.max(0,1-align.time/145);
+      if(align.time>=145){settle();refresh();}
+      else draw();
+    } else if(running) {
+      beginBeat();
+      elapsed+=dt;
+      if(elapsed>=duration)land();
+      else draw();
     }
-    draw();
-    frame = requestAnimationFrame(animate);
+    if(running||align) frame=requestAnimationFrame(animate);
+    else lastTime=null;
   }
-
-  function toggle() {
-    if (running) {
-      stop();
-      announce('停止中。道路の車を動かせます。');
-      return;
+  function requestFrame(){
+    if(!frame){ lastTime=null; frame=requestAnimationFrame(animate); }
+  }
+  function stop(){
+    running=false; lastTime=null;
+    cancelAnimationFrame(frame);frame=0;
+  }
+  function settle(){
+    if(plan) {
+      const waiting=pending;
+      pending=[];
+      for(const command of [...plan.commands,...waiting])queue(command);
     }
-    probe = null;
-    running = true;
-    playbackControl(play, '停止', true);
-    announce('走行中。車を押すと青い軌跡が残ります。');
-    draw();
-    frame = requestAnimationFrame(animate);
+    plan=null;align=null;elapsed=0;
   }
+  function exitEdit() {
+    if (editing) { editing=false;drag=null; if(align)settle(); }
+  }
+  function live() {probe=null;viewEnd=null;announce(formats.select);refresh();}
+  function play() {
+    if(running) { stop();refresh(); return; }
+    if(probe)announce(formats.select);
+    exitEdit();probe=null;viewEnd=null;running=true;
+    refresh();requestFrame();
+  }
+  function singleBeat() {
+    if(probe)announce(formats.select);
+    stop();exitEdit();probe=null;viewEnd=null;land();
+  }
+  function reset() {
+    stop();exitEdit();
+    state=startExperiment(baseline);
+    records=[];current=appendRecord(records,state);
+    tracked=null;cursor=0;probe=null;viewEnd=null;plan=null;pending=[];align=null;elapsed=0;densityPreview=null;drag=null;
+    phase=describeTraffic(records);
+    announce(formats.select);q('probability').value=state.probability;refresh();
+  }
+  function inspect(tick,cell,follow,anchor=false) {
+    stop();exitEdit();
+    const record=records.find(r=>r.state.tick===tick);
+    if(!record)return;
+    const right=viewEnd??state.tick;
+    if(anchor||tick<=right-rows||tick>right)viewEnd=tick;
+    probe={tick,cell};cursor=cell;
+    if(follow)selectCar(carInRecord(record,cell));
+    announce(formats.historic);
+    refresh();
+  }
+  function edit(change) {
+    if(!editing||align)return;
+    const next=editPosition(state,change);
+    if(next===state)return;
+    const car=next.cars.find(c=>c.x===change.cell);
+    if(car)tracked=car.id;
+    state=next;cursor=change.cell??cursor;
+    current=appendRecord(records,state);
+    phase=describeTraffic(records);
+    refresh();
+  }
+  function changePreset() {
+    const o=experiments[q('experiment').value];
+    q('model').value=o.model;
+    q('limit').value=o.maxSpeed;
+    q('seed').value=o.seed;
+  }
+  function start(lineup=false) {
+    const o=experiments[q('experiment').value];
+    const model=q('model').value;
+    const probability=lineup ? state.probability : (model==='nasch'?o.probability:0);
+    baseline={...o,count:lineup?state.cars.length:o.count,cluster:!lineup&&o.cluster,model,
+      maxSpeed:Number(q('limit').value),seed:Number(q('seed').value)>>>0,probability};
+    reset();
+  }
+  function trial(id) {
+    baseline=experiments[id];
+    q('experiment').value=id;changePreset();reset();
+    tracked=1;queue({kind:'brake',id:1});announce(formats.brake);refresh();
+  }
+  const operations={
+    play,step:singleBeat,reset,live,
+    brake(){queue({kind:'brake',id:tracked});announce(formats.brake);refresh();},
+    release(){queue({kind:'release',id:tracked});announce(formats.release);refresh();},
+    start(){start();},lineup(){start(true);},
+    edit(){
+      if (editing) { stop();exitEdit();refresh();return; }
+      stop();probe=null;viewEnd=null;editing=true;
+      announce(formats.edit);
+      if (plan&&elapsed>0&&!reduced.matches) { align={time:0,from:elapsed};requestFrame(); }
+      else settle();
+      refresh();
+    },
+    add(){edit({cell:cursor});},
+    remove(){edit({id:tracked,remove:true});},
+  };
+  root.addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    if(!button||button.getAttribute('aria-disabled')==='true')return;
+    if(button.dataset.trial){trial(button.dataset.trial);return;}
+    const name=Object.keys(operations).find(name=>button.hasAttribute(`data-${name}`));
+    if(name)operations[name]();
+  },{signal});
 
-  function edit(origin, target) {
-    probe = null;
-    const next = [...row];
-    if (origin === target) {
-      next[target] = 1 - next[target];
-      announce(next[target] ? '車を置きました。' : '車を除きました。');
-    } else if (next[origin] && !next[target]) {
-      next[origin] = 0;
-      next[target] = 1;
-      announce('車の場所を移しました。');
-    } else {
-      announce('車を選び、空いている場所へ移せます。');
-      draw();
-      return;
+  function cellAt(event,nearest=false) {
+    const box=road.getBoundingClientRect();
+    const g=roadGeometry(box.width,box.height);
+    const dx=event.clientX-box.left-g.x, dy=event.clientY-box.top-g.y;
+    const distance=Math.hypot(dx,dy);
+    if (Math.abs(distance-g.radius)>24)return null;
+    const position=mod((Math.atan2(dy,dx)+Math.PI/2)*N/(2*Math.PI),N);
+    if(nearest) {
+      let best=null,diff=Infinity;
+      const currentState=displayed().state;
+      for(const car of currentState.cars) {
+        const move=!probe&&plan&&!reduced.matches?plan.state.moves.get(car.id):null;
+        const positionNow=move?move.from+move.v*elapsed/duration:car.x;
+        const d=Math.abs(mod(positionNow-position+N/2,N)-N/2);
+        if(d<diff){ best=car;diff=d; }
+      }
+      const hit=Math.min(N/9,Math.max(1.4,22*N/(2*Math.PI*g.radius)));
+      if(diff<=hit)return best.x;
     }
-    if (origin === tracked) tracked = origin === target ? null : target;
-    row = next;
-    history = [row];
-    tick = 0;
-    draw();
+    return mod(Math.round(position),N);
   }
-
-  function trackCell(cell) {
-    if (!row[cell]) { announce('車を選ぶと、その車が走った青い線をたどれます。'); return; }
-    tracked = cell;
-    announce('青線が選んだ一台を追います。');
-    draw();
-  }
-
-  function inspect(cell, age) {
-    if (age < 0 || age >= history.length) return;
-    const snapshot = history[age];
-    const isCar = Boolean(snapshot[cell]);
-    const tail = jamTails(snapshot).includes(cell);
-    tracked = presentCar(history, age, cell);
-    const kind = tail ? 'tail' : isCar ? 'car' : 'empty';
-    probe = { cell, age, kind };
-    cursor = cell;
-    const time = age === 0 ? '最新の拍' : `${age}拍前`;
-    const place = tail ? 'ここは車列の最後尾でした。青線はその場所にいた一台を追います。'
-      : isCar ? 'ここにいた車の動きが青線です。' : 'この場所は空いていました。';
-    announce(`${time} · ${cell + 1}番目。${place}`);
-    draw();
-  }
-
-  function position(event) {
-    const bounds = canvas.getBoundingClientRect();
-    return {
-      cell: Math.max(0, Math.min(CELLS - 1, Math.floor((event.clientX - bounds.left) * CELLS / bounds.width))),
-      x: (event.clientX - bounds.left) * 720 / bounds.width,
-      y: (event.clientY - bounds.top) * HEIGHT / bounds.height,
-    };
-  }
-
-  canvas.addEventListener('pointerdown', (event) => {
-    const target = position(event);
-    if (event.button !== 0 || pointer) return;
-    const age = Math.floor((target.y - HISTORY_Y) / HISTORY_ROW_H);
-    if (age >= 0 && age < history.length) {
-      stop();
-      pointer = { id: event.pointerId, mode: 'history' };
-      canvas.setPointerCapture(event.pointerId);
-      inspect(target.cell, age);
-      return;
+  road.addEventListener('pointerdown',event=>{
+    if(event.button!==0||align)return;
+    const cell=cellAt(event,!editing);
+    if(cell===null)return;
+    cursor=cell;selectCar(carInRecord(displayed(),cell));
+    if(editing && tracked!==null) {
+      drag={id:tracked,origin:cell,target:cell,pointer:event.pointerId};
+      road.setPointerCapture(event.pointerId);
     }
-    if (target.y < ROAD_Y || target.y > ROAD_Y + ROAD_H) return;
-    if (running || event.shiftKey) {
-      const progress = reduced.matches ? 0 : Math.min(1, elapsed / beatMs);
-      const car = row.findIndex((present, index) => {
-        if (!present) return false;
-        const x = (index + (moving(row, index) ? progress : 0)) * CELL;
-        return (target.x - x + 720) % 720 < CELL;
-      });
-      trackCell(car >= 0 ? car : target.cell);
-      return;
-    }
-    stop({ align: true });
-    cursor = target.cell;
-    probe = null;
-    pointer = { id: event.pointerId, origin: cursor, mode: 'road' };
-    canvas.setPointerCapture(event.pointerId);
+    refresh();
+  },{signal});
+  road.addEventListener('pointermove',event=>{
+    if(!drag||drag.pointer!==event.pointerId)return;
+    drag.target=cellAt(event);
     draw();
-  }, { signal: events.signal });
-  canvas.addEventListener('pointermove', (event) => {
-    if (pointer?.id !== event.pointerId) return;
-    const target = position(event);
-    if (pointer.mode === 'history') {
-      inspect(target.cell, Math.floor((target.y - HISTORY_Y) / HISTORY_ROW_H));
-      return;
-    }
-    cursor = target.cell;
+  },{signal});
+  road.addEventListener('pointerup',event=>{
+    if(!drag||drag.pointer!==event.pointerId)return;
+    const {origin,id}=drag;
+    const target=cellAt(event);
+    drag=null;
+    if(target!==null&&target!==origin)edit({id,cell:target});
     draw();
-  }, { signal: events.signal });
-  canvas.addEventListener('pointerup', (event) => {
-    if (pointer?.id !== event.pointerId) return;
-    if (pointer.mode === 'history') { pointer = null; draw(); return; }
-    const origin = pointer.origin;
-    cursor = position(event).cell;
-    pointer = null;
-    edit(origin, cursor);
-  }, { signal: events.signal });
-  canvas.addEventListener('lostpointercapture', () => { pointer = null; draw(); }, { signal: events.signal });
-  canvas.addEventListener('keydown', (event) => {
-    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Enter', ' ', 't', 'T'].includes(event.key)) return;
+  },{signal});
+  road.addEventListener('pointercancel',()=>{drag=null;draw();},{signal});
+  road.addEventListener('keydown',event=>{
+    if(event.key===' '){event.preventDefault();singleBeat();return;}
+    if(event.key==='Enter'||event.key.toLowerCase()==='t') {
+      event.preventDefault();selectCar(carInRecord(displayed(),cursor));refresh();return;
+    }
+    if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
     event.preventDefault();
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      stop();
-      const age = (probe?.age ?? -1) + (event.key === 'ArrowUp' ? -1 : 1);
-      if (age < 0) {
-        probe = null;
-        announce('道路に戻りました。Enterで車を置く・除く。');
-        draw();
-      } else inspect(cursor, Math.min(history.length - 1, age));
-      return;
-    }
-    if (probe && ['ArrowLeft', 'ArrowRight', 'Enter', 't', 'T'].includes(event.key)) {
-      const offset = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0;
-      inspect((probe.cell + offset + CELLS) % CELLS, probe.age);
-      return;
-    }
-    if (event.key.toLowerCase() === 't') { trackCell(cursor); return; }
-    stop({ align: true });
-    if (event.key === 'Enter') edit(cursor, cursor);
-    else if (event.key === ' ') { advance(); draw(); }
-    else {
-      const origin = cursor;
-      cursor = (cursor + (event.key === 'ArrowLeft' ? CELLS - 1 : 1)) % CELLS;
-      if (event.shiftKey) edit(origin, cursor);
-      else announce(`${cursor + 1}番目。 ${row[cursor] ? '車あり' : '空き'}。`);
-      draw();
-    }
-  }, { signal: events.signal });
-  canvas.addEventListener('focus', draw, { signal: events.signal });
-  canvas.addEventListener('blur', draw, { signal: events.signal });
-  play.addEventListener('click', toggle, { signal: events.signal });
-  speed.addEventListener('change', () => {
-    const next = Number(speed.value);
-    elapsed = (elapsed / beatMs) * next;
-    beatMs = next;
-    draw();
-  }, { signal: events.signal });
-  root.querySelector('[data-reset]').addEventListener('click', () => {
-    stop({ align: true });
-    row = start();
-    history = [row];
-    tick = 0;
-    cursor = 12;
-    tracked = 20;
-    probe = null;
-    announce('最初の渋滞に戻りました。');
-    draw();
-  }, { signal: events.signal });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); }, { signal: events.signal });
-  reduced.addEventListener('change', () => stop({ align: true }), { signal: events.signal });
-  announce('車の青い軌跡と、橙の最後尾を比べよう。');
-  draw();
-  root.dataset.ready = 'true';
-  return { destroy() { stop(); events.abort(); root.replaceChildren(); delete root.dataset.ready; } };
+    const dir=event.key==='ArrowLeft'?-1:1;
+    const cell=mod(cursor+dir,N);
+    if(event.shiftKey && editing && tracked!==null)edit({id:tracked,cell});
+    else {cursor=cell;refresh();}
+  },{signal});
+  road.addEventListener('focus',draw,{signal});
+  road.addEventListener('blur',draw,{signal});
+
+  // Pointer coordinates are read against the window frozen at pointer-down.
+  // Repainting an earlier beat must not move the target during the gesture.
+  let scrubDrag=null;
+  function readPlot(event,window,follow) {
+    const box=historyCanvas.getBoundingClientRect();
+    const g=timeGeometry(box.width,box.height,rows);
+    const i=Math.floor((event.clientY-box.top-g.y)/g.dy)-(rows-window.length);
+    const cell=Math.floor((event.clientX-box.left-g.x)/g.dx);
+    if(i<0||i>=window.length||cell<0||cell>=N)return;
+    inspect(window[i].state.tick,cell,follow);
+  }
+  historyCanvas.addEventListener('pointerdown',event=>{
+    if(event.button!==0)return;
+    scrubDrag={pointer:event.pointerId,window:visibleRecords()};
+    readPlot(event,scrubDrag.window,true);
+    historyCanvas.setPointerCapture(event.pointerId);
+  },{signal});
+  historyCanvas.addEventListener('pointermove',event=>{
+    if(event.pointerId===scrubDrag?.pointer)readPlot(event,scrubDrag.window,true);
+  },{signal});
+  for(const action of ['pointerup','pointercancel','lostpointercapture']){
+    historyCanvas.addEventListener(action,()=>{scrubDrag=null;},{signal});
+  }
+  historyCanvas.addEventListener('keydown',event=>{
+    const actions={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,-1],ArrowRight:[0,1],Enter:[0,0]};
+    const move=actions[event.key];
+    if(!move)return;
+    event.preventDefault();
+    const tick=between((probe?.tick??state.tick)+move[0],records[0].state.tick,state.tick);
+    const cell=mod((probe?.cell??cursor)+move[1],N);
+    inspect(tick,cell,event.key==='Enter');
+  },{signal});
+
+  q('density').addEventListener('input',()=>{
+    densityPreview=Number(q('density').value);text('density-label',densityPreview);
+    text('density-mark',densityPreview===state.cars.length?'':'次の拍で適用');
+  },{signal});
+  q('density').addEventListener('change',()=>{
+    queue({kind:'density',count:Number(q('density').value)});densityPreview=null;announce(formats.density);refresh();
+  },{signal});
+  q('density').addEventListener('blur',()=>{densityPreview=null;refresh();},{signal});
+  q('probability').addEventListener('input',()=>text('probability-label',Number(q('probability').value).toFixed(2)),{signal});
+  q('probability').addEventListener('change',()=>{
+    queue({kind:'probability',value:Number(q('probability').value)});announce(formats.probability);refresh();
+  },{signal});
+  q('speed').addEventListener('change',()=>{
+    const next=beatDuration[q('speed').value];
+    elapsed*=next/duration;
+    if(align)align.from*=next/duration;
+    duration=next;draw();
+  },{signal});
+  q('span').addEventListener('change',()=>{rows=Number(q('span').value);draw();},{signal});
+  q('scrub').addEventListener('input',()=>inspect(Number(q('scrub').value),probe?.cell??cursor,false,true),{signal});
+  q('experiment').addEventListener('change',changePreset,{signal});
+  details.addEventListener('toggle',updateFlow,{signal});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){stop();refresh();}},{signal});
+  reduced.addEventListener('change',draw,{signal});
+  const observer=new ResizeObserver(()=>{plate.resize();draw();});
+  reset();
+  observer.observe(road);observer.observe(historyCanvas);
+  root.dataset.ready='true';
+  return {destroy(){
+    disposed=true;stop();events.abort();observer.disconnect();
+    root.replaceChildren();delete root.dataset.ready;
+  }};
 }
