@@ -316,8 +316,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const key = id + ':' + path;
     if (term.meta) return `<button class="sd-slot" type="button" data-form-target="${key}" aria-label="式の空欄">□</button>`;
     const negation = term.left && term.op === '→' && term.right.op === '⊥';
-    const body = !term.left ? formula(term) : negation ? formula({ op: '¬' }) + mould(term.left,id,path+'l') :
-      mould(term.left,id,path+'l') + formula({op:term.op}) + mould(term.right,id,path+'r');
+    const grip = symbol => `<span class="sd-connective" data-form-source="scrap:${key}" data-form-grip="${key}">${formula({ op:symbol })}</span>`;
+    const body = !term.left ? formula(term) : negation ? grip('¬') + mould(term.left,id,path+'l') :
+      mould(term.left,id,path+'l') + grip(term.op) + mould(term.right,id,path+'r');
     return `<span class="sd-term" role="button" tabindex="0" data-form-source="scrap:${key}" data-form-target="${key}">${body}</span>`;
   }
 

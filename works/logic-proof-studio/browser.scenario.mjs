@@ -18,7 +18,7 @@ export async function dragWire(page, work, from, to, { offset = 0, onSnap, onLif
   await page.mouse.up();
 }
 
-export default async function ({page,work,assert,perform}) {
+export default async function ({page,work,assert,perform,width}) {
   const board=work.locator('.sd-board');
   const click=id=>work.locator(terminal(id)).click();
   const choose=value=>perform(()=>work.locator('select').selectOption(value));
@@ -133,7 +133,7 @@ export default async function ({page,work,assert,perform}) {
 
   await choose('free');
   await cmd('formula').click();
-  const pick=id=>work.locator('[data-form-source="'+id+'"]').click();
+  const pick=id=>work.locator('[data-form-source="'+id+'"]').last().click();
   const drop=id=>perform(()=>work.locator('[data-form-target="'+id+'"]').click());
   await pick('frame:arrow');
   await drop('tray');
@@ -141,8 +141,17 @@ export default async function ({page,work,assert,perform}) {
   await drop('f1:l');
   await pick('atom:A');
   await drop('f1:r');
-  await pick('scrap:f1:');
-  await drop('goal');
+  const grip=work.locator('[data-form-grip="f1:"]');
+  const goalDock=work.locator('[data-form-target=goal]');
+  await grip.scrollIntoViewIfNeeded();
+  const g=await grip.boundingBox(), d=await goalDock.boundingBox();
+  await perform(async()=>{
+    await page.mouse.move(g.x+g.width/2,g.y+g.height/2);
+    await page.mouse.down();
+    await page.mouse.move(d.x+d.width/2,d.y+d.height/2,{steps:7});
+    await page.mouse.up();
+  });
+  assert.match(await work.locator(terminal('goal')).getAttribute('aria-label'),/A→A/);
   await done(false);
   await cmd('formula').click();
   await extend('goal','arrowI');
@@ -150,4 +159,16 @@ export default async function ({page,work,assert,perform}) {
   await room(freeBox);
   await drag('h/'+freeBox,freeBox);
   await done(true);
+
+  if(width===390) {
+    const viewport=page.viewportSize();
+    try {
+      await page.setViewportSize({...viewport,width:320});
+      await choose('intro');
+      await perform(()=>dragWire(page,work,'h/given0','n1:0',{offset:12}));
+      assert.equal(await work.locator(terminal('n1:0')).getAttribute('data-proven'),'true');
+    } finally {
+      await page.setViewportSize(viewport);
+    }
+  }
 }

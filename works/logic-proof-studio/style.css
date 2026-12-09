@@ -138,3 +138,5 @@
 [data-example="logic-proof-studio"] .sd-ink .sd-import { stroke-dasharray:2 4; stroke:#517e70; }
 [data-example="logic-proof-studio"] .sd-boundary-mark { fill:#517e70; }
 [data-example="logic-proof-studio"] .sd-room small { display:inline-flex; align-items:center; gap:2px; }
+
+[data-example="logic-proof-studio"] .sd-connective { display:inline-grid; place-items:center; min-width:26px; min-height:38px; cursor:grab; }
