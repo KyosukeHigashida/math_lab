@@ -45,3 +45,6 @@
 [data-example="logic-algebra"] .la-readout { min-height: 105px; }
 [data-example="logic-algebra"] .la-readout p { margin: .25rem 0; }
 [data-example="logic-algebra"] .la-expression { min-height: 48px; overflow: auto; display: flex; align-items: center; }
+
+[data-example="logic-algebra"] .la-readout form { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+[data-example="logic-algebra"] .la-readout input { background: transparent; color: inherit; min-height: 44px; width: 6.1rem; }

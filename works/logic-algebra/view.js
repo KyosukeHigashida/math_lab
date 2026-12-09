@@ -22,6 +22,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let local = false;
   let zoom = 1;
   let revision = 0;
+  let center = false;
 
   root.innerHTML = `
     <div data-control-strip>
@@ -38,6 +39,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <button data-zoom data-control="quiet">拡大</button>
     </div>
     <div class="la-readout">
+      <form>
+        <label>標本番号 <input type="number" aria-label="標本番号" min="0" max="15" inputmode="numeric" value="5" required></label>
+        <button data-control="quiet">図から探す</button>
+      </form>
       <p data-detail role="status"></p>
       <div class="la-expression"><span data-expression></span></div>
     </div>`;
@@ -88,7 +93,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         style="left:${x}px;top:${y}px" aria-label="標本 ${mask}${selection ? '・' + selection : ''}"><span>${swatch}</span></button>`;
     }).join('');
     stage.innerHTML = `<div class="la-map" style="width:${width}px;height:${height}px"><svg width="${width}" height="${height}" aria-hidden="true">${edges}</svg>${buttons}</div>`;
-    stage.scrollTo(...offset);
+    stage.scrollTo(center ? Math.max(0, (width - stage.clientWidth) / 2) : offset[0], offset[1]);
+    center = false;
     if (previous !== undefined) stage.querySelector(`[data-vertex="${previous}"]`)?.focus({ preventScroll: true });
     return { result, cropped };
   }
@@ -105,6 +111,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         ',\\quad\\neg\\neg A=' + symbol(implication(lattice, implication(lattice, a, 0), 0)) + ',\\quad A=' + symbol(a)
         : operation === 'arrow' ? 'C\\land A\\le B\\quad\\Longleftrightarrow\\quad C\\le A\\to B' : identity;
     root.querySelector('[data-expression]').dataset.tex = expression;
+    const number = root.querySelector('input');
+    number.max = lattice.universe;
+    if (document.activeElement !== number) number.value = target === 'a' ? a : b;
     const total = kind.startsWith('b') ? lattice.universe + 1 : elements(lattice).length;
     const labels = { order: '左の標本の上下', join: '共通上界', meet: '共通下界', not: '共通部分が空の標本', arrow: '随伴条件を満たす標本', laws: '否定から作った二つの標本' };
     const message = `${total.toLocaleString('ja-JP')} 元${cropped ? '・局所表示' : ''} ／ ${labels[operation]}`;
@@ -131,6 +140,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     target = 'b';
     operation = 'order';
     stage.scrollTo(0, 0);
+    center = true;
   }
 
   const options = { signal: events.signal };
@@ -141,6 +151,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }, options);
   root.addEventListener('click', event => {
     const button = event.target.closest('button');
+    if (button?.closest('form')) return;
     if (!button) return;
     const data = button.dataset;
     if (data.target) target = data.target;
@@ -157,11 +168,30 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     if (data.reveal !== undefined) reveal = true;
     if (data.local !== undefined) local = !local;
-    if (data.zoom !== undefined) zoom = zoom === 1 ? 1.5 : 1;
+    if (data.zoom !== undefined) {
+      zoom = zoom === 1 ? 1.5 : 1;
+      center = true;
+    }
     if (data.reset !== undefined) {
       root.querySelector('select').value = 'b2';
       selectKind('b2');
     }
+    void draw();
+  }, options);
+  root.addEventListener('input', event => event.target.setCustomValidity?.(''), options);
+  root.addEventListener('submit', event => {
+    event.preventDefault();
+    const input = event.target.querySelector('input');
+    const mask = Number(input.value);
+    if (!includes(lattice, mask)) {
+      input.setCustomValidity('この番号は上方閉集合に対応しません。');
+      input.reportValidity();
+      return;
+    }
+    if (target === 'a') a = mask;
+    else b = mask;
+    reveal = false;
+    center = true;
     void draw();
   }, options);
   await draw();
