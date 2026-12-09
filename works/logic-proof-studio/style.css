@@ -1,361 +1,267 @@
 [data-example="logic-proof-studio"] {
-  --ps-ink: #493823;
-  --ps-grain: #8b664131;
-  --ps-wood: #e3c298;
-  --ps-light: #f3e4cb;
-  --ps-edge: #906c46;
-  --ps-accent: #356b60;
-  --ps-reject: #ad4f36;
+  --ps-ink: #263437;
+  --ps-line: #899597;
+  --ps-wash: #e6ece7;
+  --ps-accent: #28665f;
+  --ps-result: #cce6da;
+  --ps-error: #a64f3b;
   color: var(--ps-ink);
-  min-inline-size: 0;
+  min-width: 0;
 }
-[data-example="logic-proof-studio"] :is(.ps-toolbar, .ps-givens, .ps-kit-heading, [data-control-strip]) {
+[data-example="logic-proof-studio"] :is(.ps-toolbar,.ps-givens,.ps-inputs,.ps-tail,.ps-room-head,[data-control-strip]) {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: .3rem .55rem;
+  gap: .2rem .45rem;
 }
-[data-example="logic-proof-studio"] .ps-toolbar { margin-block-end: .5rem; }
-[data-example="logic-proof-studio"] :is(select, input:not([type=checkbox])) {
+[data-example="logic-proof-studio"] .ps-toolbar { margin-block-end: .2rem; }
+[data-example="logic-proof-studio"] :is(select,input:not([type=checkbox])) {
   min-height: 44px;
   max-inline-size: 100%;
-  padding: .3rem .55rem;
-  font: inherit;
   color: inherit;
   background: transparent;
+  font: inherit;
+  padding-inline: .3rem;
 }
-[data-example="logic-proof-studio"] .ps-classical { min-height: 44px; display: flex; align-items: center; gap: .35em; }
-[data-example="logic-proof-studio"] .ps-goal {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-block-size: 85px;
-  gap: .6rem;
-  padding: .25rem .45rem .55rem;
+[data-example="logic-proof-studio"] .ps-classical { display: flex; align-items: center; min-height: 44px; gap: .25em; }
+[data-example="logic-proof-studio"] .ps-givens {
+  justify-content: center;
+  min-height: 47px;
+  flex-wrap: nowrap;
   overflow: auto hidden;
 }
-[data-example="logic-proof-studio"] .ps-givens { flex-wrap: nowrap; }
-[data-example="logic-proof-studio"] .ps-target { flex: 0 0 auto; display: grid; justify-items: center; gap: .1rem; }
-[data-example="logic-proof-studio"] :is(.ps-target > span, .ps-woodlabel, .ps-room-head > span, .ps-kit-heading > span) {
-  font-size: .73rem;
-  letter-spacing: .08em;
+[data-example="logic-proof-studio"] .ps-kit { display: grid; align-content: start; }
+[data-example="logic-proof-studio"] :is(.ps-shelf,.ps-expressions) {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  padding: .15rem .3rem .25rem;
 }
-[data-example="logic-proof-studio"] .ps-woodlabel { text-align: center; }
+[data-example="logic-proof-studio"] .ps-shelf { height: 112px; align-items: start; border-bottom: 1px solid #89959754; }
+[data-example="logic-proof-studio"] :is(.ps-shelf,.ps-expressions) > * { flex: 0 0 auto; }
+[data-example="logic-proof-studio"] .ps-expressions { height: 60px; }
+[data-example="logic-proof-studio"] :is(.ps-formula-stock,.ps-formula-scraps) {
+  display: flex;
+  align-items: center;
+  gap: .24rem;
+}
+[data-example="logic-proof-studio"] .ps-formula-scraps { border-inline-start: 1px solid var(--ps-line); padding-inline-start: .4rem; }
 [data-example="logic-proof-studio"] .ps-bench {
-  height: clamp(295px, 35vh, 374px);
-  grid-template-rows: 1fr auto;
-  display: grid;
-  align-items: start;
+  height: clamp(205px, 25vh, 260px);
   overflow: auto;
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable both-edges;
-  border-block: 1px solid var(--ps-grain);
-  padding: .75rem .25rem;
+  border-block: 1px solid #89959754;
 }
-[data-example="logic-proof-studio"] .ps-workpieces,
-[data-example="logic-proof-studio"] .ps-room-pieces {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 1rem;
-}
-[data-example="logic-proof-studio"] .ps-workpieces { align-self: stretch; align-content: start; pointer-events: none; }
-[data-example="logic-proof-studio"] .ps-workpieces > * { pointer-events: auto; }
-[data-example="logic-proof-studio"] .ps-goal-assembly {
-  display: grid;
-  justify-items: end;
-  flex-basis: 100%;
-  border-block-end: 1px dashed var(--ps-grain);
-  padding-inline-end: 3.2rem;
-  padding-block-end: .45rem;
-}
-[data-example="logic-proof-studio"] .ps-assembly {
-  max-inline-size: 100%;
-  width: max-content;
+[data-example="logic-proof-studio"] .ps-workpieces {
+  position: relative;
   display: grid;
   justify-items: center;
+  align-content: safe end;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: .2rem;
 }
+[data-example="logic-proof-studio"] .ps-bench[data-zoom=true] .ps-workpieces { zoom: 1.2; }
+[data-example="logic-proof-studio"] .ps-root-placement {
+  position: absolute;
+  left: min(var(--ps-left), 82%);
+  top: var(--ps-top);
+  z-index: 1;
+}
+[data-example="logic-proof-studio"] .ps-landing { position: relative; min-height: 44px; border-block-start: 1px dotted #89959754; }
+[data-example="logic-proof-studio"] .ps-goal { position: relative; display: grid; place-items: center; height: 63px; }
+[data-example="logic-proof-studio"] .ps-target { position: relative; }
+[data-example="logic-proof-studio"] .ps-check {
+  position: absolute;
+  left: calc(100% + .4rem);
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--ps-accent);
+  font-size: 1.3rem;
+  opacity: 0;
+}
+[data-example="logic-proof-studio"] .ps-goal[data-complete=true] .ps-socket {
+  background: var(--ps-result);
+  border: 1px solid var(--ps-accent);
+}
+[data-example="logic-proof-studio"] .ps-goal[data-complete=true] .ps-check { opacity: 1; }
+[data-example="logic-proof-studio"] .ps-goal-assembly { display: grid; justify-items: center; }
+[data-example="logic-proof-studio"] .ps-goal-assembly::after { content: ""; height: 13px; border-inline-start: 1px solid var(--ps-line); }
+[data-example="logic-proof-studio"] .ps-goal-assembly[data-path=true] :is(.ps-handle,.ps-room) { border-color: var(--ps-accent); }
+[data-example="logic-proof-studio"] :is(.ps-assembly,.ps-piece,.ps-assumption) { width: max-content; max-width: 100%; display: grid; justify-items: center; }
 [data-example="logic-proof-studio"] .ps-feeders {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: end;
-  gap: .24rem;
-  max-inline-size: 100%;
-  padding-block-end: .25rem;
+  gap: .25rem;
 }
-[data-example="logic-proof-studio"] .ps-piece, [data-example="logic-proof-studio"] .ps-assumption {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  max-width: 100%;
-  width: max-content;
-  min-width: 62px;
+[data-example="logic-proof-studio"] .ps-feeders > .ps-assembly::after {
+  content: "";
+  height: 6px;
+  border-inline-start: 1px solid var(--ps-line);
 }
-[data-example="logic-proof-studio"] .ps-assumption { gap: 0; }
-[data-example="logic-proof-studio"] .ps-inputs { display: flex; justify-content: center; gap: .24rem; max-width: 100%; }
-[data-example="logic-proof-studio"] :is(.ps-peg, .ps-socket, .ps-handle) {
-  position: relative;
+[data-example="logic-proof-studio"] .ps-tail { position: relative; justify-content: center; }
+[data-example="logic-proof-studio"] :is(.ps-peg,.ps-socket,.ps-handle,.ps-copy,.ps-formula-palette,.ps-formula-part,.ps-formula-target) {
   appearance: none;
   color: inherit;
   font: inherit;
-  min-block-size: 44px;
-  min-inline-size: 44px;
-  max-width: 100%;
+  background: transparent;
+  border: 0;
+  min-width: 44px;
+  min-height: 44px;
   touch-action: none;
   user-select: none;
   cursor: grab;
 }
-[data-example="logic-proof-studio"] :is(.ps-peg, .ps-socket) {
-  display: grid;
-  place-items: center;
-  justify-items: center;
-  padding: .23rem .4rem;
-  background: transparent;
-  border: 1px solid var(--ps-edge);
+[data-example="logic-proof-studio"] :is(.ps-peg,.ps-socket) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .12rem .4rem;
+  border: 1px solid transparent;
 }
-[data-example="logic-proof-studio"] .ps-socket {
-  border: 1px dashed var(--ps-edge);
-  border-radius: 0 0 9px 9px;
-  box-shadow: inset 0 -3px var(--ps-grain);
-}
-[data-example="logic-proof-studio"] .ps-socket[data-filled=true] { border-style: solid; box-shadow: inset 0 -4px var(--ps-edge); }
-[data-example="logic-proof-studio"] .ps-peg {
-  border-top: 0;
-  border-radius: 0 0 6px 6px;
-  background: linear-gradient(105deg, #fff3, transparent 58%), var(--ps-wood);
-  box-shadow: inset 0 -4px var(--ps-grain);
-}
-[data-example="logic-proof-studio"] [data-verified=false] > .ps-peg { background: var(--ps-light); }
-[data-example="logic-proof-studio"] [data-attached=true] { box-shadow: inset 0 -4px var(--ps-edge); }
-[data-example="logic-proof-studio"] .ps-plank {
-  inline-size: 100%;
-  border: 1px solid var(--ps-edge);
-  border-radius: 3px;
-  background: repeating-linear-gradient(3deg, transparent 0 10px, #aa835c12 10px 11px), var(--ps-wood);
-  box-shadow: inset 0 -4px var(--ps-grain);
-}
+[data-example="logic-proof-studio"] .ps-socket { border-color: #89959785; border-style: dashed; border-radius: 2px; }
+[data-example="logic-proof-studio"] .ps-socket[data-filled=true] { border-style: solid; border-color: var(--ps-accent); }
+[data-example="logic-proof-studio"] .ps-peg { border-block-end-color: #89959773; }
+[data-example="logic-proof-studio"] :is(.ps-assumption,[data-verified=true]) .ps-peg { background: var(--ps-wash); border-color: #8995976d; }
+[data-example="logic-proof-studio"] [data-path=true] [data-verified=true] > .ps-tail > .ps-peg { background: var(--ps-result); }
 [data-example="logic-proof-studio"] .ps-handle {
   width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .35rem;
-  padding: .2rem .4rem;
-  border: 0;
-  background: transparent;
-  font-size: .75rem;
-}
-[data-example="logic-proof-studio"] .ps-handle > .ps-math { font-size: 1rem; }
-[data-example="logic-proof-studio"] .ps-grip {
-  inline-size: 8px;
-  block-size: 12px;
-  background: radial-gradient(ellipse, var(--ps-edge) 1px, transparent 1.5px) 0 0 / 4px 4px;
-}
-[data-example="logic-proof-studio"] .ps-formula,
-[data-example="logic-proof-studio"] .ps-composite,
-[data-example="logic-proof-studio"] .ps-meta { display: inline-flex; align-items: center; vertical-align: middle; max-width: 100%; }
-[data-example="logic-proof-studio"] .ps-formula { outline: 1px solid transparent; }
-[data-example="logic-proof-studio"] .ps-composite {
-  gap: .16em;
-  padding: .12em .19em;
-  border-inline: 1px solid #795c436b;
-  border-radius: .25em;
-}
-[data-example="logic-proof-studio"] .ps-meta {
-  border: 1px dotted currentColor;
-  color: #574361;
-  padding-inline: .14em;
-  border-radius: .22em;
-}
-[data-example="logic-proof-studio"] [data-mark="1"] { border-style: dashed; color: #275a51; }
-[data-example="logic-proof-studio"] [data-mark="2"] { border-style: double; color: #76511e; }
-[data-example="logic-proof-studio"] .ps-math { line-height: 1; white-space: nowrap; }
-[data-example="logic-proof-studio"] .ps-dowels { display: flex; gap: 3px; }
-[data-example="logic-proof-studio"] [data-slot] {
-  min-width: 44px;
-  min-height: 44px;
-  justify-content: center;
-  cursor: grab;
-  touch-action: none;
-  border-block-end: 1px dotted var(--ps-edge);
-  font-size: .8rem;
-}
-[data-example="logic-proof-studio"] .ps-chambers {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: .25rem;
-  padding: .3rem;
-  max-inline-size: 100%;
-}
-[data-example="logic-proof-studio"] .ps-room {
-  flex: 1 1 min-content;
-  display: grid;
-  align-content: start;
-  justify-items: start;
-  min-width: 116px;
-  max-width: 100%;
-  min-height: 132px;
-  padding: .3rem;
-  border: 1px solid var(--ps-edge);
-  background: #fffffa63;
-  overflow: auto;
-}
-[data-example="logic-proof-studio"] .ps-room-head { display: flex; align-items: center; gap: .3rem; }
-[data-example="logic-proof-studio"] .ps-room-pieces { min-block-size: 22px; width: 100%; }
-[data-example="logic-proof-studio"] .ps-room-socket { justify-self: center; }
-[data-example="logic-proof-studio"] .ps-kit-heading { justify-content: space-between; min-height: 44px; }
-[data-example="logic-proof-studio"] .ps-shelf {
-  block-size: 163px;
-  overflow: auto hidden;
-  overscroll-behavior-x: contain;
+  min-height: 16px;
   display: flex;
   align-items: start;
-  gap: .75rem;
-  padding: .45rem .35rem .3rem;
+  justify-content: end;
+  border-top: 1px solid var(--ps-line);
+  font-size: .69rem;
+  padding: .04rem .06rem 0;
 }
-[data-example="logic-proof-studio"] .ps-shelf > * { flex: 0 0 auto; }
-[data-example="logic-proof-studio"] .ps-readout { min-height: 3.3rem; max-width: 100%; }
-[data-example="logic-proof-studio"] .ps-notice { margin: .25rem 0; }
-[data-example="logic-proof-studio"] .ps-settings form { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
-[data-example="logic-proof-studio"] .ps-settings summary { min-height: 44px; display: list-item; }
-[data-example="logic-proof-studio"] [data-fit=yes] { outline: 2px dashed var(--ps-accent); outline-offset: 1px; }
-[data-example="logic-proof-studio"] [data-hover=yes] { outline: 3px solid var(--ps-accent); outline-offset: 1px; }
-[data-example="logic-proof-studio"] [data-hover]:not([data-hover=yes]) { outline: 2px dotted var(--ps-reject); outline-offset: 1px; }
-[data-example="logic-proof-studio"] [data-hover=scope] { outline: 4px double var(--ps-reject); }
-[data-example="logic-proof-studio"] [data-picked] { opacity: .54; outline: 2px solid var(--ps-edge); }
-[data-example="logic-proof-studio"] .ps-ghost {
-  position: fixed;
-  z-index: 12;
-  top: 0;
-  left: 0;
-  pointer-events: none;
-  opacity: .85;
-  max-width: min(280px, 65vw);
-  filter: drop-shadow(1px 4px 5px #624b3e40);
+[data-example="logic-proof-studio"] .ps-shelf .ps-handle { min-height: 17px; }
+[data-example="logic-proof-studio"] .ps-copy { position: absolute; left: 100%; top: 0; }
+[data-example="logic-proof-studio"] .ps-formula,
+[data-example="logic-proof-studio"] .ps-composite { display: inline-flex; align-items: center; vertical-align: middle; }
+[data-example="logic-proof-studio"] .ps-composite { gap: .13em; padding-inline: .13em; }
+[data-example="logic-proof-studio"] .ps-composite:not(.neg) { border-inline: 1px solid #89959764; border-radius: .22em; }
+[data-example="logic-proof-studio"] .ps-meta {
+  display: inline-block;
+  width: 1.02em;
+  height: .72em;
+  border: 1px solid #608e88;
+  border-radius: .23em;
+  background: #608e8815;
+  vertical-align: middle;
 }
-[data-example="logic-proof-studio"] .ps-preview {
-  position: fixed;
-  z-index: 13;
-  right: .8rem;
-  bottom: .8rem;
-  max-width: min(380px, 92vw);
-  overflow: hidden;
-  pointer-events: none;
-  display: flex;
+[data-example="logic-proof-studio"] [data-mark="1"] > .ps-meta,
+[data-example="logic-proof-studio"] .ps-meta[data-mark="1"] { border-color: #93815d; background: #93815d16; border-radius: 0; }
+[data-example="logic-proof-studio"] .ps-meta[data-mark="2"] { border-color: #796c96; background: #796c9616; border-style: dashed; }
+[data-example="logic-proof-studio"] .ps-formula[data-slot] { min-inline-size: 18px; min-block-size: 22px; justify-content: center; }
+[data-example="logic-proof-studio"] .ps-math { line-height: 1; white-space: nowrap; }
+[data-example="logic-proof-studio"] :is(.ps-formula-palette,.ps-formula-part,.ps-formula-target) {
+  display: inline-flex;
   align-items: center;
-  gap: .5rem;
-  padding: .3rem .5rem;
-  border: 1px solid var(--ps-accent);
-  background: var(--ps-light);
-  font-size: .85rem;
+  justify-content: center;
+  border: 1px solid #89959775;
+  border-radius: 2px;
+  padding: .07rem .23rem;
 }
-[data-example="logic-proof-studio"] [hidden] { display: none !important; }
-[data-example="logic-proof-studio"] .ps-bench[data-zoom=true] .ps-workpieces { zoom: 1.22; }
-[data-example="logic-proof-studio"] .ps-box-diagrams {
-  display: flex;
-  align-items: end;
-  gap: .25rem;
-}
-[data-example="logic-proof-studio"] .ps-box-diagram {
+[data-example="logic-proof-studio"] .ps-formula-target { border-style: dashed; }
+[data-example="logic-proof-studio"] .ps-edit-term { display: inline-flex; align-items: center; gap: .12rem; }
+[data-example="logic-proof-studio"] .ps-edit-term > :is(.ps-formula-part,.ps-formula-target) { min-height: 36px; min-width: 33px; }
+[data-example="logic-proof-studio"] .ps-formula-part[data-formula-source*="scrap:"]:focus-within { outline: 1px solid var(--ps-accent); }
+[data-example="logic-proof-studio"] :is(.ps-room,.ps-box-diagram) {
   display: grid;
   justify-items: center;
-  gap: .13rem;
-  border: 1px solid var(--ps-edge);
-  border-block-end: 0;
-  padding: .15rem .25rem;
-  font-size: .77rem;
+  align-content: start;
+  gap: .16rem;
+  border: 1px solid #89959799;
+  padding-inline: .25rem;
 }
-[data-example="logic-proof-studio"] .ps-box-diagram i { font-style: normal; font-size: .63rem; margin-left: .3rem; }
-[data-example="logic-proof-studio"] .ps-inputs .ps-socket::before,
-[data-example="logic-proof-studio"] .ps-inputs .ps-socket::after {
-  content: "";
-  position: absolute;
-  bottom: -1px;
-  width: 4px;
-  height: 11px;
-  background: var(--ps-wood);
-  border: 1px solid var(--ps-edge);
-  border-bottom: 0;
+[data-example="logic-proof-studio"] .ps-box-diagram { font-size: .73rem; }
+[data-example="logic-proof-studio"] .ps-chambers { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: center; }
+[data-example="logic-proof-studio"] .ps-room { min-width: 95px; max-width: 100%; }
+[data-example="logic-proof-studio"] .ps-room[data-folded=true] > :not(.ps-room-head) { display: none; }
+[data-example="logic-proof-studio"] .ps-room-pieces { display: flex; flex-wrap: wrap; gap: .3rem; min-height: 13px; }
+[data-example="logic-proof-studio"] .ps-fold { min-height: 44px; min-width: 44px; color: inherit; border: 0; background: transparent; cursor: pointer; }
+[data-example="logic-proof-studio"] .ps-readout { min-height: 3rem; }
+[data-example="logic-proof-studio"] .ps-notice { margin: .2rem 0 0; }
+[data-example="logic-proof-studio"] .ps-settings form { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
+[data-example="logic-proof-studio"] .ps-settings summary { min-height: 44px; display: list-item; }
+[data-example="logic-proof-studio"] [data-fit=yes] { outline: 1px dotted var(--ps-accent); outline-offset: 1px; }
+[data-example="logic-proof-studio"] [data-hover=yes] { outline: 2px solid var(--ps-accent); outline-offset: 1px; }
+[data-example="logic-proof-studio"] [data-hover]:not([data-hover=yes]) { outline: 2px dotted var(--ps-error); outline-offset: 1px; }
+[data-example="logic-proof-studio"] [data-hover=ambiguous] { outline-color: var(--ps-accent); }
+[data-example="logic-proof-studio"] [data-hover=scope] { outline-style: double; }
+[data-example="logic-proof-studio"] [data-picked] { opacity: .5; outline: 1px solid var(--ps-line); }
+[data-example="logic-proof-studio"] :is(.ps-ghost,.ps-preview) {
+  position: fixed;
+  z-index: 12;
   pointer-events: none;
 }
-[data-example="logic-proof-studio"] .ps-inputs .ps-socket::before { left: -4px; border-radius: 3px 0 0 0; }
-[data-example="logic-proof-studio"] .ps-inputs .ps-socket::after { right: -4px; border-radius: 0 3px 0 0; }
-[data-example="logic-proof-studio"] .ps-crossing {
-  align-self: end;
-  justify-self: center;
-  border-block-end: 2px solid var(--ps-edge);
+[data-example="logic-proof-studio"] .ps-ghost {
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(360px,96vw);
+  opacity: .88;
+  background: #f5f7f2d9;
 }
-[data-example="logic-proof-studio"] .ps-copy {
-  border: 0;
-  background: transparent;
-  color: var(--ps-ink);
-  min-width: 44px;
-  min-height: 44px;
-  cursor: grab;
-  touch-action: none;
-}
-[data-example="logic-proof-studio"] .ps-copy:hover { color: var(--ps-accent); }
-[data-example="logic-proof-studio"] .ps-shelf[data-palette=formulas] {
-  display: grid;
-  justify-content: start;
-  align-content: start;
-  row-gap: .18rem;
-}
-[data-example="logic-proof-studio"] .ps-shelf[data-palette=formulas] > div {
+[data-example="logic-proof-studio"] .ps-preview {
+  right: .7rem;
+  bottom: .7rem;
+  max-width: min(390px,95vw);
+  max-height: 36vh;
   display: flex;
   align-items: center;
-  gap: .28rem;
+  gap: .4rem;
+  border: 1px solid var(--ps-accent);
+  padding: .25rem .4rem;
+  background: #f1f5f0;
 }
-[data-example="logic-proof-studio"] :is(.ps-formula-palette,.ps-formula-target,.ps-mould) {
-  min-height: 44px;
-  min-width: 44px;
-  padding: .22rem .28rem;
-  border: 1px solid var(--ps-edge);
-  border-radius: .3rem;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: grab;
-  touch-action: none;
-}
-[data-example="logic-proof-studio"] .ps-formula-target { border-style: dashed; font-size: .76rem; }
-[data-example="logic-proof-studio"] .ps-mould { display: inline-flex; align-items: center; gap: .24rem; }
-[data-example="logic-proof-studio"] .ps-shelf[data-palette=formulas] .ps-formula-scraps:empty { display: none; }
-[data-example="logic-proof-studio"] .ps-bench[data-solved=true] { border-bottom-color: var(--ps-accent); }
-[data-example="logic-proof-studio"] .ps-ghost > * { transform-origin: top left; }
-[data-example="logic-proof-studio"] .ps-fold {
-  min-height: 44px;
-  min-width: 44px;
-  color: inherit;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-}
-[data-example="logic-proof-studio"] .ps-room[data-folded=true] { min-height: 0; }
-[data-example="logic-proof-studio"] .ps-room[data-folded=true] > :not(.ps-room-head) { display: none; }
-[data-example="logic-proof-studio"] .ps-tail { display: flex; justify-content: center; align-items: start; position: relative; }
-[data-example="logic-proof-studio"]:not([data-palette=formulas]) .ps-dowels { display: none; }
-[data-example="logic-proof-studio"] .ps-ghost { max-height: 225px; overflow: hidden; }
-[data-example="logic-proof-studio"] .ps-landing {
-  justify-self: stretch;
-  min-height: 44px;
-  border-block-end: 1px dotted var(--ps-grain);
-}
-[data-example="logic-proof-studio"] .ps-landing[data-fit] { outline-offset: -2px; }
-[data-example="logic-proof-studio"] .ps-tail .ps-copy { position: absolute; left: calc(100% + .1rem); top: 0; }
-[data-example="logic-proof-studio"] .ps-goal-unit { display: grid; justify-items: center; }
-[data-example="logic-proof-studio"] .ps-preview[data-inspection] {
-  overflow-x: auto;
-  pointer-events: auto;
-}
-[data-example="logic-proof-studio"] .ps-placement {
-  max-inline-size: 100%;
-  margin-inline-start: min(var(--ps-left), 24vw);
-  margin-block-start: var(--ps-top);
-}
+[data-example="logic-proof-studio"] .ps-preview[data-inspection] { overflow-x: auto; pointer-events: auto; }
+[data-example="logic-proof-studio"] [hidden] { display: none !important; }
 @media (max-width: 560px) {
-  [data-example="logic-proof-studio"] .ps-bench { height: clamp(226px, 27vh, 285px); }
-  [data-example="logic-proof-studio"] .ps-placement { margin-inline-start: min(var(--ps-left), 10vw); }
+  [data-example="logic-proof-studio"] .ps-toolbar { gap: .04rem .3rem; }
+  [data-example="logic-proof-studio"] .ps-bench { height: clamp(162px, 22vh, 213px); }
+  [data-example="logic-proof-studio"] .ps-shelf { gap: .45rem; }
 }
+[data-example="logic-proof-studio"] .ps-expressions {
+  display: grid;
+  height: 108px;
+  gap: .08rem;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+[data-example="logic-proof-studio"] :is(.ps-formula-stock,.ps-formula-scraps) {
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+  min-width: 0;
+  min-height: 49px;
+}
+[data-example="logic-proof-studio"] .ps-formula-scraps { border-inline-start: 0; padding-inline-start: 0; }
+[data-example="logic-proof-studio"] :is(.ps-formula-stock,.ps-formula-scraps) > * { flex: 0 0 auto; }
+[data-example="logic-proof-studio"] .ps-connective { display: grid; place-items: center; min-width: 23px; min-height: 36px; }
+[data-example="logic-proof-studio"] .ps-connective:hover { background: #28665f16; }
+[data-example="logic-proof-studio"] .ps-room:has([data-hover=scope]) { border-color: var(--ps-error); }
+[data-example="logic-proof-studio"] [data-key-slot] { outline: 2px solid var(--ps-accent); }
+[data-example="logic-proof-studio"] .ps-bench[data-connected=true] .ps-landing::after,
+[data-example="logic-proof-studio"] .ps-goal[data-connected=true]::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 100%;
+  border-inline-start: 1px solid var(--ps-line);
+  pointer-events: none;
+}
+[data-example="logic-proof-studio"] .ps-goal[data-connected=true]::before { height: 9px; }
+[data-example="logic-proof-studio"] .ps-bench[data-solved=true] .ps-landing::after,
+[data-example="logic-proof-studio"] .ps-goal[data-complete=true]::before { border-color: var(--ps-accent); }

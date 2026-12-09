@@ -173,3 +173,42 @@ test('式の型枠と証明は別で、論理接続は構文だけを見る', ()
   assert.deepEqual(terms.bench.edges, {});
   assert.throws(() => transaction(terms.bench, bench => connect(bench, 'f1', goalPort)), { reason: 'port' });
 });
+
+test('途中の式を入れ子にし、部分式を抜いて差し替える', () => {
+  const { bench } = transaction(newBench('free'), draft => {
+    const outer = placeExpression(draft, 'frame:and', 'tray').scrap;
+    const inner = placeExpression(draft, 'frame:or', 'tray').scrap;
+    placeExpression(draft, 'atom:A', outer + ':l');
+    placeExpression(draft, 'atom:B', inner + ':l');
+    placeExpression(draft, 'scrap:' + inner, outer + ':r');
+    assert(!concrete(expressionPiece(draft, 'scrap:' + outer)));
+    placeExpression(draft, 'atom:C', outer + ':rr');
+    assert.deepEqual(expressionPiece(draft, 'scrap:' + outer), parse('A∧(B∨C)'));
+    const pulled = placeExpression(draft, 'scrap:' + outer + ':rr', 'tray');
+    assert.deepEqual(expressionPiece(draft, 'scrap:' + pulled.scrap), parse('C'));
+    placeExpression(draft, 'atom:D', outer + ':rr');
+    const replaced = placeExpression(draft, 'atom:Q', outer + ':rr');
+    assert.equal(replaced.displaced, true);
+    assert(draft.scraps.some(part => equal(part.type, parse('D'))));
+    placeExpression(draft, 'scrap:' + outer, 'context');
+    placeExpression(draft, 'scrap:' + outer, 'goal');
+    assert.throws(() => placeExpression(draft, 'scrap:' + outer, outer + ':r'), { reason: 'cycle' });
+  });
+  assert.deepEqual(bench.goal, parse('A∧(B∨Q)'));
+  assert.deepEqual(bench.context[0].type, bench.goal);
+  assert.deepEqual(bench.edges, {});
+});
+
+test('連言除去の捨てる側と箱の仮定を、証明と独立に指定できる', () => {
+  const { bench, bindings, value: [projection, box] } = transaction(newBench('free'), draft => {
+    const projection = addBlock(draft, 'andL');
+    const box = addBlock(draft, 'arrowI');
+    placeExpression(draft, 'atom:B', 'pin:' + projection + '/Y');
+    placeExpression(draft, 'atom:C', 'pin:' + box + '/X');
+    return [projection, box];
+  });
+  assert.deepEqual(substitute(blockType(bench, bench.blocks[projection]).inputs[0].type, bindings).right, parse('B'));
+  assert.deepEqual(substitute(blockType(bench, bench.blocks[box]).inputs[0].assumption, bindings), parse('C'));
+  assert.equal(proofAt(bench, projection, bindings), null);
+  assert.equal(proofAt(bench, box, bindings), null);
+});
