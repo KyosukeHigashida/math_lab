@@ -24,15 +24,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       </div>
       <div class="lb-measures">
         <div class="lb-readings">
-          <span class="lb-reading"><i class="lb-chip lb-chip-interior"></i>内 <output aria-label="内点の数" data-reading="interior"></output></span>
-          <span class="lb-reading"><i class="lb-chip lb-chip-boundary"></i>縁 <output aria-label="境界点の数" data-reading="boundary"></output></span>
-          <span class="lb-reading"><i class="lb-chip lb-chip-area"></i>面積 <output aria-label="面積" data-reading="area"></output></span>
+          <span class="lb-reading"><i class="lb-chip lb-chip-interior"></i>内 <output aria-live="off" aria-label="内点の数" data-reading="interior"></output></span>
+          <span class="lb-reading"><i class="lb-chip lb-chip-boundary"></i>縁 <output aria-live="off" aria-label="境界点の数" data-reading="boundary"></output></span>
+          <span class="lb-reading"><i class="lb-chip lb-chip-area"></i>面積 <output aria-live="off" aria-label="面積" data-reading="area"></output></span>
         </div>
         <div class="lb-ruler" aria-hidden="true">
           <span>点の重み</span>
           <div class="lb-track"><i class="lb-segment lb-fill-interior"></i><i class="lb-segment lb-fill-boundary"></i></div>
           <span data-tex="\\text{面積}+1"></span>
           <div class="lb-track"><i class="lb-segment lb-fill-area"></i><i class="lb-segment lb-fill-offset"></i></div>
+        </div>
+        <div class="lb-weight-key" data-revealed="false">
+          <span><i class="lb-chip lb-chip-interior"></i>内の一点 <span data-tex="1"></span></span>
+          <span><i class="lb-chip lb-chip-boundary"></i>縁の一点 <span data-tex="\\tfrac{1}{2}"></span></span>
         </div>
         <div class="lb-tools" data-control-strip>
           <button type="button" class="lb-reset" data-control="quiet">はじめに戻す</button>
@@ -49,6 +53,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const pointMarks = [...root.querySelectorAll(".lb-point")];
   const measures = find(".lb-measures");
   const outputs = [...root.querySelectorAll("[data-reading]")];
+  const weightKey = find(".lb-weight-key");
   const live = find(".lb-live");
   const events = new AbortController();
   const on = (element, type, handler) => element.addEventListener(type, handler, { signal: events.signal });
@@ -82,9 +87,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return true;
   }
 
-  function announce() {
+  function announce(previous) {
     const { interior, boundary, area } = measurement;
-    live.textContent = `内側 ${interior}、境界 ${boundary}、面積 ${area}`;
+    const reveal = previous?.y === apex.y && previous.x !== apex.x && weightKey.dataset.revealed === "false";
+    if (reveal) weightKey.dataset.revealed = "true";
+    const counts = `内側 ${interior}、境界 ${boundary}、面積 ${area}`;
+    live.textContent = reveal ? `${counts}。点の重みは内側の一点を1、境界の一点を半分とします。` : counts;
   }
 
   on(handle, "pointerdown", event => {
@@ -109,7 +117,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     gesture = undefined;
     stage.dataset.dragging = "false";
     if (event.type === "pointercancel") setPoint(from);
-    if (apex !== from) announce();
+    if (apex.x !== from.x || apex.y !== from.y) announce(from);
   }
 
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) on(handle, type, finish);
@@ -117,10 +125,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key];
     if (!step || gesture) return;
     event.preventDefault();
-    if (setPoint(snapApex(apex.x + step[0], apex.y + step[1]))) announce();
+    const previous = apex;
+    if (setPoint(snapApex(apex.x + step[0], apex.y + step[1]))) announce(previous);
   });
   on(find(".lb-reset"), "click", () => {
-    if (!gesture && setPoint(START)) announce();
+    if (gesture) return;
+    weightKey.dataset.revealed = "false";
+    if (setPoint(START)) announce();
   });
 
   await math.ready;

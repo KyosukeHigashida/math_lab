@@ -199,6 +199,24 @@
   background: repeating-linear-gradient(135deg, #85776b 0 1px, #e3dbcc 1px 4px);
 }
 
+[data-example="lattice-balance"] .lb-weight-key {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .15rem 1rem;
+  margin-block: .25rem .1rem;
+  font-size: .82rem;
+}
+
+[data-example="lattice-balance"] .lb-weight-key > span {
+  display: flex;
+  align-items: center;
+  gap: .38em;
+  white-space: nowrap;
+}
+
+[data-example="lattice-balance"] .lb-weight-key[data-revealed="false"] { visibility: hidden; }
+
 [data-example="lattice-balance"] .lb-tools { justify-content: center; }
 [data-example="lattice-balance"] .lb-live {
   position: absolute;
