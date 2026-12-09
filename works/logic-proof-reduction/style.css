@@ -1,0 +1,67 @@
+[data-example="logic-proof-reduction"] {
+  --pr-ink: #363345;
+  --pr-line: #897b91;
+  --pr-fill: #ece3d5;
+  --pr-highlight: #70445e;
+}
+[data-example="logic-proof-reduction"] [data-control-strip] { display: flex; flex-wrap: wrap; gap: .4rem; }
+[data-example="logic-proof-reduction"] select { min-height: 44px; background: transparent; color: inherit; }
+[data-example="logic-proof-reduction"] .pr-stage {
+  height: clamp(305px, 44vw, 410px);
+  overflow: auto;
+  display: grid;
+  place-items: safe center;
+  color: var(--pr-ink);
+}
+[data-example="logic-proof-reduction"] ul {
+  display: flex;
+  justify-content: center;
+  gap: clamp(.25rem, 2vw, 1.2rem);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+[data-example="logic-proof-reduction"] li {
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  align-content: start;
+  gap: .5rem;
+  position: relative;
+}
+[data-example="logic-proof-reduction"] li li::before {
+  content: '';
+  height: .5rem;
+  border-inline-start: 1px solid var(--pr-line);
+  position: absolute;
+  bottom: 100%;
+}
+[data-example="logic-proof-reduction"] li[data-kind=lambda] {
+  border: 1px solid var(--pr-line);
+  padding: .4rem;
+}
+[data-example="logic-proof-reduction"] .pr-stage :is(.pr-node, button) {
+  padding: .35rem;
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  background: var(--pr-fill);
+  border: 1px solid var(--pr-line);
+  font-size: clamp(.9rem, 2vw, 1.25rem);
+}
+[data-example="logic-proof-reduction"] .pr-stage button {
+  outline: 2px solid var(--pr-highlight);
+  outline-offset: 3px;
+  cursor: pointer;
+}
+[data-example="logic-proof-reduction"] .pr-stage button:is(:hover,:focus-visible),
+[data-example="logic-proof-reduction"] [data-mark=true] {
+  outline: 3px double var(--pr-highlight);
+  outline-offset: 2px;
+}
+[data-example="logic-proof-reduction"] [data-bound=true] { border-radius: 40%; }
+[data-example="logic-proof-reduction"] .pr-readout { min-height: 130px; }
+[data-example="logic-proof-reduction"] .pr-readout p { margin-block: .25rem; }
+[data-example="logic-proof-reduction"] .pr-formula { min-height: 58px; overflow: auto; display: flex; align-items: center; }
