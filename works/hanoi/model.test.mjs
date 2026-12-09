@@ -141,6 +141,7 @@ test("往路と復路の最短距離と最短経路の本数は等しい", () =>
       const backward = shortestRoute(goal, start);
       assert.equal(forward.route.length, backward.route.length);
       assert.equal(forward.route.length - 1, shortestDistance(start, goal));
+      assert.equal(backward.route.length - 1, shortestDistance(goal, start));
       assert.equal(forward.ways, backward.ways);
     }
   }
