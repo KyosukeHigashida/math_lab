@@ -1,3 +1,4 @@
+import { playbackControl } from "../../assets/playback-control.js";
 import { advanceSparseWave, expandOctant } from './model.js';
 import { IDENTITY_257 } from './media/identity257.js';
 import { orderLaboratory, groupLaboratory } from './media/laboratory.js';
@@ -382,7 +383,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function setPause(value) {
     paused = value;
     if (paused) stopLens();
-    pause.textContent = value ? '波を進める' : '止める';
+    playbackControl(pause, value ? '波を進める' : '止める', true);
     clearTimeout(timer);
     timer = 0;
     if (!paused && !worker) schedule();

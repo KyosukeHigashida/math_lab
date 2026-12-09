@@ -61,7 +61,8 @@ export default async function ({ page, work, assert, width, browserName }) {
   await page.waitForFunction(() => document.querySelector('[data-example]').dataset.playing === 'true');
   await work.locator('[data-reset]').press('Enter');
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await checkPlayback(page, assert);
+  const observation = await checkPlayback(page, assert);
+  assert.deepEqual(observation.labels.map(change => change.label), ["一時停止", "動きを見る", "一時停止", "動きを見る"]);
   assert.equal(await center.getAttribute('transform'), first);
   assert.equal(await work.getAttribute('data-focus-mode'), '0');
   assert.equal(await amplitude(slow), 100);

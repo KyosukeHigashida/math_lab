@@ -1,3 +1,4 @@
+import { playbackControl } from "../../assets/playback-control.js";
 import { initialTrack, positionAt, segmentVelocities, changeVelocity } from "./model.js";
 
 export async function mount(root, { math = window.SiteMath } = {}) {
@@ -108,7 +109,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function pause() {
     playing = false;
     cancelAnimationFrame(frame);
-    play.textContent = "再生";
+    playbackControl(play, "再生", true);
     root.dataset.playing = "false";
   }
   function tick(now) {
@@ -174,7 +175,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (time === 1) time = 0;
     playing = true;
     previous = performance.now();
-    play.textContent = "一時停止";
+    playbackControl(play, "一時停止", true);
     root.dataset.playing = "true";
     frame = requestAnimationFrame(tick);
   }, options);

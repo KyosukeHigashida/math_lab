@@ -33,7 +33,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     <button type="button" data-undo disabled>一手戻る</button>
     <button type="button" data-save hidden>Aを残してBを歩く</button>
     <button type="button" data-restart disabled>Bを出発点に戻す</button>
-    <button type="button" data-pause aria-disabled="true">折り返しを止める</button>
+    <button type="button" data-pause aria-disabled="true">一時停止</button>
     <button type="button" data-reset>最初に戻る</button>
   </div>
   <div class="weyl-word"><span data-active-label>経路A</span> <span data-word data-tex="\\mathrm{id}"></span></div>
@@ -223,7 +223,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     frame=0;
     animation=null;
     paused=false;
-    playbackControl(pause, '折り返しを止める', false);
+    playbackControl(pause, '一時停止', false);
     root.dataset.moving='false';
     delete layer('mirrors').querySelector('[data-accepted]')?.dataset.accepted;
     svg.removeAttribute('aria-busy');
@@ -280,7 +280,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     root.dataset.moving='true';
     layer('mirrors').querySelector(`[data-mirror="${mirror}"]`).dataset.accepted='true';
     svg.setAttribute('aria-busy','true');
-    playbackControl(pause, '折り返しを止める', true);
+    playbackControl(pause, '一時停止', true);
     frame=requestAnimationFrame(animate);
   }
 
@@ -361,7 +361,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     paused=!paused;
     if(paused){cancelAnimationFrame(frame);animation.last=null;}
     else frame=requestAnimationFrame(animate);
-    playbackControl(pause, paused ? '折り返しを再開' : '折り返しを止める', true);
+    playbackControl(pause, paused ? '再開' : '一時停止', true);
   },{signal});
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden&&animation&&!paused)pause.click();
