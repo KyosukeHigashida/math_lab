@@ -1,382 +1,522 @@
-import { playbackControl } from "../../assets/playback-control.js";
-import { origin, reflect, key, center, wallCounts, galleryLength, orientation, shortestWord, trace } from './model.js';
+import { createModel, key, seededRandom, types } from './model.js';
+import { createPlate, timing } from './media/plate.js';
 
-const width=720, height=495, naturalScale=195;
-const colors=['#b16631','#317a73','#806599'];
-const pale=['#f4dcc1','#d6e9df','#e8deeb'];
-const pointList=points=>points.map(point=>point.join(',')).join(' ');
-const interpolate=(a,b,t)=>a.map((value,i)=>value+(b[i]-value)*t);
-const displayWord=word=>word.length
-  ? (word.length>18?'\\cdots ':'')+word.slice(-18).map(n=>`s_{${n}}`).join('\\,')
+const levels = { easy: [2,3], normal: [4,6], hard: [7,10], far: [11,18] };
+const newSeed = () => crypto.getRandomValues(new Uint32Array(1))[0];
+const wordTex = word => word.length
+  ? (word.length > 12 ? '\\cdots ' : '') + word.slice(-12).map(n=>`s_{${n+1}}`).join('\\,')
   : '\\mathrm{id}';
+const focused = (a,b) => Boolean(a && b && key(a) === key(b));
 
-function marker(index,x,y,fill,r=7) {
-  if(index===0) return `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
-  if(index===1) return `<path d="M${x} ${y-r*1.3}L${x+r*1.3} ${y}L${x} ${y+r*1.3}L${x-r*1.3} ${y}Z" fill="${fill}"/>`;
-  return `<rect x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" rx="1" fill="${fill}"/>`;
-}
-
-export async function mount(root, {math = window.SiteMath} = {}) {
+export async function mount(root, { math = window.SiteMath } = {}) {
   await math.ready;
-  const events = new AbortController(), signal = events.signal;
-  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const events = new AbortController(), { signal } = events;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   root.classList.add('weyl-studio');
-  root.innerHTML = `<svg class="weyl-board" viewBox="0 0 720 495" role="group" aria-label="三角形の鏡。辺にフォーカスして Enter、または 1・2・3 キーで反射できます。">
-    <g data-grid aria-hidden="true"></g><g data-past aria-hidden="true"></g>
-    <g data-paths aria-hidden="true"></g><g data-hero aria-hidden="true"></g><g data-landmarks aria-hidden="true"></g><g data-fold aria-hidden="true"></g>
-    <g data-mirrors></g>
-  </svg>
-  <p data-feedback role="status">太い辺を押すと、その辺の向こうに三角形が映ります。</p>
-  <div class="weyl-toolbar">
-    <div class="weyl-counts"><span>歩いた回数 <strong data-steps>0</strong></span><span>最短距離 <strong data-length>0</strong></span></div>
-    <button type="button" data-undo disabled>一手戻る</button>
-    <button type="button" data-save hidden>Aを残してBを歩く</button>
-    <button type="button" data-restart disabled>Bを出発点に戻す</button>
-    <button type="button" data-pause aria-disabled="true">一時停止</button>
-    <button type="button" data-reset>最初に戻る</button>
-  </div>
-  <div class="weyl-word"><span data-active-label>経路A</span> <span data-word data-tex="\\mathrm{id}"></span></div>
-  <div class="weyl-compare" data-comparison>
-    <div><span class="weyl-swatch" aria-hidden="true"></span><span data-saved-label>最初に通った道</span> <span data-first-word></span></div>
-  </div>
-  <details class="weyl-hints"><summary>次に試すこと</summary>
-    <p data-hint>辺を一つ渡ったら、同じ印の辺がどこにあるか探しましょう。</p>
-    <div class="weyl-hint-actions">
-      <button type="button" data-hint-next>次の手がかり</button>
-      <button type="button" data-witness disabled aria-pressed="false">最短の道を表示</button>
+  root.innerHTML = `
+    <header class="weyl-heading">
+      <div class="weyl-modes" role="group" aria-label="体験">
+        <button type="button" data-mode="explore" aria-pressed="true">自由探索</button>
+        <button type="button" data-mode="goal" aria-pressed="false">目的地</button>
+        <button type="button" data-mode="growth" aria-pressed="false">鑑賞</button>
+      </div>
+      <select data-type aria-label="鏡の型">${Object.entries(types).map(([id,type])=>`<option value="${id}">${type.label}</option>`).join('')}</select>
+    </header>
+    <svg class="weyl-board" role="group" aria-label="鏡の図。三辺を押すか 1・2・3 キーで渡る"></svg>
+    <div class="weyl-readout">
+      <div class="weyl-metrics" aria-label="進み具合">
+        <span><span data-label-a>歩数</span> <b data-count-a>0</b></span>
+        <span><span data-label-b>最短</span> <b data-count-b>0</b></span>
+        <span><span data-label-c>比較</span> <b data-count-c>–</b></span>
+      </div>
+      <span data-status role="status"></span>
     </div>
-  <div class="weyl-shortest" data-shortest hidden>
-    <span class="weyl-swatch" aria-hidden="true"></span><span>最短の道の一例</span> <span data-shortest-word></span>
-  </div>
-  </details>
-  <details><summary>操作と図の読み方</summary>
-      <p>丸・ひし形・四角で頂点を見分けます。向かいの鏡には同じ色を付けています。1・2・3のキーでも鏡を選べます。最短距離は、出発地と現在地を隔てる格子線の本数です。</p>
-      <div data-count-formula data-tex="0+0+0=0"></div>
+    <div class="weyl-transport" data-control-strip>
+      <button type="button" data-play aria-disabled="true"></button>
+      <button type="button" data-stop aria-disabled="true">中断</button>
+      <button type="button" data-reset>初めから</button>
+      <label class="weyl-speed"><span>速度</span><select data-speed aria-label="再生速度">
+        <option value=".55">ゆっくり</option><option value="1" selected>標準</option><option value="2">速い</option>
+      </select></label>
+    </div>
+    <div class="weyl-tools">
+      <button type="button" data-undo>一手戻る</button>
+      <button type="button" data-witness aria-pressed="false">最短の道</button>
+      <button type="button" data-zoom aria-pressed="false">全体を見る</button>
+      <button type="button" data-new-target hidden>新しい目的地</button>
+    </div>
+    <details class="weyl-settings">
+      <summary>経路比較と詳細設定</summary>
+      <div data-route-controls>
+        <div class="weyl-tools">
+          <button type="button" data-save>Aを残してBへ</button>
+          <button type="button" data-restart>Bを出発点へ</button>
+          <button type="button" data-clear>Aを消す</button>
+        </div>
+        <div class="weyl-word"><span data-word-label>経路 A</span><span data-word></span></div>
+        <div class="weyl-word"><span>保存した A</span><span data-saved-word></span></div>
+        <p>同じ角を挟む二辺を交互に渡り、逆の辺から始めた経路と比べられます。</p>
+      </div>
+      <div class="weyl-detail-row" data-goal-controls hidden>
+        <label>距離 <select data-level>
+          <option value="easy">入門 2–3手</option><option value="normal" selected>普通 4–6手</option>
+          <option value="hard">難 7–10手</option><option value="far">遠方 11–18手</option>
+        </select></label>
+        <button type="button" data-auto-compare>出発点から自動比較</button>
+      </div>
+      <div class="weyl-detail-row" data-growth-controls hidden>
+        <label>成長方式 <select data-method>
+          <option value="frontier">ランダム</option><option value="ripple">波紋</option><option value="branch">枝分かれ</option>
+        </select></label>
+      </div>
+      <label class="weyl-seed">乱数シード <input data-seed type="number" min="0" max="4294967295" step="1" placeholder="毎回抽選"></label>
     </details>`;
-  const svg=root.querySelector('svg');
-  const layer=name=>root.querySelector(`[data-${name}]`);
-  const feedback=layer('feedback'), pause=layer('pause');
-  let visited, path, word, current, revisited;
-  let saved=null, witness=null, hint=0;
-  let anchor=center(origin), scale=naturalScale;
-  let animation=null, frame=0, paused=false, disposed=false;
+  const q = name => root.querySelector(`[data-${name}]`);
+  const svg = root.querySelector('svg');
+  const plate = createPlate(svg);
+  const states = new Map();
+  let model, route, mode = 'explore';
+  let growth, run, animation, frame = 0, lastTime = null, camera, width = 850, height = 500;
+  let speed = 1, overview = false, closeGoal = false;
+  let disposed = false, lastWords = '';
+  const text = (name,value) => { if (q(name).textContent !== String(value)) q(name).textContent = value; };
+  const pressed = (name,value) => q(name).setAttribute('aria-pressed',String(value));
+  const unavailable = (name,value) => q(name).setAttribute('aria-disabled',String(value));
+  const current = () => route.path.at(-1);
+  const busy = () => Boolean(run || animation?.kind === 'fold');
+  const goal = () => mode === 'goal' ? route.target : null;
+  const seed = () => q('seed').value === '' ? newSeed() : Number(q('seed').value) >>> 0;
 
-  const plane=([u,v])=>[u+v/2,v*Math.sqrt(3)/2];
-  const project=point=>{
-    const [x,y]=plane(point), [cx,cy]=plane(anchor);
-    return [width/2+scale*(x-cx),height/2+scale*(y-cy)];
-  };
-  const centered=tile=>project(center(tile));
-  function grid() {
-    // The view shifts when the walker reaches a side of the viewport.
-    const [u,v]=anchor.map(Math.floor);
-    let lines='';
-    const radius=Math.ceil(width/scale)+2;
-    for(let i=-radius;i<=radius;i++) {
-      for (const [a,b] of [
-        [[u+i,v-radius],[u+i,v+radius]],
-        [[u-radius,v+i],[u+radius,v+i]],
-        [[u-radius,v+radius+i],[u+radius,v-radius+i]],
-      ]) {
-        lines+=`<path d="M${project(a).join(' ')}L${project(b).join(' ')}"/>`;
-      }
+  function setType(id) {
+    cancel();
+    if (!states.has(id)) {
+      const m = createModel(id);
+      states.set(id,{ model:m, path:[m.origin], word:[], tiles:new Map([[key(m.origin),m.origin]]),
+        saved:null, target:null, hint:false, wallOrigin:m.origin, auto:false });
     }
-    layer('grid').innerHTML=lines;
+    route = states.get(id);
+    model = route.model;
+    overview = closeGoal = false;
+    if (mode === 'goal' && !route.target) chooseTarget();
+    if (mode === 'growth') emptyGrowth();
+    camera = focusCamera(current());
+    camera = desiredCamera();
+    update();
   }
-
-  function motif(points, fading=false) {
-    const [a,b,c]=points;
-    const core=interpolate(interpolate(a,b,.52),c,.26);
-    const spokes=points.map((point,i)=>{
-      const p=interpolate(point,core,.16);
-      const q=interpolate(point,core,.71);
-      return `<path d="M${p.join(' ')}L${q.join(' ')}" stroke="${colors[i]}" stroke-width="4" stroke-linecap="round"/>
-        ${marker(i,...interpolate(point,core,.08),colors[i],8)}`;
-    }).join('');
-    return `<polygon points="${pointList(points)}" fill="${fading?'#fff6db':'#fffdf3'}" stroke="#607368" stroke-width="2"/>
-      ${spokes}<circle cx="${core[0]}" cy="${core[1]}" r="5" fill="#36483e"/>`;
+  function chooseTarget() {
+    const value = seed();
+    route.target = model.chooseTarget(model.origin, levels[q('level').value], seededRandom(value));
+    route.targetSeed = value;
+    route.wallOrigin = model.origin;
+    route.hint = false;
   }
-
-  function drawMirrorButtons() {
-    const active=document.activeElement?.dataset.mirror;
-    const vertices=current.map(project);
-    layer('mirrors').innerHTML=vertices.map((a,i)=>{
-      const [b,c]=vertices.filter((_,index)=>index!==i);
-      const [x,y]=interpolate(b,c,.5);
-      return `<g data-mirror="${i}" data-last-mirror="${word.at(-1)===i}" role="button" tabindex="0" aria-label="鏡 ${i} で反射">
-        <path d="M${b.join(' ')}L${c.join(' ')}" class="weyl-recent"/>
-        <path d="M${b.join(' ')}L${c.join(' ')}" class="weyl-hit"/>
-        <path d="M${b.join(' ')}L${c.join(' ')}" class="weyl-edge" stroke="${colors[i]}"/>
-        <circle cx="${x}" cy="${y}" r="13" fill="${pale[i]}" stroke="${colors[i]}" stroke-width="2"/>
-        ${marker(i,x,y,colors[i],5)}
-      </g>`;
-    }).join('');
-    if(active!==undefined)layer('mirrors').querySelector(`[data-mirror="${active}"]`)?.focus({preventScroll:true});
+  function emptyGrowth() {
+    growth = { tiles:new Map([[key(model.origin),model.origin]]), stage:0, state:'ready' };
   }
-
-  function matched() {
-    return saved && key(current)===key(saved.path.at(-1));
+  function defaultScale() {
+    return Math.min(width * .63,height * .55) / model.span;
   }
-
-  function fitPaths(paths) {
-    let left=Infinity, right=-Infinity, top=Infinity, bottom=-Infinity;
-    for(const walk of paths) {
-      for(const tile of walk) for(const vertex of tile) {
-        const [x,y]=plane(vertex);
-        left=Math.min(left,x);
-        right=Math.max(right,x);
-        top=Math.min(top,y);
-        bottom=Math.max(bottom,y);
-      }
+  function focusCamera(tile) {
+    return fit([tile,...model.neighbors(tile).map(next=>next.tile)],18);
+  }
+  function fit(tiles, margin = 36) {
+    const points = tiles.flatMap(tile=>tile.map(model.plane));
+    const x = points.map(p=>p[0]), y = points.map(p=>p[1]);
+    const left=Math.min(...x),right=Math.max(...x),top=Math.min(...y),bottom=Math.max(...y);
+    return { x:(left+right)/2, y:(top+bottom)/2,
+      s:Math.min(defaultScale(),(width-2*margin)/(right-left),(height-2*margin)/(bottom-top)) };
+  }
+  function desiredCamera() {
+    if (mode === 'growth') {
+      if (growth.state === 'ready') return focusCamera(model.origin);
+      return fit(model.shells(model.origin,timing.growth[growth.stage].radius).flat(),22);
     }
-    const cy=(top+bottom)/Math.sqrt(3);
-    anchor=[(left+right-cy)/2,cy];
-    scale=Math.min(naturalScale,(width-136)/(right-left),(height-132)/(bottom-top));
-    if(scale<88) {
-      scale=88;
-      anchor=center(current);
+    if (goal() && !closeGoal) return fit([model.origin,goal(),current(),...route.path,...(route.saved?.path ?? [])],32);
+    const comparison = [...route.path,...(route.saved?.path ?? [])];
+    if (overview) return fit(comparison);
+    if (!goal() && route.saved) {
+      const candidate=fit([...comparison,...model.neighbors(current()).map(next=>next.tile)],22);
+      if (candidate.s * model.span >= 104) return candidate;
     }
+    // The frame stays fixed during every reflection. Recenter between
+    // steps only when the next mirrors would lead out of the viewport.
+    if (camera && route.path.length>1) {
+      const wanted=focusCamera(current());
+      const margin=18;
+      const visible=model.neighbors(current()).every(({tile})=>tile.every(p=>{
+        const [x,y]=model.plane(p);
+        return Math.abs(x-camera.x)*camera.s<width/2-margin && Math.abs(y-camera.y)*camera.s<height/2-margin;
+      }));
+      if (visible && Math.abs(wanted.s-camera.s)<.01) return camera;
+    }
+    return focusCamera(current());
   }
-
-  function drawLandmarks() {
-    if(!saved) {
-      layer('landmarks').replaceChildren();
+  function beginCamera(to, next = null) {
+    if (camera.x === to.x && camera.y === to.y && camera.s === to.s || reduced.matches) {
+      camera = to;
+      next?.();
       return;
     }
-    const dot=(tile,label,style,direction,dy)=>{
-      const [x,y]=centered(tile);
-      const xs=tile.map(vertex=>project(vertex)[0]);
-      const radius=style==='weyl-match'?23:17;
-      const a=direction<0 ? Math.min(...xs)-radius-4 : Math.max(...xs)+radius+4;
-      const b=y+dy;
-      return `<path class="weyl-leader" d="M${x} ${y}L${a} ${b}"/><circle class="${style}" cx="${a}" cy="${b}" r="${radius}"/>
-        <text x="${a}" y="${b}" class="weyl-landmark">${label}</text>`;
-    };
-    const begin=dot(origin,'始','weyl-start',-1,-15);
-    const end=matched() ? dot(current,'A/B','weyl-match',1,0)
-      : dot(saved.path.at(-1),'A','weyl-end-a',-1,19)+dot(current,'B','weyl-end-b',1,0);
-    layer('landmarks').innerHTML=begin+end;
+    animation = { kind:'camera', from:camera, to, elapsed:0, duration:timing.camera, next };
+    tickSoon();
   }
-
   function draw() {
-    grid();
-    const tiles=new Map(visited);
-    for(const tile of saved?.path??[]) tiles.set(key(tile),{tile});
-    layer('past').innerHTML=[...tiles.values()].map(({tile})=>{
-      const points=tile.map(project);
-      const [x,y]=centered(tile);
-      if(x<-scale||x>width+scale||y<-scale||y>height+scale)return '';
-      return `<polygon points="${pointList(points)}" class="${key(tile)===key(origin)?'weyl-origin':'weyl-tile'}"/>`;
-    }).join('');
-    const route=(walk,css)=>`<polyline class="${css}" points="${pointList(walk.map(centered))}"/>`;
-    const previous=saved??revisited;
-    layer('paths').innerHTML=route(path,'weyl-current')
-      +(previous ? route(previous.path,'weyl-first') : '')
-      +(witness ? route(witness.path,'weyl-witness') : '');
-    layer('hero').innerHTML=motif(current.map(project));
-    drawLandmarks();
-    drawMirrorButtons();
+    const moving = animation?.kind === 'fold' ? animation : null;
+    const t = moving ? (1 - Math.cos(Math.PI * Math.min(1,moving.elapsed/moving.duration))) / 2 : 0;
+    const target = goal();
+    let shortest = null, walls = null;
+    if (route.hint && mode !== 'growth') {
+      const terminal = target ?? model.origin;
+      const origin = target ? route.wallOrigin : current();
+      const source = target ? current() : model.origin;
+      const end = target ?? current();
+      if (run?.kind!=='solve') shortest = route.witness ??= model.shortestRoute(source,end,seededRandom(0)).path;
+      const all = [ ...model.separatingWalls(origin,terminal), ...model.separatingWalls(current(),terminal) ];
+      walls = [...new Map(all.map(wall=>[wall.join(','),wall])).values()];
+    }
+    plate.paint(model,{
+      mode, tiles:mode==='growth' ? growth.tiles : route.tiles,
+      current:current(), start:model.origin, target, route:route.path, saved:route.saved, shortest, walls,
+      moves:moving?.moves ?? [], t, foldFocus:mode!=='growth' || growth.stage===0,
+      inspect:overview, locate:closeGoal, blocked:Boolean(run),
+    },camera,width,height);
+    root.dataset.motion = animation?.kind ?? 'still';
+    root.dataset.progress = moving ? t.toFixed(3) : '';
   }
-
-  const hints=[
-    '辺を一つ渡ったら、同じ印の辺がどこにあるか探しましょう。',
-    '二つの印を選び、交互に三手進んでAを保存します。Bでは、もう一方の印から始めましょう。',
-    '同じ印の辺を二度渡ったあとに「最短距離」を見てみましょう。',
-  ];
-
-  function updateInformation() {
-    const distance=galleryLength(current), previous=saved??revisited;
-    root.dataset.tile=key(current);
-    root.dataset.orientation=String(orientation(current));
-    root.dataset.visited=String(visited.size);
-    root.dataset.steps=String(word.length);
-    root.dataset.length=String(distance);
-    root.dataset.revisit=String(Boolean(revisited));
-    root.dataset.saved=String(Boolean(saved));
-    root.dataset.match=String(Boolean(matched()));
-    layer('steps').textContent=String(word.length);
-    layer('length').textContent=String(distance);
-    layer('undo').disabled=!word.length;
-    layer('save').hidden=Boolean(saved);
-    layer('save').disabled=!word.length;
-    layer('restart').disabled=!saved || !word.length;
-    layer('reset').textContent=saved?'A・Bを初期化':'最初に戻る';
-    layer('comparison').dataset.empty=String(!previous);
-    layer('active-label').textContent=saved?'実線 · 経路B':'実線 · 経路A';
-    layer('saved-label').textContent=saved?'破線 · 経路A':'破線 · 最初に通った道';
-    layer('witness').disabled=word.length===distance;
-    layer('witness').textContent=witness?'最短の道を隠す':'最短の道を表示';
-    layer('witness').setAttribute('aria-pressed',String(Boolean(witness)));
-    layer('shortest').hidden=!witness;
-    layer('hint').textContent=hints[hint];
-    layer('hint-next').textContent=hint===hints.length-1?'最初の手がかり':'次の手がかり';
-    layer('count-formula').dataset.tex=wallCounts(current).join('+')+'='+distance;
-    layer('word').dataset.tex=displayWord(word);
-    layer('first-word').dataset.tex=previous ? displayWord(previous.word) : '\\text{—}';
-    layer('shortest-word').dataset.tex=witness ? displayWord(witness.word) : '\\text{—}';
-    math.render(root);
+  function updateWords() {
+    if (!q('word').closest('details').open || mode === 'growth' || run && !run.paused) return;
+    const next = [wordTex(route.word),route.saved?wordTex(route.saved.word):null];
+    const snapshot = JSON.stringify(next);
+    if (snapshot === lastWords) return;
+    lastWords = snapshot;
+    next.forEach((tex,i)=>{
+      const field = q(i?'saved-word':'word');
+      if (tex) field.dataset.tex=tex;
+      else {
+        delete field.dataset.tex;
+        delete field.dataset.renderedTex;
+        delete field.dataset.mathState;
+        if (field.textContent!=='–') field.textContent='–';
+      }
+    });
+    if (!disposed) void math.render(q('route-controls'));
   }
-
+  function update() {
+    const growing = mode === 'growth', target = goal(), atGoal = focused(current(),target);
+    root.dataset.type = model.id;
+    root.dataset.mode = mode;
+    root.dataset.tile = key(current());
+    root.dataset.target = target ? key(target) : '';
+    root.dataset.targetSeed = target ? route.targetSeed : '';
+    root.dataset.steps = route.word.length;
+    root.dataset.remaining = target ? model.distance(current(), target) : model.distance(current());
+    root.dataset.visited = growing ? growth.tiles.size : route.tiles.size;
+    root.dataset.playback = run ? (run.paused?'paused':'playing') : 'idle';
+    root.dataset.growth = growing ? growth.state : '';
+    root.dataset.joined = String(focused(route.saved?.path.at(-1),current()));
+    root.dataset.word = route.word.join('');
+    if (growing) {
+      text('label-a','模様'); text('count-a',growth.tiles.size);
+      text('label-b','範囲'); text('count-b',timing.growth[growth.stage].radius);
+      text('label-c','段階'); text('count-c',growth.stage+1);
+    } else {
+      text('label-a','歩数'); text('count-a',route.word.length);
+      text('label-b','最短'); text('count-b',target ? model.distance(model.origin,target) : model.distance(current()));
+      text('label-c',target ? (atGoal?'余分':'残り') : '比較');
+      text('count-c',target ? (atGoal ? route.word.length-model.distance(model.origin,target) : root.dataset.remaining)
+        : route.saved?.word.length ?? '–');
+    }
+    const status = growing ? (growth.state==='done'?'観察範囲を敷き詰めました':'') :
+      (atGoal ? '目的地に到着' : root.dataset.joined==='true' ? 'AとBの模様が重なりました' : '');
+    text('status',run?'':status);
+    const playLabel = run ? (run.paused?'再開':'一時停止')
+      : growing ? (growth.state==='done'?'もう一度':'成長を見る') : '自動ソルブ';
+    text('play',playLabel);
+    unavailable('play',!run && (mode==='explore'||atGoal));
+    unavailable('stop', !busy());
+    unavailable('undo', growing || busy() || route.word.length===0);
+    unavailable('save', busy() || route.word.length===0);
+    unavailable('restart',busy() || !route.saved || route.word.length===0);
+    unavailable('clear',busy() || !route.saved);
+    unavailable('auto-compare',busy() || (!atGoal && !route.saved));
+    unavailable('witness',growing || busy());
+    unavailable('zoom',growing || busy());
+    pressed('witness',route.hint && !growing);
+    pressed('zoom',goal() ? closeGoal : overview);
+    text('zoom',goal() ? (closeGoal?'全体を見る':'足もとへ') : (overview?'足もとへ':'全体を見る'));
+    text('word-label',route.saved?'経路 B':'経路 A');
+    updateWords();
+    draw();
+  }
+  function tickSoon() {
+    if (!frame && !disposed && (animation || run) && !run?.paused) frame = requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    frame = 0;
+    const elapsed=lastTime===null?0:Math.min(48,now-lastTime);
+    lastTime=now;
+    if (animation) {
+      const item = animation;
+      item.elapsed += elapsed * (run ? speed : 1);
+      const fraction = Math.min(1,item.elapsed/item.duration);
+      if (item.kind==='camera') {
+        const smooth = fraction*fraction*(3-2*fraction);
+        camera=Object.fromEntries(['x','y','s'].map(k=>[k,item.from[k]+(item.to[k]-item.from[k])*smooth]));
+      }
+      if (fraction === 1) { animation = null; item.next?.(); }
+      draw();
+    } else if (run) {
+      run.rest -= elapsed * speed;
+      if (run.rest <= 0) advanceRun();
+    }
+    if (!run && !animation) lastTime=null;
+    tickSoon();
+  }
+  function fold(moves, duration, next) {
+    if (reduced.matches) { next(); return; }
+    animation = { kind:'fold', moves, duration, elapsed:0, next };
+    draw();
+    tickSoon();
+  }
+  function commit(move) {
+    route.path.push(move.tile);
+    route.word.push(move.side);
+    route.tiles.set(key(move.tile),move.tile);
+    route.witness=null;
+  }
+  function reflect(side) {
+    if (mode==='growth' || busy() || overview) return;
+    if (animation) { camera=animation.to; animation=null; }
+    const parent = current(), tile = model.reflect(parent,side);
+    fold([{parent,tile,side}],timing.fold,()=>{
+      commit({ tile,side });
+      update();
+      beginCamera(desiredCamera());
+    });
+    update();
+  }
   function cancel() {
     cancelAnimationFrame(frame);
     frame=0;
+    lastTime=null;
     animation=null;
-    paused=false;
-    playbackControl(pause, '一時停止', false);
-    root.dataset.moving='false';
-    delete layer('mirrors').querySelector('[data-accepted]')?.dataset.accepted;
-    svg.removeAttribute('aria-busy');
-    layer('fold').replaceChildren();
+    run=null;
   }
-
-  function visit(tile,index) {
-    const id=key(tile), first=visited.get(id);
-    if(!first) visited.set(id,{tile,index});
-    return first;
-  }
-
-  function previousRoute(first) {
-    if(!first) return null;
-    return {word:word.slice(0,first.index),path:path.slice(0,first.index+1)};
-  }
-
-  function commit(next, mirror) {
+  function stop() {
+    if (run?.kind==='growth') { growth.state='interrupted'; growth.front=null; }
     cancel();
-    current=next;
-    word=[...word,mirror];
-    path=[...path,current];
-    revisited=previousRoute(visit(current,word.length));
-    witness=null;
-    const visible=current.map(project).every(([x,y])=>x>=55&&x<=width-55&&y>=52&&y<=height-52);
-    if(!visible) fitPaths(saved?[saved.path,path]:[path]);
-    draw();
-    updateInformation();
-    const result = matched() ? 'AとBは同じ三角形に着きました。'
-      : revisited ? '同じ三角形に戻りました。' : '点線は使った鏡です。';
-    if (feedback.textContent !== result) feedback.textContent = result;
+    update();
   }
-
-  function animate(timestamp) {
-    const turn=animation;
-    if(!turn||paused||disposed)return;
-    if(turn.last!==null)turn.elapsed+=Math.min(60,timestamp-turn.last);
-    turn.last=timestamp;
-    const fraction=Math.min(1,turn.elapsed/540);
-    const t=(1-Math.cos(Math.PI*fraction))/2;
-    const projected=current.map((point,i)=>project(interpolate(point,turn.next[i],t)));
-    const [b,c]=current.filter((_,index)=>index!==turn.mirror).map(project);
-    layer('fold').innerHTML=motif(projected,true)+
-      `<path d="M${b.join(' ')}L${c.join(' ')}" stroke="${colors[turn.mirror]}" stroke-width="8" stroke-linecap="round"/>`;
-    if(fraction===1)commit(turn.next,turn.mirror);
-    else frame=requestAnimationFrame(animate);
+  function restartPath() {
+    route.path=[model.origin]; route.word=[]; route.wallOrigin=model.origin; route.witness=null;
   }
-
-  function crossMirror(mirror) {
-    if(animation||disposed)return;
-    const next=reflect(current,mirror);
-    if(motion.matches){commit(next,mirror);return;}
-    animation={next,mirror,last:null,elapsed:0};
-    root.dataset.moving='true';
-    layer('mirrors').querySelector(`[data-mirror="${mirror}"]`).dataset.accepted='true';
-    svg.setAttribute('aria-busy','true');
-    playbackControl(pause, '一時停止', true);
-    frame=requestAnimationFrame(animate);
-  }
-
-  function restore(activeWord, activePath) {
-    cancel();
-    word=activeWord;
-    path=activePath;
-    current=path.at(-1);
-    visited=new Map();
-    revisited=null;
-    witness=null;
-    for(let index=0;index<path.length-1;index++) visit(path[index],index);
-    revisited=previousRoute(visit(current,path.length-1));
-    fitPaths(saved?[saved.path,path]:[path]);
-    draw();
-    updateInformation();
-  }
-
   function reset() {
-    saved=null;
-    hint=0;
-    restore([],[origin]);
-    feedback.textContent='太い辺を押すと、その辺の向こうに三角形が映ります。';
-  }
-
-  function restartB() {
-    restore([],[origin]);
-    feedback.textContent='破線は残したA。出発点から、別の辺を選んでBを歩きましょう。';
-    layer('mirrors').querySelector('[data-mirror]')?.focus({preventScroll:true});
-  }
-
-  layer('save').addEventListener('click',()=>{
-    if(animation||saved||!word.length)return;
-    saved={word,path};
-    restartB();
-  },{signal});
-  layer('restart').addEventListener('click',restartB,{signal});
-  layer('undo').addEventListener('click',()=>{
-    if(!word.length)return;
-    restore(word.slice(0,-1),path.slice(0,-1));
-    feedback.textContent='一手戻りました。ここから別の辺へ進めます。';
-  },{signal});
-  layer('hint-next').addEventListener('click',()=>{
-    hint=(hint+1)%hints.length;
-    updateInformation();
-  },{signal});
-  layer('witness').addEventListener('click',()=>{
-    if(animation)return;
-    if(witness) witness=null;
-    else {
-      const shortest=shortestWord(current);
-      witness={word:shortest,path:trace(shortest)};
-      fitPaths(saved?[saved.path,path,witness.path]:[path,witness.path]);
-      feedback.textContent=shortest.length
-        ? '細い点線は、必要な壁だけを越える道の一例です。'
-        : '現在地は出発点です。最短の道は、鏡を一つも渡りません。';
+    cancel();
+    overview=closeGoal=false;
+    if (mode==='growth') { startGrowth(); return; }
+    restartPath();
+    if (mode==='explore') {
+      route.tiles=new Map([[key(model.origin),model.origin]]);
+      route.saved=null;
     }
+    route.hint=false;
+    camera=focusCamera(model.origin);
+    camera=desiredCamera();
+    update();
+  }
+  function saveRoute() {
+    route.saved={ path:[...route.path], word:[...route.word] };
+    restartPath();
+    update();
+    beginCamera(desiredCamera());
+  }
+  function startSolve() {
+    cancel();
+    route.wallOrigin=current();
+    route.hint=true;
+    route.witness=null;
+    overview=closeGoal=false;
+    const value=seed();
+    run={kind:'solve',random:seededRandom(value),rest:0,paused:false};
+    root.dataset.runSeed=value;
+    update();
+    beginCamera(desiredCamera());
+    tickSoon();
+  }
+  function startGrowth() {
+    emptyGrowth();
+    const value=seed();
+    growth.front=model.growth(seededRandom(value),q('method').value);
+    growth.state='growing';
+    root.dataset.runSeed=value;
+    camera=focusCamera(model.origin);
+    run={kind:'growth',rest:0,paused:false};
+    update();
+    tickSoon();
+  }
+  function advanceRun() {
+    if (run.kind==='solve') {
+      const parent=current(), step=model.shortestStep(parent,goal(),run.random);
+      if (!step) { run=null; update(); return; }
+      fold([{parent,...step}],timing.solveFold,()=>{
+        commit(step);
+        run.rest=reduced.matches?0:timing.solveRest;
+        update();
+      });
+      return;
+    }
+    const phase=timing.growth[growth.stage], moves=[], occupied=new Set();
+    const vertices = next => [...next.parent,...next.tile].map(p=>p.join(','));
+    for (let i=0;i<phase.batch;i++) {
+      const next=growth.front.next(phase.radius,next=>vertices(next).every(id=>!occupied.has(id)));
+      if (!next) break;
+      moves.push(next);
+      for (const id of vertices(next)) occupied.add(id);
+    }
+    if (moves.length) {
+      fold(moves,phase.fold,()=>{
+        for (const move of moves) growth.tiles.set(key(move.tile),move.tile);
+        run.rest=reduced.matches?0:phase.rest;
+        update();
+      });
+      return;
+    }
+    if (growth.stage+1===timing.growth.length) {
+      growth.state='done';
+      run=null;
+      update();
+      return;
+    }
+    growth.stage++;
+    update();
+    beginCamera(desiredCamera());
+  }
+  function pause() {
+    if (!run) return;
+    run.paused=true;
+    cancelAnimationFrame(frame);
+    frame=0;
+    lastTime=null;
+    update();
+  }
+  function togglePlay() {
+    if (run) {
+      if (!run.paused) { pause(); return; }
+      run.paused=false;
+      update();
+      tickSoon();
+    } else if (mode==='growth') startGrowth();
+    else if (mode==='goal' && !focused(current(),goal())) startSolve();
+  }
+  function switchMode(next) {
+    if (mode===next) return;
+    cancel();
+    mode=next;
+    overview=closeGoal=false;
+    if (next==='growth') emptyGrowth();
+    if (next==='goal' && !route.target) chooseTarget();
+    route.witness=null;
+    route.hint=false;
+    root.querySelectorAll('[data-mode][aria-pressed]').forEach(item=>{
+      item.setAttribute('aria-pressed',String(item.dataset.mode===mode));
+    });
+    q('new-target').hidden=mode!=='goal';
+    q('route-controls').hidden=mode==='growth';
+    q('goal-controls').hidden=mode!=='goal';
+    q('growth-controls').hidden=mode!=='growth';
+    camera=focusCamera(model.origin);
+    camera=desiredCamera();
+    update();
+  }
+  function resize() {
+    const box=svg.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    if (width===box.width && height===box.height) return;
+    width=box.width; height=box.height;
+    svg.setAttribute('viewBox',`0 0 ${width} ${height}`);
+    if (animation?.kind==='camera') {
+      camera=desiredCamera();
+      animation=null;
+    } else camera=desiredCamera();
     draw();
-    updateInformation();
-  },{signal});
+  }
 
-  layer('mirrors').addEventListener('click',event=>{
-    const button=event.target.closest('[data-mirror]');
-    if(button)crossMirror(Number(button.dataset.mirror));
+  const commands = {
+    play:togglePlay, stop, reset,
+    undo() {
+      route.path.pop(); route.word.pop(); route.witness=null;
+      update(); beginCamera(desiredCamera());
+    },
+    restart() { restartPath(); update(); beginCamera(desiredCamera()); },
+    save:saveRoute,
+    clear() { route.saved=null; update(); beginCamera(desiredCamera()); },
+    witness() { route.hint=!route.hint; route.witness=null; update(); },
+    zoom() {
+      if (goal()) closeGoal=!closeGoal;
+      else overview=!overview;
+      update(); beginCamera(desiredCamera());
+    },
+    'new-target'() { cancel(); chooseTarget(); route.witness=null; update(); beginCamera(desiredCamera()); },
+    'auto-compare'() {
+      if (focused(current(),goal())) saveRoute();
+      else restartPath();
+      startSolve();
+    },
+  };
+  root.addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    if (button?.dataset.mode) { switchMode(button.dataset.mode); return; }
+    if (button) {
+      if (button.getAttribute('aria-disabled')==='true') return;
+      const action=Object.keys(commands).find(name=>button.hasAttribute(`data-${name}`));
+      if (action) commands[action]();
+      return;
+    }
+    if (!svg.contains(event.target) || busy() || mode==='growth' || overview) return;
+    const mirror=event.target.closest('[data-mirror]');
+    if (!mirror) return;
+    // Transparent strokes overlap on small screens. Compare screen-space
+    // distances to the three segments instead of relying on SVG paint order.
+    const distanceTo = candidate=>{
+      const path=candidate.querySelector('.plate-hit');
+      const matrix=path.getScreenCTM();
+      const [a,b]=[0,path.getTotalLength()].map(s=>path.getPointAtLength(s).matrixTransform(matrix));
+      const dx=b.x-a.x,dy=b.y-a.y;
+      const t=Math.min(1,Math.max(0,((event.clientX-a.x)*dx+(event.clientY-a.y)*dy)/(dx*dx+dy*dy)));
+      return Math.hypot(event.clientX-a.x-t*dx,event.clientY-a.y-t*dy);
+    };
+    const nearest=[...svg.querySelectorAll('[data-mirror]')].sort((a,b)=>distanceTo(a)-distanceTo(b))[0];
+    reflect(Number(nearest.dataset.mirror));
   },{signal});
   root.addEventListener('keydown',event=>{
-    const button=event.target.closest('[data-mirror]');
-    if(button&&['Enter',' '].includes(event.key)){
-      event.preventDefault();
-      crossMirror(Number(button.dataset.mirror));
-    }else if(['1','2','3'].includes(event.key)&&!event.altKey&&!event.ctrlKey&&!event.metaKey){
-      event.preventDefault();
-      crossMirror(Number(event.key)-1);
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('select,input')) return;
+    const mirror=event.target.closest('[data-mirror]');
+    if (mirror && ['Enter',' '].includes(event.key)) {
+      event.preventDefault(); reflect(Number(mirror.dataset.mirror));
+    } else if (/^[123]$/.test(event.key)) {
+      event.preventDefault(); reflect(Number(event.key)-1);
     }
   },{signal});
-  pause.addEventListener('click',()=>{
-    if(!animation)return;
-    paused=!paused;
-    if(paused){cancelAnimationFrame(frame);animation.last=null;}
-    else frame=requestAnimationFrame(animate);
-    playbackControl(pause, paused ? '再開' : '一時停止', true);
-  },{signal});
-  document.addEventListener('visibilitychange',()=>{
-    if(document.hidden&&animation&&!paused)pause.click();
-  },{signal});
-  motion.addEventListener('change',()=>{
-    if(motion.matches&&animation)commit(animation.next,animation.mirror);
-  },{signal});
-  layer('reset').addEventListener('click',reset,{signal});
-  reset();
-  await math.render(root);
+  q('type').addEventListener('change',()=>setType(q('type').value),{signal});
+  q('speed').addEventListener('change',()=>{ speed=Number(q('speed').value); },{signal});
+  root.querySelector('details').addEventListener('toggle',updateWords,{signal});
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden)pause(); },{signal});
+  const observer=new IntersectionObserver(([entry])=>{
+    if(!entry.isIntersecting && run?.kind==='growth') pause();
+  });
+  const sizeObserver=new ResizeObserver(resize);
+  setType('A2');
+  resize();
+  observer.observe(svg);
+  sizeObserver.observe(svg);
   root.dataset.ready='true';
-  return {destroy(){
+  return ()=>{
     disposed=true;
     cancel();
+    observer.disconnect();
+    sizeObserver.disconnect();
     events.abort();
-    root.replaceChildren();
     delete root.dataset.ready;
-  }};
+    root.replaceChildren();
+  };
 }
