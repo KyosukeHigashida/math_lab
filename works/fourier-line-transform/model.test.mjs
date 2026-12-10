@@ -43,3 +43,12 @@ test('逆変換の格子重み、窓幅への収束、矩形の端点平均',()=
     assert(error(b,exact)<=error(a,exact)+.0001);
   }
 });
+
+test('長周期でも幅の狭い函数と矩形の跳びを分解して積分する',()=>{
+  for(const kind of ['gaussian','box','tent']){
+    const p={kind,center:1.37,width:.43,modulation:-.48},L=192,xi=120*tau/L;
+    const result=forward(xi,L,p),numerical=cumulative(result.terms).at(-1);
+    assert(error(numerical,density(xi,p))<.00045);
+    assert(result.dx<=p.width/14+1e-12);
+  }
+});

@@ -28,15 +28,34 @@ export function grid(L,cutoff=5,continuousStep=.055) {
   const count=Math.floor(cutoff/step+1e-12);
   return {step,points:Array.from({length:2*count+1},(_,j)=>(j-count)*step)};
 }
-export function forward(xi,L,parameters,count=384){
-  const limit=L===Infinity?Math.max(8,Math.abs(parameters.center)+9*parameters.width):L/2;
-  const dx=2*limit/count;
-  const terms=Array.from({length:count},(_,j)=>{
-    const x=-limit+(j+.5)*dx;
-    const z=periodic(x,L,parameters);
-    return {x,z,rotated:mul(z,cis(-xi*x)),weight:dx};
-  });
-  return {terms,dx,cutoff:limit};
+export function forward(xi,L,parameters,count=384) {
+  const {kind,center,width}=parameters;
+  const limit=L===Infinity?Math.max(8,Math.abs(center)+9*width):L/2;
+  const dx=Math.min(2*limit/count,width/14,.08);
+  // For compact support put each jump or corner on a cell boundary. Otherwise
+  // a coarse cell can move part of a jump as the period or centre changes.
+  const breaks=[-limit,limit];
+  if(kind==='box'||kind==='tent'){
+    const knots=kind==='box'?[center-width,center+width]:[center-width,center,center+width];
+    for(const knot of knots){
+      const nearest=L===Infinity?knot:knot-L*Math.round(knot/L);
+      if(nearest>-limit&&nearest<limit)breaks.push(nearest);
+    }
+    breaks.sort((a,b)=>a-b);
+  }
+  const terms=[];
+  let step=0;
+  for(let part=1;part<breaks.length;part++){
+    const left=breaks[part-1],span=breaks[part]-left,divisions=Math.max(1,Math.ceil(span/dx));
+    const weight=span/divisions;
+    step=Math.max(weight,step);
+    for(let j=0;j<divisions;j++){
+      const x=left+(j+.5)*weight;
+      const z=periodic(x,L,parameters);
+      terms.push({x,z,rotated:mul(z,cis(-xi*x)),weight});
+    }
+  }
+  return {terms,dx:step,cutoff:limit};
 }
 export function inverse(x,L,parameters,cutoff=12,continuousStep=.05){
   const {step,points}=grid(L,cutoff,continuousStep);

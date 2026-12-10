@@ -36,7 +36,7 @@ export async function mount(root) {
     root.dataset.spacing=String(tau/period());root.dataset.step=String(stage);
     const L=period(), dx=calculation.dx??calculation.step;
     const sample=direction==='forward'?`ξ = ${nearest(xi,L).toFixed(2)}`:`x = ${x.toFixed(2)}`;
-    message.textContent=`${L===Infinity?'連続式の描画':`周長 ${L} · Δξ = ${(tau/L).toFixed(3)}`} · ${sample} · ${direction==='forward'?'Δx':'刻み'} ${dx.toFixed(3)} · 窓 ±${calculation.cutoff.toFixed(1)} · 終点 ${complex(calculation.points.at(-1))}`;
+    message.textContent=`${L===Infinity?'連続式の描画':`周長 ${L} · Δξ = ${(tau/L).toFixed(3)}`} · ${sample} · ${direction==='forward'?'最大 Δx':'刻み'} ${dx.toFixed(3)} · 窓 ±${calculation.cutoff.toFixed(1)} · 終点 ${complex(calculation.points.at(-1))}`;
     get('[data-spectrum]').textContent=coeff&&L!==Infinity?'級数係数':'密度';
     get('[data-spectrum]').setAttribute('aria-pressed',String(coeff&&L!==Infinity));
     get('[data-spectrum]').disabled=L===Infinity;
@@ -162,10 +162,12 @@ export async function mount(root) {
       const end=chain[drawn];
       ink+=arrow(origin,end,q,'scale','data-result')+dot(tip(origin,end,q),3,'handle scale');
     }else{
-      const terms=calculation.terms, stride=Math.ceil(terms.length/23);
-      for(let j=0;j<terms.length;j+=stride){
-        const term=terms[j];
-        const p=direction==='forward'?px(clamp(term.x,-limit,limit)):freq(clamp(term.x,-spanF,spanF));
+      const terms=calculation.terms, visible=direction==='forward'?limit:spanF;
+      const indices=terms.flatMap((term,j)=>Math.abs(term.x)<=visible?[j]:[]);
+      const stride=Math.max(1,Math.ceil(indices.length/35));
+      for(let i=0;i<indices.length;i+=stride){
+        const j=indices[i],term=terms[j];
+        const p=direction==='forward'?px(term.x):freq(term.x);
         const angle=(direction==='forward'?-nearest(xi,L)*term.x:x*term.x)*rotation;
         const z=mul(term.z,cis(angle));
         const endpoint=tip(origin,chain[j],q);
