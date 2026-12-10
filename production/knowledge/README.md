@@ -17,7 +17,7 @@
 
 - 直接操作、本文の順序、途中フレームの安定は、制作指示・原則・批評に繰り返し現れる。必須条件の照合にはAGENTSとリンク先の仕様、実装可能な検査には生成器・テスト、造形の判断には対象版のレビューを使う。対象版に結び付く知見は元の記録に残す。
 - [公開UX指示書](https://github.com/KyosukeHigashida/math_lab/blob/594d523dc3bfcc8bee1752f0d3a20b5643ba46f3/production/2026-12-08-ux-implementation-brief.md) は別ブランチにある当時の30作品の観察で、全体試験を要求した個別指示。現在の通常の作品修正では [検証仕様](../../docs/WORK_VALIDATION.md) とActionsが作品単位・カタログ・全体を選ぶ。未マージの [PR #48](https://github.com/KyosukeHigashida/math_lab/pull/48) にも安定性の草案がある。現行の§10の根拠にはmainの規約を参照する。
-- 既存の通常制作は検証後のPRマージと公開までを扱う。今回追加する `math-cycle` はレビュー用PRまでの工程。適用範囲を [AGENTS.md](../../AGENTS.md) に明記した。CI・本番設定は既存のまま。
+- `math-cycle` は [Atelier運用](../../docs/ATELIER.md) に従う。一般公開は作者による作品単位の承認を必要とする。
 - [スライドパズル #62](https://github.com/KyosukeHigashida/math_lab/pull/62) と [#64](https://github.com/KyosukeHigashida/math_lab/pull/64)、[交通流 #65](https://github.com/KyosukeHigashida/math_lab/pull/65) と [#66](https://github.com/KyosukeHigashida/math_lab/pull/66) は仕様と制作を別PRでたどれる。[鏡 #63](https://github.com/KyosukeHigashida/math_lab/pull/63) と [#67](https://github.com/KyosukeHigashida/math_lab/pull/67) では距離18・象嵌から距離100・素地に更新された。旧記録の条件は当時の版に有効。
 - [論理シリーズ #68](https://github.com/KyosukeHigashida/math_lab/pull/68) で作品境界を明文化。[証明の工房 #74](https://github.com/KyosukeHigashida/math_lab/pull/74) から [#81](https://github.com/KyosukeHigashida/math_lab/pull/81) には操作と造形の再設計が複数回ある。現行仕様を探すときは追加資料を実装・PRと照合する。後の仕様が以前の数理的・造形的主張を全面的に承認したとは扱わない。
 

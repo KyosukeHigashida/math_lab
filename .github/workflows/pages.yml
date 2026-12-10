@@ -2,7 +2,7 @@ name: Validate math_lab and prepare Pages
 
 on:
   push:
-    branches: [main, 'bootstrap/**']
+    branches: [main, develop, 'bootstrap/**']
   pull_request:
   schedule:
     - cron: '23 17 * * *'
@@ -12,14 +12,21 @@ on:
         description: Run full validation and publish the selected main commit
         type: boolean
         default: false
+      approved_sha:
+        description: Exact main SHA approved by the author for manual publication
+        type: string
+        required: false
 
 permissions:
   contents: read
 
+env:
+  MATH_LAB_VALIDATION: ${{ (github.ref == 'refs/heads/develop' || github.base_ref == 'develop') && 'develop' || 'production' }}
+
 # Serialize production runs so an older run cannot replace a newer publication.
 # PRs, nightly tests, and validation-only runs use their own groups.
 concurrency:
-  group: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)) && 'math-lab-pages' || format('math-lab-validation-{0}', github.run_id) }}
+  group: ${{ github.ref == 'refs/heads/main' && vars.PRODUCTION_APPROVALS_ENABLED == 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish && github.event.sender.id == github.repository_owner_id && inputs.approved_sha == github.sha)) && 'math-lab-pages' || format('math-lab-validation-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:
@@ -28,16 +35,27 @@ jobs:
     permissions:
       contents: read
       deployments: read
+      actions: read
     outputs:
       mode: ${{ steps.scope.outputs.mode }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           cache: npm
+      - name: Require author and exact SHA for manual publication
+        if: github.event_name == 'workflow_dispatch' && inputs.publish
+        env:
+          AUTHORIZED: ${{ github.ref == 'refs/heads/main' && github.event.sender.id == github.repository_owner_id && inputs.approved_sha == github.sha && vars.PRODUCTION_APPROVALS_ENABLED == 'true' }}
+        run: |
+          [[ "$AUTHORIZED" == true ]] || { echo "::error::Publication requires an enabled protected environment, the author, main and its approved SHA."; exit 1; }
+      - name: Reject prototype markers on production-bound builds
+        if: env.MATH_LAB_VALIDATION != 'develop'
+        run: node --input-type=module -e 'import { assertProductionWorks } from "./scripts/atelier-records.mjs"; assertProductionWorks("works");'
       - name: Select validation scope
         id: scope
         env:
@@ -56,6 +74,11 @@ jobs:
               fi
             fi
             echo "Published baseline: ${DIFF_BASE:-unavailable; full validation}"
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/develop ]]; then
+            if [[ ! "$DIFF_BASE" =~ ^[0-9a-f]{40}$ ]] || ! previous=$(gh api               "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/runs?branch=develop&event=push&head_sha=$DIFF_BASE&status=success&per_page=1"               --jq '.workflow_runs[0].id // empty') || [[ -z "$previous" ]]; then
+              DIFF_BASE=""
+            fi
           fi
           node scripts/validation-scope.mjs "$DIFF_BASE"
       - run: npm ci
@@ -78,7 +101,7 @@ jobs:
           time npm run build
           time node scripts/check-catalog.mjs
       - uses: actions/upload-pages-artifact@v3
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+        if: github.ref == 'refs/heads/main' && vars.PRODUCTION_APPROVALS_ENABLED == 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish && github.event.sender.id == github.repository_owner_id && inputs.approved_sha == github.sha))
         with:
           path: dist
 
@@ -124,7 +147,7 @@ jobs:
 
   deploy:
     # A skipped full-browser job is expected for scoped runs. Use the aggregate gate.
-    if: ${{ !cancelled() && needs.check.result == 'success' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)) }}
+    if: ${{ !cancelled() && needs.check.result == 'success' && github.ref == 'refs/heads/main' && vars.PRODUCTION_APPROVALS_ENABLED == 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish && github.event.sender.id == github.repository_owner_id && inputs.approved_sha == github.sha)) }}
     needs: check
     runs-on: ubuntu-24.04
     permissions:
