@@ -19,6 +19,7 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 
   const previous = await q('particle="0"').getAttribute('cx');
+  const edge = Number(await q('particle="2"').getAttribute('cx'));
   await record();
   await timeline(3).press('Enter');
   await page.waitForFunction(() => {
@@ -27,7 +28,9 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   });
   assert.equal(await field('time'), '0');
   assert.equal(await footprint.count(), 3);
-  assert.notEqual(await q('particle="2"').getAttribute('cx'), await q('particle="1"').getAttribute('cx'));
+  const moved = Number(await q('particle="2"').getAttribute('cx'));
+  assert(moved > edge);
+  assert(moved < Number(await q('particle="1"').getAttribute('cx')));
   await complete();
   assert.equal(await q('particle="0"').getAttribute('cx'), previous);
   assert.equal(await q('cell="2,0"').count(), 1);
@@ -61,6 +64,8 @@ export default async function ({ page, work, assert, width, browserName, checkBa
     assert.equal(await field('time'), '-1');
   }
   const neutral = await q('chances').getAttribute('aria-label');
+  await q('weight').selectOption('.5');
+  assert.notEqual(await q('chances').getAttribute('aria-label'), neutral);
   await q('weight').selectOption('2');
   assert.notEqual(await q('chances').getAttribute('aria-label'), neutral);
   assert.equal(await field('heights'), specimen.join(','));
@@ -74,6 +79,11 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   const picked = reference.find(state => state.heights.join() === sample);
   assert.deepEqual(picked.shapes.slice(0, 3), initial.shapes.slice(0, 3));
   assert.equal(await field('phase'), '1.000');
+  await q('draw').press('Enter');
+  assert.equal(await field('draws'), '2');
+  const second = await field('heights');
+  const continued = reference.find(state => state.heights.join() === second);
+  assert.deepEqual(continued.shapes.slice(0, 4), picked.shapes.slice(0, 4));
   await q('reset').press('Enter');
   await q('weight').selectOption('2');
   await q('draw').press('Enter');
