@@ -8,6 +8,12 @@
   "tags": ["平面分割", "順序イデアル", "ハッセ図", "分配束"],
   "prerequisites": ["箱を数える"],
   "status": "complete",
+  "aiValidation": {
+    "status": "partial",
+    "date": "2026-12-11",
+    "revision": "5bf6a4ac47c9df09dd49e62c70b5e7643ce80ee1",
+    "note": "数学試験3件、Chromium 1360px・390px、タッチ相当、キーボード、動き軽減、外周透過を検証。Firefoxの固定版はCDNのHTTP 403で取得できず、ローカルでは未確認。"
+  },
   "exhibition": { "id": "crystals-of-chance", "order": 2 },
   "introduction": "箱を一つ積むと、この山は配置の地図でどこへ移るでしょうか。",
   "interpretation": [
