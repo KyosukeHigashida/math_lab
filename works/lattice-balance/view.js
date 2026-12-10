@@ -1,3 +1,4 @@
+import { mountStudio } from "./media/studio.js";
 import { BASE, GRID, LIMITS, START, measureTriangle, snapApex } from "./model.js";
 
 const FRAME = { width: 536, height: 288, left: 48, bottom: 258, step: 44 };
@@ -31,7 +32,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <div class="lb-ruler" aria-hidden="true">
           <span>点の重み</span>
           <div class="lb-track"><i class="lb-segment lb-fill-interior"></i><i class="lb-segment lb-fill-boundary"></i></div>
-          <span data-tex="\\text{面積}+1"></span>
+          <span class="lb-area-label">面積</span>
           <div class="lb-track"><i class="lb-segment lb-fill-area"></i><i class="lb-segment lb-fill-offset"></i></div>
         </div>
         <div class="lb-weight-key" data-revealed="false">
@@ -87,12 +88,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return true;
   }
 
-  function announce(previous) {
+  function announce() {
     const { interior, boundary, area } = measurement;
-    const reveal = previous?.y === apex.y && previous.x !== apex.x && weightKey.dataset.revealed === "false";
-    if (reveal) weightKey.dataset.revealed = "true";
-    const counts = `内側 ${interior}、境界 ${boundary}、面積 ${area}`;
-    live.textContent = reveal ? `${counts}。点の重みは内側の一点を1、境界の一点を半分とします。` : counts;
+    live.textContent = `内側 ${interior}、境界 ${boundary}、面積 ${area}`;
   }
 
   on(handle, "pointerdown", event => {
@@ -117,7 +115,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     gesture = undefined;
     stage.dataset.dragging = "false";
     if (event.type === "pointercancel") setPoint(from);
-    if (apex.x !== from.x || apex.y !== from.y) announce(from);
+    if (apex.x !== from.x || apex.y !== from.y) announce();
   }
 
   for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) on(handle, type, finish);
@@ -125,22 +123,27 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key];
     if (!step || gesture) return;
     event.preventDefault();
-    const previous = apex;
-    if (setPoint(snapApex(apex.x + step[0], apex.y + step[1]))) announce(previous);
+    if (setPoint(snapApex(apex.x + step[0], apex.y + step[1]))) announce();
   });
   on(find(".lb-reset"), "click", () => {
     if (gesture) return;
-    weightKey.dataset.revealed = "false";
     if (setPoint(START)) announce();
   });
 
   await math.ready;
   await math.render(root);
   render();
+  const studio = mountStudio(root, { math, events, reveal() {
+    weightKey.dataset.revealed = "true";
+    measures.dataset.discovered = "true";
+    find(".lb-area-label").textContent = "面積 + 1";
+  } });
+  await math.render(root);
   root.dataset.ready = "true";
   return {
     destroy() {
       events.abort();
+      studio.destroy();
       if (gesture && handle.hasPointerCapture(gesture.id)) handle.releasePointerCapture(gesture.id);
       root.replaceChildren();
       delete root.dataset.ready;
