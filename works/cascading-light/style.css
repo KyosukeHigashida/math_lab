@@ -1,0 +1,279 @@
+[data-example="cascading-light"] {
+  --cl-stone: #252923;
+  --cl-phosphor: #d9e6b1;
+  --cl-copper: #e6c4a2;
+  --cl-silicate: #a4bfae;
+  --cl-chalk: #e8e7da;
+  --cl-lit: var(--cl-phosphor);
+  --cl-judgment: var(--cl-copper);
+  --cl-wire-width: 1px;
+  --cl-facet-width: .75px;
+  --cl-track-width: 1.4px;
+  --cl-trace-opacity: .75;
+  --cl-engraving: color-mix(in srgb, var(--cl-stone) 35%, transparent);
+  --cl-type: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+[data-example="cascading-light"][data-artwork="mineral-inversion"] {
+  --cl-lit: var(--cl-copper);
+  --cl-judgment: var(--cl-phosphor);
+}
+.cl-work {
+  container-type: inline-size;
+  color: var(--cl-stone);
+}
+.cl-board {
+  display: block;
+  width: 100%;
+  height: auto;
+  color: var(--cl-chalk);
+  background: var(--cl-stone);
+  overflow: hidden;
+}
+.cl-cut {
+  fill: color-mix(in srgb, var(--cl-stone), var(--cl-silicate) 6%);
+  stroke: var(--cl-silicate);
+  stroke-opacity: .43;
+  stroke-width: var(--cl-facet-width);
+  vector-effect: non-scaling-stroke;
+}
+.cl-facets, .cl-slit {
+  fill: none;
+  stroke: var(--cl-silicate);
+  stroke-opacity: .23;
+  stroke-width: var(--cl-facet-width);
+  vector-effect: non-scaling-stroke;
+}
+.cl-slit {
+  stroke: var(--cl-chalk);
+  stroke-opacity: .58;
+}
+.cl-wire {
+  stroke: var(--cl-silicate);
+  stroke-width: var(--cl-wire-width);
+  stroke-opacity: .45;
+  vector-effect: non-scaling-stroke;
+}
+.cl-wire.is-conducting {
+  stroke: var(--cl-lit);
+  stroke-opacity: .8;
+}
+.cl-bridge-wire {
+  stroke: var(--cl-chalk);
+  stroke-dasharray: 4 3;
+}
+.cl-signals {
+  pointer-events: none;
+}
+.cl-pulse-track {
+  stroke: var(--cl-copper);
+  stroke-width: var(--cl-track-width);
+  stroke-opacity: var(--cl-trace-opacity);
+  vector-effect: non-scaling-stroke;
+}
+.cl-pulse-track[data-candidate="true"] {
+  stroke: var(--cl-lit);
+}
+.cl-pulse {
+  fill: var(--cl-copper);
+}
+.cl-pulse[data-candidate="true"] {
+  fill: var(--cl-lit);
+}
+.cl-node {
+  cursor: pointer;
+  outline: none;
+}
+.cl-halo, .cl-diamond, .cl-cutline {
+  vector-effect: non-scaling-stroke;
+}
+.cl-halo {
+  fill: none;
+  stroke-width: 1px;
+  stroke: transparent;
+}
+.cl-diamond {
+  stroke: var(--cl-silicate);
+  stroke-width: 1px;
+  fill: var(--cl-stone);
+}
+.cl-face {
+  fill: var(--cl-silicate);
+  opacity: .32;
+}
+.cl-cutline {
+  fill: none;
+  stroke: var(--cl-silicate);
+  stroke-width: .75px;
+}
+.cl-node.is-active .cl-diamond, .cl-node.is-active .cl-face {
+  fill: var(--cl-lit);
+  stroke: var(--cl-lit);
+  opacity: 1;
+}
+.cl-node.is-active .cl-cutline {
+  stroke: var(--cl-stone);
+}
+.cl-origin {
+  fill: var(--cl-stone);
+  visibility: hidden;
+}
+.cl-node.is-source .cl-origin {
+  visibility: visible;
+}
+.cl-node:is(.is-focused, :focus-visible) .cl-halo {
+  stroke: var(--cl-chalk);
+}
+.cl-node.is-candidate .cl-halo {
+  stroke: var(--cl-judgment);
+  stroke-dasharray: 2 2;
+}
+.cl-node:is(.is-new, .is-edge-start) .cl-halo {
+  stroke: var(--cl-judgment);
+  stroke-width: 2px;
+}
+.cl-hit {
+  fill: transparent;
+  touch-action: none;
+}
+.cl-caption {
+  display: flex;
+  align-items: center;
+  gap: clamp(.55rem, 4cqw, 2rem);
+  justify-content: end;
+  border-bottom: 1px solid var(--cl-engraving);
+  padding: .4rem 0;
+  font-size: .78rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cl-caption span:first-child {
+  margin-right: auto;
+}
+.cl-caption output {
+  display: inline-block;
+  min-width: 2ch;
+  font-family: var(--cl-type);
+  text-align: right;
+}
+.cl-caption i {
+  display: inline-block;
+  width: .55rem;
+  height: .55rem;
+  margin-inline: .14rem .55rem;
+  vertical-align: .04rem;
+  border: 1px solid var(--cl-stone);
+  transform: rotate(45deg);
+}
+.cl-source-key {
+  background: var(--cl-stone);
+  box-shadow: inset 0 0 0 1px var(--cl-chalk);
+}
+.cl-active-key {
+  background: var(--cl-lit);
+}
+.cl-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .25rem 1rem;
+  margin-bottom: .45rem;
+  font-size: .82rem;
+}
+.cl-instruments {
+  display: grid;
+  gap: .5rem;
+  margin-top: .5rem;
+  font-size: .82rem;
+}
+.cl-transport, .cl-settings, .cl-edit {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+}
+.cl-work button, .cl-work select {
+  border: 1px solid var(--cl-engraving);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  min-height: 2.15rem;
+  padding: .28rem .56rem;
+}
+.cl-work :is(button, select, input):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.cl-work button[aria-pressed="true"] {
+  font-weight: 700;
+  border-color: currentColor;
+}
+.cl-work button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+.cl-play {
+  width: 4.2em;
+}
+.cl-inspection {
+  display: flex;
+  justify-content: end;
+  gap: 1.1ch;
+  align-items: baseline;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.cl-phase {
+  min-width: 4em;
+  font-weight: 650;
+}
+.cl-read {
+  display: block;
+  min-width: 19ch;
+  text-align: end;
+}
+.cl-settings {
+  gap: .65rem 1rem;
+  flex-wrap: wrap;
+}
+.cl-settings label {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  white-space: nowrap;
+}
+.cl-settings output {
+  min-width: 4ch;
+  text-align: right;
+  font-family: var(--cl-type);
+}
+.cl-settings input {
+  width: clamp(4.5rem, 12cqw, 9rem);
+  accent-color: var(--cl-stone);
+}
+.cl-help {
+  margin: 0;
+  line-height: 1.45;
+}
+.cl-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@container (max-width: 34rem) {
+  .cl-toolbar {
+    flex-direction: column;
+    align-items: start;
+  }
+  .cl-inspection {
+    justify-content: start;
+    min-height: 1.4rem;
+  }
+  .cl-read {
+    text-align: start;
+  }
+}
