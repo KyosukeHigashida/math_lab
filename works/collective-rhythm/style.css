@@ -193,3 +193,34 @@
   .cr .cr-settings { grid-area: settings; }
   .cr .cr-record { grid-area: record; }
 }
+
+.cr .cr-mean-mini, .cr [data-selection-orbit] { display:none; }
+.cr:not([data-artwork="negative"], [data-artwork="soft-silver"]) {
+  --cr-arc-line:2.35;
+}
+.cr:not([data-artwork="negative"], [data-artwork="soft-silver"]) .cr-display {
+  grid-template-columns:minmax(0,1fr) minmax(10rem,.38fr);
+  gap:clamp(.7rem,2.8vw,2.35rem);
+}
+.cr:not([data-artwork="negative"], [data-artwork="soft-silver"]) :is(.cr-rim,.cr-ticks,.cr-tracks,.cr-order,.cr-old-caption,[data-selection-rail],[data-selection-line]) { display:none; }
+.cr:not([data-artwork="negative"], [data-artwork="soft-silver"]) [data-selection-orbit] {
+  display:inline;fill:none;stroke:var(--cr-secondary);stroke-width:.65;stroke-opacity:.5;
+}
+.cr:not([data-artwork="negative"], [data-artwork="soft-silver"]) .cr-mean-mini {
+  display:inline-block;width:2rem;height:2rem;color:var(--cr-secondary);fill:none;stroke:currentColor;stroke-width:2;
+  position:absolute;right:.35rem;bottom:.45rem;
+}
+.cr .cr-mean-mini :is([data-mean-line],[data-mean-point]) { stroke:var(--cr-ink);stroke-width:3; }
+.cr .cr-mean-mini [data-mean-point] { fill:var(--cr-ink); }
+.cr:not([data-artwork="negative"], [data-artwork="soft-silver"]) .cr-readings div { position:relative; }
+.cr:not([data-artwork="negative"], [data-artwork="soft-silver"]) .cr-readings output { font-size:clamp(1.4rem,3.35vw,2.2rem); }
+@media(max-width:700px) {
+  .cr:not([data-artwork="negative"], [data-artwork="soft-silver"]) .cr-display { grid-template-columns:minmax(0,1fr); }
+  .cr:not([data-artwork="negative"], [data-artwork="soft-silver"]) .cr-disc { width:100%; }
+}
+@media(min-width:701px) and (max-width:940px) {
+  .cr:not([data-artwork="negative"], [data-artwork="soft-silver"]) .cr-readings { grid-template-columns:1fr; }
+  .cr:not([data-artwork="negative"], [data-artwork="soft-silver"]) .cr-readings div + div {
+    border-inline-start:0;border-block-start:1px solid var(--cr-panel-rule);padding-inline-start:.5rem;
+  }
+}

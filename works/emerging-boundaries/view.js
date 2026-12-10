@@ -6,6 +6,8 @@ import {
 const CELL = 24;
 const BOARD = SIZE * CELL;
 const EDGE = 28;
+const SLIT_EDGE = 26;
+const legacyArt = new Set(["chromatic-tension", "pearl-study"]);
 const HIT_DISTANCE = 5;
 const TRANSIT_MS = 260;
 const INTERVAL_MS = 340;
@@ -14,7 +16,11 @@ const box = (x, y, inset = 0) => `M${x - CELL / 2 + inset} ${y - CELL / 2 + inse
 const mark = (group, x, y) => group === VERTICAL
   ? `M${x - 3} ${y - 8}h6v16h-6Z`
   : `M${x - 8} ${y - 2}h16v4h-16ZM${x - 8} ${y + 5}h16v1h-16Z`;
-const localGroup = group => group === VERTICAL ? "縦の窓" : "横の窓";
+const slit = (group, x, y) => group === VERTICAL
+  ? `M${x - 2.8} ${y - 9}h5.6v18h-5.6Z`
+  : `M${x - 4.8} ${y - 9}h9.6v7.4h-9.6ZM${x - 4.8} ${y + 1.6}h9.6v7.4h-9.6Z`;
+const localGroup = (group, legacy) => group === VERTICAL ? (legacy ? "縦の窓" : "細い光")
+  : (legacy ? "横の窓" : "切れ目のある光");
 const perc = value => value === null ? "—" : `${(100 * value).toFixed(1)}%`;
 const cellName = index => `${Math.floor(index / SIZE) + 1}行・${index % SIZE + 1}列`;
 const states = { ready: "停止中", satisfied: "全員が満足", blocked: "移動先が見つからない" };
@@ -29,23 +35,25 @@ const ribs = Array.from({ length: SIZE / 4 + 1 }, (_, index) => {
 }).join("");
 
 export async function mount(root) {
+  const isLegacy = () => legacyArt.has(root.dataset.artwork);
   root.innerHTML = `
     <div class="eb-installation">
       <div class="eb-map" tabindex="0" role="group" aria-label="24行24列の街。矢印キーで場所を選び、Enterで住民を選択または空き地へ移す。" aria-describedby="eb-map-note">
         <svg viewBox="-${EDGE} -${EDGE} ${BOARD + 2 * EDGE} ${BOARD + 2 * EDGE}" aria-hidden="true">
-          <rect class="eb-plate" x="0" y="0" width="${BOARD}" height="${BOARD}" data-work-surface="24×24の都市ファサード面"/>
+          <rect class="eb-plate" x="0" y="0" width="${BOARD}" height="${BOARD}" data-work-surface="24×24の住民の灯りと消灯部分を識別するファサード面"/>
           <path class="eb-ribs" d="${ribs}"/>
           <path class="eb-streets" d="${streets}"/>
           <path class="eb-vacancies"/>
           <path class="eb-neighborhood"/>
           <path class="eb-vertical"/>
           <path class="eb-horizontal"/>
+          <path class="eb-slit-narrow"/><path class="eb-slit-split"/>
           <path class="eb-unsatisfied"/>
           <path class="eb-trace-bed"/>
           <path class="eb-trace"/>
           <path class="eb-selection"/>
           <path class="eb-cursor"/>
-          <path class="eb-transit"/>
+          <path class="eb-transit"/><path class="eb-transit-slit"/>
         </svg>
       </div>
       <section class="eb-observation" aria-label="街の観測">
@@ -76,7 +84,13 @@ export async function mount(root) {
         <label class="eb-threshold">満足の閾値 <span class="eb-threshold-value" aria-hidden="true">40%</span><input class="eb-threshold-range" type="range" min="0" max="100" value="40" aria-valuetext="40%"></label>
         <label class="eb-layout-label">初期配置 <select class="eb-layout"><option value="mixed">混在</option><option value="divided">左右に分離</option></select></label>
       </div>
-      <p id="eb-map-note" class="eb-key"><span><i class="eb-vertical-key"></i>縦の窓</span><span><i class="eb-horizontal-key"></i>横の窓</span><span><i class="eb-empty-key"></i>空き地</span><span><i class="eb-unsatisfied-key"></i>不満足</span></p>
+      <div id="eb-map-note" class="eb-key">
+        <span class="eb-old-key"><i class="eb-vertical-key"></i>縦の窓</span><span class="eb-old-key"><i class="eb-horizontal-key"></i>横の窓</span>
+        <span class="eb-new-key"><i class="eb-slit-key"></i>細い光</span><span class="eb-new-key"><i class="eb-split-key"></i>切れ目のある光</span>
+        <span><i class="eb-empty-key"></i>空き地</span>
+        <label class="eb-new-key"><input type="checkbox" class="eb-show-unhappy"> 不満足を表示</label>
+        <span class="eb-old-key"><i class="eb-unsatisfied-key"></i>不満足</span>
+      </div>
     </div>`;
 
   const get = selector => root.querySelector(selector);
@@ -117,12 +131,19 @@ export async function mount(root) {
     let vertical = "";
     let horizontal = "";
     let vacancies = "";
+    let narrow = "";
+    let split = "";
     let unsatisfied = "";
     for (let index = 0; index < board.length; index++) {
       const [x, y] = position(index);
       if (board[index] === EMPTY || index === hidden) vacancies += box(x, y, 7);
-      else if (board[index] === VERTICAL) vertical += mark(VERTICAL, x, y);
-      else horizontal += mark(HORIZONTAL, x, y);
+      else if (board[index] === VERTICAL) {
+        vertical += mark(VERTICAL, x, y);
+        narrow += slit(VERTICAL, x, y);
+      } else {
+        horizontal += mark(HORIZONTAL, x, y);
+        split += slit(HORIZONTAL, x, y);
+      }
     }
     for (const index of measured.unhappy) {
       if (index !== hidden) {
@@ -132,6 +153,8 @@ export async function mount(root) {
     }
     drawPath("vertical", vertical);
     drawPath("horizontal", horizontal);
+    drawPath("slit-narrow", narrow);
+    drawPath("slit-split", split);
     drawPath("vacancies", vacancies);
     drawPath("unsatisfied", unsatisfied);
   }
@@ -148,7 +171,7 @@ export async function mount(root) {
       address = cellName(marked);
       if (town.board[marked] !== EMPTY) {
         const { occupied, same } = composition(town.board, marked);
-        proportion = occupied ? `${localGroup(town.board[marked])} ${same}/${occupied}` : "隣人なし";
+        proportion = occupied ? `${localGroup(town.board[marked], isLegacy())} ${same}/${occupied}` : "隣人なし";
       } else {
         proportion = "空き地";
       }
@@ -175,6 +198,7 @@ export async function mount(root) {
     drawFocus();
     drawTrace(lastMove);
     drawPath("transit", "");
+    drawPath("transit-slit", "");
     root.dataset.moves = String(town.moves);
     root.dataset.status = reason;
     root.dataset.phase = "settled";
@@ -235,7 +259,9 @@ export async function mount(root) {
       const t = Math.min(1, (now - startTime) / TRANSIT_MS);
       if (t >= 1) finishMove();
       else {
-        drawPath("transit", mark(group, x1 + (x2 - x1) * t, y1 + (y2 - y1) * t));
+        const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
+        drawPath("transit", mark(group, x, y));
+        drawPath("transit-slit", slit(group, x, y));
         frame = requestAnimationFrame(animate);
       }
     }
@@ -296,6 +322,18 @@ export async function mount(root) {
     }
     return false;
   }
+
+  function presentArtwork() {
+    const edge = isLegacy() ? EDGE : SLIT_EDGE;
+    svg.setAttribute("viewBox", `-${edge} -${edge} ${BOARD + 2 * edge} ${BOARD + 2 * edge}`);
+    if (!transition) drawFocus();
+  }
+  listen(query("show-unhappy"), "change", event => {
+    map.dataset.unhappy = String(event.target.checked);
+  });
+  const artwork = new MutationObserver(presentArtwork);
+  artwork.observe(root, { attributes: true, attributeFilter: ["data-artwork"] });
+  presentArtwork();
 
   listen(svg, "pointerdown", event => {
     if (event.button !== 0 || press) return;
@@ -400,6 +438,7 @@ export async function mount(root) {
   root.dataset.ready = "true";
   return { destroy() {
     events.abort();
+    artwork.disconnect();
     stop();
     clearTransition();
     cancelPress();

@@ -9,6 +9,8 @@ export default async function ({ page, work, workURL, assert, width, browserName
   const paths = () => plate.locator('.cr-arc').evaluateAll(nodes => nodes.map(node => node.getAttribute('d')));
   const first = await paths();
   assert.equal(first.length, 48);
+  assert.equal(await plate.locator('.cr-ticks path,.cr-tracks circle').count(), 0);
+  assert(await q('selection-orbit').isHidden());
   assert.equal(await read('ticks'), '0');
   assert.equal(await read('playing'), 'false');
   assert.equal(await q('speed-spread').textContent(), '0.25');
@@ -42,6 +44,7 @@ export default async function ({ page, work, workURL, assert, width, browserName
     await page.mouse.up();
   }
   assert.equal(await read('selected'), '47');
+  assert(await q('selection-orbit').isVisible());
   const dragged = await paths();
   assert.deepEqual(dragged.slice(0, -1), first.slice(0, -1));
   assert.notEqual(dragged.at(-1), first.at(-1));
@@ -92,11 +95,19 @@ export default async function ({ page, work, workURL, assert, width, browserName
   await work.locator('[data-step]').waitFor();
   await q('step').click();
   const atFixedTime = await paths();
+  const orderAtFixedTime = await read('order');
   const oldInk = await plate.evaluate(svg => getComputedStyle(svg.querySelector('.cr-arc')).stroke);
   await page.locator('[data-art-comparison] select').selectOption('soft-silver');
   assert.equal(await read('ticks'), '12');
-  assert.deepEqual(await paths(), atFixedTime);
+  assert.notDeepEqual(await paths(), atFixedTime);
+  assert.equal(await read('order'), orderAtFixedTime);
+  assert.equal(await plate.locator('.cr-ticks path').count(), 144);
   assert.notEqual(await plate.evaluate(svg => getComputedStyle(svg.querySelector('.cr-arc')).stroke), oldInk);
+  await page.locator('[data-art-comparison] select').selectOption('wide-exposure');
+  assert.notDeepEqual(await paths(), atFixedTime);
+  await page.getByRole('button', { name: '公開版に戻す' }).click();
+  assert.deepEqual(await paths(), atFixedTime);
+  assert.equal(await read('order'), orderAtFixedTime);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(workURL);
   await page.locator('[data-example="collective-rhythm"][data-ready="true"]').waitFor();

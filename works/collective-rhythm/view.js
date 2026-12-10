@@ -4,10 +4,11 @@ import {
 } from './model.js';
 
 const CENTER = 300;
-const ARC = 0.105;
-const FIRST_RING = 66;
+const oldArt = new Set(['negative', 'soft-silver']);
+const apertures = { 'narrow-exposure': 20, 'wide-exposure': 28 };
+const OLD_FIRST_RING = 66;
+const FIRST_RING = 23;
 const LAST_RING = 244;
-const RING_DISTANCE = (LAST_RING - FIRST_RING) / (COUNT - 1);
 const ORDER_RADIUS = 46;
 const HISTORY_DURATION = 30;
 const SAMPLE_EVERY = 12;
@@ -23,14 +24,10 @@ function phaseOf(x, y) {
   return Math.atan2(CENTER - y, x - CENTER);
 }
 
-function arcPath(radius, phase) {
-  const start = point(radius, phase - ARC);
-  const end = point(radius, phase + ARC);
+function arcPath(radius, phase, aperture) {
+  const start = point(radius, phase - aperture);
+  const end = point(radius, phase + aperture);
   return `M${start}A${radius} ${radius} 0 0 0 ${end}`;
-}
-
-function radiusOf(index) {
-  return FIRST_RING + RING_DISTANCE * index;
 }
 
 function ticksMarkup() {
@@ -56,16 +53,21 @@ function buttonIcon(name) {
 export async function mount(root, { math = window.SiteMath } = {}) {
   await math?.ready;
   root.classList.add('cr');
+  const isLegacy = () => oldArt.has(root.dataset.artwork);
+  const aperture = () => isLegacy() ? .105 : (apertures[root.dataset.artwork] ?? 24) * Math.PI / 360;
+  const radiusOf = index => {
+    const first = isLegacy() ? OLD_FIRST_RING : FIRST_RING;
+    return first + (LAST_RING - first) * index / (COUNT - 1);
+  };
   root.innerHTML = `
     <div class="cr-display">
       <figure class="cr-disc">
         <svg class="cr-plate" data-plate viewBox="0 0 600 600" tabindex="0"
           role="group" aria-label="48本の位相の弧。上下キーで弧を選び、左右キーで回す">
-          <circle class="cr-film" data-work-surface="振動子の感光盤と目盛の内側" cx="300" cy="300" r="275"/>
+          <circle class="cr-film" data-work-surface="弧と余白の明度を揃える感光面" cx="300" cy="300" r="275"/>
           <circle class="cr-rim" cx="300" cy="300" r="269"/>
-          <g class="cr-ticks" aria-hidden="true">${ticksMarkup()}</g>
-          <g class="cr-tracks" aria-hidden="true">${Array.from({ length: COUNT }, (_, i) =>
-            `<circle cx="300" cy="300" r="${radiusOf(i)}"/>`).join('')}</g>
+          <g class="cr-ticks" aria-hidden="true"></g>
+          <g class="cr-tracks" aria-hidden="true"></g>
           <g class="cr-order" aria-hidden="true">
             <circle cx="300" cy="300" r="${ORDER_RADIUS}"/>
             <path class="cr-cross" d="M247 300h106m-53-53v106"/>
@@ -74,17 +76,21 @@ export async function mount(root, { math = window.SiteMath } = {}) {
           </g>
           <g class="cr-arcs" aria-hidden="true">${Array.from({ length: COUNT }, () => '<path class="cr-arc"/>').join('')}</g>
           <g class="cr-selected" aria-hidden="true" data-selected-trace>
+            <circle data-selection-orbit cx="300" cy="300"/>
             <path data-selection-line/>
             <path data-selection-rail/>
             <path data-selection-arc/>
             <circle data-selection-dot r="4"/>
           </g>
         </svg>
-        <figcaption><span>48本の弧</span><span>中央の針 · 位相の平均</span></figcaption>
+        <figcaption><span>48本の弧</span><span class="cr-old-caption">中央の針 · 位相の平均</span></figcaption>
       </figure>
       <div class="cr-console">
         <div class="cr-readings">
-          <div><span>位相のまとまり</span><output data-order aria-live="off">0.00</output></div>
+          <div><span>位相のまとまり</span><output data-order aria-live="off">0.00</output>
+            <svg class="cr-mean-mini" viewBox="250 250 100 100" role="img" aria-label="位相の平均の向きと大きさ">
+              <circle cx="300" cy="300" r="46"/><path data-mean-line/><circle data-mean-point r="4"/>
+            </svg></div>
           <div><span>速さのばらつき</span><output data-speed-spread aria-live="off">0.25</output></div>
         </div>
         <figure class="cr-record">
@@ -135,6 +141,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const orderHead = find('order-head');
   const selection = find('selected-trace');
   const selectionLine = find('selection-line');
+  const selectionOrbit = find('selection-orbit');
+  const meanLine = find('mean-line');
+  const meanPoint = find('mean-point');
   const selectionRail = find('selection-rail');
   const selectionArc = find('selection-arc');
   const selectionDot = find('selection-dot');
@@ -178,10 +187,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function draw() {
     const current = order(phases);
-    for (let i = 0; i < COUNT; i += 1) arcNodes[i].setAttribute('d', arcPath(radiusOf(i), phases[i]));
+    for (let i = 0; i < COUNT; i += 1) arcNodes[i].setAttribute('d', arcPath(radiusOf(i), phases[i], aperture()));
     const x = CENTER + current.x * ORDER_RADIUS;
     const y = CENTER - current.y * ORDER_RADIUS;
     orderLine.setAttribute('d', `M${CENTER} ${CENTER}L${x} ${y}`);
+    meanLine.setAttribute('d', `M${CENTER} ${CENTER}L${x} ${y}`);
+    meanPoint.setAttribute('cx', x);
+    meanPoint.setAttribute('cy', y);
     orderHead.setAttribute('transform', `translate(${x - CENTER} ${y - CENTER}) rotate(45 300 300)`);
     selection.toggleAttribute('hidden', selected < 0);
     if (selected >= 0) {
@@ -189,7 +201,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const radius = radiusOf(selected);
       const [sx, sy] = point(radius, phase);
       selectionLine.setAttribute('d', `M${point(radius - 10, phase)}L${point(radius + 10, phase)}`);
-      const selectedPath = arcPath(radius, phase);
+      selectionOrbit.setAttribute("r", radius);
+      const selectedPath = arcPath(radius, phase, aperture());
       selectionRail.setAttribute('d', selectedPath);
       selectionArc.setAttribute('d', selectedPath);
       selectionDot.setAttribute('cx', sx);
@@ -256,12 +269,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function hitRing(position) {
     const theta = phaseOf(position.x, position.y);
     const scale = Math.hypot(plate.getScreenCTM().a, plate.getScreenCTM().b);
+    const halfAngle = aperture();
     const pick = parseFloat(getComputedStyle(plate).getPropertyValue('--cr-pick-distance'));
     let best = -1;
     let bestDistance = pick;
     for (let i = 0; i < COUNT; i += 1) {
       const difference = wrap(theta - phases[i] + Math.PI) - Math.PI;
-      const arcAngle = phases[i] + Math.max(-ARC, Math.min(ARC, difference));
+      const arcAngle = phases[i] + Math.max(-halfAngle, Math.min(halfAngle, difference));
       const [x, y] = point(radiusOf(i), arcAngle);
       const distance = Math.hypot(x - position.x, y - position.y) * scale;
       if (distance < bestDistance) {
@@ -355,13 +369,24 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (document.hidden) setRunning(false);
   });
 
+  function presentArtwork() {
+    plate.setAttribute('viewBox', isLegacy() ? '0 0 600 600' : '28 28 544 544');
+    plate.querySelector('.cr-film').setAttribute('r', isLegacy() ? 275 : 259);
+    plate.querySelector('.cr-ticks').innerHTML = isLegacy() ? ticksMarkup() : '';
+    plate.querySelector('.cr-tracks').innerHTML = isLegacy()
+      ? Array.from({ length: COUNT }, (_, i) => `<circle cx="300" cy="300" r="${radiusOf(i)}"/>`).join('') : '';
+    draw();
+  }
+  const artwork = new MutationObserver(presentArtwork);
+  artwork.observe(root, { attributes: true, attributeFilter: ['data-artwork'] });
   root.dataset.playing = 'false';
-  draw();
+  presentArtwork();
   root.dataset.ready = 'true';
   return {
     destroy() {
       setRunning(false);
       scope.abort();
+      artwork.disconnect();
       root.replaceChildren();
       delete root.dataset.ready;
     },

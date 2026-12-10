@@ -11,6 +11,15 @@ export default async function ({ page, work, assert }) {
   const waitFor = (attribute, value) => page.waitForSelector('[data-example="emerging-boundaries"][data-' + attribute + '="' + value + '"]');
   const initial = initialTown().board;
 
+  assert(await work.locator(".eb-streets").isHidden());
+  assert(await work.locator(".eb-vacancies").isHidden());
+  assert.equal(await work.locator(".eb-neighborhood").getAttribute("d"), "");
+  assert(await work.locator(".eb-unsatisfied").isHidden());
+  const unhappy = work.getByRole("checkbox", { name: "不満足を表示" });
+  await unhappy.check();
+  assert(await work.locator(".eb-unsatisfied").isVisible());
+  await unhappy.uncheck();
+
   const geometry = () => work.evaluate(root => {
     const rect = element => {
       const { left, top, width, height } = element.getBoundingClientRect();
@@ -90,5 +99,19 @@ export default async function ({ page, work, assert }) {
   assert.equal(await work.locator(".eb-same").textContent(), "85.0%");
   assert.equal(await work.locator(".eb-satisfaction").textContent(), "100.0%");
   await checkWorkBackground(work);
-  await button("初期配置へ").click();
+  const originalURL = page.url();
+  await page.goto(new URL("./compare/", originalURL).href);
+  await work.locator(".eb-step").waitFor();
+  await button("一手").click();
+  const observed = await work.locator(".eb-same").textContent();
+  const selector = page.locator("[data-art-comparison] select");
+  await selector.selectOption("chromatic-tension");
+  assert(await work.locator(".eb-streets").isVisible());
+  assert.equal(await state("moves"), "1");
+  assert.equal(await work.locator(".eb-same").textContent(), observed);
+  await page.getByRole("button", { name: "公開版に戻す" }).click();
+  assert(await work.locator(".eb-streets").isHidden());
+  assert.equal(await state("moves"), "1");
+  await page.goto(originalURL);
+  await work.locator(".eb-map").waitFor();
 }

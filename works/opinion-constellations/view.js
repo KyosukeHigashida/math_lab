@@ -4,6 +4,8 @@ import {
 
 const LIMIT = 120;
 const SCALE_BLOCK = 12;
+const WINDOW = 12;
+const legacyArt = new Set(["photographic-negative", "monochrome-study"]);
 const RANGE = { min: 0.02, max: 0.50 };
 const geometry = { left: 38, right: 39, top: 40, bottom: 35, hit: 22, dragStart: 3 };
 const motion = { reference: 170, movement: 230, interval: 125, reducedInterval: 250 };
@@ -11,9 +13,9 @@ const marker = { initialRadius: 1.4, activeRadius: 5.3, endpointRadius: 1.3, tic
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const formatted = value => value.toFixed(2);
 
-function trajectory(values, person, x, y) {
-  return values.map((opinions, step) =>
-    `${step === 0 ? "M" : "L"}${x(step).toFixed(2)},${y(opinions[person]).toFixed(2)}`).join("");
+function trajectory(values, person, x, y, start = 0) {
+  return values.slice(start).map((opinions, step) =>
+    `${step === 0 ? "M" : "L"}${x(step + start).toFixed(2)},${y(opinions[person]).toFixed(2)}`).join("");
 }
 
 function clock(track) {
@@ -24,7 +26,19 @@ function canAdvance(track) {
   return !track.settled && clock(track) < LIMIT;
 }
 
+function galleryPrint() {
+  const history = [initialOpinions("uniform")];
+  for (let count = 0; count < LIMIT; count++) {
+    const result = updateOpinions(history.at(-1), DEFAULT_EPSILON);
+    history.push(result.next);
+    if (result.settled) break;
+  }
+  return history;
+}
+
 export async function mount(root) {
+  const print = galleryPrint();
+  const isLegacy = () => legacyArt.has(root.dataset.artwork);
   root.innerHTML = `
     <div class="oc-tools" data-control-strip>
       <div class="oc-transport" aria-label="時間の操作">
@@ -51,6 +65,8 @@ export async function mount(root) {
         <select data-oc-preset><option value="uniform">一様</option><option value="polar">二極</option><option value="skew">偏り</option></select>
       </label>
       <label class="oc-compare"><input data-oc-compare type="checkbox"> 幅 0.15 と比較</label>
+      <label class="oc-whole"><input data-oc-whole type="checkbox"> 全履歴</label>
+      <button class="oc-print" type="button" data-oc-print aria-pressed="true">鑑賞例</button>
       <span id="oc-key-hint" class="oc-key-hint">左右キーで人を選択、上下キーで初期値を変更</span>
     </div>
   `;
@@ -74,6 +90,12 @@ export async function mount(root) {
   let timer = 0;
   let drag = null;
   let dragFrame = 0;
+  let preview = true;
+  let whole = false;
+  const dismiss = () => {
+    preview = false;
+    part("print").setAttribute("aria-pressed", "false");
+  };
 
   const newTrack = () => ({ history: [initial.slice()], settled: false });
   const current = track => track.history.at(-1);
@@ -84,44 +106,52 @@ export async function mount(root) {
     if (node.textContent !== value) node.textContent = value;
   };
 
-  function geometryOfPlot() {
-    const { left, right, top, bottom } = geometry;
+  function geometryOfPlot(printing = false) {
+    const legacy = isLegacy();
+    const { left, right, top, bottom } = legacy ? geometry
+      : { left: width < 500 ? 32 : 49, right: width < 500 ? 31 : 56, top: 25, bottom: 33 };
     const xMax = width - right;
     const yMax = height - bottom;
-    const steps = Math.max(SCALE_BLOCK, Math.ceil((maxStep() + Number(Boolean(pending))) / SCALE_BLOCK) * SCALE_BLOCK);
+    const newest = printing ? print.length - 1 : maxStep() + Number(Boolean(pending));
+    const start = legacy || whole || printing ? 0 : Math.max(0, newest - WINDOW);
+    const steps = legacy || whole ? Math.max(SCALE_BLOCK, Math.ceil(newest / SCALE_BLOCK) * SCALE_BLOCK) : WINDOW;
     return {
-      left, top, xMax, yMax, steps,
-      x: step => left + step / steps * (xMax - left),
+      left, top, xMax, yMax, steps, start,
+      x: step => left + (step - start) / steps * (xMax - left),
       y: value => top + (1 - value) * (yMax - top),
     };
   }
 
   function renderPlot() {
-    const { left, top, xMax, yMax, steps, x, y } = geometryOfPlot();
+    const legacy = isLegacy();
+    const printing = !legacy && preview;
+    const { left, top, xMax, yMax, steps, start, x, y } = geometryOfPlot(printing);
+    const history = printing ? print : main.history;
+    const now = history.at(-1);
+    const t = history.length - 1;
     seedHit.setAttribute("x", left - geometry.hit);
     seedHit.setAttribute("y", top - 5);
     seedHit.setAttribute("width", 2 * geometry.hit);
     seedHit.setAttribute("height", yMax - top + 10);
-    const now = current(main);
-    const t = clock(main);
     const lo = y(clamp(now[selected] + epsilon, 0, 1));
     const hi = y(clamp(now[selected] - epsilon, 0, 1));
     const groups = collectOpinions(now);
-    const grid = Array.from({ length: 21 }, (_, i) => {
+    const grid = legacy ? Array.from({ length: 21 }, (_, i) => {
       const yy = y(i / 20);
       return `<path class="oc-grid ${i % 5 === 0 ? "oc-grid-major" : ""}" d="M${left},${yy}H${xMax}m-${xMax - left},0h-${marker.tick}"/>`;
-    }).join("");
-    const timeTicks = Array.from({ length: 7 }, (_, i) => {
+    }).join("") : "";
+    const timeTicks = legacy ? Array.from({ length: 7 }, (_, i) => {
       const step = i * steps / 6;
       const xx = x(step);
       return `<path class="oc-grid ${i % 2 === 0 ? "oc-grid-major" : ""}" d="M${xx},${top}V${yMax + marker.tick}"/>
         <text class="oc-axis" x="${xx}" y="${yMax + 17}" text-anchor="middle">${step}</text>`;
-    }).join("");
-    const labels = [0, 0.25, 0.50, 0.75, 1].map(v =>
+    }).join("") : [start, start + steps].map(step =>
+      `<text class="oc-axis" x="${x(step)}" y="${yMax + 17}" text-anchor="middle">${step}</text>`).join("");
+    const labels = (legacy ? [0, 0.25, 0.50, 0.75, 1] : [0, 1]).map(v =>
       `<text class="oc-axis" x="${left - 7}" y="${y(v) + 3}" text-anchor="end">${v.toFixed(2)}</text>`).join("");
-    const compareLines = compare ? initial.map((_, index) =>
-      `<path class="oc-other" d="${trajectory(reference.history, index, x, y)}"/>`).join("") : "";
-    const ongoing = pending?.phase === "movement";
+    const compareLines = compare && !printing ? initial.map((_, index) =>
+      `<path class="oc-other" d="${trajectory(reference.history, index, x, y, start)}"/>`).join("") : "";
+    const ongoing = !printing && pending?.phase === "movement";
     const progress = pending?.progress ?? 0;
 
     function temporarySegment(track, result, index) {
@@ -130,10 +160,10 @@ export async function mount(root) {
       return `L${x(clock(track) + progress).toFixed(2)},${y(start + (result.next[index] - start) * progress).toFixed(2)}`;
     }
 
-    const compareTransition = compare && ongoing && pending.reference ? initial.map((_, index) =>
+    const compareTransition = compare && !printing && ongoing && pending.reference ? initial.map((_, index) =>
       `<path class="oc-other" d="M${x(clock(reference))},${y(current(reference)[index])}${temporarySegment(reference, pending.reference, index)}"/>`).join("") : "";
     const paths = initial.map((_, index) =>
-      `<path class="oc-trace" d="${trajectory(main.history, index, x, y)}${temporarySegment(main, pending?.main, index)}"/>`).join("");
+      `<path class="oc-trace" d="${trajectory(history, index, x, y, start)}${temporarySegment(main, pending?.main, index)}"/>`).join("");
     const bandX = x(t);
     const bandWidth = Math.min(11, xMax - bandX);
     const band = `<rect class="oc-band" x="${bandX - 4}" y="${lo}" width="${bandWidth + 4}" height="${hi - lo}"/>
@@ -152,11 +182,11 @@ export async function mount(root) {
       const nextY = y(pending.main.next[selected]);
       return `<path class="oc-average" d="M${nextX - 3},${nextY}h6m-3,-3v6"/>`;
     })() : "";
-    const selectedTrace = trajectory(main.history, selected, x, y) + temporarySegment(main, pending?.main, selected);
+    const selectedTrace = trajectory(history, selected, x, y, start) + temporarySegment(main, pending?.main, selected);
     const compareKey = compare ? `<path class="oc-other oc-legend-line" d="M${xMax - 82},22h12"/><text class="oc-axis" x="${xMax - 65}" y="25">幅 0.15</text>` : "";
 
     let lastLabel = -Infinity;
-    const endpoints = groups.slice().reverse().map(({ value, count }) => {
+    const endpoints = (t >= start ? groups : []).slice().reverse().map(({ value, count }) => {
       const yy = y(value);
       const label = t > 0 && count > 1 && yy - lastLabel > 11;
       if (label) lastLabel = yy;
@@ -166,16 +196,16 @@ export async function mount(root) {
 
     scan.innerHTML = `
       <rect class="oc-paper" width="${width}" height="${height}"/>
-      <path class="oc-rule" d="M${left},29H${xMax} M${left},${yMax}H${xMax} M${left},${top}V${yMax}"/>
-      <text class="oc-axis" x="${left}" y="21">意見</text>
-      <text class="oc-axis" x="${xMax}" y="${height - 7}" text-anchor="end">時刻（手）</text>
-      ${grid}${timeTicks}${labels}${compareKey}
-      <g class="oc-band-layer">${band}</g>
+      ${legacy ? `<path class="oc-rule" d="M${left},29H${xMax} M${left},${yMax}H${xMax} M${left},${top}V${yMax}"/>
+        <text class="oc-axis" x="${left}" y="21">意見</text>` : ""}
+      <text class="oc-axis" x="${xMax}" y="${height - 7}" text-anchor="end">${printing ? "鑑賞例 · 幅 0.15" : "時刻（手）"}</text>
+      ${grid}${timeTicks}${labels}${!printing ? compareKey : ""}
+      <g class="oc-band-layer">${!printing && t >= start ? band : ""}</g>
       <g class="oc-compare-layer">${compareLines}${compareTransition}</g>
       <g class="oc-trajectory-layer">${paths}</g>
       <g class="oc-endpoints">${endpoints}</g>
-      <g class="oc-reader">${neighbors}${averageMark}<path class="oc-selected-keyline" d="${selectedTrace}"/><path class="oc-selected-path" d="${selectedTrace}"/>
-        <path class="oc-selected-end" d="M${activeX},${activeY - 4}l4,4l-4,4l-4,-4z"/>
+      <g class="oc-reader">${!printing && t >= start ? `${neighbors}${averageMark}${legacy ? `<path class="oc-selected-keyline" d="${selectedTrace}"/>` : ""}
+        <path class="oc-selected-path" d="${selectedTrace}"/><path class="oc-selected-end" d="M${activeX},${activeY - 4}l4,4l-4,4l-4,-4z"/>` : ""}
       </g>
       <g class="oc-seed-points">${seedPoints}</g>
     `;
@@ -194,6 +224,7 @@ export async function mount(root) {
     set("groups", `集積 ${groups.length}群　最大 ${biggest}人`);
     set("width", formatted(epsilon));
     root.dataset.step = t;
+    root.dataset.preview = String(preview && !isLegacy());
     root.dataset.state = state;
     root.dataset.initialOpinion = initial[selected].toFixed(3);
     root.dataset.selected = selected;
@@ -239,6 +270,7 @@ export async function mount(root) {
 
   function step() {
     if (pending || !active()) return;
+    dismiss();
     pending = {
       main: canAdvance(main) ? updateOpinions(current(main), epsilon) : null,
       reference: compare && canAdvance(reference) ? updateOpinions(current(reference), DEFAULT_EPSILON) : null,
@@ -268,6 +300,7 @@ export async function mount(root) {
   }
 
   function changeOpinion(value) {
+    dismiss();
     initial[selected] = clamp(value, 0, 1);
     resetTracks();
   }
@@ -290,6 +323,7 @@ export async function mount(root) {
 
   plate.addEventListener("pointerdown", event => {
     if (!event.isPrimary || event.button !== 0) return;
+    dismiss();
     const view = geometryOfPlot();
     const point = toPlate(event);
     if (point.y < view.top - 5 || point.y > view.yMax + 5) return;
@@ -299,7 +333,7 @@ export async function mount(root) {
       drag = { id: event.pointerId, start: point.y, moved: false, value: null };
       plate.setPointerCapture(event.pointerId);
     } else if (point.x > view.left && point.x <= view.xMax) {
-      const index = clamp(Math.round((point.x - view.left) / (view.xMax - view.left) * view.steps), 0, clock(main));
+      const index = clamp(Math.round(view.start + (point.x - view.left) / (view.xMax - view.left) * view.steps), 0, clock(main));
       selected = nearest(main.history[index], value);
     } else return;
     plate.focus({ preventScroll: true });
@@ -331,6 +365,7 @@ export async function mount(root) {
 
   plate.addEventListener("keydown", event => {
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      dismiss();
       selected = (selected + (event.key === "ArrowLeft" ? initial.length - 1 : 1)) % initial.length;
       render();
     } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
@@ -353,19 +388,23 @@ export async function mount(root) {
     if (!playing) step();
   });
   part("reset").addEventListener("click", () => {
+    dismiss();
     initial = initialOpinions(part("preset").value);
     selected = 19;
     resetTracks();
   });
   part("epsilon").addEventListener("input", event => {
+    dismiss();
     epsilon = Number(event.target.value);
     resetTracks();
   });
   part("preset").addEventListener("change", event => {
+    dismiss();
     initial = initialOpinions(event.target.value);
     resetTracks();
   });
   part("compare").addEventListener("change", event => {
+    dismiss();
     compare = event.target.checked;
     resetTracks();
   });
@@ -376,6 +415,18 @@ export async function mount(root) {
     }
   });
 
+  part("whole").addEventListener("change", event => {
+    dismiss();
+    whole = event.target.checked;
+    render();
+  });
+  part("print").addEventListener("click", () => {
+    if (playing || pending) return;
+    preview = !preview;
+    part("print").setAttribute("aria-pressed", String(preview));
+    render();
+  });
+  new MutationObserver(render).observe(root, { attributes: true, attributeFilter: ["data-artwork"] });
   new ResizeObserver(([entry]) => {
     width = entry.contentRect.width;
     height = entry.contentRect.height;
