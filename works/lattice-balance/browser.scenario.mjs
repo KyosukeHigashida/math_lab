@@ -105,7 +105,9 @@ export default async function ({ page, work, width, browserName, assert, settle 
   assert(await offset.isEnabled());
   await weight.press("ArrowLeft");
   await panel(1).locator("[data-weight-pair]").selectOption("2");
-  assert.equal(await output(1,"weight0"),"16");
+  assert.equal(await output(1,"weight0"),"10");
+  assert.equal(await output(1,"weight1"),"16");
+  assert.equal(await output(1,"weight-gap"),"1 / 1");
   await checkWorkBackground(work);
   await go(0);
   assert(await key.isVisible());
@@ -183,20 +185,124 @@ export default async function ({ page, work, width, browserName, assert, settle 
 
   await go(4);
   const region=panel(4);
-  const regionCounts=()=>Promise.all(["components","chi","correction","area","interior","boundary"].map(name=>output(4,name)));
-  assert.deepEqual(await regionCounts(),["3","−1","+1","52","27","48"]);
-  assert.equal(await region.locator("[data-region]").allTextContents().then(text=>text.join("")),"");
-  const regionPoint=await region.locator('[data-point="2,2"]').elementHandle();
-  await region.locator("[data-region='0']").click();
-  assert.deepEqual(await regionCounts(),["2","0","0","56","36","40"]);
-  await region.locator("[data-region='1']").press("Enter");
-  assert.deepEqual(await regionCounts(),["1","1","−1","60","45","32"]);
-  await region.locator("[data-region='0']").click();
-  assert.deepEqual(await regionCounts(),["2","0","0","56","36","40"]);
-  assert(await regionPoint.evaluate(el=>el===document.querySelector('[data-panel="4"] [data-point="2,2"]')));
-  assert.equal(await region.locator(".lbs-topology-edge[data-visible=true]").count(),0);
-  await region.locator("[data-mesh-overlay]").check();
-  assert((await region.locator(".lbs-topology-edge[data-visible=true]").count())>0);
+  const plot=region.locator("[data-lb-plot=boundary]");
+  const vertexOn=(loop,index)=>region.locator(`[data-vertex-loop="${loop}"][data-vertex-index="${index}"]`);
+  const regionCounts=()=>Promise.all(["components","chi","correction","area","interior","boundary","sum"].map(name=>output(4,name)));
+  const snap=await regionCounts();
+  assert.deepEqual(snap.slice(0,3),["2","0","0"]);
+  const expectedSigns=async(b,chi,correction)=>{
+    const [count,sign,adjustment,area,,,sum]=await regionCounts();
+    assert.deepEqual([count,sign,adjustment],[String(b),chi,correction]);
+    assert.equal(Number(sum)-Number(area),2-b);
+    const widths=await region.locator(".lbs-region-band").evaluateAll(rows=>rows.map(row=>{
+      const track=row.querySelector(".lbs-region-track"), units=Array.from(track.children);
+      return Math.max(...units.slice(0,-1).map(node=>node.getBoundingClientRect().right))-track.getBoundingClientRect().left;
+    }));
+    assert(Math.abs(widths[0]-widths[1])<1,`corrected ends ${widths}`);
+  };
+  const worldPoint=async(x,y)=>plot.evaluate((svg,[x,y])=>{
+    const p=new DOMPoint(22+24*x,22+24*(10-y)).matrixTransform(svg.getScreenCTM());
+    return {x:p.x,y:p.y};
+  },[x,y]);
+  const useTouch=width===390 && browserName==="chromium";
+  const drag=async(x,y,dx,dy,steps=4)=>{
+    await plot.scrollIntoViewIfNeeded();
+    const a=await worldPoint(x,y), b=await worldPoint(x+dx,y+dy);
+    if(useTouch){
+      const session=await page.context().newCDPSession(page);
+      await session.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[a]});
+      await session.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[b]});
+      await session.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      await session.detach();
+    }else{
+      await page.mouse.move(a.x,a.y);
+      await page.mouse.down();
+      await page.mouse.move(b.x,b.y,{steps});
+      await page.mouse.up();
+    }
+  };
+  const clickCell=async(x,y)=>{
+    const p=await worldPoint(x,y);
+    if(useTouch){
+      const session=await page.context().newCDPSession(page);
+      await session.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[p]});
+      await session.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      await session.detach();
+    } else await page.mouse.click(p.x,p.y);
+  };
+  const loopPart=async()=>region.locator('[data-loop-outline="1"]').getAttribute("points");
+  const mesh=region.locator("[data-mesh-overlay]");
+  const meshReady=()=>page.waitForFunction(()=>document.querySelector('[data-lb-plot=boundary]').dataset.meshState==="ready");
+  const meshCount=()=>region.locator(".lbs-region-edge").count();
+  await mesh.check(); await meshReady();
+  const oldMesh=await meshCount();
+  assert(oldMesh>30);
+  await drag(0,10,1,0);
+  const exterior=await regionCounts();
+  assert.notEqual(exterior[3],snap[3]);
+  assert.match(await vertexOn(0,7).getAttribute("aria-label"),/1、10$/);
+  await expectedSigns(2,"0","0");
+  await meshReady();
+  assert.notEqual(await meshCount(),oldMesh);
+
+  await drag(4,5,1,0);
+  assert.match(await vertexOn(1,2).getAttribute("aria-label"),/5、5$/);
+  const reshaped=await regionCounts(), shape=await loopPart();
+  assert.notEqual(reshaped[3],exterior[3]);
+  await drag(3.5,2,1,1);
+  assert.notEqual(await loopPart(),shape);
+  assert.deepEqual(await regionCounts(),reshaped);
+  assert.match(await vertexOn(1,0).getAttribute("aria-label"),/3、3$/);
+  assert.equal(await plot.getAttribute("data-history"),"3");
+  await expectedSigns(2,"0","0");
+  await meshReady();
+
+  const translated=await loopPart();
+  await drag(4.5,3,-4,0,1);
+  assert.equal(await loopPart(),translated);
+  assert.equal(await plot.getAttribute("data-history"),"3");
+  assert.match(await region.locator("[data-region-status]").textContent(),/有効/);
+  assert.deepEqual(await regionCounts(),reshaped);
+
+  await region.locator("[data-region-mode]").selectOption("line");
+  assert.equal(await plot.getAttribute("data-mode"),"line");
+  await vertexOn(1,0).press("e");
+  const option=region.locator("[data-candidate-index]").first();
+  await option.press("Enter");
+  assert.equal(await region.locator('[data-vertex-loop="1"]').count(),5);
+  assert.deepEqual(await regionCounts(),reshaped);
+  await vertexOn(1,1).press("Delete");
+  assert.equal(await region.locator('[data-vertex-loop="1"]').count(),4);
+  assert.deepEqual(await regionCounts(),reshaped);
+  await vertexOn(1,0).press("Shift+ArrowRight");
+  assert.deepEqual(await regionCounts(),reshaped);
+
+  await plot.scrollIntoViewIfNeeded();
+  await clickCell(10.5,5.5);
+  assert.equal(await region.locator("[data-candidate-index]").count(),1);
+  await clickCell(10.5,5.5);
+  await expectedSigns(3,"−1","+1");
+  await meshReady();
+  const generated=await regionCounts();
+  const generatedMesh=await meshCount();
+  await region.locator("[data-region-undo]").click();
+  await expectedSigns(2,"0","0");
+  await region.locator("[data-region-redo]").click();
+  assert.deepEqual(await regionCounts(),generated);
+  await meshReady();
+  assert.equal(await meshCount(),generatedMesh);
+  await vertexOn(2,0).press("Shift+Delete");
+  await expectedSigns(2,"0","0");
+  await vertexOn(1,0).press("Shift+Delete");
+  await expectedSigns(1,"1","−1");
+  await region.locator("[data-region-reset]").click();
+  assert.deepEqual(await regionCounts(),snap);
+  await meshReady();
+  assert.equal(await meshCount(),oldMesh);
+  await region.locator('[data-region-term="b"]').click();
+  assert.equal(await plot.getAttribute("data-highlight"),"b");
+  await region.locator("[data-region-points]").check();
+  assert.equal(await plot.getAttribute("data-show-points"),"true");
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await checkWorkBackground(work);
   await go(0);

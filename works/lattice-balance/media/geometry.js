@@ -9,12 +9,12 @@ export const outlines = {
 
 export const pointKey = ({ x, y }) => `${x},${y}`;
 const same = (a, b) => a.x === b.x && a.y === b.y;
-const edgesOf = face => face.map((p, i) => [p, face[(i + 1) % face.length]]);
+export const edgesOf = face => face.map((p, i) => [p, face[(i + 1) % face.length]]);
 export const edgeKey = (a, b) => [pointKey(a), pointKey(b)].sort().join("/");
 export const cross = (a, b, p) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
-const signedDoubleArea = outline => edgesOf(outline).reduce((sum, [a,b]) => sum + a.x * b.y - a.y * b.x, 0);
+export const signedDoubleArea = outline => edgesOf(outline).reduce((sum, [a,b]) => sum + a.x * b.y - a.y * b.x, 0);
 
-function onSegment(a, b, p) {
+export function onSegment(a, b, p) {
   return cross(a,b,p) === 0 && p.x >= Math.min(a.x,b.x) && p.x <= Math.max(a.x,b.x)
     && p.y >= Math.min(a.y,b.y) && p.y <= Math.max(a.y,b.y);
 }
@@ -23,7 +23,7 @@ export const gcd = (a,b) => b ? gcd(b,a%b) : Math.abs(a);
 export const boundaryByEdges = outline => edgesOf(outline)
   .reduce((sum,[a,b])=>sum+gcd(Math.abs(b.x-a.x),Math.abs(b.y-a.y)),0);
 
-function intersects(a, b, c, d) {
+export function intersects(a, b, c, d) {
   const abC = cross(a,b,c), abD = cross(a,b,d), cdA = cross(c,d,a), cdB = cross(c,d,b);
   return abC * abD < 0 && cdA * cdB < 0
     || onSegment(a,b,c) || onSegment(a,b,d) || onSegment(c,d,a) || onSegment(c,d,b);
@@ -137,6 +137,11 @@ export function meshChoices(faces, latticePoints) {
 }
 
 export function refineMesh(faces, choice) {
+  if (choice.kind==="flip") return faces.map((face,i)=>{
+    if (i===choice.replace[0]) return choice.triangles[0];
+    if (i===choice.replace[1]) return choice.triangles[1];
+    return face;
+  });
   if (choice.kind === "ear") {
     const face = faces[choice.index];
     return faces.toSpliced(choice.index,1,choice.ear,face.filter((_,i) => i !== choice.position));
@@ -144,6 +149,39 @@ export function refineMesh(faces, choice) {
   return faces.flatMap(triangle => location(triangle,choice.point) === "outside"
     ? [triangle] : edgesOf(triangle).map(([a,b]) => [a,b,choice.point])
       .filter(nodes => signedDoubleArea(nodes) !== 0));
+}
+
+const distanceSquared=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
+const oriented=points=>cross(...points)>0 ? points : [points[0],points[2],points[1]];
+
+export function meshImprovements(faces) {
+  const sides=new Map();
+  for(const [i,face] of faces.entries()) for(const [a,b] of edgesOf(face)) {
+    const id=edgeKey(a,b), opposite=face.find(p=>p!==a && p!==b);
+    if(!sides.has(id)) {sides.set(id,{a,b,c:opposite,first:i});continue;}
+    const {a:u,b:v,c,first}=sides.get(id),d=opposite;
+    if(cross(u,v,c)*cross(u,v,d)>=0 || cross(c,d,u)*cross(c,d,v)>=0) continue;
+    const saving=distanceSquared(u,v)-distanceSquared(c,d);
+    if(saving<=0) continue;
+    sides.get(id).flip={kind:"flip",id:`flip:${id}`,point:{x:(a.x+b.x)/2,y:(a.y+b.y)/2},saving,
+      diagonal:[c,d],replace:[first,i],triangles:[oriented([c,d,u]),oriented([d,c,v])]};
+  }
+  return [...sides.values()].map(edge=>edge.flip).filter(Boolean).sort((a,b)=>b.saving-a.saving);
+}
+
+export function preferredMeshChoice(faces,choices) {
+  if (choices[0]?.kind==="flip") return choices[0];
+  function quality(face) {
+    const squarePerimeter=edgesOf(face).reduce((sum,[a,b])=>sum+distanceSquared(a,b),0);
+    return signedDoubleArea(face)/squarePerimeter;
+  }
+  let best, score=-Infinity;
+  for (const choice of choices) {
+    const parts=choice.kind==="ear" ? [choice.ear] : refineMesh(faces,choice).filter(face=>face.includes(choice.point));
+    const candidate=Math.min(...parts.map(quality));
+    if(candidate>score) {best=choice;score=candidate;}
+  }
+  return best;
 }
 
 export function meshStatistics(faces) {

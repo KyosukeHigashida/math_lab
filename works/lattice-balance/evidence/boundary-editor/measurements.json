@@ -1,0 +1,1115 @@
+{
+  "sourceRevision": "480e85c0f0e052173952f4f2bf8b089ec00e88c3",
+  "source": "Chromium browser, mouse at 1360px and Chromium touch at 390/320px",
+  "observationComparison": [
+    {
+      "width": 1360,
+      "old": {
+        "timing": {
+          "0.1": 50,
+          "0.25": 51,
+          "0.5": 83,
+          "0.75": 133,
+          "0.9": 166,
+          "0.99": 233
+        },
+        "samples": [
+          0,
+          14,
+          55,
+          81,
+          91,
+          98,
+          100,
+          100
+        ],
+        "from": 295.875,
+        "to": 369.84375,
+        "reversal": false
+      },
+      "after": {
+        "timing": {
+          "0.1": 38,
+          "0.25": 49,
+          "0.5": 82,
+          "0.75": 132,
+          "0.9": 165,
+          "0.99": 232
+        },
+        "samples": [
+          0,
+          28,
+          55,
+          81,
+          91,
+          98,
+          100,
+          100
+        ],
+        "from": 295.875,
+        "to": 369.84375,
+        "reversal": false
+      }
+    },
+    {
+      "width": 390,
+      "old": {
+        "timing": {
+          "0.1": 34,
+          "0.25": 50,
+          "0.5": 83,
+          "0.75": 133,
+          "0.9": 167,
+          "0.99": 233
+        },
+        "samples": [
+          0,
+          28,
+          55,
+          82,
+          91,
+          97,
+          100,
+          100
+        ],
+        "from": 128.796875,
+        "to": 161,
+        "reversal": false
+      },
+      "after": {
+        "timing": {
+          "0.1": 31,
+          "0.25": 47,
+          "0.5": 81,
+          "0.75": 131,
+          "0.9": 164,
+          "0.99": 231
+        },
+        "samples": [
+          0,
+          28,
+          55,
+          81,
+          91,
+          97,
+          100,
+          100
+        ],
+        "from": 128.796875,
+        "to": 161,
+        "reversal": false
+      }
+    },
+    {
+      "width": 320,
+      "old": {
+        "timing": {
+          "0.1": 34,
+          "0.25": 50,
+          "0.5": 84,
+          "0.75": 134,
+          "0.9": 167,
+          "0.99": 234
+        },
+        "samples": [
+          0,
+          28,
+          55,
+          81,
+          91,
+          97,
+          100,
+          100
+        ],
+        "from": 96.484375,
+        "to": 120.609375,
+        "reversal": false
+      },
+      "after": {
+        "timing": {
+          "0.1": 36,
+          "0.25": 50,
+          "0.5": 83,
+          "0.75": 133,
+          "0.9": 166,
+          "0.99": 234
+        },
+        "samples": [
+          0,
+          28,
+          55,
+          82,
+          91,
+          98,
+          100,
+          100
+        ],
+        "from": 96.484375,
+        "to": 120.609375,
+        "reversal": false
+      }
+    }
+  ],
+  "independentRegionEdits": [
+    {
+      "width": 1360,
+      "measures": [
+        {
+          "label": "initial",
+          "I": 93,
+          "B": 55,
+          "area": 120.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 120.5,
+          "aligned": 832.953125,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "inner shaped",
+          "I": 91,
+          "B": 56,
+          "area": 119,
+          "b": 2,
+          "chi": 0,
+          "sum": 119,
+          "aligned": 827.328125,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "inner translated",
+          "I": 91,
+          "B": 56,
+          "area": 119,
+          "b": 2,
+          "chi": 0,
+          "sum": 119,
+          "aligned": 827.328125,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "outer reshaped",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 795.484375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "undo single drag",
+          "I": 91,
+          "B": 56,
+          "area": 119,
+          "b": 2,
+          "chi": 0,
+          "sum": 119,
+          "aligned": 827.328125,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "redo single drag",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 795.484375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "contact rejected",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 795.484375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "no invalid history",
+          "I": 91,
+          "B": 56,
+          "area": 119,
+          "b": 2,
+          "chi": 0,
+          "sum": 119,
+          "aligned": 827.328125,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "position restored",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 795.484375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "component at arbitrary coordinate",
+          "I": 81,
+          "B": 49,
+          "area": 106.5,
+          "b": 3,
+          "chi": -1,
+          "sum": 105.5,
+          "aligned": 780.5,
+          "correctionWidths": [
+            3.734375,
+            0
+          ]
+        },
+        {
+          "label": "undo generation",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 795.484375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "redo generation",
+          "I": 81,
+          "B": 49,
+          "area": 106.5,
+          "b": 3,
+          "chi": -1,
+          "sum": 105.5,
+          "aligned": 780.5,
+          "correctionWidths": [
+            3.734375,
+            0
+          ]
+        },
+        {
+          "label": "component removed",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 795.484375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "undo removal",
+          "I": 81,
+          "B": 49,
+          "area": 106.5,
+          "b": 3,
+          "chi": -1,
+          "sum": 105.5,
+          "aligned": 780.5,
+          "correctionWidths": [
+            3.734375,
+            0
+          ]
+        },
+        {
+          "label": "reset",
+          "I": 93,
+          "B": 55,
+          "area": 120.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 120.5,
+          "aligned": 832.953125,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "b1 without inner component",
+          "I": 104,
+          "B": 48,
+          "area": 127,
+          "b": 1,
+          "chi": 1,
+          "sum": 128,
+          "aligned": 861.046875,
+          "correctionWidths": [
+            0,
+            3.734375
+          ]
+        },
+        {
+          "label": "edit with mesh in line mode",
+          "I": 91,
+          "B": 56,
+          "area": 119,
+          "b": 2,
+          "chi": 0,
+          "sum": 119,
+          "aligned": 827.328125,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        }
+      ],
+      "drift": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "width": 390,
+      "measures": [
+        {
+          "label": "initial",
+          "I": 93,
+          "B": 55,
+          "area": 120.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 120.5,
+          "aligned": 259.828125,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "inner shaped",
+          "I": 91,
+          "B": 56,
+          "area": 119,
+          "b": 2,
+          "chi": 0,
+          "sum": 119,
+          "aligned": 257.34375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "inner translated",
+          "I": 91,
+          "B": 56,
+          "area": 119,
+          "b": 2,
+          "chi": 0,
+          "sum": 119,
+          "aligned": 257.34375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "outer reshaped",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 243.25,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "undo single drag",
+          "I": 91,
+          "B": 56,
+          "area": 119,
+          "b": 2,
+          "chi": 0,
+          "sum": 119,
+          "aligned": 257.34375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "redo single drag",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 243.25,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "contact rejected",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 243.25,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "no invalid history",
+          "I": 91,
+          "B": 56,
+          "area": 119,
+          "b": 2,
+          "chi": 0,
+          "sum": 119,
+          "aligned": 257.34375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "position restored",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 243.25,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "component at arbitrary coordinate",
+          "I": 81,
+          "B": 49,
+          "area": 106.5,
+          "b": 3,
+          "chi": -1,
+          "sum": 105.5,
+          "aligned": 236.609375,
+          "correctionWidths": [
+            1.65625,
+            0
+          ]
+        },
+        {
+          "label": "undo generation",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 243.25,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "redo generation",
+          "I": 81,
+          "B": 49,
+          "area": 106.5,
+          "b": 3,
+          "chi": -1,
+          "sum": 105.5,
+          "aligned": 236.609375,
+          "correctionWidths": [
+            1.65625,
+            0
+          ]
+        },
+        {
+          "label": "component removed",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 243.25,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "undo removal",
+          "I": 81,
+          "B": 49,
+          "area": 106.5,
+          "b": 3,
+          "chi": -1,
+          "sum": 105.5,
+          "aligned": 236.609375,
+          "correctionWidths": [
+            1.65625,
+            0
+          ]
+        },
+        {
+          "label": "reset",
+          "I": 93,
+          "B": 55,
+          "area": 120.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 120.5,
+          "aligned": 259.828125,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "b1 without inner component",
+          "I": 104,
+          "B": 48,
+          "area": 127,
+          "b": 1,
+          "chi": 1,
+          "sum": 128,
+          "aligned": 272.265625,
+          "correctionWidths": [
+            0,
+            1.65625
+          ]
+        },
+        {
+          "label": "edit with mesh in line mode",
+          "I": 91,
+          "B": 56,
+          "area": 119,
+          "b": 2,
+          "chi": 0,
+          "sum": 119,
+          "aligned": 257.34375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        }
+      ],
+      "drift": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "width": 320,
+      "measures": [
+        {
+          "label": "initial",
+          "I": 93,
+          "B": 55,
+          "area": 120.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 120.5,
+          "aligned": 208.703125,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "inner shaped",
+          "I": 91,
+          "B": 56,
+          "area": 119,
+          "b": 2,
+          "chi": 0,
+          "sum": 119,
+          "aligned": 206.859375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "inner translated",
+          "I": 91,
+          "B": 56,
+          "area": 119,
+          "b": 2,
+          "chi": 0,
+          "sum": 119,
+          "aligned": 206.859375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "outer reshaped",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 196.359375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "undo single drag",
+          "I": 91,
+          "B": 56,
+          "area": 119,
+          "b": 2,
+          "chi": 0,
+          "sum": 119,
+          "aligned": 206.859375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "redo single drag",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 196.359375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "contact rejected",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 196.359375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "no invalid history",
+          "I": 91,
+          "B": 56,
+          "area": 119,
+          "b": 2,
+          "chi": 0,
+          "sum": 119,
+          "aligned": 206.859375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "position restored",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 196.359375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "component at arbitrary coordinate",
+          "I": 81,
+          "B": 49,
+          "area": 106.5,
+          "b": 3,
+          "chi": -1,
+          "sum": 105.5,
+          "aligned": 191.40625,
+          "correctionWidths": [
+            1.21875,
+            0
+          ]
+        },
+        {
+          "label": "undo generation",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 196.359375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "redo generation",
+          "I": 81,
+          "B": 49,
+          "area": 106.5,
+          "b": 3,
+          "chi": -1,
+          "sum": 105.5,
+          "aligned": 191.40625,
+          "correctionWidths": [
+            1.21875,
+            0
+          ]
+        },
+        {
+          "label": "component removed",
+          "I": 90,
+          "B": 41,
+          "area": 110.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 110.5,
+          "aligned": 196.359375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "undo removal",
+          "I": 81,
+          "B": 49,
+          "area": 106.5,
+          "b": 3,
+          "chi": -1,
+          "sum": 105.5,
+          "aligned": 191.40625,
+          "correctionWidths": [
+            1.21875,
+            0
+          ]
+        },
+        {
+          "label": "reset",
+          "I": 93,
+          "B": 55,
+          "area": 120.5,
+          "b": 2,
+          "chi": 0,
+          "sum": 120.5,
+          "aligned": 208.703125,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "b1 without inner component",
+          "I": 104,
+          "B": 48,
+          "area": 127,
+          "b": 1,
+          "chi": 1,
+          "sum": 128,
+          "aligned": 217.96875,
+          "correctionWidths": [
+            0,
+            1.21875
+          ]
+        },
+        {
+          "label": "edit with mesh in line mode",
+          "I": 91,
+          "B": 56,
+          "area": 119,
+          "b": 2,
+          "chi": 0,
+          "sum": 119,
+          "aligned": 206.859375,
+          "correctionWidths": [
+            0,
+            0
+          ]
+        }
+      ],
+      "drift": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "generationNormal": [
+    {
+      "width": 1360,
+      "center": "10,6",
+      "sequence": [
+        0,
+        113,
+        246
+      ],
+      "drifts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "width": 390,
+      "center": "10,6",
+      "sequence": [
+        0,
+        136,
+        251
+      ],
+      "drifts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "width": 320,
+      "center": "10,6",
+      "sequence": [
+        0,
+        118,
+        263
+      ],
+      "drifts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "generationReduced": [
+    {
+      "width": 1360,
+      "center": "10,6",
+      "sequence": [
+        0,
+        0,
+        0
+      ],
+      "drifts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "width": 390,
+      "center": "10,6",
+      "sequence": [
+        0,
+        0,
+        0
+      ],
+      "drifts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "width": 320,
+      "center": "10,6",
+      "sequence": [
+        0,
+        0,
+        0
+      ],
+      "drifts": [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "directMotionSamples": [
+    {
+      "width": 1360,
+      "source": "70,214 142,214 118,142 70,166",
+      "dragIntermediate": "70,214 149.62321770277651,214 118,142 70,166",
+      "dragDestination": "70,214 166,214 118,142 70,166",
+      "creationInMotion": true,
+      "countDuringCreation": "2"
+    },
+    {
+      "width": 390,
+      "source": "70,214 142,214 118,142 70,166",
+      "dragIntermediate": "70,214 149.55874225612405,214 118,142 70,166",
+      "dragDestination": "70,214 166,214 118,142 70,166",
+      "creationInMotion": true,
+      "countDuringCreation": "2"
+    },
+    {
+      "width": 320,
+      "source": "70,214 142,214 118,142 70,166",
+      "dragIntermediate": "70,214 149.55874225644473,214 118,142 70,166",
+      "dragDestination": "70,214 166,214 118,142 70,166",
+      "creationInMotion": true,
+      "countDuringCreation": "2"
+    }
+  ],
+  "proofAutoBefore": [
+    {
+      "width": 1360,
+      "measure": {
+        "I": 13,
+        "B": 10,
+        "area": 17,
+        "chi": 1,
+        "T": 34,
+        "V": 23,
+        "E": 56,
+        "Einterior": 46
+      },
+      "shape": {
+        "longest": 41,
+        "average": 6.035714285714286,
+        "maxDegree": 11
+      },
+      "history": "20 手",
+      "status": "頂点 +1 ／ 辺 +3 ／ 面 +2。差は 1。 最小三角形 34 枚。"
+    }
+  ],
+  "proofAutoAfter": [
+    {
+      "width": 1360,
+      "measure": {
+        "I": 13,
+        "B": 10,
+        "area": 17,
+        "chi": 1,
+        "T": 34,
+        "V": 23,
+        "E": 56,
+        "Einterior": 46
+      },
+      "shape": {
+        "longest": 17,
+        "average": 2.5357142857142856,
+        "maxDegree": 8
+      },
+      "history": "26 手",
+      "status": "頂点 ±0 ／ 辺 ±0 ／ 面 ±0。差は 1。 最小三角形 34 枚。"
+    },
+    {
+      "width": 390,
+      "measure": {
+        "I": 13,
+        "B": 10,
+        "area": 17,
+        "chi": 1,
+        "T": 34,
+        "V": 23,
+        "E": 56,
+        "Einterior": 46
+      },
+      "shape": {
+        "longest": 17,
+        "average": 2.5357142857142856,
+        "maxDegree": 8
+      },
+      "history": "26 手",
+      "status": "頂点 ±0 ／ 辺 ±0 ／ 面 ±0。差は 1。 最小三角形 34 枚。"
+    },
+    {
+      "width": 320,
+      "measure": {
+        "I": 13,
+        "B": 10,
+        "area": 17,
+        "chi": 1,
+        "T": 34,
+        "V": 23,
+        "E": 56,
+        "Einterior": 46
+      },
+      "shape": {
+        "longest": 17,
+        "average": 2.5357142857142856,
+        "maxDegree": 8
+      },
+      "history": "26 手",
+      "status": "頂点 ±0 ／ 辺 ±0 ／ 面 ±0。差は 1。 最小三角形 34 枚。"
+    }
+  ]
+}

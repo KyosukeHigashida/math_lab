@@ -211,3 +211,124 @@ test("half-open representatives agree with the determinant for both orientations
     }
   }
 });
+
+import {
+  boardPoints, componentCandidate, initialBoundary, measureBoundary, regionLocation, translatedCandidate,
+  triangulateBoundary, validBoundary, vertexCandidate, withVertex, withoutVertex,
+} from "./media/boundary-model.js";
+import { edgesOf, meshImprovements, preferredMeshChoice } from "./media/geometry.js";
+
+const loop=(id,coordinates)=>({id,points:coordinates.map(([x,y],i)=>({id:`${id}/${i}`,x,y}))});
+const rectangle=(id,x,y,w,h)=>loop(id,[[x,y],[x+w,y],[x+w,y+h],[x,y+h]]);
+
+test("boundary editing rejects crossings, contact, containment, degeneration and out-of-range coordinates", () => {
+  const outer=rectangle(0,0,0,12,10);
+  const inner=rectangle(1,2,2,3,3);
+  const second=rectangle(2,8,6,3,2);
+  assert(validBoundary([outer,inner,second]));
+  assert(!validBoundary([outer,inner,rectangle(2,5,2,1,2)]));
+  assert(!validBoundary([outer,inner,rectangle(2,4,4,2,2)]));
+  assert(!validBoundary([outer,inner,rectangle(2,3,3,1,1)]));
+  assert(!validBoundary([outer,rectangle(1,0,2,2,2)]));
+  assert(!validBoundary([outer,loop(1,[[2,2],[5,5],[2,5],[5,2]])]));
+  assert(!validBoundary([outer,loop(1,[[2,2],[3,2],[4,2]])]));
+  assert(!validBoundary([rectangle(0,-1,0,12,10),inner]));
+  const notch=loop(0,[[0,0],[12,0],[12,10],[6,10],[6,4],[4,4],[4,10],[0,10]]);
+  assert(!validBoundary([notch,rectangle(1,3,6,5,2)]));
+  const shape=[outer,inner];
+  const shifted=translatedCandidate(shape,1,{x:2,y:3});
+  const math=state=>Object.entries(measureBoundary(state)).filter(([name])=>name!=="points");
+  assert.deepEqual(math(shifted),math(shape));
+  assert.notDeepEqual(measureBoundary(shifted).points,measureBoundary(shape).points);
+  assert.notEqual(measureBoundary(vertexCandidate(shape,1,2,{x:6,y:5})).area,measureBoundary(shape).area);
+  assert(componentCandidate(shape,{x:10.5,y:7.5}));
+  assert(!componentCandidate(shape,{x:13,y:8}));
+  assert(!componentCandidate([outer,inner,second],{x:8,y:2}));
+});
+
+function rayWinding(path,p) {
+  let angle=0;
+  for (const [a,b] of edgesOf(path)) {
+    const px=a.x-p.x,py=a.y-p.y,qx=b.x-p.x,qy=b.y-p.y;
+    const determinant=px*qy-py*qx,dot=px*qx+py*qy;
+    if (determinant===0 && dot<=0) return "boundary";
+    angle+=Math.atan2(determinant,dot);
+  }
+  return Math.abs(angle)>Math.PI ? "interior" : "outside";
+}
+
+test("fixed seeded edits keep independent area, classifications, boundary and constrained triangulations consistent", () => {
+  const extra=loop(2,[[10,5],[12,6],[10,7]]);
+  const slanted=loop(0,[[0,0],[13,1],[14,8],[8,8],[7,10],[3,9],[1,10]]);
+  const concave=loop(1,[[2,3],[5,2],[5,4],[4,3],[3,5]]);
+  const roots=[initialBoundary.slice(0,1),[slanted,concave],[...initialBoundary,extra]];
+  let seed=31415926;
+  // Use the higher bits of the generator for coordinate and operation choices.
+  const take=n=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>9)%n;
+  let valid=0;
+  const components=new Set();
+  for(const root of roots) {
+    let state=root;
+    for(let i=0;i<55;i++) {
+      const j=take(state.length), k=take(state[j].points.length), p=state[j].points[k];
+      const variant=take(8);
+      const substitute={x:p.x+take(5)-2,y:p.y+take(5)-2};
+      const preview=componentCandidate(state,{x:take(14)+.5,y:take(10)+.5});
+      const proposal=variant===0 && preview ? [...state,loop(100+i,preview.map(p=>[p.x,p.y]))]
+        : variant===1 && j>0 ? state.toSpliced(j,1)
+          : variant===2 ? translatedCandidate(state,j,{x:take(5)-2,y:take(5)-2})
+            : variant===3 && state[j].points.length<11 ? withVertex(state,j,k,{...substitute,id:`ins:${i}`})
+              : variant===4 ? withoutVertex(state,j,k)
+                : vertexCandidate(state,j,k,substitute);
+      if(validBoundary(proposal)) state=proposal;
+      const measure=measureBoundary(state), mesh=triangulateBoundary(state);
+      valid++;components.add(state.length);
+      const areaByTrapezoids=path=>Math.abs(edgesOf(path).reduce((n,[a,b])=>n+(a.x-b.x)*(a.y+b.y),0))/2;
+      const independently=state.reduce((n,ring,index)=>n+(index===0 ? 1 : -1)*areaByTrapezoids(ring.points),0);
+      assert.equal(measure.area,independently);
+      for(const point of boardPoints) {
+        const [outer,...inside]=state.map(ring=>rayWinding(ring.points,point));
+        const kind=outer!=="interior" ? outer : inside.includes("boundary") ? "boundary"
+          : inside.includes("interior") ? "outside" : "interior";
+        assert.equal(regionLocation(state,point),kind);
+      }
+      assert.equal(measure.boundary,measure.gcdBoundary);
+      assert.equal(measure.sum-measure.area,2-state.length);
+      assert.equal(mesh.vertices,measure.interior+measure.boundary);
+      assert.equal(mesh.chi,measure.chi);
+      assert.equal(mesh.faces.length,2*independently);
+      assert.equal(3*mesh.faces.length,2*mesh.edges.length-measure.boundary);
+      for(const face of mesh.faces) {
+        assert.equal(Math.abs(cross(...face)),1);
+        const p={x:face.reduce((n,p)=>n+p.x,0)/3,y:face.reduce((n,p)=>n+p.y,0)/3};
+        assert.equal(rayWinding(state[0].points,p),"interior");
+        assert(state.slice(1).every(ring=>rayWinding(ring.points,p)==="outside"));
+      }
+      for(const [index,{a,b}] of mesh.edges.entries()) for(const {a:c,b:d} of mesh.edges.slice(index+1)) {
+        assert(!(cross(a,b,c)*cross(a,b,d)<0 && cross(c,d,a)*cross(c,d,b)<0));
+      }
+    }
+  }
+  assert.equal(valid,165);
+  assert.deepEqual([...components].sort(),[1,2,3]);
+});
+
+test("auto refinements and reversible shorter diagonals keep every primitive face and all counts", () => {
+  const polygon=outlines.concave;
+  const measure=measurePolygon(polygon);
+  let faces=initialMesh(polygon);
+  for(let options; (options=meshChoices(faces,measure.points)).length;) faces=refineMesh(faces,preferredMeshChoice(faces,options));
+  const before=meshStatistics(faces);
+  const length=state=>state.edges.reduce((n,{a,b})=>n+(a.x-b.x)**2+(a.y-b.y)**2,0);
+  let count=0;
+  for(let options; (options=meshImprovements(faces)).length;) {
+    const old=meshStatistics(faces);
+    faces=refineMesh(faces,options[0]);count++;
+    const observed=meshStatistics(faces);
+    assert(length(observed)<length(old));
+    assert.deepEqual([observed.chi,observed.faceCount,observed.vertices.length,observed.edges.length],
+      [before.chi,before.faceCount,before.vertices.length,before.edges.length]);
+    assert(faces.every(face=>Math.abs(cross(...face))===1));
+  }
+  assert(count>0);
+});
