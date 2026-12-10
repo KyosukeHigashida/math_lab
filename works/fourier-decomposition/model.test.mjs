@@ -1,0 +1,23 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {accumulate,analysis,character,initial,inner,mul,scale,shift,synthesis} from './model.js';
+const close=(a,b)=>assert(Math.hypot(a[0]-b[0],a[1]-b[1])<1e-10,JSON.stringify({a,b}));
+test('任意入力、零、定数、デルタ、単一成分の往復',()=>{
+  for(const n of [6,8,12]){
+    const zero=Array.from({length:n},()=>[0,0]), constant=zero.map(()=>[1,-.75]);
+    const delta=zero.map((v,j)=>j===0?[1,0]:v);
+    const unique=zero.map((v,j)=>j===n-1?[.5,.5]:v);
+    for(const f of [initial(n),constant,delta,zero,synthesis(unique)]){
+      synthesis(analysis(f)).forEach((v,j)=>close(v,f[j]));
+      analysis(shift(f)).forEach((v,k)=>close(v,mul(analysis(f)[k],character(-k,1,n))));
+    }
+    analysis(delta).forEach(a=>close(a,[1/n,0]));
+    analysis(constant).forEach((a,k)=>close(a,k?[0,0]:[1,-.75]));
+  }
+});
+test('全対の直交性と剰余としての負周波数',()=>{
+  for(const n of [6,8,12])for(let k=0;k<n;k++)for(let l=0;l<n;l++){
+    close(scale(accumulate(inner(k,l,n)).at(-1),1/n),k===l?[1,0]:[0,0]);
+    close(character(-1,k,n),character(n-1,k,n));
+  }
+});
