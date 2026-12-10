@@ -46,14 +46,32 @@
   ],
   "artDirection": {
     "concept": "graphic",
-    "rationale": "目地と空き地の輪郭を除き、同じ向きの二種類のスリットの幅と切れ目で濃淡をつくる。",
-    "adopted": "lit-facade",
+    "rationale": "縦長の光を高い占有率で反復し、近い属性の集まりを大きな色面として浮かび上がらせる。空き地では光が抜け、窓の幅と切れ目で二種類の住民を見分ける。",
+    "adopted": "color-field-facade",
     "artworks": [
       {
+        "id": "color-field-facade",
+        "title": "色面の街（高密度）",
+        "note": "光の高さを24単位のうち22まで広げる。珊瑚色は一本の縦線、桃色は幅広で中央に切れ目のある窓。",
+        "baseline": "c7cf7e27bead1833e7f4c9881677a9cbbc4967ad"
+      },
+      {
+        "id": "louver-facade",
+        "title": "縦格子の光（中密度）",
+        "note": "窓の高さ20。幅と列間の余白の両方を残し、一戸ずつ数えやすくする。",
+        "baseline": "c7cf7e27bead1833e7f4c9881677a9cbbc4967ad"
+      },
+      {
+        "id": "thread-facade",
+        "title": "細い光の列（疎）",
+        "note": "窓の高さ15。暗い間隔が反復を分け、遠くからは光が一本ずつ見える。",
+        "baseline": "c7cf7e27bead1833e7f4c9881677a9cbbc4967ad"
+      },
+      {
         "id": "lit-facade",
-        "title": "光だけの街",
+        "title": "光だけの街（前回公開版）",
         "note": "暗い窓は空き地。近傍は選択時、不満足の印は表示を選んだときに現れる。",
-        "baseline": "35151f32d933f4557248c4dc744d9a1179b95177"
+        "baseline": "c7cf7e27bead1833e7f4c9881677a9cbbc4967ad"
       },
       {
         "id": "chromatic-tension",

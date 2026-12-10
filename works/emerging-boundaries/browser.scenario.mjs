@@ -50,6 +50,7 @@ export default async function ({ page, work, assert }) {
   await page.mouse.move(...await point(to), { steps: 7 });
   assert.equal(await state("moves"), "0", "drag display never mutates the model before release");
   assert.equal(await state("phase"), "dragging");
+  assert(await work.locator(".eb-transit-slit").getAttribute("d"), "the grabbed light follows the pointer");
   await page.mouse.up();
   await waitFor("moves", "1");
 
@@ -105,6 +106,32 @@ export default async function ({ page, work, assert }) {
   await button("一手").click();
   const observed = await work.locator(".eb-same").textContent();
   const selector = page.locator("[data-art-comparison] select");
+  const originalField = await work.locator(".eb-slit-narrow").getAttribute("d");
+  const samples = await selector.evaluate(async select => {
+    const root = document.querySelector('[data-example="emerging-boundaries"]');
+    const mark = root.querySelector(".eb-slit-narrow");
+    const svg = root.querySelector("svg");
+    const readings = root.querySelector(".eb-readings");
+    const results = [];
+    for (const variant of ["lit-facade", "thread-facade", "louver-facade", "color-field-facade"]) {
+      select.value = variant;
+      select.dispatchEvent(new Event("change"));
+      await Promise.resolve();
+      const { width, height } = svg.getBoundingClientRect();
+      results.push({
+        path: mark.getAttribute("d"),
+        bounds: [width, height, svg.getAttribute("viewBox")],
+        state: [root.dataset.moves, root.dataset.status, readings.textContent],
+      });
+    }
+    return results;
+  });
+  assert.equal(new Set(samples.map(sample => sample.path)).size, 4);
+  for (const sample of samples) {
+    assert.deepEqual(sample.state, samples[0].state);
+    assert.deepEqual(sample.bounds, samples[0].bounds);
+  }
+  assert.equal(samples.at(-1).path, originalField);
   await selector.selectOption("chromatic-tension");
   assert(await work.locator(".eb-streets").isVisible());
   assert.equal(await state("moves"), "1");

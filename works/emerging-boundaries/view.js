@@ -16,9 +16,22 @@ const box = (x, y, inset = 0) => `M${x - CELL / 2 + inset} ${y - CELL / 2 + inse
 const mark = (group, x, y) => group === VERTICAL
   ? `M${x - 3} ${y - 8}h6v16h-6Z`
   : `M${x - 8} ${y - 2}h16v4h-16ZM${x - 8} ${y + 5}h16v1h-16Z`;
-const slit = (group, x, y) => group === VERTICAL
-  ? `M${x - 2.8} ${y - 9}h5.6v18h-5.6Z`
-  : `M${x - 4.8} ${y - 9}h9.6v7.4h-9.6ZM${x - 4.8} ${y + 1.6}h9.6v7.4h-9.6Z`;
+// Widths, height and split are SVG units. Cell centers and hit areas never change.
+const frontages = {
+  "lit-facade": { narrow: 5.6, wide: 9.6, height: 18, split: 3.2 },
+  "thread-facade": { narrow: 4, wide: 8, height: 15, split: 3 },
+  "louver-facade": { narrow: 9, wide: 15, height: 20, split: 3.8 },
+  "color-field-facade": { narrow: 13.6, wide: 19.8, height: 22, split: 4 },
+};
+function slit(frontage, group, x, y) {
+  const { narrow, wide, height, split } = frontage;
+  const top = y - height / 2;
+  const bar = (left, upper, width, length) => `M${left} ${upper}h${width}v${length}h-${width}Z`;
+  if (group === VERTICAL) return bar(x - narrow / 2, top, narrow, height);
+  const left = x - wide / 2;
+  const segment = (height - split) / 2;
+  return bar(left, top, wide, segment) + bar(left, y + split / 2, wide, segment);
+}
 const localGroup = (group, legacy) => group === VERTICAL ? (legacy ? "縦の窓" : "細い光")
   : (legacy ? "横の窓" : "切れ目のある光");
 const perc = value => value === null ? "—" : `${(100 * value).toFixed(1)}%`;
@@ -36,6 +49,7 @@ const ribs = Array.from({ length: SIZE / 4 + 1 }, (_, index) => {
 
 export async function mount(root) {
   const isLegacy = () => legacyArt.has(root.dataset.artwork);
+  const frontage = () => frontages[root.dataset.artwork] ?? frontages["color-field-facade"];
   root.innerHTML = `
     <div class="eb-installation">
       <div class="eb-map" tabindex="0" role="group" aria-label="24行24列の街。矢印キーで場所を選び、Enterで住民を選択または空き地へ移す。" aria-describedby="eb-map-note">
@@ -117,6 +131,7 @@ export async function mount(root) {
   let showCursor = false;
   let lastMove = null;
   let transition = null;
+  let movingLight = null;
   let press = null;
   let frame = 0;
   let timer = 0;
@@ -128,6 +143,7 @@ export async function mount(root) {
   }
 
   function drawBoard(board, measured, hidden = -1) {
+    const form = frontage();
     let vertical = "";
     let horizontal = "";
     let vacancies = "";
@@ -139,10 +155,10 @@ export async function mount(root) {
       if (board[index] === EMPTY || index === hidden) vacancies += box(x, y, 7);
       else if (board[index] === VERTICAL) {
         vertical += mark(VERTICAL, x, y);
-        narrow += slit(VERTICAL, x, y);
+        narrow += slit(form, VERTICAL, x, y);
       } else {
         horizontal += mark(HORIZONTAL, x, y);
-        split += slit(HORIZONTAL, x, y);
+        split += slit(form, HORIZONTAL, x, y);
       }
     }
     for (const index of measured.unhappy) {
@@ -193,12 +209,19 @@ export async function mount(root) {
     drawPath("trace", path);
   }
 
+  function drawMovingLight(light) {
+    const path = query("transit-slit");
+    movingLight = light;
+    drawPath("transit", light ? mark(light.group, light.x, light.y) : "");
+    drawPath("transit-slit", light ? slit(frontage(), light.group, light.x, light.y) : "");
+    path.dataset.continuous = String(light?.group === VERTICAL);
+  }
+
   function render() {
     drawBoard(town.board, metrics);
     drawFocus();
     drawTrace(lastMove);
-    drawPath("transit", "");
-    drawPath("transit-slit", "");
+    drawMovingLight(null);
     root.dataset.moves = String(town.moves);
     root.dataset.status = reason;
     root.dataset.phase = "settled";
@@ -251,6 +274,7 @@ export async function mount(root) {
     const [x2, y2] = position(to);
     const startTime = performance.now();
     root.dataset.phase = "moving";
+    drawMovingLight({ group, x: x1, y: y1 });
     drawBoard(town.board, metrics, from);
     drawTrace(transition);
     drawPath("selection", "");
@@ -260,8 +284,7 @@ export async function mount(root) {
       if (t >= 1) finishMove();
       else {
         const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
-        drawPath("transit", mark(group, x, y));
-        drawPath("transit-slit", slit(group, x, y));
+        drawMovingLight({ group, x, y });
         frame = requestAnimationFrame(animate);
       }
     }
@@ -326,6 +349,8 @@ export async function mount(root) {
   function presentArtwork() {
     const edge = isLegacy() ? EDGE : SLIT_EDGE;
     svg.setAttribute("viewBox", `-${edge} -${edge} ${BOARD + 2 * edge} ${BOARD + 2 * edge}`);
+    drawBoard(town.board, metrics, transition?.from ?? (press?.dragging ? press.index : -1));
+    drawMovingLight(movingLight);
     if (!transition) drawFocus();
   }
   listen(query("show-unhappy"), "change", event => {
@@ -360,7 +385,7 @@ export async function mount(root) {
       root.dataset.phase = "dragging";
     }
     const point = mapPoint(event, press.matrix);
-    drawPath("transit", point.index < 0 ? "" : mark(town.board[press.index], point.x, point.y));
+    drawMovingLight(point.index < 0 ? null : { group: town.board[press.index], x: point.x, y: point.y });
     drawPath("cursor", town.board[point.index] === EMPTY ? box(...position(point.index), 2) : "");
   });
 

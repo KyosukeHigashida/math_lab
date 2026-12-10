@@ -205,3 +205,24 @@
 [data-example="emerging-boundaries"]:not([data-artwork="chromatic-tension"], [data-artwork="pearl-study"]) .eb-empty-key {
   background:var(--eb-plate);border:0;
 }
+
+[data-example="emerging-boundaries"]:is([data-artwork="thread-facade"], [data-artwork="louver-facade"], [data-artwork="color-field-facade"]) {
+  --eb-moving-outline: 1.15px;
+  --eb-neighbor-outline: .65px;
+}
+[data-example="emerging-boundaries"]:is([data-artwork="thread-facade"], [data-artwork="louver-facade"], [data-artwork="color-field-facade"]) .eb-neighborhood {
+  fill-opacity: .08;
+  stroke: var(--eb-trace);
+  stroke-opacity: .44;
+  stroke-width: var(--eb-neighbor-outline);
+  opacity: 1;
+}
+[data-example="emerging-boundaries"]:is([data-artwork="thread-facade"], [data-artwork="louver-facade"], [data-artwork="color-field-facade"]) .eb-transit-slit {
+  fill: var(--eb-horizontal);
+  stroke: var(--eb-trace);
+  stroke-width: var(--eb-moving-outline);
+  vector-effect: non-scaling-stroke;
+}
+[data-example="emerging-boundaries"]:is([data-artwork="thread-facade"], [data-artwork="louver-facade"], [data-artwork="color-field-facade"]) .eb-transit-slit[data-continuous="true"] {
+  fill: var(--eb-vertical);
+}
