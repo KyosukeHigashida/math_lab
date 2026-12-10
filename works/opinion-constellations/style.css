@@ -174,3 +174,15 @@
 .oc-whole input { accent-color: var(--oc-ink); margin: 0; }
 .oc-print { min-height:44px;color:inherit;font:inherit;border:0;border-bottom:1px solid transparent;background:transparent;cursor:pointer;padding-inline:.15rem }
 .oc-print[aria-pressed="true"] { border-bottom-color:currentColor }
+
+[data-example="opinion-constellations"]:is([data-artwork="optical-fibers"], [data-artwork="common-ease"]) {
+  --oc-trajectory-width: .68px;
+  --oc-trajectory-opacity: .64;
+  --oc-selection-width: 1.08px;
+}
+[data-example="opinion-constellations"]:is([data-artwork="optical-fibers"], [data-artwork="common-ease"]) .oc-plate {
+  height:clamp(382px, 57vw, 590px);
+}
+[data-example="opinion-constellations"]:is([data-artwork="optical-fibers"], [data-artwork="common-ease"]) .oc-selected-end {
+  stroke:none;
+}
