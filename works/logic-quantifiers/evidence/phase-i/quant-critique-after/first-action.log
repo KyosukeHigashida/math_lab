@@ -1,0 +1,110 @@
+- main:
+  - link "← ギャラリーに戻る":
+    - /url: ../../#works
+  - paragraph: 数理論理
+  - heading "すべてと、ある" [level=1]
+  - paragraph: 青い一枚の色で、列について言えることはどこまで変わるでしょうか。
+  - paragraph: 色片を押して、図と文を見比べる。
+  - button "1枚目、赤" [pressed]
+  - button "2枚目、赤" [pressed]
+  - button "3枚目、赤" [pressed]
+  - button "4枚目、赤" [pressed]
+  - button "5枚目、赤" [pressed]
+  - button "6枚目、赤" [pressed]
+  - button "7枚目、赤" [pressed]
+  - button "8枚目、赤" [pressed]
+  - button "9枚目、赤" [pressed]
+  - button "10枚目、赤" [pressed]
+  - button "11枚目、赤" [pressed]
+  - button "12枚目、赤" [pressed]
+  - button "13枚目、赤" [pressed]
+  - button "14枚目、赤" [pressed]
+  - button "15枚目、青"
+  - button "16枚目、赤" [pressed]
+  - button "17枚目、赤" [pressed]
+  - button "18枚目、赤" [pressed]
+  - button "19枚目、赤" [pressed]
+  - button "20枚目、赤" [pressed]
+  - button "21枚目、赤" [pressed]
+  - button "22枚目、赤" [pressed]
+  - button "23枚目、赤" [pressed]
+  - button "24枚目、赤" [pressed]
+  - button "輪郭でたどる"
+  - status: 反例 15枚目
+  - status "確認した枚数"
+  - region "四つの文":
+    - list:
+      - listitem:
+        - button "すべて" [pressed]
+        - button "赤い"
+        - status: 偽
+      - listitem:
+        - button "赤い"
+        - button "ものがある"
+        - status: 真
+      - listitem:
+        - button "赤くない"
+        - button "ものがある"
+        - status: 真
+      - listitem:
+        - button "すべてが"
+        - button "赤い"
+        - button "わけではない"
+        - status: 真
+    - text: 色片の見方
+    - combobox "色片の見方":
+      - option "色を変える" [selected]
+      - option "境界で囲う"
+      - option "一枚ずつ範囲を選ぶ"
+    - button "赤と青を入れ替える"
+    - button "初めから"
+    - text: 表示
+    - combobox "表示":
+      - option "ことば" [selected]
+      - option "対照"
+      - option "論理式"
+    - group: 記号と輪郭の見方
+  - region "解題":
+    - heading "解題" [level=2]
+    - paragraph: 一枚の青が「すべて赤い」への反例になり、一枚の赤が「赤いものがある」への証人になります。最後の青を赤に変えると、全称の答えが変わります。色を入れ替え、最後の赤を青に変えると、今度は赤があるという答えだけが変わります。
+    - paragraph: 枠を青一枚に絞ると、その一枚が「すべて赤い」の反例にも「すべてが赤いわけではない」の証人にもなります。枠を空にすると、赤い証人も青い反例もなく、「ある」は偽、「すべて」は真になります。
+  - group: 数学的な背景
+  - navigation "関連作品":
+    - heading "関連作品" [level=2]
+    - paragraph:
+      - link "世界とことば":
+        - /url: ../../exhibitions/logic-worlds-and-statements/
+    - list:
+      - listitem:
+        - link "絵とことば":
+          - /url: ../logic-picture-statements/
+      - listitem:
+        - link "ことばを組み合わせる":
+          - /url: ../logic-connectives/
+      - listitem:
+        - link "条件を満たす世界":
+          - /url: ../logic-satisfiability/
+  - group: 作品情報・検証と評価
+After click [
+  '真',
+  '赤いものがある',
+  '真',
+  '赤くないものがある',
+  '偽',
+  'すべてが赤いわけではない',
+  '偽',
+  '色片の見方',
+  '色を変える',
+  '境界で囲う',
+  '一枚ずつ範囲を選ぶ',
+  '赤と青を入れ替える',
+  '初めから',
+  '表示',
+  'ことば',
+  '対照',
+  '論理式',
+  '記号と輪郭の見方',
+  '解題',
+  ''
+]
+Mobile viewport { w: 320, h: 568, scroll: 0, doc: 320 }
