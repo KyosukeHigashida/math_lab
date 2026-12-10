@@ -1,0 +1,225 @@
+.lnp-studio {
+  --lnp-x: #365f65;
+  --lnp-y: #b56a47;
+  --lnp-z: #e3c999;
+  --lnp-ink: #282e30;
+  --lnp-light: #f1ede4;
+  color: var(--lnp-ink);
+  background: transparent;
+  width: min(100%, 690px);
+  margin-inline: auto;
+}
+
+.lnp-studio[data-palette="obsidian"] {
+  --lnp-x: #243c4c;
+  --lnp-y: #cf492d;
+  --lnp-z: #d2cdbe;
+  --lnp-ink: #161b20;
+  --lnp-light: #f2efe7;
+}
+
+.lnp-studio[data-palette="botanical"] {
+  --lnp-x: #414e3c;
+  --lnp-y: #c58d99;
+  --lnp-z: #a8ad79;
+  --lnp-ink: #343630;
+  --lnp-light: #f1eddf;
+}
+
+.lnp-tools, .lnp-foot, .lnp-modes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lnp-tools {
+  gap: 5px;
+  padding-block: 3px 0;
+}
+
+.lnp-tools button, .lnp-foot button, .lnp-foot select {
+  color: inherit;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  font: inherit;
+  font-size: .83rem;
+  line-height: 1.2;
+  min-height: 34px;
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+
+.lnp-tools button {
+  min-width: 68px;
+}
+
+.lnp-tools button[aria-pressed="true"], .lnp-modes button[aria-pressed="true"] {
+  background: var(--lnp-ink);
+  color: var(--lnp-light);
+}
+
+.lnp-tools button:hover, .lnp-foot button:hover, .lnp-foot select:hover {
+  border-color: var(--lnp-ink);
+}
+
+.lnp-studio :is(button, select):focus-visible {
+  outline: 2px solid var(--lnp-x);
+  outline-offset: 2px;
+}
+
+.lnp-stage {
+  position: relative;
+  inline-size: 100%;
+  aspect-ratio: 550 / 378;
+  background: transparent;
+}
+
+.lnp-stage svg, .lnp-targets {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.lnp-stage [data-tile] {
+  stroke: color-mix(in srgb, var(--lnp-light) 54%, var(--lnp-ink));
+  stroke-width: .55;
+  stroke-linejoin: round;
+}
+
+.lnp-stage [data-axis="x"] { fill: var(--lnp-x); }
+.lnp-stage [data-axis="y"] { fill: var(--lnp-y); }
+.lnp-stage [data-axis="z"] { fill: var(--lnp-z); }
+
+.lnp-stage [data-bands], .lnp-stage [data-ends], .lnp-targets {
+  pointer-events: none;
+}
+
+.lnp-stage [data-band] {
+  fill: none;
+  stroke: var(--lnp-light);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  visibility: hidden;
+}
+
+.lnp-stage [data-band][data-selected] {
+  visibility: visible;
+}
+
+.lnp-stage [data-line], .lnp-stage [data-halo] {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lnp-stage [data-line] {
+  stroke: var(--lnp-ink);
+  stroke-width: 2;
+  pointer-events: stroke;
+}
+
+.lnp-stage [data-halo] {
+  stroke: var(--lnp-light);
+  stroke-width: 4;
+  pointer-events: none;
+}
+
+.lnp-stage [data-line][data-selected] {
+  stroke-width: 3.4;
+  stroke: var(--lnp-y);
+}
+
+.lnp-stage [data-halo][data-selected] {
+  stroke-width: 6;
+}
+
+.lnp-stage [data-start], .lnp-stage [data-end] {
+  fill: var(--lnp-ink);
+}
+
+.lnp-stage [data-end] {
+  fill: var(--lnp-light);
+  stroke: var(--lnp-ink);
+  stroke-width: 1;
+}
+
+.lnp-studio[data-mode="0"] .lnp-stage :is([data-line], [data-tile]:not([data-axis="y"])) {
+  cursor: pointer;
+}
+
+.lnp-targets [data-target] {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: clamp(21px, 4.15%, 28px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--lnp-ink);
+}
+
+.lnp-targets [data-target][aria-disabled="true"] {
+  pointer-events: none;
+}
+
+.lnp-targets [data-target] span {
+  display: grid;
+  place-items: center;
+  width: 76%;
+  aspect-ratio: 1;
+  background: var(--lnp-light);
+  color: var(--lnp-ink);
+  border: 1px solid var(--lnp-ink);
+  border-radius: 50%;
+  font: 600 .79rem/1 system-ui, sans-serif;
+  visibility: hidden;
+}
+
+.lnp-targets [data-target]:is([data-legal], :hover, :focus-visible) span {
+  visibility: visible;
+}
+
+.lnp-foot {
+  justify-content: space-between;
+  gap: 6px;
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  padding: 2px 0 0;
+}
+
+.lnp-foot label {
+  white-space: nowrap;
+  font-size: .73rem;
+}
+
+.lnp-foot select {
+  min-height: 32px;
+  padding-inline: 4px;
+}
+
+.lnp-status {
+  margin: 0;
+  min-height: 1.6rem;
+  font: .75rem/1.6rem system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--lnp-ink);
+}
+
+@media (max-width: 480px) {
+  .lnp-foot {
+    gap: 2px;
+  }
+  .lnp-foot button, .lnp-foot select {
+    font-size: .73rem;
+    padding-inline: 5px;
+  }
+  .lnp-foot label {
+    font-size: .67rem;
+  }
+}

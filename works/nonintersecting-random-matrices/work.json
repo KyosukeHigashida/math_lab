@@ -1,0 +1,39 @@
+{
+  "title": "互いを追い越せない粒子",
+  "field": "確率論",
+  "description": "動く粒子の帯から一本を拾い、固有値の密度を半円と重ねます。",
+  "action": "再生してから帯を押し、左右にドラッグして一本の粒子を時刻に沿って追ってみてください。時刻にフォーカスして上下キーでも粒子を選べます。",
+  "date": "2026-12-11",
+  "tone": "blue",
+  "tags": ["ランダム行列", "Dyson Brownian motion", "Wigner半円則", "非交差経路"],
+  "status": "complete",
+  "exhibition": { "id": "crystals-of-chance", "order": 8 },
+  "prerequisites": ["固有値", "正規分布"],
+  "introduction": "何本もの線が伸びていきます。一本を選び、隣の線と近くなるところまで目で追ってみましょう。",
+  "interpretation": [
+    "左の線は時刻ごとに小さい順に並べた行列の固有値です。線を押すと、その時刻の近くにある固有値が選ばれます。左右に動かすと、同じ順位の固有値を別の時刻まで追えます。",
+    "右側の段は、この再生で計算した全時刻・全粒子の値から作った密度です。粒子数が少ないと半円からのずれがはっきり見えます。右の曲線は粒子数を限りなく増やしたときの形です。時刻ごとの標本には相関があり、帯の線分は観測点と観測点の間を結んでいます。"
+  ],
+  "mathematicalBackground": [
+    {
+      "heading": "行列を時間発展させる",
+      "paragraphs": [
+        "対称行列の上三角成分は独立です。対角成分は分散 2/N、対角以外は分散 1/N の中心正規分布を使います。この Gaussian orthogonal ensemble を初期分布とし、毎回独立の同じ行列 G を用いて定常 Ornstein–Uhlenbeck 過程を正確な間隔で観測します。",
+        {"tex": "H_{t+h}=e^{-h/2}H_t+\\sqrt{1-e^{-h}}\\,G"},
+        "固有値の連続時間過程は Dyson の β=1。行列の摩擦を 1/2 とした時間規約において、固有値には共通の摩擦と互いから離すドリフトが働きます。この規格化・定常初期条件ではほとんど確実に異なる固有値で始まり、衝突しません。"
+      ]
+    },
+    {
+      "heading": "半円が現れる条件",
+      "paragraphs": [
+        {"tex": "\\rho(x)=\\frac{1}{2\\pi}\\sqrt{(4-x^2)_+}"},
+        "この曲線は、非対角分散を 1/N にした Wigner 行列の、固定時刻における大 N の経験分布です。粒子の少ない有限模型、有限の観測時間、単一の標本には揺らぎが残ります。",
+        "参考文献は F. J. Dyson, A Brownian-Motion Model for the Eigenvalues of a Random Matrix (1962), DOI 10.1063/1.1703862 および G. W. Anderson, A. Guionnet, O. Zeitouni, An Introduction to Random Matrices (2010)。"
+      ]
+    }
+  ],
+  "artDirection": {
+    "concept": "scientific",
+    "rationale": "時間を横に流れる糸として描き、選択した順位だけを墨色で残す。右端では縦軸を共有する階段状の経験密度と連続な半円を重ねる。"
+  }
+}

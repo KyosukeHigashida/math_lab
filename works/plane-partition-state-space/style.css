@@ -1,0 +1,201 @@
+.ps-studio {
+  --ps-brown: #b56a47;
+  --ps-teal: #365f65;
+  --ps-gold: #e3c999;
+  --ps-ink: #282e30;
+  --ps-stone: #f1ede4;
+  --ps-hairline: color-mix(in srgb, var(--ps-ink) 23%, transparent);
+  color: var(--ps-ink);
+  container-type: inline-size;
+}
+.ps-studio[data-palette="obsidian"] {
+  --ps-brown: #cf492d;
+  --ps-teal: #243c4c;
+  --ps-gold: #d2cdbe;
+  --ps-ink: #161b20;
+  --ps-stone: #f2efe7;
+}
+.ps-studio[data-palette="botanical"] {
+  --ps-brown: #c58d99;
+  --ps-teal: #414e3c;
+  --ps-gold: #a8ad79;
+  --ps-ink: #343630;
+  --ps-stone: #f1eddf;
+}
+.ps-studio .ps-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  max-inline-size: 49rem;
+  margin-inline: auto;
+}
+.ps-studio .ps-object,
+.ps-studio .ps-map {
+  min-inline-size: 0;
+  text-align: center;
+}
+.ps-studio .ps-caption {
+  margin: 0 0 .15rem;
+  font-size: .82rem;
+  font-weight: 650;
+  letter-spacing: .12em;
+}
+.ps-studio .ps-sculpture,
+.ps-studio .ps-atlas {
+  display: block;
+  margin-inline: auto;
+  inline-size: 100%;
+  overflow: visible;
+}
+.ps-studio .ps-sculpture { max-inline-size: 19rem; }
+.ps-studio .ps-atlas { max-inline-size: 24.5rem; }
+.ps-studio :is(.ps-modes, .ps-options) {
+  justify-content: center;
+  min-block-size: 2.65rem;
+  gap: .25rem;
+}
+.ps-studio :is(button, select) { font-size: .78rem; }
+.ps-studio [data-control] {
+  min-block-size: 2.6rem;
+  padding-inline: .56rem;
+  white-space: nowrap;
+}
+.ps-studio .ps-options label {
+  align-items: center;
+  display: inline-flex;
+  font-size: .75rem;
+  gap: .35rem;
+  margin-inline-start: .5rem;
+}
+.ps-studio select {
+  min-block-size: 2.6rem;
+  padding-inline: .3rem;
+  background: transparent;
+  border: 1px solid var(--ps-hairline);
+  color: inherit;
+  border-radius: 3px;
+}
+.ps-studio .ps-comparison {
+  min-block-size: 1.5rem;
+  margin: .35rem 0 .2rem;
+  text-align: center;
+  font-size: .8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ps-studio .ps-count {
+  margin-inline-start: .65rem;
+  opacity: .75;
+  font-weight: 450;
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+}
+.ps-studio .ps-cubes polygon,
+.ps-studio .ps-mini polygon {
+  stroke: color-mix(in srgb, var(--ps-ink) 30%, transparent);
+  stroke-width: .018;
+  stroke-linejoin: round;
+}
+.ps-studio .ps-mini .ps-floor,
+.ps-studio .ps-cubes .ps-floor { fill: color-mix(in srgb, var(--ps-ink) 5%, transparent); }
+.ps-studio .ps-top { fill: var(--ps-gold); }
+.ps-studio .ps-left { fill: var(--ps-teal); }
+.ps-studio .ps-right { fill: var(--ps-brown); }
+.ps-studio .ps-guide {
+  stroke: var(--ps-hairline);
+  stroke-width: .65;
+  stroke-dasharray: 1 5;
+}
+.ps-studio .ps-rank {
+  fill: var(--ps-ink);
+  opacity: .65;
+  text-anchor: middle;
+  font: 12px system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.ps-studio .ps-edges path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ps-ink) 44%, transparent);
+  stroke-width: .85;
+}
+.ps-studio .ps-edges [data-near] {
+  stroke: color-mix(in srgb, var(--ps-teal) 75%, transparent);
+  stroke-width: 1.45;
+}
+.ps-studio [data-trail] {
+  pointer-events: none;
+  stroke: var(--ps-teal);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.ps-studio [data-traveller] {
+  fill: var(--ps-teal);
+  stroke: var(--ps-stone);
+  stroke-width: 1.2;
+  pointer-events: none;
+}
+.ps-studio[data-phase="1"] [data-traveller] { visibility: hidden; }
+.ps-studio :is([data-node], [data-pin]) { cursor: pointer; outline: none; }
+.ps-studio .ps-node-hit { fill: var(--ps-stone); fill-opacity: .87; stroke: transparent; stroke-width: 1.2; }
+.ps-studio .ps-mark { visibility: hidden; fill: var(--ps-teal); }
+.ps-studio [data-node]:is(:hover, :focus-visible) .ps-node-hit {
+  stroke: var(--ps-teal);
+  stroke-dasharray: 2 2;
+}
+.ps-studio [data-node][aria-pressed="true"] .ps-node-hit {
+  stroke: var(--ps-teal);
+  stroke-width: 1.6;
+  stroke-dasharray: none;
+}
+.ps-studio [data-node][data-departure] .ps-node-hit { stroke: var(--ps-teal); stroke-dasharray: 2 2; }
+.ps-studio [data-node][aria-pressed="true"]:focus-visible .ps-node-hit { stroke-width: 2.8; }
+.ps-studio [data-node][aria-pressed="true"] .ps-mark { visibility: visible; }
+.ps-studio [data-relation="same"] .ps-node-hit {
+  stroke: var(--ps-brown);
+  stroke-dasharray: 3 2;
+  stroke-width: 2;
+}
+.ps-studio [data-relation="same"] .ps-mark {
+  visibility: visible;
+  fill: var(--ps-brown);
+}
+.ps-studio [data-relation="apart"]:not([aria-pressed="true"]) .ps-mini { opacity: .34; }
+.ps-studio .ps-pin[data-hidden] { display: none; }
+.ps-studio .ps-pin-hit {
+  fill: color-mix(in srgb, var(--ps-stone) 18%, transparent);
+  stroke: color-mix(in srgb, var(--ps-ink) 28%, transparent);
+  stroke-width: .8;
+}
+.ps-studio .ps-pin:is(:hover, :focus-visible) .ps-pin-hit {
+  stroke: var(--ps-teal);
+  stroke-width: 1.2;
+}
+.ps-studio .ps-pin-ring {
+  fill: var(--ps-stone);
+  stroke: var(--ps-ink);
+  stroke-width: .7;
+}
+.ps-studio .ps-pin:is(:hover, :focus-visible) .ps-pin-ring { stroke: var(--ps-teal); stroke-width: 2.5; }
+.ps-studio .ps-pin path {
+  stroke: var(--ps-ink);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.ps-studio[data-direction="-1"] .ps-plus { display: none; }
+.ps-studio .ps-cubes [data-difference] { pointer-events: none; }
+.ps-studio .ps-cubes [data-difference] polygon {
+  fill: none;
+  stroke: white;
+  stroke-width: .042;
+  paint-order: stroke;
+}
+.ps-studio .ps-cubes [data-delta="minus"] polygon {
+  fill: color-mix(in srgb, var(--ps-gold) 40%, transparent);
+  stroke: var(--ps-ink);
+  stroke-dasharray: .06 .05;
+}
+@container (max-width: 560px) {
+  .ps-studio .ps-layout { grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+  .ps-studio .ps-sculpture { max-inline-size: 16rem; }
+}

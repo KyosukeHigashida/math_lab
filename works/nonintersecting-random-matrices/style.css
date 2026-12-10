@@ -1,0 +1,115 @@
+.dyson {
+  --dyson-ink: #282e30;
+  --dyson-a: #365f65;
+  --dyson-b: #b56a47;
+  --dyson-c: #9b7332;
+  --dyson-fill: #e3c999;
+  width: min(100%, 850px);
+  margin-inline: auto;
+  color: var(--dyson-ink);
+}
+
+.dyson[data-palette="obsidian"] {
+  --dyson-ink: #161b20;
+  --dyson-a: #243c4c;
+  --dyson-b: #cf492d;
+  --dyson-c: #6e6856;
+  --dyson-fill: #d2cdbe;
+}
+
+.dyson[data-palette="botanical"] {
+  --dyson-ink: #343630;
+  --dyson-a: #414e3c;
+  --dyson-b: #a96372;
+  --dyson-c: #68713f;
+  --dyson-fill: #a8ad79;
+}
+
+.dyson-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  margin-bottom: .55rem;
+}
+
+.dyson button,
+.dyson select,
+.dyson [data-seed] {
+  background: transparent;
+  color: inherit;
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+  border-radius: 2px;
+  min-block-size: 2.25rem;
+  padding-inline: .55rem;
+  font: inherit;
+}
+
+.dyson button:focus-visible,
+.dyson input:focus-visible,
+.dyson select:focus-visible,
+.dyson summary:focus-visible {
+  outline: 2px solid var(--dyson-a);
+  outline-offset: 2px;
+}
+
+.dyson button[aria-disabled="true"] { opacity: .48; }
+.dyson [data-play] { inline-size: 5.55rem; white-space: nowrap; }
+.dyson [data-plane] {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.dyson-grid { fill: none; stroke: var(--dyson-ink); opacity: .19; }
+.dyson-filament { fill: none; stroke: var(--pen); stroke-width: 1.3; vector-effect: non-scaling-stroke; }
+.dyson-bead { fill: var(--pen); stroke: var(--pen); }
+.dyson [data-pen="0"] { --pen: var(--dyson-a); }
+.dyson [data-pen="1"] { --pen: var(--dyson-b); }
+.dyson [data-pen="2"] { --pen: var(--dyson-c); }
+.dyson-filament[data-high="true"] { stroke: var(--dyson-ink); stroke-width: 2.6; }
+.dyson-bead[data-high="true"] { fill: var(--dyson-ink); stroke: var(--dyson-fill); stroke-width: 1.8; r: 6px; }
+.dyson-cross { fill: none; stroke: var(--dyson-ink); opacity: .45; stroke-dasharray: 3 4; }
+.dyson-density { stroke: var(--dyson-b); stroke-width: 1; fill: var(--dyson-fill); opacity: .75; }
+.dyson-limit { fill: none; stroke: var(--dyson-a); stroke-width: 2; }
+.dyson-labels { font: 16px system-ui, sans-serif; fill: var(--dyson-ink); }
+
+.dyson-reading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .7rem;
+  margin-block: -.5rem .6rem;
+}
+
+.dyson-reading label { display: flex; align-items: center; gap: .55rem; }
+.dyson-reading input { inline-size: min(44vw, 300px); accent-color: var(--dyson-a); }
+.dyson-reading output { font-variant-numeric: tabular-nums; inline-size: 4.2ch; }
+
+.dyson-key {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  font-size: .78rem;
+}
+.dyson-key span::before {
+  content: '';
+  display: inline-block;
+  inline-size: 1.2rem;
+  border-top: 2px solid var(--dyson-a);
+  vertical-align: middle;
+  margin-inline-end: .35rem;
+}
+.dyson-key span:first-child::before { border: 2px solid var(--dyson-b); background: var(--dyson-fill); block-size: .4rem; }
+
+.dyson-detail { margin-top: .55rem; font-size: .85rem; }
+.dyson-detail > div { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; }
+.dyson [data-seed] { inline-size: 8.2rem; }
+@media (max-width: 480px) {
+  .dyson [data-plane] { aspect-ratio: 785 / 550; }
+  .dyson-labels { font-size: 21px; }
+  .dyson-tools { font-size: .84rem; }
+  .dyson-reading { margin-block-start: -1rem; }
+}
