@@ -1,18 +1,35 @@
 import { ground, goal, input, output } from './circuit.js';
 import { signature } from './connection.js';
 
+const inset=14;
+const heading=35;
+const boundsRight=box=>box.x+box.width;
+const boundsBottom=box=>box.y+box.height;
+
+export function terminalLabel(point,port,roomGoal) {
+  const {width,height}=point.metric;
+  if(port.binder) return {x:point.x-width/2-5,y:point.y-30-height/2,width:width+10,height};
+  if(roomGoal) return {x:point.x-(width+20)/2,y:point.y+8,width:width+20,height};
+  return {x:port.direction==='in'&&port.index!==1?point.x-13-width:point.x+13,
+    y:port.direction==='in'?point.y+4:point.y-height/2,width,height};
+}
+
 const spacing = 26;
 const padding = 25;
 
 // Pack each lexical region independently, then compose its coordinates with
 // those of its owner. A dependency only raises the rows below that dependency.
-export function layoutCircuit(state, measure, minimumWidth, minimumHeight = 360) {
+export function layoutCircuit(state, measure, minimumWidth, minimumHeight = 360, ruleSize = ()=>({width:28,height:18})) {
   const { board, available } = state;
   const byScope = new Map(Object.keys(board.scopes).map(id => [id,[]]));
   for (const node of Object.values(board.blocks)) byScope.get(node.scope).push(node);
-  const widest = ids => Math.max(48, ...ids.map(id=>measure(available.get(id))+20));
+  const metric=port=>{
+    const value=measure(port);
+    return typeof value==='number'?{width:value,height:18}:value;
+  };
+  const widest = ids => Math.max(48, ...ids.map(id=>metric(available.get(id)).width+20));
   const rowWidth = entries => entries.reduce((sum,item)=>sum+item.width,0) + Math.max(0,entries.length-1)*spacing;
-  const terminalSize = ids => ids.map(id=>({id,width:Math.max(48,measure(available.get(id))+14)}));
+  const terminalSize = ids => ids.map(id=>({id,width:Math.max(48,metric(available.get(id)).width+14)}));
   const rootRefs = board.context.map(item=>'h/'+item.id);
 
   function region(id) {
@@ -43,16 +60,17 @@ export function layoutCircuit(state, measure, minimumWidth, minimumHeight = 360)
       const regular = terminalSize(inputs);
       const head = inputs.length ? 53 : 24;
       const width=Math.max(widest([output(node.id)]),rowWidth(regular)+12,innerWidth+(children.length?44:0),58);
-      const boxWidth=children.length?width-6:Math.max(45,rowWidth(regular)+12);
-      const height = children.length ? head+innerHeight+53 : 104;
-      (rows[rank(node.id)] ??= []).push({node,regular,children,width,height,head,boxWidth});
+      const symbol=ruleSize(node.rule);
+      const boxWidth=children.length?width-6:Math.max(45,symbol.width+18,rowWidth(regular)+12);
+      const height = children.length ? head+innerHeight+53 : 117;
+      (rows[rank(node.id)] ??= []).push({node,regular,children,width,height,head,boxWidth,symbol});
     }
     const refs = terminalSize(id===ground?rootRefs:[board.scopes[id].binder]);
     const target = id===ground?goal:id;
     const tail = available.has(target)? [target]:[];
     const width = Math.max(id===ground?minimumWidth:142, rowWidth(refs)+2*padding,widest(tail)+2*padding,
       ...rows.map(row=>rowWidth(row)+2*padding));
-    const header = refs.length ? 71 : id===ground ? 24 : 49;
+    const header = refs.length ? 101 : id===ground ? 24 : 49;
     const height = Math.max(id===ground?minimumHeight:140,header+rows.reduce((sum,row)=>sum+Math.max(...row.map(item=>item.height))+16,0)+53);
     return { id,refs,tail,rows,header,width,height };
   }
@@ -70,18 +88,18 @@ export function layoutCircuit(state, measure, minimumWidth, minimumHeight = 360)
     const {width,id,rows,refs,tail,header} = region;
     scopes.set(id,{x,y,width,height});
     distribute(refs,x,width,(ref,left)=>coordinates.set(ref.id,{x:left+ref.width/2,y:y+40}));
-    for (const port of tail) coordinates.set(port,{x:x+width/2,y:y+height-42});
+    for (const port of tail) coordinates.set(port,{x:x+width/2,y:y+height-(id===ground?84:42)});
     let top = y+header;
     for (const row of rows) {
       distribute(row,x,width,(item,left)=>{
-        const {node,regular,children,width,height,head,boxWidth} = item;
+        const {node,regular,children,width,height,head,boxWidth,symbol} = item;
         const upper=top;
         const cx = left+width/2;
         const frame = children.length ? {x:left+3,y:upper+head-14,width:width-6,height:height-head+1} : null;
-        const itemNode = { ...node,x:cx,y:upper+43,boxWidth, frame, rooms:children.map(child=>child.id) };
+        const itemNode = { ...node,x:cx,y:upper+(frame?43:54),boxWidth,symbol, frame, rooms:children.map(child=>child.id) };
         nodes.push(itemNode);
         distribute(regular,left,width,(port,l)=>coordinates.set(port.id,{x:l+port.width/2,y:upper+9}));
-        coordinates.set(output(node.id),{x:cx,y:upper+(frame?height-7:78)});
+        coordinates.set(output(node.id),{x:cx,y:upper+(frame?height-7:89)});
         const branchHeight = Math.max(0,...children.map(child=>child.height));
         distribute(children,left,width,(child,l)=>place(child,l,upper+head,branchHeight));
       });
@@ -89,6 +107,7 @@ export function layoutCircuit(state, measure, minimumWidth, minimumHeight = 360)
     }
   }
   place(root,0,0);
+  for(const [id,p] of coordinates) p.metric=metric(available.get(id));
   return { width:root.width,height:root.height,coordinates,nodes,scopes };
 }
 
@@ -102,6 +121,7 @@ export function interpolateCircuit(before, after, progress) {
   return {
     ...after,
     coordinates:new Map([...after.coordinates].map(([id,p])=>[id,point(before.coordinates.get(id),p)])),
+    labels:new Map([...after.labels].map(([id,rect])=>[id,box(before.labels.get(id),rect)])),
     scopes:new Map([...after.scopes].map(([id,rect])=>[id,box(before.scopes.get(id),rect)])),
     nodes:after.nodes.map(node=>{
       const earlier=earlierNodes.get(node.id);
@@ -112,22 +132,32 @@ export function interpolateCircuit(before, after, progress) {
 // A placement is the handle centre relative to the lexical region's origin.
 // Bounds may grow in any direction, but growing a boundary never moves its origin.
 export function placeCircuit(state, natural, placements, gutter = 28) {
-  const coordinates=new Map(), scopes=new Map(), scopeOrigins=new Map(), positions={}, nodes=[];
+  const coordinates=new Map(), scopes=new Map(), scopeOrigins=new Map(), positions={}, nodes=[], labels=new Map();
+  let branchCollision=false;
   const {board,available}=state;
   const byScope=new Map(Object.keys(board.scopes).map(id=>[id,[]]));
   for(const node of natural.nodes) byScope.get(node.scope).push(node);
   const ports=new Map(Object.keys(board.scopes).map(id=>[id,[]]));
   for(const [id,p] of natural.coordinates) ports.get(available.get(id).scope).push([id,p]);
   const add=(p,dx,dy)=>({...p,x:p.x+dx,y:p.y+dy});
-  const right=r=>r.x+r.width, bottom=r=>r.y+r.height;
+  const right=boundsRight, bottom=boundsBottom;
   const union=(a,b,pad=0)=>{
     const x=Math.min(a.x,b.x-pad),y=Math.min(a.y,b.y-pad);
     return {x,y,width:Math.max(right(a),right(b)+pad)-x,height:Math.max(bottom(a),bottom(b)+pad)-y};
   };
   function walk(id,dx,dy) {
     const seed=natural.scopes.get(id);
-    let bounds=add(seed,dx,dy);
-    scopeOrigins.set(id,{x:bounds.x,y:bounds.y});
+    let bounds=id===ground?add(seed,dx,dy):null;
+    scopeOrigins.set(id,{x:seed.x+dx,y:seed.y+dy});
+    const include=rect=>{bounds=bounds?union(bounds,rect):rect;};
+    function placePort(key,p) {
+      const port=available.get(key);
+      const goalPort=key===goal||Boolean(board.scopes[key]);
+      const label=terminalLabel(p,port,goalPort);
+      coordinates.set(key,p);
+      labels.set(key,label);
+      include(union(label,{x:p.x-9,y:p.y-9,width:18,height:port.binder?29:18}));
+    }
     let content=null;
     const shifts=new Map();
     const localNodes=byScope.get(id);
@@ -151,44 +181,60 @@ export function placeCircuit(state, natural, placements, gutter = 28) {
       const baseOut=add(natural.coordinates.get(output(node.id)),mx,my);
       let outputPoint=baseOut;
       if(shifted.frame) {
-        for(const room of node.rooms) shifted.frame=union(shifted.frame,walk(room,mx,my),13);
-        const inset=local.resize??{};
-        const minimum=shifted.frame;
-        const left=Math.min(minimum.x,minimum.x+(inset.w??0));
-        const top=Math.min(minimum.y,minimum.y+(inset.n??0));
+        const children=node.rooms.map(room=>walk(room,mx,my));
+        const envelope=children.reduce((a,b)=>union(a,b));
+        const header=Math.max(heading,node.symbol.height+16);
+        const minimum={
+          x:envelope.x-2*inset,y:envelope.y-header-inset,
+          width:Math.max(116,envelope.width+4*inset),
+          height:envelope.height+header+3*inset
+        };
+        const manual=local.resize??{};
+        const left=minimum.x+Math.min(0,manual.w??0);
+        const top=minimum.y+Math.min(0,manual.n??0);
         shifted.minimum=minimum;
-        shifted.frame={x:left,y:top,width:right(minimum)+Math.max(0,inset.e??0)-left,
-          height:bottom(minimum)+Math.max(0,inset.s??0)-top};
-        outputPoint={x:shifted.frame.x+shifted.frame.width/2,y:Math.max(baseOut.y,bottom(shifted.frame)+12)};
-      }
-      // Retain the handle position when an enclosing rectangle grows.
-      shifted.handle=node.frame ? add({x:node.frame.x+23,y:node.frame.y+19},mx,my) : {x:shifted.x,y:shifted.y};
+        shifted.frame={x:left,y:top,width:right(minimum)+Math.max(0,manual.e??0)-left,
+          height:bottom(minimum)+Math.max(0,manual.s??0)-top};
+        const frame=shifted.frame;
+        shifted.handle={x:frame.x+inset+node.symbol.width/2,y:frame.y+8+node.symbol.height/2};
+        outputPoint={...baseOut,x:frame.x+frame.width/2,y:bottom(frame)+13};
+        const divider=children.length===2?(right(children[0])+children[1].x)/2:null;
+        if(divider!==null && right(children[0])+12>children[1].x) branchCollision=true;
+        const regionTop=frame.y+header;
+        node.rooms.forEach((room,i)=>{
+          const left=i===0?frame.x+inset:divider+5;
+          const edge=children.length===2&&i===0?divider-5:right(frame)-inset;
+          scopes.set(room,{x:left,y:regionTop,width:Math.max(8,edge-left),height:bottom(frame)-inset-regionTop});
+        });
+      } else shifted.handle={x:shifted.x,y:shifted.y};
       nodes.push(shifted);
-      coordinates.set(output(node.id),outputPoint);
+      placePort(output(node.id),outputPoint);
       shifts.set(node.id,[mx,my]);
       const footprint=shifted.frame
         ? union(shifted.frame,{x:outputPoint.x-36,y:outputPoint.y,width:72,height:22})
         : {x:shifted.x-node.boxWidth/2,y:shifted.y-42,width:node.boxWidth,height:108};
       content=content?union(content,footprint):footprint;
-      bounds=union(bounds,footprint,14);
+      include(footprint);
     }
     const target=id===ground?goal:id;
     for(const [key,p] of ports.get(id)) {
       if(coordinates.has(key)) continue;
       const port=available.get(key);
-      if(port.binder && placements[key]) {
-        const local=placements[key];
+      if(port.binder) {
+        const local=placements[key]??{x:p.x-seed.x,y:p.y-seed.y};
         positions[key]=local;
-        const p={x:seed.x+dx+local.x,y:seed.y+dy+local.y};
-        coordinates.set(key,p);
-        bounds=union(bounds,{x:p.x-55,y:p.y-45,width:110,height:66},12);
-      } else if(key===target && content && bottom(content)+29>p.y+dy) {
-        const terminal=add(p,dx,bottom(content)+29-p.y);
-        coordinates.set(key,terminal);
-        bounds=union(bounds,{x:terminal.x-30,y:terminal.y,width:60,height:26},12);
+        placePort(key,{...p,x:seed.x+dx+local.x,y:seed.y+dy+local.y});
+      } else if(key===target) {
+        const low=id===ground?p.y+dy:seed.y+dy+73;
+        const y=Math.max(low,content?bottom(content)+28:low);
+        const x=id!==ground&&content?content.x+content.width/2:p.x+dx;
+        placePort(key,{...p,x,y});
+        if(id===ground) include({x:x-9,y,width:18,height:75});
       } else {
-        coordinates.set(key,add(p,...(shifts.get(port.node)??[dx,dy])));
-        if(port.binder) positions[key]={x:p.x-seed.x,y:p.y-seed.y};
+        const owner=nodes.find(node=>node.id===port.node);
+        const frame=owner?.frame;
+        const shifted=frame?{...p,x:frame.x+frame.width/2,y:frame.y-14}:add(p,...(shifts.get(port.node)??[dx,dy]));
+        placePort(key,shifted);
       }
     }
     scopes.set(id,bounds);
@@ -196,11 +242,13 @@ export function placeCircuit(state, natural, placements, gutter = 28) {
   }
 
   const bounds=walk(ground,0,0);
-  const x=bounds.x<0 ? -bounds.x+gutter : 0, y=bounds.y<0 ? -bounds.y+gutter : 0;
+  const growth=value=>Math.max(0,-value)+Math.min(gutter,Math.max(0,-value));
+  const x=growth(bounds.x), y=growth(bounds.y);
   for(const [id,p] of coordinates) coordinates.set(id,add(p,x,y));
+  for(const [id,rect] of labels) labels.set(id,add(rect,x,y));
   for(const [id,box] of scopes) scopes.set(id,add(box,x,y));
   return {
-    ...natural,coordinates,scopes,scopeOrigins,positions,origin:{x,y},
+    ...natural,coordinates,scopes,scopeOrigins,positions,labels,branchCollision,origin:{x,y},
     width:Math.ceil(Math.max(natural.width,right(bounds)+x+(right(bounds)>natural.width?gutter:0))),
     height:Math.ceil(Math.max(natural.height,bottom(bounds)+y+(bottom(bounds)>natural.height?gutter:0))),
     nodes:nodes.map(node=>({...add(node,x,y),handle:add(node.handle,x,y),frame:node.frame&&add(node.frame,x,y)}))

@@ -37,6 +37,33 @@ export default async function ({page,work,assert,perform,width}) {
   await perform(()=>cmd('redo').click());
   await done(true);
 
+  const outside=work.locator('.sd-viewport');
+  await outside.evaluate(el=>el.scrollIntoView({block:'center'}));
+  const area=await outside.boundingBox();
+  const empty={x:area.x+19,y:Math.max(14,area.y+155)};
+  const menu=work.locator('.sd-menu');
+  await click('goal');
+  assert(await menu.isVisible());
+  await page.mouse.dblclick(empty.x,empty.y);
+  assert.equal(await menu.isVisible(),false);
+  await page.mouse.dblclick(empty.x,empty.y);
+  await page.waitForTimeout(340);
+  assert.equal(await menu.isVisible(),false);
+  const midpoint=await board.locator('[data-edge=goal]').evaluate(el=>{
+    const p=el.getPointAtLength(el.getTotalLength()/2);
+    const client=new DOMPoint(p.x,p.y).matrixTransform(el.getScreenCTM());
+    return {x:client.x,y:client.y};
+  });
+  await perform(()=>page.mouse.dblclick(midpoint.x,midpoint.y));
+  await done(false);
+  assert.equal(await menu.isVisible(),false);
+  await perform(()=>work.locator('.sd-viewport').press('Control+z'));
+  await done(true);
+  await perform(()=>work.locator('.sd-viewport').press('Control+Shift+z'));
+  await done(false);
+  await perform(()=>work.locator('.sd-viewport').press('Control+z'));
+  await done(true);
+
   await click('goal');
   await perform(()=>cmd('cut').click());
   await done(false);

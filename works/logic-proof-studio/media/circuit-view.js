@@ -1,3 +1,4 @@
+import { tapSequence, wireAt } from './circuit-tap.js';
 import { wireRoute } from './circuit-route.js';
 import { format, parse, tasks } from '../model.js';
 import { concrete, detachPin, expressionPiece, placeExpression, signature, specifiedSlots, substitute } from './connection.js';
@@ -14,10 +15,7 @@ const point = element => {
   const box = element.getBoundingClientRect();
   return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 };
-const line = (a, b) => {
-  const d = Math.max(20, Math.abs(b.y - a.y) * .46);
-  return `M${a.x} ${a.y} C${a.x} ${a.y+d} ${b.x} ${b.y-d} ${b.x} ${b.y}`;
-};
+const line=(a,b)=>wireRoute(a,b).d;
 const glyphButton = (name, glyph, action) => `<button type="button" data-command="${action}" aria-label="${name}" title="${name}" data-control="quiet">${glyph}</button>`;
 const stock = ['A','B','C','D','P','Q','R','⊤','⊥'].map(atom => 'atom:'+atom)
   .concat(['and','or','arrow','not'].map(op => 'frame:'+op));
@@ -29,7 +27,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let selected = '';
   let selectedNode = '';
   let selectedNodes = new Set();
-  let selectedWire = '';
+  let menuForSelection=false;
+  let selectedWires=[];
+  let guide='ready';
+  const gestures=tapSequence();
+  let pointerIsTouch=false;
   let spaceDown = false;
   let autoFrame = 0;
   let expanded = false;
@@ -49,6 +51,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let previousComplete = false;
   let inspected = '';
   let hovered = '';
+  const routes=new Map(), wireHits=new Map();
+  let routeFrame=0;
+  let routeSmoothing=false;
   let newConnection;
   let initialFocus;
   let blankLocation;
@@ -69,7 +74,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <div class="sd-camera" data-control-strip>${glyphButton('縮小','−','minus')}${glyphButton('拡大','＋','plus')}${glyphButton('全体表示','□','fit')}${glyphButton('100%表示','1∶1','actual')}</div>
   </div>
   <div class="sd-tools">
-    <div class="sd-actions" data-control-strip>${glyphButton('規則を追加','＋','rules')}${glyphButton('式の組立','式','formula')}</div>
+    <div class="sd-actions" data-control-strip>${glyphButton('式の組立','式','formula')}</div>
     <div class="sd-menu" aria-label="回路の操作" hidden></div>
     <div class="sd-expressions" data-work-surface="式だけを組み立てる局所編集面" hidden aria-label="式の組立"></div>
   </div>
@@ -118,11 +123,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     selected = '';
     selectedNode = '';
     selectedNodes.clear();
-    selectedWire='';
+    menuForSelection=false;
+    selectedWires=[];
     expression = '';
     blankLocation = undefined;
     showRules = false;
     inspected = '';
+    for(const edge of ink.querySelectorAll('[data-ambiguous]')) delete edge.dataset.ambiguous;
   }
 
   function saveWorkspace() {
@@ -161,6 +168,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function commit(next, places = positionSnapshot(), keepNodes = []) {
+    gestures.clear();
     places=Object.fromEntries(Object.entries(places).filter(([id])=>next.board.blocks[id] || next.available.get(id)?.binder));
     history.splice(++cursor,history.length,{...next,places});
     clearSelection();
@@ -184,9 +192,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       apply(board=>discard(board,selectedNodes));
       viewport.focus({preventScroll:true});
     }
-    else if(selectedWire || selected && state().board.edges[selected]) {
-      apply(board=>{delete board.edges[selectedWire||selected];});
-    }
+    else if(selectedWires.length) disconnect(selectedWires);
+    else if(selected && state().board.edges[selected]) disconnect([selected]);
   }
 
   function duplicateSelection() {
@@ -260,6 +267,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const key = notation(port,current.bindings);
       if (!measured.has(key)) missing.set(key,portNotation(port,current.bindings));
     }
+    for(const [id,[symbol]] of Object.entries(names)) {
+      if(!measured.has('rule:'+id)) missing.set('rule:'+id,mathLabel(symbol));
+    }
     if (!missing.size) return;
     const probe = document.createElement('div');
     probe.className = 'sd-measure';
@@ -273,7 +283,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.append(probe);
     try {
       await math.render(probe);
-      for (const span of probe.children) measured.set(span.dataset.measure,{width:Math.ceil(span.getBoundingClientRect().width),markup:span.innerHTML});
+      for (const span of probe.children) measured.set(span.dataset.measure,{width:Math.ceil(span.getBoundingClientRect().width),height:Math.ceil(span.getBoundingClientRect().height),markup:span.innerHTML});
     } finally { probe.remove(); }
   }
 
@@ -286,7 +296,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function paint(types, proofs, connection, complete) {
     const current = state();
     const { board:model, available, bindings } = current;
-    const { width,height,coordinates,nodes,scopes } = plan;
+    const { width,height,coordinates,nodes,scopes,labels } = plan;
+    cancelAnimationFrame(routeFrame);
+    const paintMotion=Boolean(drag?.active || routeSmoothing || !matchMedia('(prefers-reduced-motion: reduce)').matches);
+    let routeMoving=false;
+    const tracks=[];
+    const liveRoutes=new Set();
+    wireHits.clear();
     const live = new Set(), strokes = new Set();
     const draw = (id,markup) => update(ink,lines,id,markup,strokes);
     const place = (id,markup) => update(board,parts,id,markup,live);
@@ -345,33 +361,42 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         });
       }
     }
+    const branches=new Map();
     for (const [source,targets] of used) {
-      if (targets.length<2) continue;
+      if(targets.length<2) continue;
       const p=coordinates.get(source);
-      draw('join'+source,`<path class="sd-wire" data-source="${escape(source)}" d="M${p.x} ${p.y} v14"/>`);
-      draw('branch'+source,`<circle class="sd-branch" data-source="${escape(source)}" cx="${p.x}" cy="${p.y+14}" r="4.5"/>`);
+      const nearby=Math.min(...targets.map(id=>coordinates.get(id).y-p.y).filter(d=>d>0),70);
+      const length=Math.max(18,Math.min(32,nearby*.46));
+      const end={x:p.x,y:p.y+length};
+      const key='trunk:'+source;
+      branches.set(source,end);
+      wireHits.set(key,{key,source,targets,points:[p,end]});
+      draw('join'+source,`<path class="sd-wire" data-wire="${escape(key)}" data-source="${escape(source)}" tabindex="0" role="button"
+        aria-label="共有される紐" d="M${p.x} ${p.y} V${end.y}"/>`);
+      draw('branch'+source,`<circle class="sd-branch" data-source="${escape(source)}" cx="${end.x}" cy="${end.y}" r="4.5"/>`);
     }
-    const labelObstacles=[...coordinates].map(([id,point])=>{
-      const port=available.get(id);
-      const w=(measured.get(notation(port,bindings))?.width??27)+7;
-      if(port.binder) return {x:point.x-w/2,y:point.y-40,width:w,height:19};
-      if(id===goal||model.scopes[id]) return {x:point.x-w/2,y:point.y+9,width:w,height:21};
-      return {x:port.direction==='in'&&port.index!==1?point.x-13-w:point.x+13,y:point.y-10,width:w,height:20};
-    });
+    const labelObstacles=[...labels.values()];
     for (const edge of edgeList) {
       const start=coordinates.get(edge.from);
-      const p=used.get(edge.from).length>1?{x:start.x,y:start.y+14}:start;
+      const p=branches.get(edge.from)??start;
       const end=coordinates.get(edge.to);
       const obstacles=nodes.map(node=>node.frame??{x:node.x-node.boxWidth/2,y:node.y-19,width:node.boxWidth,height:38})
         .filter(rect=>![p,end].some(q=>q.x>=rect.x-18 && q.x<=rect.x+rect.width+18 && q.y>=rect.y-18 && q.y<=rect.y+rect.height+18));
       const symbols=nodes.filter(node=>node.frame).map(node=>({x:node.handle.x-23,y:node.handle.y-12,width:46,height:24}));
-      const route=wireRoute(p,end,edge.passage.map(room=>scopes.get(room)),[...obstacles,...labelObstacles,...symbols]);
+      const route=wireRoute(p,end,edge.passage.map(room=>scopes.get(room)),[...obstacles,...labelObstacles,...symbols],{
+        previous:routes.get(edge.to),neighbors:tracks.filter(track=>track.source!==edge.from).map(track=>track.points),animate:paintMotion
+      });
+      routes.set(edge.to,route.memory);
+      liveRoutes.add(edge.to);
+      routeMoving ||= route.settling;
+      tracks.push({source:edge.from,points:route.points});
+      wireHits.set(edge.to,{key:edge.to,source:edge.from,targets:[edge.to],points:route.points});
       route.crossings.forEach((crossing,i)=>{
         draw('gate'+edge.to+':'+i,`<circle class="sd-crossing" data-source="${escape(edge.from)}"
           cx="${crossing.x}" cy="${crossing.y}" r="2.7"/>`);
       });
       const proven=proofResult(proofs,edge.alias).kind==='proved';
-      draw('wire'+edge.to,`<path class="sd-wire" data-edge="${escape(edge.to)}" data-source="${escape(edge.from)}"
+      draw('wire'+edge.to,`<path class="sd-wire" data-edge="${escape(edge.to)}" data-wire="${escape(edge.to)}" tabindex="0" role="button" aria-label="接続された紐" data-source="${escape(edge.from)}"
         data-crossings="${route.crossings.length}" data-route="${relevant.has(edge.to)}" data-verified="${proven}"
         data-new="${edge.to===connection}" d="${route.d}"/>`);
     }
@@ -385,13 +410,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const name=label(type,typeBindings);
       const content=escape(notation(type,typeBindings)+(target?verified:''));
       const glyph=measured.get(notation(type,typeBindings))?.markup??portNotation(type,typeBindings);
+      const text=labels.get(id);
+      const placement=`left:${text.x-p.x+24}px;top:${text.y-p.y+24}px;width:${text.width}px`;
       if(reference) {
         const peers=[...coordinates].filter(([key])=>available.get(key).binder && available.get(key).scope===port.scope)
           .sort((a,b)=>a[1].x-b[1].x);
         const position=peers.length>1?(peers[0][0]===id?' 左側':peers.at(-1)[0]===id?' 右側':' 中央'):'';
         place('assumption'+id,`<button type="button" class="sd-type sd-assumption" data-assumption="${escape(id)}"
           data-content="${content}" aria-label="${port.scope===ground?'初期仮定':'箱の仮定'}${position} ${escape(name)}を移動"
-          style="left:${p.x}px;top:${p.y-30}px">${glyph}</button>`);
+          style="left:${text.x}px;top:${text.y}px;width:${text.width}px;height:${text.height}px">${glyph}</button>`);
       }
       const supplied=port.direction==='out'?verified==='proved':Boolean(model.edges[id]);
       if(reference && model.task==='free' && id.startsWith('h/given')) {
@@ -405,7 +432,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         data-direction="${port.direction}" data-supplied="${supplied}" data-proven="${verified==='proved'}"
         data-reference="${reference}" data-index="${port.index??''}" data-goal="${target}" data-limit="${verified==='limit'}"
         aria-label="${port.direction==='in'?'入力':'出力'} ${escape(name)}${reference?(port.scope===ground?' 初期仮定':' 箱の仮定'):''}"
-        style="left:${p.x}px;top:${p.y}px"><i></i>${reference?'':`<span class="sd-type">${glyph}
+        style="left:${p.x}px;top:${p.y}px"><i></i>${reference?'':`<span class="sd-type sd-positioned" style="${placement}">${glyph}
         ${target&&verified==='proved'?'<strong>✓</strong>':''}
         ${verified==='limit'?'<strong aria-label="検証上限">…</strong>':''}</span>`}</button>`);
     }
@@ -426,10 +453,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     ink.setAttribute('height',height);
     board.dataset.solved=String(complete);
     selectionMarks();
+    for(const key of routes.keys()) if(!liveRoutes.has(key)) routes.delete(key);
+    routeSmoothing=routeMoving;
+    if(routeMoving) routeFrame=requestAnimationFrame(()=>{
+      if(!controller.signal.aborted) paint(types,proofs,connection,complete);
+    });
   }
 
   function makePlan(current,places=current.places) {
-    const natural=layoutCircuit(current,port=>measured.get(notation(port,current.bindings))?.width??32,viewport.clientWidth-2,Math.max(360,viewport.clientHeight-2));
+    const natural=layoutCircuit(current,port=>measured.get(notation(port,current.bindings))??{width:32,height:18},viewport.clientWidth-2,Math.max(360,viewport.clientHeight-2),rule=>measured.get('rule:'+rule)??{width:28,height:18});
     return placeCircuit(current,natural,places);
   }
 
@@ -495,7 +527,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     if (result.kind==='limit') notice('検証上限に達しました。');
     if (complete && !previousComplete) {
-      notice('証明が完成しました。');
+      if(current.board.task==='intro' && guide==='ready') {
+        guide='dismiss';
+        notice('証明が完成しました。空白を二度押すと選択を解除できます。');
+      } else notice('証明が完成しました。');
       if (staged) for (const edge of ink.querySelectorAll('[data-route=true]')) {
         edge.animate([{opacity:.48},{opacity:1}],{duration:480});
       }
@@ -517,7 +552,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     for (const element of board.querySelectorAll('[data-node],[data-move-box],[data-assumption],[data-resize]')) {
       element.dataset.selected=String(selectedNodes.has(element.dataset.node??element.dataset.moveBox??element.dataset.assumption??element.dataset.for));
     }
-    for (const element of board.querySelectorAll('[data-source]')) element.dataset.inspect=String(Boolean(hovered||inspected) && (hovered||inspected)===element.dataset.source);
+    for(const element of board.querySelectorAll('[data-source]')) {
+      const selectedBranch=element.dataset.edge && selectedWires.length ? selectedWires.includes(element.dataset.edge) : true;
+      element.dataset.inspect=String(Boolean(hovered||inspected) && (hovered||inspected)===element.dataset.source && selectedBranch);
+    }
     for(const el of board.querySelectorAll('[data-assumption]')) el.dataset.inspect=String(el.dataset.assumption===(hovered||inspected));
   }
 
@@ -539,18 +577,30 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       menu.style.top=Math.max(7,Math.min(innerHeight-h-7,spare))+'px';
       return;
     }
-    const right=x+30+w<innerWidth-7;
-    const left=x-30-w>7;
-    menu.style.left=Math.max(7,Math.min(innerWidth-w-7,right?x+30:left?x-30-w:x-w/2))+'px';
-    const preferred = right || left ? y-h/2 : y+h+29<innerHeight ? y+29 : y-29-h;
-    menu.style.top=Math.max(7,Math.min(innerHeight-h-7,preferred))+'px';
+    const roomX=client=>Math.max(7,Math.min(innerWidth-w-7,client));
+    const roomY=client=>Math.max(7,Math.min(innerHeight-h-7,client));
+    const candidates=[...board.querySelectorAll('[data-candidate="yes"]')].filter(visibleBounds)
+      .map(point).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y)).slice(0,6);
+    const below=Math.max(y,...candidates.filter(p=>p.y-y<215).map(p=>p.y));
+    const above=Math.min(y,...candidates.filter(p=>y-p.y<215).map(p=>p.y));
+    const options=[[x+29,y-h/2],[x-29-w,y-h/2],[x-w/2,y-h-29],
+      [x-w/2,y+29],[x-w/2,below+30],[x-w/2,above-h-30]]
+      .map(([left,top])=>({left:roomX(left),top:roomY(top)}));
+    const covers=(box,point,pad)=>point.x>=box.left-pad&&point.x<=box.left+w+pad&&
+      point.y>=box.top-pad&&point.y<=box.top+h+pad;
+    const obstruction=box=>(covers(box,{x,y},18)?10000:0)+
+      candidates.reduce((sum,p,i)=>sum+(covers(box,p,17)?1400/(1+i):0),0)+
+      Math.hypot(box.left+w/2-x,box.top+h/2-y);
+    options.sort((a,b)=>obstruction(a)-obstruction(b));
+    menu.style.left=options[0].left+'px';
+    menu.style.top=options[0].top+'px';
   }
 
   function renderMenu() {
     const { available, board:model }=state();
     const active=available.get(selected);
     const occupied=active?.direction==='in' && model.edges[selected];
-    menu.hidden=!selected && !selectedNodes.size && !showRules;
+    menu.hidden=!selected && !(selectedNodes.size&&menuForSelection) && !showRules;
     menu.dataset.context=selectedNodes.size?'selection':'rule';
     if (menu.hidden) { stencil.hidden=true; selectionMarks(); return; }
     const choices=selectedNodes.size || occupied ? [] : ruleChoices(state(),active?.scope,selected);
@@ -583,13 +633,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const { board: model, available, bindings } = state();
     const node = model.blocks[selectedNode || available.get(selected)?.node];
     const slots = node ? [...specifiedSlots(model, node)] : [];
-    tray.innerHTML = `<div class="sd-stock">${stock.map(id => `<button type="button" data-form-source="${id}" aria-label="${id.startsWith('atom:')?escape(id.slice(5)):'式の結合子'}">${formula(expressionPiece(model,id))}</button>`).join('')}</div>
+    const assumption=available.get(selectedNode);
+    const editable=model.task==='free' && model.context.find(item=>item.id===assumption?.binder);
+    const editTarget=editable?'edit:'+editable.id:'';
+    const givenForm=editable?`<form class="sd-form"><input value="${escape(format(editable.type))}" name="expression"
+      aria-label="仮定の式"><button name="target" value="${editTarget}">仮定を更新</button></form>`:'';
+
+    tray.innerHTML = `${assumption?.binder?formula(assumption.type,bindings):''}<div class="sd-stock">${stock.map(id => `<button type="button" data-form-source="${id}" aria-label="${id.startsWith('atom:')?escape(id.slice(5)):'式の結合子'}">${formula(expressionPiece(model,id))}</button>`).join('')}</div>
       <div class="sd-tray"><button type="button" data-form-target="tray" aria-label="式を置く">＋</button>
         ${model.task === 'free' ? '<button type="button" data-form-target="context">仮定に置く</button><button type="button" data-form-target="goal">目標に置く</button>' : ''}
+        ${editable?`<button type="button" data-form-target="${editTarget}">仮定を更新</button>`:''}
         ${slots.map(key=>`<button type="button" data-form-target="pin:${key}">${formula({meta:key}, bindings)}</button>
           ${model.pins[key] ? `<button type="button" data-unpin="${key}" aria-label="型指定を外す">↥</button>` : ''}`).join('')}
         ${model.scraps.map(item => mould(item.type,item.id)).join('')}</div>
-      ${model.task === 'free' ? '<form class="sd-form"><input name="expression" aria-label="命題式" placeholder="A→B"><button name="target" value="context">仮定</button><button name="target" value="goal">目標</button></form>' : ''}`;
+      ${givenForm || (model.task === 'free' ? '<form class="sd-form"><input name="expression" aria-label="命題式" placeholder="A→B"><button name="target" value="context">仮定</button><button name="target" value="goal">目標</button></form>' : '')}`;
     void math.render(tray);
   }
 
@@ -742,7 +799,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function edgePan() {
     if(!drag?.active || !drag.last) return;
     const {clientX:x,clientY:y}=drag.last;
-    if(['node','port','resize','assumption'].includes(drag.kind) && trash.dataset.accept!=='true') {
+    if(['node','port','assumption'].includes(drag.kind) && trash.dataset.accept!=='true') {
       const area=viewport.getBoundingClientRect();
       const radius=30;
       const velocity=(value,low,high)=>value<low+radius?Math.max(-14,(value-low-radius)*.45):
@@ -757,6 +814,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function candidateOverlap(draft, moved) {
+    if(draft.branchCollision && !(drag?.startPlan??plan).branchCollision) return true;
     const members=selectionContents(state().board,moved);
     const affected=new Set(members);
     for(const id of moved) {
@@ -769,8 +827,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     for(const id of moved) {
       const port=state().available.get(id);
       if(!port?.binder) continue;
-      const p=draft.coordinates.get(id);
-      const token={x:p.x-25,y:p.y-40,width:50,height:52};
+      const token=draft.labels.get(id);
       if(draft.nodes.some(node=>node.scope===port.scope && !members.has(node.id) && collides(token,shape(node)))) return true;
     }
     return draft.nodes.some(a=>affected.has(a.id)&&draft.nodes.some(b=>
@@ -778,8 +835,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function beginDrag(event) {
+    gestures.clear();
     root.setPointerCapture(event.pointerId);
     drag.active=true;
+    menuForSelection=false;
     menu.hidden=true;
     stencil.hidden=true;
     if(drag.kind==='port') {
@@ -796,6 +855,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       });
       drag.movers=[...drag.nodes,...refs];
       drag.places=positionSnapshot();
+      drag.startPlan=plan;
+      fit=false;
       drag.start=world(drag.x,drag.y);
     }
     if(drag.kind==='node' || drag.kind==='formula' && /^(scrap:|pin:|given:)/.test(drag.id)) {
@@ -813,7 +874,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if(accept && drag.kind!=='node') return true;
     if(['node','assumption','resize'].includes(drag.kind)) {
       const current=world(x,y);
-      const dx=current.x-drag.start.x,dy=current.y-drag.start.y;
+      const resizing=drag.kind==='resize';
+      const dx=resizing?(x-drag.x)/scale:current.x-drag.start.x;
+      const dy=resizing?(y-drag.y)/scale:current.y-drag.start.y;
       const places={...drag.places};
       for(const id of drag.movers) {
         const previous=drag.places[id];
@@ -894,7 +957,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function dragPoint(event) {
     const { clientX:x, clientY:y } = event;
-    if(moveWorkspace(event)) return;
+    if(drag.kind==='wirePress'||moveWorkspace(event)) return;
     if (drag.kind === 'formula') {
       const el = document.elementFromPoint(x,y)?.closest('[data-form-target]');
       drag.hit?.removeAttribute('data-snap');
@@ -929,6 +992,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if(event.pointerType==='touch' && event.target.closest('.sd-viewport')) {
       fingers.set(event.pointerId,{x:event.clientX,y:event.clientY});
       if(fingers.size===2) {
+        gestures.clear();
         const restore=['node','assumption','resize'].includes(drag?.kind);
         clearDrag();
         if(restore) void render();
@@ -940,15 +1004,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     if (!event.isPrimary || event.button!==0 || pinching) return;
     ignoreClick=false;
-    const terminal=pickTerminal(event);
+    pointerIsTouch=event.pointerType==='touch';
+    const suggested=pickTerminal(event);
+    const underlying=!event.target.closest('[data-resize],[data-node],[data-assumption]')&&event.target.closest('.sd-board')?wireUnder(event):null;
+    const terminal=suggested&&!wirePriority(suggested,underlying,event)?suggested:null;
     const assumption=event.target.closest('[data-assumption]');
     const handle=event.target.closest('[data-resize]');
     const movement=event.target.closest('[data-node],[data-move-box]');
     const source=event.target.closest('[data-form-source],[data-unpin]');
     const inCanvas=event.target.closest('.sd-board');
-    if(!spaceDown&&event.target.closest('[data-edge]')) return;
+    const holdingWire=!terminal&&(underlying||event.target.closest('[data-wire]'));
     const empty=inCanvas&&!event.target.closest('button')&&!movement;
-    const kind=spaceDown&&inCanvas?'pan':handle?'resize':assumption?'assumption':terminal?'port':movement?'node':source?'formula':
+    const kind=spaceDown&&inCanvas?'pan':handle?'resize':holdingWire?'wirePress':assumption?'assumption':terminal?'port':movement?'node':source?'formula':
       empty?(event.shiftKey?'range':'pan'):null;
     if(!kind) return;
     drag={kind,pointer:event.pointerId,x:event.clientX,y:event.clientY,element:handle??assumption??terminal??movement??source,side:handle?.dataset.resize,
@@ -972,6 +1039,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   },events);
 
   function end(event,cancelled) {
+    if(cancelled) gestures.clear();
     fingers.delete(event.pointerId);
     if(pinching) {
       if(fingers.size<2) pinching=null;
@@ -981,7 +1049,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if(drag?.pointer!==event.pointerId) return;
     const {active,kind,id,hit,nodes,movers,preview,invalid}=drag;
     const dropping=!trash.hidden && inside(trash.getBoundingClientRect(),event.clientX,event.clientY);
-    const within=inside(viewport.getBoundingClientRect(),event.clientX,event.clientY);
+    const within=kind==='resize'
+      ? inside({left:0,top:0,right:innerWidth,bottom:innerHeight},event.clientX,event.clientY)
+      : inside(viewport.getBoundingClientRect(),event.clientX,event.clientY);
     const selection=range;
     range=null;
     const stationary=drag.places??positionSnapshot();
@@ -1031,59 +1101,149 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if(hovered && !event.relatedTarget?.closest?.('[data-edge]')) {hovered='';selectionMarks();}
   },events);
 
+  function dismiss() {
+    gestures.clear();
+    clearDrag();
+    clearSelection();
+    hovered='';
+    formulaOpen=false;
+    renderMenu();
+    renderTray();
+    if(guide==='dismiss') {
+      guide='cut';
+      notice('紐を二度押すとその接続を外せます。');
+    }
+  }
+
+  function disconnect(targets) {
+    if(!targets.length || !targets.every(id=>state().board.edges[id])) return;
+    apply(board=>{for(const id of targets) delete board.edges[id];});
+    viewport.focus({preventScroll:true});
+    if(guide==='cut') {
+      guide='done';
+      notice('元に戻すと接続が戻ります。');
+    }
+  }
+
+  function emphasize(route) {
+    clearSelection();
+    inspected=route.source;
+    selectedWires=route.targets;
+    renderMenu();
+    renderTray();
+  }
+
+  function activateTerminal(id) {
+    const target=state().available.get(id);
+    if(selected && selected!==id && state().available.get(selected).direction!==target.direction) {
+      try {
+        const next=tryWire(selected,id);
+        newConnection=target.direction==='in'?id:selected;
+        initialFocus=newConnection;
+        commit(next);
+        return;
+      } catch {
+        // A different, incompatible terminal still becomes the new subject.
+      }
+    }
+    clearSelection();
+    inspected=target.direction==='out'?id:'';
+    selected=id;
+    for(const port of board.querySelectorAll(portSelector)) delete port.dataset.candidate;
+    for(const entry of targets(id)) if(!entry.error) entry.el.dataset.candidate='yes';
+    renderMenu();
+    renderTray();
+  }
+
+  function activatePart(id, shift) {
+    selected='';
+    blankLocation=undefined;
+    showRules=false;
+    menuForSelection=true;
+    selectedWires=[];
+    if(!shift) selectedNodes.clear();
+    if(shift&&selectedNodes.has(id)) selectedNodes.delete(id);
+    else selectedNodes.add(id);
+    selectedNode=selectedNodes.size===1?[...selectedNodes][0]:'';
+    inspected=state().available.get(id)?.binder?id:'';
+    renderMenu();
+    renderTray();
+  }
+
+  function wireUnder(event) {
+    const p=world(event.clientX,event.clientY);
+    return wireAt(wireHits.values(),{x:p.x+plan.origin.x,y:p.y+plan.origin.y},scale,pointerIsTouch);
+  }
+
+  function wirePriority(terminal,route,event) {
+    if(!terminal || !route || route.distance>5) return false;
+    const marker=point(terminal);
+    return Math.hypot(marker.x-event.clientX,marker.y-event.clientY)>12;
+  }
+
+  root.addEventListener('dblclick',event=>{
+    if(event.target.closest('.sd-viewport')) event.preventDefault();
+  },events);
+
   root.addEventListener('click', event => {
     if (ignoreClick && event.detail) { ignoreClick=false; return; }
-    const edge=event.target.closest('[data-edge]');
-    if (edge) {
-      const source=edge.dataset.source;
-      const earlier=inspected;
-      clearSelection();
-      inspected=earlier===source?'':source;
-      selectedWire=inspected?edge.dataset.edge:'';
-      renderMenu();
-      return;
-    }
     const border=event.target.closest('[data-move-box]');
-    const el = (event.detail?pickTerminal(event):null) ?? event.target.closest('button,[data-form-source]') ?? (border && parts.get(border.dataset.moveBox)?.element);
-    if (!el) {
-      if (event.target.closest('.sd-board')) {
-        clearSelection();
-        showRules = true;
-        blankLocation = world(event.clientX,event.clientY);
-        renderMenu();
-      }
-      return;
-    }
-    const data = el.dataset;
-    if (data.add) return placeRule(data.add,Number(data.index),blankLocation);
-    if (data.terminal) {
-      inspected=data.direction==='out'?data.terminal:'';
-      if (selected && selected !== data.terminal && state().available.get(selected).direction !== data.direction) {
-        return attach(selected,data.terminal);
-      }
-      selected = selected === data.terminal ? '' : data.terminal;
-      selectedNode = '';
-      selectedNodes.clear();
-      for (const port of board.querySelectorAll(portSelector)) delete port.dataset.candidate;
-      if (selected) for (const entry of targets(selected)) if (!entry.error) entry.el.dataset.candidate = 'yes';
-      renderMenu();
-      renderTray();
+    const element=event.target.closest('button,[data-form-source]');
+    const initial=(event.detail?pickTerminal(event):null)??element??(border&&parts.get(border.dataset.moveBox)?.element);
+    const route=event.detail && event.target.closest('.sd-board') &&
+      (!initial||initial.dataset.terminal)?wireUnder(event):null;
+    const el=initial?.dataset.terminal&&wirePriority(initial,route,event)?null:initial;
+    const data=el?.dataset??{};
+    if(data.terminal) {
+      const id=data.terminal;
+      gestures.tap('terminal:'+id,event,{single:()=>activateTerminal(id),double:dismiss});
       return;
     }
     if(data.resize) return;
-    if (data.node || data.assumption) {
+    if(data.node||data.assumption) {
       const id=data.node??data.assumption;
-      if(!event.shiftKey) selectedNodes.clear();
-      if(event.shiftKey&&selectedNodes.has(id)) selectedNodes.delete(id);
-      else selectedNodes.add(id);
-      selectedNode=selectedNodes.size===1?[...selectedNodes][0]:'';
-      selected = '';
-      selectedWire='';
-      inspected=data.assumption??'';
-      renderMenu();
-      renderTray();
+      gestures.tap('part:'+id,event,{
+        single:()=>activatePart(id,event.shiftKey),
+        double:()=>{
+          activatePart(id,false);
+          menuForSelection=false;
+          menu.hidden=true;
+          formulaOpen=true;
+          renderTray();
+          tray.querySelector('input,button')?.focus({preventScroll:true});
+        }
+      });
       return;
     }
+    if(!el && event.target.closest('.sd-viewport')) {
+      if(route?.ambiguous) {
+        gestures.clear();
+        clearSelection();
+        for(const candidate of route.ambiguous) for(const element of ink.querySelectorAll('[data-wire]')) {
+          if(element.dataset.wire===candidate.key) element.dataset.ambiguous='true';
+        }
+        notice('交差から少し離れた紐を選んでください。');
+        renderMenu();
+      } else if(route) {
+        gestures.tap('wire:'+route.key,event,{single:()=>emphasize(route),double:()=>disconnect(route.targets)});
+      } else {
+        const at=world(event.clientX,event.clientY);
+        gestures.tap('empty',event,{
+          single:()=>{
+            if(!menu.hidden) return;
+            clearSelection();
+            showRules=true;
+            blankLocation=at;
+            renderMenu();
+          },
+          double:dismiss
+        },true);
+      }
+      return;
+    }
+    if(!el) return;
+    gestures.clear();
+    if(data.add) return placeRule(data.add,Number(data.index),blankLocation);
     if (data.formTarget && expression && expression !== data.formSource) {
       const source = expression;
       return apply(draft=>placeExpression(draft,source,data.formTarget));
@@ -1094,14 +1254,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       return;
     }
     if (data.unpin) return apply(draft=>detachPin(draft,data.unpin));
-    if (data.command === 'rules') { showRules = !showRules; renderMenu(); return; }
     if (['formula','type'].includes(data.command)) {
+      menuForSelection=false;
       menu.hidden=true;
       formulaOpen = !formulaOpen;
       renderTray();
       return;
     }
-    if (data.command === 'cut') return apply(draft=>{delete draft.edges[selected];});
+    if (data.command === 'cut') return disconnect([selected]);
     if(data.command==='remove') return removeSelection();
     if(data.command==='duplicate') return duplicateSelection();
     if(data.command==='fullscreen') return fullscreen();
@@ -1126,6 +1286,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   },events);
 
   root.addEventListener('change', event => {
+    gestures.clear();
     if (event.target === select) {
       if (select.value === '10') mode.checked = true;
       openWorkspace(select.value,mode.checked);
@@ -1169,6 +1330,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if(!event.target.closest('button')) event.preventDefault();
     }
     if(event.key==='Escape') {
+      gestures.clear();
       const wasDragging=Boolean(drag?.active);
       const restore=['node','assumption','resize'].includes(drag?.kind);
       clearDrag();
@@ -1190,12 +1352,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       duplicateSelection();
       return;
     }
+    const keyed=event.target.closest('[data-wire]');
+    if(keyed && ['Enter',' '].includes(event.key)) {
+      event.preventDefault();
+      const route=wireHits.get(keyed.dataset.wire);
+      if(route) emphasize(route);
+      return;
+    }
     if (event.target.matches('[role=button]') && ['Enter',' '].includes(event.key)) {
       event.preventDefault();
       event.target.click();
     }
     if (event.target === board && event.key === 'Enter') { showRules = true; renderMenu(); menu.querySelector('button')?.focus(); }
-    if(['Delete','Backspace'].includes(event.key) && (selectedNodes.size||selectedWire||state().board.edges[selected])) {
+    if(['Delete','Backspace'].includes(event.key) && (selectedNodes.size||selectedWires.length||state().board.edges[selected])) {
       event.preventDefault();
       removeSelection();
     }
@@ -1234,5 +1403,5 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   } else await reset('intro',false);
   resize.observe(viewport);
   root.dataset.ready = 'true';
-  return { destroy() { clearDrag(); controller.abort(); resize.disconnect(); root.style.removeProperty("'min-height'"); root.replaceChildren(); } };
+  return { destroy() { gestures.clear(); cancelAnimationFrame(routeFrame); clearDrag(); controller.abort(); resize.disconnect(); root.style.removeProperty("'min-height'"); root.replaceChildren(); } };
 }

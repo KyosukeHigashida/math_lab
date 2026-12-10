@@ -291,6 +291,12 @@ export function placeExpression(bench, id, target, { copy = false } = {}) {
   requireConnection(expression, 'formula', '持った式を確認してください。');
   const [source, sourcePath = ''] = id.startsWith('scrap:') ? id.slice(6).split(':') : [];
   const sourceScrap = bench.scraps.find(part => part.id === source);
+  if (target.startsWith('edit:')) {
+    const given=bench.context.find(item=>item.id===target.slice(5));
+    requireConnection(bench.task==='free' && given && concrete(expression),'formula','完成した式を仮定に置いてください。');
+    given.type=expression;
+    return {expression};
+  }
   if (target === 'goal' || target === 'context') {
     requireConnection(bench.task === 'free' && concrete(expression), 'formula', '完成した式を置いてください。');
     if (target === 'goal') {
