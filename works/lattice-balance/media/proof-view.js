@@ -1,5 +1,5 @@
 import { at, attributes, gridPath, metricRow, plot, svgNode, titleRow, vertices, write } from "./drawing.js";
-import { cross, edgeKey, initialMesh, measurePolygon, meshChoices, meshStatistics, pointKey, refineMesh } from "./geometry.js";
+import { cross, edgeKey, initialMesh, measurePolygon, meshChoices, meshImprovements, meshStatistics, pointKey, preferredMeshChoice, refineMesh } from "./geometry.js";
 import { lemmaMarkup, setupLemma } from "./lemma-view.js";
 
 const chapters=["最小三角形","分割と標数","辺の計数","式の変形"];
@@ -82,7 +82,7 @@ export function setupProof(panel,{math,on,getOutline}) {
     const stats=meshStatistics(faces);
     const complete=stats.vertices.length===lattice.length
       && faces.every(face=>face.length===3 && Math.abs(cross(...face))===1);
-    return {faces,stats,choice,complete};
+    return {faces,stats,choice,complete,available:complete ? meshImprovements(faces) : meshChoices(faces,lattice)};
   }
   function toggleGroup(nodes, active, create, delay=0) {
     const time=motion() ? 174 : 0;
@@ -143,8 +143,8 @@ export function setupProof(panel,{math,on,getOutline}) {
   }
 
   function syncTargets() {
-    const {stats,faces}=frame();
-    choices=meshChoices(faces,lattice);
+    const {stats,available}=frame();
+    choices=available;
     if (!choices.some(choice=>choice.id===desiredChoice)) desiredChoice=choices[0]?.id;
     const targetIds=new Set(choices.map(choice=>choice.id));
     for (const node of [...targets.children]) if (!targetIds.has(node.dataset.choice)) node.remove();
@@ -154,7 +154,8 @@ export function setupProof(panel,{math,on,getOutline}) {
       const node=existing.get(choice.id) || svgNode(targets,"circle",{class:"lbs-mesh-choice",r:7,"data-choice":choice.id});
       attributes(node,{cx,cy,"data-selected":choice.id===desiredChoice});
     }
-    choicesInput.replaceChildren(...choices.map(choice=>new Option(`${choice.kind==="ear" ? "頂点" : "格子点"} (${choice.id})`,choice.id)));
+    choicesInput.replaceChildren(...choices.map(choice=>new Option(
+      choice.kind==="flip" ? "対角線を短くする" : `${choice.kind==="ear" ? "頂点" : "格子点"} (${choice.id})`,choice.id)));
     if (!choices.length) choicesInput.add(new Option("分割済み",""));
     choicesInput.value=desiredChoice || "";
     choicesInput.disabled=!choices.length;
@@ -180,7 +181,7 @@ export function setupProof(panel,{math,on,getOutline}) {
     find("[data-history]").textContent=`${cursor} 手`;
     const message=delta ? `頂点 ${signed(delta[0])} ／ 辺 ${signed(delta[1])} ／ 面 ${signed(delta[2])}。差は ${stats.chi}。`
       : "一つの面から始めます。図の頂点を選ぶか、一手進めます。";
-    status.textContent=complete() ? `${message} 最小三角形 ${stats.triangles} 枚。`
+    status.textContent=complete() ? `${message} 最小三角形 ${stats.triangles} 枚。${choices.length ? " 対角線を短くできます。" : ""}`
       : choices.length ? message : "分割候補がありません。前の手に戻って別の候補を選べます。";
     previous.disabled=cursor===0;
     next.disabled=!choices.length;
@@ -210,13 +211,14 @@ export function setupProof(panel,{math,on,getOutline}) {
     for (const node of targets.children) attributes(node,{"data-pending":node.dataset.choice===op?.id});
     pending={ lines:setTimeout(()=>paint(frame()),86),reading:setTimeout(settle,260) };
   }
-  function take(id) {
+  function take(id,automatic=false) {
     settle();
-    if (complete()) return;
+    if (!choices.length) return;
     const past=history[cursor+1];
     explicitChoice=undefined;
     if (past && (!id || past.choice.id===id)) { moveTo(cursor+1,true);return; }
-    const choice=choices.find(item=>item.id===(id || desiredChoice)) || choices[0];
+    const choice=automatic ? preferredMeshChoice(frame().faces,choices)
+      : choices.find(item=>item.id===(id || desiredChoice)) || choices[0];
     if (!choice) return;
     history.splice(cursor+1);
     history.push(addFrame(refineMesh(frame().faces,choice),choice));
@@ -237,9 +239,9 @@ export function setupProof(panel,{math,on,getOutline}) {
     auto.setAttribute("aria-pressed","true");
     function tick() {
       if (!running) return;
-      take();
-      if (complete() || !pending && !choices.length) {timer=setTimeout(stop,motion());return;}
-      timer=setTimeout(tick,find("[data-mesh-speed]").value==="fast" ? 300 : 780);
+      take(undefined,true);
+      if (!frame().available.length) {timer=setTimeout(stop,motion());return;}
+      timer=setTimeout(tick,find("[data-mesh-speed]").value==="fast" ? (reduce.matches ? 55 : 300) : 780);
     }
     tick();
   }
@@ -342,7 +344,7 @@ export function setupProof(panel,{math,on,getOutline}) {
     if (chapter>1 && edge) {
       const selected=activeStats().edges.find(item=>item.id===edge);
       highlight(selected.count===1 ? "boundary" : "internal",edge);
-    } else if (chapter>1 && vertexLeaf) highlight("i");
+    } else if (chapter>1 && vertexLeaf) highlight(event.target.dataset.kind==="boundary" ? "boundary" : "i");
     else if (chapter>1 && event.target.classList.contains("lbs-mesh-face")) highlight("faces");
   });
   on(edgeInput,"change",()=>{

@@ -47,7 +47,7 @@ export function setupLemma(panel,{on}) {
     svgNode(lattice,"circle",{cx,cy,r:1.7,"data-remainder":pointKey(p)});
   }
   const marks=new Map(), copiesNodes=Array.from({length:8},()=>svgNode(copies,"polygon",{class:"lbs-lattice-cell"}));
-  const broad={ u:{x:4,y:2},v:{x:-2,y:3} };
+  const broad={ u:{x:2,y:0},v:{x:1,y:1} };
   let vectors=broad, state, drag, copied=false;
   function clearMove() {
     moving.getAnimations().forEach(animation=>animation.cancel());

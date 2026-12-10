@@ -18,7 +18,7 @@ export function mountStudio(root,{math,events,reveal}) {
   const panel=n=>studio.querySelector(`[data-panel="${n}"]`);
   panel(0).append(observation);
   const on=(element,type,handler)=>element.addEventListener(type,handler,{signal:events.signal});
-  setupWeight(panel(1),{on,reveal});
+  const weight=setupWeight(panel(1),{on,reveal});
   const free=setupFree(panel(2),{on});
   const proof=setupProof(panel(3),{math,on,getOutline:free.getOutline});
   const boundary=setupBoundary(panel(4),{on});
@@ -35,5 +35,5 @@ export function mountStudio(root,{math,events,reveal}) {
     if (next===3) proof.sync();
     void math.render(panel(next));
   });
-  return {destroy(){free.destroy();proof.stop();boundary.destroy();}};
+  return {destroy(){weight.destroy();free.destroy();proof.stop();boundary.destroy();}};
 }

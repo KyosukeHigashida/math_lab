@@ -4,7 +4,7 @@ import { BASE, measureTriangle } from "../model.js";
 const comparisons = [
   [{x:4,y:4},{x:5,y:4}],
   [{x:3,y:4},{x:6,y:4}],
-  [{x:4,y:5},{x:3,y:5}],
+  [{x:5,y:3},{x:4,y:5}],
 ];
 const rulerMax = 24;
 const family = ["A","B"];
@@ -14,7 +14,11 @@ const rounded = n=>Number(n.toFixed(2));
 export function weightMarkup() {
   return `${titleRow(2,"重みの発見","weight-input")}
     <div class="lbs-weight-composition">
-      ${family.map((label,i)=>`<div class="lbs-bandline"><b>${label}</b><div class="lbs-band" data-band="${i}"></div></div>`).join("")}
+      ${family.map((label,i)=>`<div class="lbs-weight-pair">
+        <figure><figcaption>配置 ${label}</figcaption>${plot(`weight${i}`,`配置 ${label} の三角形と格子点`)}</figure>
+        <div><div class="lbs-bandline"><b>${label}</b><div class="lbs-band" data-band="${i}"></div></div>
+        <div class="lbs-bandline lbs-pair-area"><b>面積</b><div class="lbs-band" data-pair-area="${i}"><i></i><i></i></div></div></div>
+      </div>`).join("")}
       <div class="lbs-band-connector"></div>
       <div class="lbs-bandline lbs-area-reserve"><b>面積</b><div class="lbs-band" data-area-band><i></i><i></i></div></div>
       <div class="lbs-weight-scale" aria-hidden="true">${Array.from({length:rulerMax+1},(_,i)=>
@@ -26,8 +30,7 @@ export function weightMarkup() {
       <label class="lbs-slider" data-offset-control>面積に足す補正 <input type="range" min="0" max="2" step=".05" value="0" data-offset disabled><output data-out="offset-input"></output></label>
     </div>
     <p class="lbs-support lbs-measure-cue" role="status" data-weight-cue></p>
-    <div class="lbs-weight-figures">${family.map((label,i)=>`<figure><figcaption>配置 ${label}</figcaption>${plot(`weight${i}`,`配置 ${label} の三角形と格子点`)}</figure>`).join("")}</div>
-    <div class="lbs-tools lbs-transfer"><label>比較する配置 <select data-weight-pair disabled><option value="0">同じ高さ、横に一目盛</option><option value="1">同じ高さ、横に二目盛</option><option value="2">高さを変えた二配置</option></select></label></div>`;
+    <div class="lbs-tools lbs-transfer"><label>比較する配置 <select data-weight-pair disabled><option value="0">同じ高さ、横に一目盛</option><option value="1">同じ高さ、横に三目盛</option><option value="2">高さ3と5、それぞれの面積との差</option></select></label></div>`;
 }
 
 export function setupWeight(panel,{on,reveal}) {
@@ -35,7 +38,17 @@ export function setupWeight(panel,{on,reveal}) {
   const composition=find(".lbs-weight-composition");
   const weight=find("[data-weight]"), offset=find("[data-offset]"), pair=find("[data-weight-pair]");
   const cue=find("[data-weight-cue]");
-  let discovered=false, offsetDiscovered=false, samples, focused;
+  const connector=find(".lbs-band-connector");
+  const bands=[find('[data-band="0"]'),find('[data-band="1"]')];
+  let discovered=false, offsetDiscovered=false, samples, focused, marker=0;
+  function sizeConnector() {
+    const host=composition.getBoundingClientRect(), [a,b]=bands.map(node=>node.getBoundingClientRect());
+    connector.style.left=`${a.x-host.x+a.width*marker}px`;
+    connector.style.top=`${a.bottom-host.y}px`;
+    connector.style.height=`${Math.max(0,b.y-a.bottom)}px`;
+  }
+  const resize=new ResizeObserver(sizeConnector);
+  resize.observe(composition);
 
   function highlight(key) {
     if (focused) for (const node of panel.querySelectorAll(`[data-unit="${focused}"]`)) node.removeAttribute("data-highlight");
@@ -57,9 +70,11 @@ export function setupWeight(panel,{on,reveal}) {
   function draw(commit=false) {
     const w=Number(weight.value), c=Number(offset.value);
     const values=samples.map(({interior,boundary})=>rounded(interior+w*boundary));
+    const different=samples[0].area!==samples[1].area;
     const gap=rounded(Math.abs(values[0]-values[1]));
-    const aligned=gap===0;
-    const corrected=rounded(samples[0].area+c)===values[0];
+    const differences=values.map((value,i)=>rounded(value-samples[i].area));
+    const aligned=!different && gap===0 && samples[0].boundary!==samples[1].boundary;
+    const corrected=differences.every(value=>value===c);
     if (commit && Number(pair.value)===0 && aligned) discovered=true;
     if (commit && discovered && aligned && w===.5 && corrected && !offsetDiscovered) {
       offsetDiscovered=true;
@@ -68,16 +83,24 @@ export function setupWeight(panel,{on,reveal}) {
     offset.disabled=!discovered;
     pair.disabled=!offsetDiscovered;
     composition.style.setProperty("--weight",w);
-    composition.style.setProperty("--alignment",values[0]/rulerMax);
+    marker=values[0]/rulerMax;
+    sizeConnector();
     composition.style.setProperty("--area",percent(samples[0].area));
     composition.style.setProperty("--correction",percent(c));
     composition.dataset.aligned=String(aligned && (commit || discovered));
     composition.dataset.discovered=String(discovered);
-    composition.dataset.corrected=String(discovered && aligned && corrected);
+    composition.dataset.different=String(different);
+    composition.dataset.corrected=String(discovered && corrected && (aligned || different));
+    for (const [i,sample] of samples.entries()) {
+      find(`[data-pair-area="${i}"]`).style.setProperty("--pair-area",percent(sample.area));
+    }
     write(panel,"weight-input",w.toFixed(2));
     write(panel,"offset-input",c.toFixed(2));
-    write(panel,"weight0",values[0]); write(panel,"weight1",values[1]); write(panel,"weight-gap",gap);
-    const text=discovered
+    write(panel,"weight0",values[0]); write(panel,"weight1",values[1]);
+    write(panel,"weight-gap",different ? differences.join(" / ") : gap);
+    find('[data-out="weight-gap"]').closest("div").querySelector("dt").textContent=different ? "各配置の点 − 面積" : "長さの差";
+    const text=different ? "高さ3と5では面積が異なります。各配置で点から測った値と面積との差を比べます。"
+      : discovered
       ? aligned
         ? corrected ? `重み ${w}、補正 ${c}。三本の帯がそろいました。`
           : "点の帯がそろいました。面積の帯にも同じ長さをつくってみます。"
@@ -103,4 +126,5 @@ export function setupWeight(panel,{on,reveal}) {
     node.tabIndex=-1; adjacent.tabIndex=0; adjacent.focus({preventScroll:true});
   });
   drawPair(); draw();
+  return {destroy(){resize.disconnect();}};
 }
