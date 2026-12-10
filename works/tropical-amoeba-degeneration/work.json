@@ -5,9 +5,20 @@
   "date": "2026-12-11",
   "tone": "sand",
   "status": "complete",
-  "tags": ["トロピカル幾何", "アメーバ", "複素曲線", "極限"],
-  "prerequisites": ["複素数の絶対値と偏角", "自然対数"],
-  "exhibition": { "id": "crystals-of-chance", "order": 12 },
+  "tags": [
+    "トロピカル幾何",
+    "アメーバ",
+    "複素曲線",
+    "極限"
+  ],
+  "prerequisites": [
+    "複素数の絶対値と偏角",
+    "自然対数"
+  ],
+  "exhibition": {
+    "id": "crystals-of-chance",
+    "order": 12
+  },
   "introduction": "色の帯を横切り、丸いつまみを回してみてください。帯を冷やしていくと、どの場所に色が残るでしょうか。",
   "action": "図を横にドラッグして断面を選びます。右の輪を回して点を動かし、動く範囲を見比べてから「冷やす」を押してください。",
   "interpretation": [
@@ -18,16 +29,22 @@
     {
       "heading": "偏角を動かして対数断面を求める",
       "paragraphs": [
-        {"tex": "P_T(z,w)=1+z+w+e^{k/T}zw,\\quad k=1.15,\\quad x=T\\log|z|,\\quad y=T\\log|w|."},
+        {
+          "tex": "P_T(z,w)=1+z+w+e^{k/T}zw,\\quad k=1.15,\\quad x=T\\log|z|,\\quad y=T\\log|w|."
+        },
         "複素数の絶対値から得たこの像を、温度で尺度を変えたアメーバと呼びます。固定した横座標では、複素数の絶対値を固定して偏角だけを変えます。",
-        {"tex": "w=-\\frac{1+z}{1+e^{k/T}z},\\qquad \\left|w\\right|^2=\\frac{1+r^2+2r\\cos\\theta}{1+s^2+2s\\cos\\theta},\\quad r=e^{x/T},\\quad s=e^{(x+k)/T}."},
+        {
+          "tex": "w=-\\frac{1+z}{1+e^{k/T}z},\\qquad \\left|w\\right|^2=\\frac{1+r^2+2r\\cos\\theta}{1+s^2+2s\\cos\\theta},\\quad r=e^{x/T},\\quad s=e^{(x+k)/T}."
+        },
         "比は余弦について単調、または一定なので、偏角が0とπの二点が断面の両端です。横座標が0で偏角がπなら分子が零、横座標が負のkで偏角がπなら分母が零になります。画面の矢印はその発散方向を示します。"
       ]
     },
     {
       "heading": "帯の温度を下げる",
       "paragraphs": [
-        {"tex": "\\max\\{0,\\ x,\\ y,\\ k+x+y\\}"},
+        {
+          "tex": "\\max\\{0,\\ x,\\ y,\\ k+x+y\\}"
+        },
         "破線はこの最大値に同点がある集合です。アメーバの有限温度におけるspineはRonkin関数で定まる別の対象です。この画面では有限温度のアメーバと、温度が零へ近づくときのトロピカル極限を重ねています。",
         "参考文献はMikhalkin『Amoebas of algebraic varieties and tropical geometry』およびPassare・Rullgård『Amoebas, Monge-Ampère measures, and triangulations』です。"
       ]
@@ -36,5 +53,11 @@
   "artDirection": {
     "concept": "scientific",
     "rationale": "広がりを持つ土色の面、実際の断面を測る細い線、枝の破線を同じ座標に留める。円盤を回すと面の中の一つの点を追える。"
+  },
+  "aiValidation": {
+    "status": "partial",
+    "date": "2026-12-11",
+    "revision": "131304a88b705689807c9a2dfddeb1bd88c17354",
+    "note": "モデル5件、Chromium 1360・390 px。FirefoxはCIで確認待ち。"
   }
 }
