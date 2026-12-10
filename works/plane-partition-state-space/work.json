@@ -9,10 +9,10 @@
   "prerequisites": ["箱を数える"],
   "status": "complete",
   "aiValidation": {
-    "status": "partial",
+    "status": "passed",
     "date": "2026-12-11",
-    "revision": "5bf6a4ac47c9df09dd49e62c70b5e7643ce80ee1",
-    "note": "数学試験3件、Chromium 1360px・390px、タッチ相当、キーボード、動き軽減、外周透過を検証。Firefoxの固定版はCDNのHTTP 403で取得できず、ローカルでは未確認。"
+    "revision": "628ea803c848abe3d415d4143fe14c2f61e9a871",
+    "note": "数学試験3件、Chromium・Firefoxの1360pxと390pxの作品シナリオ（PR #130）。Chromiumで独立した実操作を確認。"
   },
   "exhibition": { "id": "crystals-of-chance", "order": 2 },
   "introduction": "箱を一つ積むと、この山は配置の地図でどこへ移るでしょうか。",

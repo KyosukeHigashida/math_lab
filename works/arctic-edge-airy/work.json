@@ -8,6 +8,12 @@
   "tone": "blue",
   "tags": ["ランダム行列", "局所から大域", "スケールを比べる", "確率過程"],
   "status": "complete",
+  "aiValidation": {
+    "status": "passed",
+    "date": "2026-12-11",
+    "revision": "a4c501e614e48ced46f8a22fa80567fd963ebf3b",
+    "note": "数学試験5件、Chromium・Firefoxの1360pxと390pxの作品シナリオ（PR #135）。Chromiumで独立した実操作を確認。"
+  },
   "exhibition": { "id": "crystals-of-chance", "order": 10 },
   "prerequisites": ["グラフの軸", "標準偏差", "固有値"],
   "concepts": ["GUE", "エルミート行列のOU過程", "ソフトエッジ", "Airy₂過程"],

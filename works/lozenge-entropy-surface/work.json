@@ -7,6 +7,12 @@
   "tone": "sand",
   "tags": ["平面分割", "敷き詰め", "エントロピー", "境界条件", "局所から大域"],
   "status": "complete",
+  "aiValidation": {
+    "status": "passed",
+    "date": "2026-12-11",
+    "revision": "016dbfdd197dd8881f23250fee04c660ca291572",
+    "note": "数学試験5件、Chromium・Firefoxの1360pxと390pxの作品シナリオ（PR #132）。Chromiumで独立した実操作を確認。"
+  },
   "exhibition": { "id": "crystals-of-chance", "order": 5 },
   "introduction": "同じ六角形に納まる菱形でも、色の並びは一通りではありません。小さな窓を一色で満たしたときと、三色が混ざるときで、その周りにはどんな模様が残るでしょう。",
   "interpretation": [

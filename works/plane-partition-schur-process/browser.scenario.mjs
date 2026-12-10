@@ -17,35 +17,62 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   const reference = indexStates();
   const initial = reference.find(state => state.heights.join() === specimen.join());
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
   const previous = await q('particle="0"').getAttribute('cx');
   const edge = Number(await q('particle="2"').getAttribute('cx'));
   await record();
-  await timeline(3).press('Enter');
-  await page.waitForFunction(() => {
-    const phase = Number(document.querySelector('.schur-studio').dataset.phase);
-    return phase > .25 && phase < .85;
+  await work.evaluate(root => {
+    const samples = [];
+    const observer = new MutationObserver(() => {
+      const phase = Number(root.dataset.phase);
+      if (phase <= 0 || phase >= 1) return;
+      samples.push({
+        time: root.dataset.time,
+        footprint: root.querySelectorAll('[data-solid] .schur-footprint').length,
+        moved: Number(root.querySelector('[data-particle="2"]').getAttribute('cx')),
+        neighbor: Number(root.querySelector('[data-particle="1"]').getAttribute('cx')),
+      });
+    });
+    observer.observe(root, { attributes: true, attributeFilter: ['data-phase'] });
+    root.takeSchurFrames = () => {
+      observer.disconnect();
+      delete root.takeSchurFrames;
+      return samples;
+    };
   });
+  await timeline(3).press('Enter');
+  await complete();
   assert.equal(await field('time'), '0');
   assert.equal(await footprint.count(), 3);
-  const moved = Number(await q('particle="2"').getAttribute('cx'));
-  assert(moved > edge);
-  assert(moved < Number(await q('particle="1"').getAttribute('cx')));
-  await complete();
+  const middle = await work.evaluate(root => root.takeSchurFrames());
+  assert(middle.some(frame => frame.time === '0' && frame.footprint === 3
+    && frame.moved > edge && frame.moved < frame.neighbor), 'capture a moving particle between its neighbors');
   assert.equal(await q('particle="0"').getAttribute('cx'), previous);
   assert.equal(await q('cell="2,0"').count(), 1);
   assert((await checkPlayback(page, assert)).labels.length === 0);
 
   await record();
   const cell = q('cell="2,0"');
+  await q('trace').evaluate(trace => {
+    const points = new Set();
+    const observer = new MutationObserver(() => {
+      if (!trace.hasAttribute('hidden')) points.add(trace.getAttribute('points'));
+    });
+    observer.observe(trace, { attributes: true, attributeFilter: ['hidden', 'points'] });
+    trace.takePoints = () => {
+      observer.disconnect();
+      delete trace.takePoints;
+      return points.size;
+    };
+  });
   await cell.press('Space');
-  await q('trace').waitFor({ state: 'visible' });
-  const points = await q('trace').getAttribute('points');
-  await page.waitForFunction(points =>
-    document.querySelector('.schur-studio [data-trace]').getAttribute('points') !== points, points);
   assert.equal(await field('selection'), '2,0');
   assert((await q('solid').locator('[data-cube="2,0"][data-picked]').count()) > 0);
+  await page.waitForFunction(() => document.querySelector('.schur-studio [data-trace]').hasAttribute('points'));
   await q('trace').waitFor({ state: 'hidden' });
+  assert(await q('trace').evaluate(trace => trace.takePoints()) >= 2, 'capture moving correspondence before hiding');
   assert(await cell.evaluate(node => node === document.activeElement));
   await checkPlayback(page, assert);
 

@@ -52,9 +52,9 @@
     "rationale": "鉱物の断面を思わせる三色の帯に、その中央を通る線を同じ座標で重ねる。線を開く順序と細い輪郭で同じ帯を追える構成。"
   },
   "aiValidation": {
-    "status": "partial",
+    "status": "passed",
     "date": "2026-12-11",
-    "revision": "ed3b35ba8e7e3ee38adb7736aae50e6bd578d7c6",
-    "note": "モデル4件、Chromium 1360・390 px。FirefoxはCIで確認待ち。"
+    "revision": "bff17ae2621724f064a6c9e9edc82aef44e06e96",
+    "note": "数学試験4件、Chromium・Firefoxの1360pxと390pxの作品シナリオ（PR #131）。Chromiumで独立した実操作を確認。"
   }
 }

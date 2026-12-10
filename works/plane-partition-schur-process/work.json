@@ -8,6 +8,12 @@
   "tags": ["平面分割", "Schur過程", "交錯", "確率", "分割"],
   "prerequisites": ["立方体", "整数の大小", "条件付き確率"],
   "status": "complete",
+  "aiValidation": {
+    "status": "passed",
+    "date": "2026-12-11",
+    "revision": "87e90568ae4c0488c03c92196eb2db1cf64a8291",
+    "note": "数学試験4件、Chromium・Firefoxの1360pxと390pxの作品シナリオ（PR #134）。Chromiumで独立した実操作を確認。"
+  },
   "exhibition": { "id": "crystals-of-chance", "order": 7 },
   "introduction": "薄い板を通すように、箱の山を端から斜めに切ります。隣の切り口へ動かすと、箱の並びはどんな順に変わるでしょう。",
   "interpretation": [

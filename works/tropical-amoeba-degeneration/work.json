@@ -55,9 +55,9 @@
     "rationale": "広がりを持つ土色の面、実際の断面を測る細い線、枝の破線を同じ座標に留める。円盤を回すと面の中の一つの点を追える。"
   },
   "aiValidation": {
-    "status": "partial",
+    "status": "passed",
     "date": "2026-12-11",
-    "revision": "131304a88b705689807c9a2dfddeb1bd88c17354",
-    "note": "モデル5件、Chromium 1360・390 px。FirefoxはCIで確認待ち。"
+    "revision": "cfb747ed72879221f3a03bcde6d4df50269177bd",
+    "note": "数学試験5件、Chromium・Firefoxの1360pxと390pxの作品シナリオ（PR #138）。Chromiumで独立した実操作を確認。"
   }
 }
