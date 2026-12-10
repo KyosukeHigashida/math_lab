@@ -2,6 +2,7 @@ import { checkPlayback, observePlayback } from "../../tests/playback-observation
 import { checkWorkBackground } from "../../tests/work-background.mjs";
 
 export default async function ({ page, work, assert }) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const plate = work.locator(".oc-plate");
   const play = work.getByRole("button", { name: "再生／停止" });
   const advance = work.getByRole("button", { name: "一手" });
