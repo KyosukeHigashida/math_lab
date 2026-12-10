@@ -184,7 +184,7 @@ export default async function ({page,work,assert,settle,checkBackground,width,br
       .map(node=>node.getBoundingClientRect().bottom<=innerHeight+1));
     assert(firstLook.every(Boolean),'the initial exception and first two verdicts fit the 320×568 first view');
     const footprint=()=>page.evaluate(()=>[...document.querySelectorAll(
-      '.work-action,.qn-field,.qn-observation,.qn-verdict,.qn-settings,.work-interpretation',
+      '.work-action,.qn-field,.qn-observation,.qn-verdict,.qn-settings,.qn-setting-mode,.qn-mode-action,[data-reset],.qn-notation,.work-interpretation',
     )].map(node=>{
       const {x,y,width,height}=node.getBoundingClientRect();
       return {label:node.className,box:[x+scrollX,y+scrollY,width,height]};
@@ -198,6 +198,8 @@ export default async function ({page,work,assert,settle,checkBackground,width,br
         for(const mode of ['boundary','subset']){
           await limit.selectOption(mode);
           await page.evaluate(()=>SiteMath.render());
+          assert.equal(await work.getByRole('button',{name:'赤と青を入れ替える'}).count(),0);
+          assert.equal(await work.getByRole('button',{name:'範囲を空に'}).isVisible(),true);
           const current=await footprint();
           const shifts=current.flatMap(({label,box},i)=>box.some((n,j)=>Math.abs(n-base[i].box[j])>1)
             ? [{label,before:base[i].box,after:box}] : []);
@@ -206,8 +208,11 @@ export default async function ({page,work,assert,settle,checkBackground,width,br
       }
     };
     await assertStableFootprint();
-    // Slightly wider glyphs reproduce the wrapping seen with a different CJK fallback.
-    const wideText=await page.addStyleTag({content:'.qn .qn-phrase { font-family: "Noto Sans Mono CJK JP", monospace; letter-spacing: .035em; }'});
+    // Wider glyphs reproduce CJK fallback wrapping in the statements and mode actions.
+    const wideText=await page.addStyleTag({content:`
+      .qn .qn-phrase { font-family: "Noto Sans Mono CJK JP", monospace; letter-spacing: .035em; }
+      .qn .qn-mode-action button { font-family: "Noto Sans Mono CJK JP", monospace; letter-spacing: .17em; }
+    `});
     await assertStableFootprint();
     await wideText.evaluate(node=>node.remove());
     await setWidth();

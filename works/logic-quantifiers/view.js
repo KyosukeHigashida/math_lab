@@ -46,8 +46,7 @@ function markup() {
         </li>`).join('')}
       </ul>
       <div class="qn-settings">
-      <div class="qn-tools">
-        <label><span>色片の見方</span>
+        <label class="qn-setting-mode"><span>色片の見方</span>
           <select data-limit aria-label="色片の見方">
             <option value="all">色を変える</option>
             <option value="boundary">境界で囲う</option>
@@ -56,14 +55,13 @@ function markup() {
         </label>
         <div class="qn-mode-action">
           <button type="button" class="qn-quiet" data-mirror>赤と青を入れ替える</button>
-          <button type="button" class="qn-quiet" data-empty hidden>範囲を空に</button>
+          <button type="button" class="qn-quiet" data-empty inert>範囲を空に</button>
         </div>
         <button type="button" class="qn-quiet" data-reset>初めから</button>
-      </div>
-      <div class="qn-notation"><label>表示 <select data-view>
-        <option value="words">ことば</option><option value="both">対照</option>
-        <option value="math">論理式</option>
-      </select></label></div>
+        <label class="qn-notation">表示 <select data-view>
+          <option value="words">ことば</option><option value="both">対照</option>
+          <option value="math">論理式</option>
+        </select></label>
       </div>
       <details><summary>記号と輪郭の見方</summary>
         <p><span data-tex="\\forall"></span> はすべて、<span data-tex="\\exists"></span> は少なくとも一つ。
@@ -153,8 +151,8 @@ export async function mount(root,{math=window.SiteMath}={}) {
     setText(guide,active?'枠の角をドラッグ。矢印キーでも動く。'
       :mode==='subset'?'色片を押して範囲への出入りを選ぶ。':'色片を押して、図と文を見比べる。');
     q('region').hidden=!active;
-    q('mirror').hidden=mode!=='all';
-    q('empty').hidden=mode==='all';
+    q('mirror').inert=mode!=='all';
+    q('empty').inert=mode==='all';
     for(const [i,grip] of grips.entries()){
       grip.hidden=!active;
       grip.setAttribute('aria-label',i===0
