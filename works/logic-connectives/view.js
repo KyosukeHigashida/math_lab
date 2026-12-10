@@ -1,98 +1,249 @@
-import { operators, field, initial, evaluate, deMorganRules } from './model.js';
+import { operators, field, initial, implication, evaluate, deMorganRules } from './model.js';
 
-export async function mount(root,{math=window.SiteMath}={}) {
-  await math.ready;
-  const events=new AbortController(),{signal}=events;
-  let rule={...initial}, part='whole', current=0, compare=false, formula='';
-  const buttons=lang=>`<div data-script="${lang}" class="cx-tokens">
-    ${['left','whole','right'].map(id=>`<button type="button" data-part="${id}" data-language="${lang}"><span></span></button>`).join('')}
-  </div>`;
-  root.innerHTML=`<section class="cx">
-    <div class="cx-board">
-      ${field.map(object=>`<button type="button" data-object="${object.id}" data-red="${object.red}" data-circle="${object.circle}"><i></i><b aria-hidden="true">✓</b></button>`).join('')}
+const objectName = object => `${object.red ? '赤' : '青'}い${object.circle ? '円' : '四角'}`;
+const wrap = (negative, tex) => negative ? `\\neg ${tex}` : tex;
+const specimens = [...field].sort((a,b) => Math.floor(a.id/4)-Math.floor(b.id/4)
+  || (2*Number(!a.red)+Number(!a.circle))-(2*Number(!b.red)+Number(!b.circle)));
+const symbols = {and:'∧', or:'∨', implies:'→', iff:'↔'};
+const options = notation => Object.entries(operators).map(([key,item]) =>
+  `<option value="${key}">${notation === 'math' ? `${symbols[key]} ` : ''}${item.word}</option>`).join('');
+
+function sentence(index) {
+  const editable = index === 0;
+  const tex = part => `<span data-tex-part="${part}" data-tex></span>`;
+  const observed = part => `<button type="button" data-form-part="${part}" aria-pressed="false">${tex(part)}</button>`;
+  const word = part => editable
+    ? `<button type="button" data-edit="${part}" data-word="${part}"></button>`
+    : `<span data-word="${part}"></span>`;
+  const operatorSelect = lang => `<select data-operator="${lang}" aria-label="文のつなぎ方">${options(lang)}</select>`;
+  const connector = (lang, syntacticContent) => `<label class="cx-connector">${syntacticContent}${editable ? operatorSelect(lang) : ''}</label>`;
+  return `<div class="cx-statement" data-statement="${index}">
+    <div class="cx-line cx-words" data-script="words" aria-label="ことば">
+      <span class="cx-punctuation">「</span>
+      ${word('left')}
+      ${connector('words', '<span data-word="operator"></span>')}
+      ${word('right')}
+      <span class="cx-punctuation">」</span>
+      ${word('whole')}
     </div>
-    <div class="cx-score">
-      <div class="cx-bar"><label>表示 <select data-notation><option value="words">ことば</option><option value="both">対照</option><option value="math">論理式</option></select></label>
-      <button type="button" data-reset>初めから</button></div>
-      <div class="cx-sentence" aria-label="条件の部品">${buttons('words')}${buttons('math')}</div>
-      <div class="cx-rule"><label>つなぎ方 <select data-operator>${Object.entries(operators).map(([key,item])=>`<option value="${key}">${item.word}</option>`).join('')}</select></label>
-      <button type="button" data-flip aria-label="選択した部分を否定する">選んだ部分を否定</button></div>
-      <p class="cx-expression" data-full hidden><span data-tex-display></span></p>
-      <div class="cx-result"><span>選んだ図形</span><output></output></div>
-      <p>印の付く条件を変える。図形を押すと、その一つで確かめられる。</p>
-      <details><summary>否定を分ける・記号の見方</summary>
-        <p>「赤く、円である」の否定と、「赤くない、または円でない」を比べる。</p>
-        <button type="button" data-morgan>ド・モルガンの二式を重ねる</button>
-        <div class="cx-comparison" data-comparison hidden>
-          <div data-script="words">「赤く、円である」の否定<br>赤くない、または円でない</div>
-          <div data-script="math"><span data-tex="\\neg(R(x)\\land C(x))"></span><br><span data-tex="\\neg R(x)\\lor\\neg C(x)"></span></div>
-          <p data-morgan-result></p>
-        </div>
-        <p><span data-tex="R(x),C(x)"></span> は選んだ図形が赤・円であること。<span data-tex="\\lor"></span> は両方成り立つ場合を含む。</p>
-      </details>
-    </div></section>`;
-  const q=name=>root.querySelector(`[data-${name}]`);
-  const wrap=(value,tex)=>value?`\\neg ${tex}`:tex;
-  function draw() {
-    const notation=q('notation').value;
-    const active=field[current], selected=compare?deMorganRules[0]:rule;
-    const {left,right,whole,operator}=selected;
-    const connective=operators[operator];
-    const terms={
-      left:[left?'赤くない':'赤い',wrap(left,'R(x)')],
-      right:[right?'円でない':'円',wrap(right,'C(x)')],
-      whole:[whole?`「${connective.word}」の全体を否定`:connective.word,whole?`\\neg(\\cdots ${connective.tex} \\cdots)`:connective.tex],
-    };
-    const display=wrap(whole,`(${terms.left[1]} ${connective.tex} ${terms.right[1]})`);
-    const key=JSON.stringify(terms);
-    for(const script of root.querySelectorAll('[data-script]')) script.hidden=notation!=='both'&&notation!==script.dataset.script;
-    q('full').hidden=notation==='words';
-    if (key!==formula) {
-      formula=key;
-      for(const button of root.querySelectorAll('[data-part]')){
-        const node=button.firstElementChild;
-        const isMath=button.dataset.language==='math';
-        if(isMath)node.dataset.tex=terms[button.dataset.part][1];
-        else node.textContent=terms[button.dataset.part][0];
-        button.setAttribute('aria-label',terms[button.dataset.part][0]);
-      }
-      q('tex-display').dataset.tex=display;
-      void math.render(root);
-    }
-    for(const button of root.querySelectorAll('[data-part]')) button.setAttribute('aria-pressed',String(button.dataset.part===part));
-    const actual=evaluate(active,selected,part);
-    root.querySelector('output').value=actual?'真':'偽';
-    for(const button of root.querySelectorAll('[data-object]')){
-      const object=field[Number(button.dataset.object)], matched=evaluate(object,selected,part);
-      Object.assign(button.dataset,{match:matched,focus:object.id===current,compare:compare && evaluate(object,deMorganRules[1],part)});
-      button.setAttribute('aria-label',`${object.id+1}、${object.red?'赤':'青'}の${object.circle?'円':'四角'}、選んだ部分は${matched?'真':'偽'}`);
-    }
-    root.dataset.compare=String(compare);
-    q('comparison').hidden=!compare;
-    q('morgan-result').textContent=compare
-      ? `同じ図形に印が付く（${field.filter(obj=>evaluate(obj,deMorganRules[1])).length}個）` : '';
-    q('morgan').setAttribute('aria-pressed',String(compare));
+    <div class="cx-line cx-formula" data-script="math" aria-label="論理式">
+      ${editable ? `<button type="button" data-edit="whole" class="cx-negation" data-math-edit> ${tex('opening')}</button>` : tex('opening')}
+      <span class="cx-term">
+        ${editable ? `<button type="button" data-edit="left" data-math-edit>${tex('left')}</button>` : ''}
+        ${observed('left')}
+      </span>
+      <span class="cx-term">
+        ${editable ? connector('math', tex('operator')) : ''}
+        ${observed('whole')}
+      </span>
+      <span class="cx-term">
+        ${editable ? `<button type="button" data-edit="right" data-math-edit>${tex('right')}</button>` : ''}
+        ${observed('right')}
+      </span>
+      ${tex('closing')}
+    </div>
+    <div class="cx-truth"><span>${index === 0 ? '式全体' : '二式目'}</span><output data-total></output></div>
+  </div>`;
+}
+
+export async function mount(root, {math=window.SiteMath}={}) {
+  await math.ready;
+  const events = new AbortController();
+  const { signal } = events;
+  let rule = { ...initial };
+  let part = null;
+  let current = 0;
+  let experiment = 'combine';
+  let observation = 0;
+  const rendered = [null, null];
+  const scopeOperators = { left:'左の性質', right:'右の性質', whole:'全体' };
+
+  root.innerHTML = `<section class="cx" data-experiment="combine" data-notation-mode="words">
+    <fieldset class="cx-experiments">
+      <legend class="cx-sr">実験</legend>
+      <button type="button" data-mode="combine">組み合わせ</button>
+      <button type="button" data-mode="implication">含意</button>
+      <button type="button" data-mode="morgan">ド・モルガン</button>
+    </fieldset>
+    <div class="cx-board" role="group" aria-label="図形の標本。各図形を選んで文を調べる">
+      ${specimens.map(object=>`<button type="button" data-object="${object.id}" data-red="${object.red}" data-circle="${object.circle}">
+        <i class="cx-shape" aria-hidden="true"></i>
+      </button>`).join('')}
+    </div>
+    <div class="cx-toolbar">
+      <label>表示 <select data-notation aria-label="表示"><option value="words">ことば</option><option value="both">対照</option><option value="math">論理式</option></select></label>
+      <div class="cx-assignment"><span class="cx-assignment-mark" aria-hidden="true"></span><span data-assignment></span></div>
+      <button type="button" data-reset>初めから</button>
+    </div>
+    <div class="cx-reading">
+      ${sentence(0)}
+      ${sentence(1)}
+    </div>
+    <div class="cx-inspection" aria-label="部分の観察">
+      <div class="cx-inspection-controls">
+        <span>部分を観察</span>
+        <button type="button" data-probe="left">左</button>
+        <button type="button" data-probe="right">右</button>
+      </div>
+      <div class="cx-inspection-value"><span data-part-context>—</span><output data-part-value></output></div>
+    </div>
+    <div class="cx-equivalence" data-equivalence></div>
+    <details class="cx-key">
+      <summary>輪郭と記号の見方</summary>
+      <p>実線は式全体を満たす標本。部分を観察すると、内側の点線がその部分を満たす標本を示す。◆は今調べている割り当て。ド・モルガンでは、外の破線も使って二式目を重ねる。</p>
+      <p><span data-tex="R(x)"></span> は図形が赤いこと、<span data-tex="C(x)"></span> は円であること。<span data-tex="\\lor"></span> は両方成り立つ場合も含む。ことばの語句を押すと否定が切り替わり、つなぎ方を選ぶと式全体を組み直せる。</p>
+      <p>含意では赤いのに円でない標本だけが反例。青い標本には「赤い」という前件が当てはまらないので、円でも四角でも含意全体は真。</p>
+    </details>
+  </section>`;
+
+  const q = selector => root.querySelector(selector);
+  const statements = [...root.querySelectorAll('[data-statement]')];
+  const objects = [...root.querySelectorAll('[data-object]')];
+  const stage = q('.cx');
+  const notation = q('[data-notation]');
+
+  function setText(element, value) {
+    if (element.textContent !== value) element.textContent = value;
   }
-  root.addEventListener('click',event=>{
-    const button=event.target.closest('button');
-    if(!button)return;
-    if(button.dataset.part) part=button.dataset.part;
-    else if(button.dataset.object!==undefined) current=Number(button.dataset.object);
-    else if(button===q('flip')) {
-      if(compare) rule={...deMorganRules[0]};
-      compare=false;rule[part]=!rule[part];q('operator').value=rule.operator;
-    } else if(button===q('morgan')){compare=!compare;part='whole';}
-    else if(button===q('reset')){
-      rule={...initial};compare=false;part='whole';current=0;q('operator').value=initial.operator;
+
+  function writeSentence(node, value, index) {
+    const {left,right,whole,operator} = value;
+    const key = `${Number(left)}${Number(right)}${Number(whole)}${operator}`;
+    if (rendered[index] === key) return false;
+    rendered[index] = key;
+    const red = operator === 'and' ? (left ? '赤でなく' : '赤く、') : (left ? '赤くない' : '赤い');
+    const words = {left:red, right:right?'円でない':'円である',
+      operator:operators[operator].word, whole:whole?'が不成立':'が成立'};
+    const tex = { left:wrap(left, 'R(x)'), right:wrap(right, 'C(x)'),
+      operator:operators[operator].tex, whole:operators[operator].tex,
+      opening:whole?'\\neg (':'(', closing:')' };
+    for (const element of node.querySelectorAll('[data-word]')) {
+      setText(element, words[element.dataset.word]);
+    }
+    for (const element of node.querySelectorAll('[data-tex-part]')) {
+      element.dataset.tex = tex[element.dataset.texPart];
+    }
+    for (const select of node.querySelectorAll('[data-operator]')) select.value = operator;
+    for (const button of node.querySelectorAll('[data-edit]')) {
+      const term = button.dataset.edit;
+      const subject = term === 'whole' ? '式全体' : term === 'left' ? '赤い条件' : '円の条件';
+      button.setAttribute('aria-label', `${subject}の否定を切り替え`);
+      button.setAttribute('aria-pressed', String(value[term]));
+    }
+    for (const button of node.querySelectorAll('[data-form-part]')) {
+      button.setAttribute('aria-label', `${index + 1}式目の${scopeOperators[button.dataset.formPart]}を観察`);
+    }
+    return true;
+  }
+
+  function draw() {
+    const active = field[current];
+    const comparing = experiment === 'morgan';
+    const first = comparing ? deMorganRules[0] : rule;
+    const second = deMorganRules[1];
+    const rules = [first, second];
+    const full = object => evaluate(object, first);
+    stage.dataset.experiment = experiment;
+    stage.dataset.notationMode = notation.value;
+    const refreshFirst = writeSentence(statements[0], first, 0);
+    const refreshSecond = writeSentence(statements[1], second, 1);
+    if (refreshFirst || refreshSecond) void math.render(root);
+    for (const button of root.querySelectorAll('[data-mode]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.mode === experiment));
+    }
+    for (const element of statements[0].querySelectorAll('[data-edit],[data-operator]')) element.disabled = comparing;
+    statements[0].querySelector('.cx-negation').disabled = comparing || notation.value === 'both';
+    statements[1].hidden = !comparing;
+    for (const [index,node] of statements.entries()) {
+      setText(node.querySelector('[data-total]'), evaluate(active, rules[index]) ? '真' : '偽');
+      const highlighted = observation === index ? part : null;
+      node.dataset.observed = highlighted || '';
+      for (const button of node.querySelectorAll('[data-form-part]')) {
+        button.setAttribute('aria-pressed', String(button.dataset.formPart === highlighted));
+      }
+    }
+    for (const button of root.querySelectorAll('[data-probe]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.probe === part && observation === 0));
+      const left = button.dataset.probe === 'left';
+      setText(button, experiment === 'implication' ? (left ? '前件' : '後件') : (left ? '左' : '右'));
+    }
+    for (const button of objects) {
+      const object = field[Number(button.dataset.object)];
+      const completeValue = full(object);
+      const partValue = part !== null && evaluate(object, rules[observation], part);
+      Object.assign(button.dataset, {
+        match:completeValue, focus:object.id === current, part:partValue,
+        compare:comparing && evaluate(object, second)
+      });
+      button.setAttribute('aria-pressed', String(object.id === current));
+      button.setAttribute('aria-label', `${objectName(object)}、標本 ${object.id + 1}。式全体は${completeValue ? '真' : '偽'}`);
+    }
+    setText(q('[data-assignment]'), `x：${objectName(active)}`);
+    const component = q('[data-part-context]');
+    const result = q('[data-part-value]');
+    if (part) {
+      const negative = rules[observation][part];
+      const side = part === 'left' ? '左' : '右';
+      const scope = `${comparing ? `${observation + 1}式目・` : ''}${side}の条件${negative ? '（否定）' : ''}`;
+      setText(component, scope);
+      result.setAttribute('aria-label', `${objectName(active)}を割り当てた${scope}の真偽`);
+      setText(result, evaluate(active, rules[observation], part) ? '真' : '偽');
+    } else {
+      const cue = active.red ? '前件に該当' : '前件の範囲外';
+      setText(component, experiment === 'implication' ? cue : '—');
+      setText(result, '');
+      result.removeAttribute('aria-label');
+    }
+    const equivalence = q('[data-equivalence]');
+    equivalence.hidden = !comparing;
+    if (comparing) {
+      const agree = field.every(object => full(object) === evaluate(object, second));
+      setText(equivalence, agree ? '二式は全標本で一致' : '二式に異なる結果がある');
+    }
+  }
+
+  function selectPart(index, next) {
+    part = next === 'whole' || (part === next && observation === index) ? null : next;
+    observation = index;
+  }
+
+  root.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || !root.contains(button)) return;
+    if (button.dataset.object !== undefined) {
+      current = Number(button.dataset.object);
+    } else if (button.dataset.mode) {
+      experiment = button.dataset.mode;
+      if (experiment === 'implication') rule = { ...implication };
+      part = null;
+      observation = 0;
+    } else if (button.dataset.edit) {
+      rule[button.dataset.edit] = !rule[button.dataset.edit];
+      if (experiment === 'implication') experiment = 'combine';
+    } else if (button.dataset.formPart) {
+      selectPart(Number(button.closest('[data-statement]').dataset.statement), button.dataset.formPart);
+    } else if (button.dataset.probe) {
+      selectPart(0, button.dataset.probe);
+    } else if (button.hasAttribute('data-reset')) {
+      rule = { ...initial };
+      current = 0;
+      experiment = 'combine';
+      part = null;
+      observation = 0;
     }
     draw();
-  },{signal});
-  root.addEventListener('change',event=>{
-    if(event.target===q('operator')){rule.operator=event.target.value;part='whole';compare=false;}
+  }, { signal });
+
+  root.addEventListener('change', event => {
+    if (event.target.matches('[data-operator]')) {
+      rule.operator = event.target.value;
+      if (experiment === 'implication') experiment = 'combine';
+    }
     draw();
-  },{signal});
+  }, { signal });
+
   draw();
   await math.render(root);
-  root.dataset.ready="true";
-  return ()=>events.abort();
+  root.dataset.ready = 'true';
+  return {destroy() { events.abort(); root.replaceChildren(); }};
 }

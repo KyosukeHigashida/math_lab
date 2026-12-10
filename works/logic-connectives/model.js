@@ -9,6 +9,7 @@ export const field = [
   {id:9,red:true,circle:false}, {id:10,red:false,circle:true}, {id:11,red:false,circle:false},
 ];
 export const initial={operator:'and',left:false,right:false,whole:false};
+export const implication = { ...initial, operator:'implies' };
 export function evaluate(object, rule, part='whole') {
   const left=object.red!==rule.left, right=object.circle!==rule.right;
   if(part==='left') return left;
