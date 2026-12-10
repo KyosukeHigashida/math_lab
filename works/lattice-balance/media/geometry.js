@@ -19,6 +19,10 @@ function onSegment(a, b, p) {
     && p.y >= Math.min(a.y,b.y) && p.y <= Math.max(a.y,b.y);
 }
 
+export const gcd = (a,b) => b ? gcd(b,a%b) : Math.abs(a);
+export const boundaryByEdges = outline => edgesOf(outline)
+  .reduce((sum,[a,b])=>sum+gcd(Math.abs(b.x-a.x),Math.abs(b.y-a.y)),0);
+
 function intersects(a, b, c, d) {
   const abC = cross(a,b,c), abD = cross(a,b,d), cdA = cross(c,d,a), cdB = cross(c,d,b);
   return abC * abD < 0 && cdA * cdB < 0
@@ -44,18 +48,22 @@ export function moveVertex(outline, index, next) {
   return simpleOutline(candidate) ? candidate : outline;
 }
 
-export function insertVertex(outline, after) {
+export function insertionCandidates(outline, after) {
   const a = outline[after], b = outline[(after + 1) % outline.length];
-  if (!a) return outline;
+  if (!a) return [];
   const distance = p => (2*p.x-a.x-b.x)**2 + (2*p.y-a.y-b.y)**2;
   const candidates = Array.from({length:(GRID.width+1)*(GRID.height+1)}, (_,i)=>
     point(i%(GRID.width+1),Math.floor(i/(GRID.width+1))))
     .filter(p=>!outline.some(vertex=>same(vertex,p))).sort((p,q)=>distance(p)-distance(q));
-  for (const candidate of candidates) {
-    const next = outline.toSpliced(after+1,0,candidate);
-    if (simpleOutline(next)) return next;
-  }
-  return outline;
+  const exact = candidates.filter(p=>onSegment(a,b,p));
+  return exact.length ? exact : candidates.filter(p=>simpleOutline(outline.toSpliced(after+1,0,p))).slice(0,1);
+}
+
+export function insertVertex(outline, after, candidate = insertionCandidates(outline,after)[0]) {
+  if (!candidate || !outline[after] || !Number.isInteger(candidate.x) || !Number.isInteger(candidate.y)
+    || candidate.x<0 || candidate.x>GRID.width || candidate.y<0 || candidate.y>GRID.height) return outline;
+  const next = outline.toSpliced(after+1,0,candidate);
+  return simpleOutline(next) ? next : outline;
 }
 
 export function deleteVertex(outline,index) {
@@ -67,7 +75,7 @@ export function location(outline, p) {
   let inside = false;
   for (const [a,b] of edgesOf(outline)) {
     if (onSegment(a,b,p)) return "boundary";
-    if ((a.y > p.y) !== (b.y > p.y) && p.x < a.x + (p.y - a.y) * (b.x - a.x) / (b.y - a.y)) {
+    if ((a.y > p.y) !== (b.y > p.y) && (cross(a,b,p) > 0) === (b.y > a.y)) {
       inside = !inside;
     }
   }
@@ -144,7 +152,7 @@ export function meshStatistics(faces) {
   for (const face of faces) for (const [a,b] of edgesOf(face)) {
     const id = edgeKey(a,b);
     if (edges.has(id)) edges.get(id).count++;
-    else edges.set(id,{ a,b,count:1 });
+    else edges.set(id,{ a,b,count:1,id });
   }
   const lineList = [...edges.values()];
   const faceCount = faces.length, triangles = faces.filter(face=>face.length === 3).length;
@@ -180,13 +188,22 @@ export const lemmaCases = {
 
 export function parallelogram({u,v}) {
   const o = point(0,0), sum = point(u.x+v.x,u.y+v.y);
-  const determinant = cross(o,u,v);
+  const signed = cross(o,u,v), sign = Math.sign(signed), determinant = Math.abs(signed);
   const representatives = [];
-  for(let y=0; y<=sum.y; y++) for(let x=0; x<=sum.x; x++) {
-    const a = x*v.y - y*v.x, b = u.x*y - u.y*x;
+  const corners = [o,u,v,sum];
+  const min = axis=>Math.min(...corners.map(p=>p[axis])), max = axis=>Math.max(...corners.map(p=>p[axis]));
+  for(let y=min("y"); y<=max("y"); y++) for(let x=min("x"); x<=max("x"); x++) {
+    const a = sign*(x*v.y - y*v.x), b = sign*(u.x*y - u.y*x);
     if (a >= 0 && a < determinant && b >= 0 && b < determinant) representatives.push(point(x,y));
   }
-  const outside = representatives.find(p => cross(u,v,p) < 0);
+  const outside = representatives.find(p => cross(u,v,p)*sign < 0);
   return { o,u,v,sum,determinant,representatives,outside,
     reflected: outside && point(sum.x-outside.x,sum.y-outside.y) };
+}
+
+export function boundaryState(excluded) {
+  const regions = openings.filter((_,index)=>excluded.has(index));
+  const data = measurePolygon(outer,regions);
+  const mesh = meshStatistics(rectilinearMesh(regions));
+  return { ...data,mesh,components:regions.length+1,chi:mesh.chi,correction:0-mesh.chi };
 }

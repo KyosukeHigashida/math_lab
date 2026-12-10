@@ -1,5 +1,6 @@
 import { mountStudio } from "./media/studio.js";
 import { BASE, GRID, LIMITS, START, measureTriangle, snapApex } from "./model.js";
+import { crossSection } from "./media/geometry.js";
 
 const FRAME = { width: 536, height: 288, left: 48, bottom: 258, step: 44 };
 const xAt = x => FRAME.left + x * FRAME.step;
@@ -16,21 +17,28 @@ export async function mount(root, { math = window.SiteMath } = {}) {
           <path class="lb-grid" d="${Array.from({ length: GRID.width + 1 }, (_, x) =>
             `M${xAt(x)} ${yAt(0)}V${yAt(GRID.height)}`).join(" ")} ${Array.from({ length: GRID.height + 1 }, (_, y) => guidePath(y)).join(" ")}"/>
           <path class="lb-guide"/>
+          <polygon class="lb-previous"/>
           <polygon class="lb-triangle"/>
           <path class="lb-base" d="M${xAt(BASE[0].x)} ${yAt(0)}H${xAt(BASE[1].x)}"/>
           <g class="lb-points">${pointList.map(({ x, y, kind }) =>
             `<circle class="lb-point" cx="${xAt(x)}" cy="${yAt(y)}" r="5.3" data-kind="${kind}"/>`).join("")}</g>
+          <g class="lb-traces">${pointList.map(({ x,y })=>
+            `<circle cx="${xAt(x)}" cy="${yAt(y)}" r="7"/>`).join("")}</g>
+          <g class="lb-sections" visibility="hidden">
+            <path class="lb-section-reference"/><path class="lb-section-current"/>
+          </g>
         </svg>
         <button type="button" class="lb-apex" aria-label="三角形の頂点"></button>
+        <button type="button" class="lb-section-grip" role="slider" aria-label="水平断面の高さ" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden></button>
       </div>
       <div class="lb-measures">
         <div class="lb-readings">
-          <span class="lb-reading"><i class="lb-chip lb-chip-interior"></i>内 <output aria-live="off" aria-label="内点の数" data-reading="interior"></output></span>
-          <span class="lb-reading"><i class="lb-chip lb-chip-boundary"></i>縁 <output aria-live="off" aria-label="境界点の数" data-reading="boundary"></output></span>
+          <span class="lb-reading"><i class="lb-chip lb-chip-interior"></i>内点 <output aria-live="off" aria-label="内点の数" data-reading="interior"></output></span>
+          <span class="lb-reading"><i class="lb-chip lb-chip-boundary"></i>境界点 <output aria-live="off" aria-label="境界点の数" data-reading="boundary"></output></span>
           <span class="lb-reading"><i class="lb-chip lb-chip-area"></i>面積 <output aria-live="off" aria-label="面積" data-reading="area"></output></span>
         </div>
         <div class="lb-ruler" aria-hidden="true">
-          <span>点の重み</span>
+          <span class="lb-count-label">点の総数</span>
           <div class="lb-track"><i class="lb-segment lb-fill-interior"></i><i class="lb-segment lb-fill-boundary"></i></div>
           <span class="lb-area-label">面積</span>
           <div class="lb-track"><i class="lb-segment lb-fill-area"></i><i class="lb-segment lb-fill-offset"></i></div>
@@ -40,6 +48,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
           <span><i class="lb-chip lb-chip-boundary"></i>縁の一点 <span data-tex="\\tfrac{1}{2}"></span></span>
         </div>
         <div class="lb-tools" data-control-strip>
+          <button type="button" class="lb-section-toggle" aria-pressed="false">水平断面</button>
+          <span class="lb-section-read" aria-hidden="true"></span>
           <button type="button" class="lb-reset" data-control="quiet">はじめに戻す</button>
           <span class="lb-live" role="status"></span>
         </div>
@@ -52,6 +62,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const triangle = find(".lb-triangle");
   const guide = find(".lb-guide");
   const pointMarks = [...root.querySelectorAll(".lb-point")];
+  const traces = [...find(".lb-traces").children];
   const measures = find(".lb-measures");
   const outputs = [...root.querySelectorAll("[data-reading]")];
   const weightKey = find(".lb-weight-key");
@@ -61,29 +72,71 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let apex = START;
   let gesture;
   let measurement;
+  let prior = START, horizontalReference = START.x, height = .5;
+  let enabled = false, sectionPointer;
+  const outline = peak=>[...BASE,peak].map(({x,y})=>`${xAt(x)},${yAt(y)}`).join(" ");
+  const previous = find(".lb-previous");
+  const sectionGrip = find(".lb-section-grip");
+  const sectionToggle = find(".lb-section-toggle");
+  const sectionRead = find(".lb-section-read");
+  const sectionInk = find(".lb-sections");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const ghost = (node, opacity) => {
+    if (reduced.matches) return;
+    node.getAnimations().filter(animation=>animation.id==="afterimage").forEach(animation=>animation.cancel());
+    const animation=node.animate([{opacity},{opacity:0}],{duration:260,easing:"ease-out"});
+    animation.id="afterimage";
+  };
+
+  function renderSection() {
+    if (!enabled) return;
+    const line = (peak, offset)=> {
+      const {y,left,right} = crossSection(peak,height);
+      return `M${xAt(left)} ${yAt(y)+offset}H${xAt(right)}`;
+    };
+    find(".lb-section-reference").setAttribute("d",line({x:horizontalReference,y:apex.y},-3));
+    find(".lb-section-current").setAttribute("d",line(apex,3));
+    sectionGrip.style.top=`${100*yAt(height*apex.y)/FRAME.height}%`;
+    sectionGrip.setAttribute("aria-valuenow",String(Math.round(height*100)));
+    const length=Number((6*(1-height)).toFixed(2));
+    sectionRead.textContent=`${length} = ${length}`;
+    sectionGrip.setAttribute("aria-valuetext",`高さ ${Math.round(height*100)} パーセント、二つの長さ ${length}`);
+  }
 
   function render() {
     measurement = measureTriangle(apex);
     const { area, boundary, interior, points } = measurement;
-    triangle.setAttribute("points", [...BASE, apex].map(({ x, y }) => `${xAt(x)},${yAt(y)}`).join(" "));
+    triangle.setAttribute("points", outline(apex));
     guide.setAttribute("d", guidePath(apex.y));
     handle.style.left = `${100 * xAt(apex.x) / FRAME.width}%`;
     handle.style.top = `${100 * yAt(apex.y) / FRAME.height}%`;
     stage.dataset.x = apex.x;
     stage.dataset.y = apex.y;
     for (const [i, { kind }] of points.entries()) {
-      if (pointMarks[i].dataset.kind !== kind) pointMarks[i].dataset.kind = kind;
+      if (pointMarks[i].dataset.kind !== kind) {
+        traces[i].dataset.kind=pointMarks[i].dataset.kind;
+        ghost(traces[i],.52);
+        pointMarks[i].dataset.kind = kind;
+      }
     }
     for (const output of outputs) output.value = measurement[output.dataset.reading];
-    for (const [key, value] of Object.entries({ area, boundary: boundary / 2, interior })) {
-      measures.style.setProperty(`--lb-${key}`, `${value * 100 / maxWeight}%`);
+    const discovered = measures.hasAttribute("data-discovered");
+    for (const [key, value] of Object.entries({ area, boundary: boundary / (discovered ? 2 : 1), interior })) {
+      measures.style.setProperty(`--lb-${key}`, `${value * 100 / (discovered ? maxWeight : 26)}%`);
     }
     measures.style.setProperty("--lb-offset", `${100 / maxWeight}%`);
+    const hero=find('[data-out="observed-area"]');
+    if (hero) hero.value=area;
+    renderSection();
   }
 
   function setPoint(next) {
     if (next.x === apex.x && next.y === apex.y) return false;
+    prior = apex;
+    if (apex.y===next.y) horizontalReference=apex.x;
     apex = next;
+    previous.setAttribute("points",outline(prior));
+    ghost(previous,.65);
     render();
     return true;
   }
@@ -129,6 +182,34 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (gesture) return;
     if (setPoint(START)) announce();
   });
+  on(sectionToggle,"click",()=>{
+    enabled=!enabled;
+    sectionToggle.setAttribute("aria-pressed",String(enabled));
+    sectionGrip.hidden=!enabled;
+    sectionInk.setAttribute("visibility",enabled ? "visible" : "hidden");
+    sectionRead.textContent="";
+    renderSection();
+  });
+  function setHeight(event) {
+    const rect=stage.getBoundingClientRect();
+    height=Math.max(0,Math.min(1,Math.round((FRAME.bottom-(event.clientY-rect.top)*FRAME.width/rect.width)/(FRAME.step*apex.y)*100)/100));
+    renderSection();
+  }
+  on(stage,"pointerdown",event=>{
+    if (!enabled || event.button!==0 || handle.contains(event.target) || sectionPointer!==undefined) return;
+    sectionPointer=event.pointerId;
+    stage.setPointerCapture(event.pointerId);
+    setHeight(event);
+  });
+  on(stage,"pointermove",event=>{ if (event.pointerId===sectionPointer) setHeight(event); });
+  on(stage,"lostpointercapture",()=>{ sectionPointer=undefined; });
+  on(sectionGrip,"keydown",event=>{
+    const step={ArrowUp:.05,ArrowRight:.05,ArrowDown:-.05,ArrowLeft:-.05}[event.key];
+    if (!step) return;
+    event.preventDefault();
+    height=Math.max(0,Math.min(1,height+step));
+    renderSection();
+  });
 
   await math.ready;
   await math.render(root);
@@ -136,8 +217,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const studio = mountStudio(root, { math, events, reveal() {
     weightKey.dataset.revealed = "true";
     measures.dataset.discovered = "true";
+    find(".lb-count-label").textContent = "点の重み";
     find(".lb-area-label").textContent = "面積 + 1";
+    render();
   } });
+  render();
   await math.render(root);
   root.dataset.ready = "true";
   return {

@@ -33,7 +33,7 @@ test("snapping cannot create a degenerate triangle", () => {
 });
 
 import {
-  cross, crossSection, deleteVertex, initialMesh, insertVertex, lemmaCases, location,
+  boundaryByEdges, boundaryState, cross, crossSection, deleteVertex, initialMesh, insertVertex, insertionCandidates, lemmaCases, location,
   measurePolygon, meshChoices, meshStatistics, moveVertex, openings, outer,
   outlines, parallelogram, pointKey, pointWeight, rectilinearMesh, refineMesh, simpleOutline,
   triangulate, weightSamples,
@@ -124,5 +124,90 @@ test("zero, either one, and two holes retain independent area, counts and primit
     assert.equal(stats.triangles/2,data.area);
     assert.equal(3*stats.triangles,2*stats.edges.length-data.boundary);
     assert.equal(data.area,data.interior+data.boundary/2-stats.chi);
+    const current=boundaryState(new Set([0,1].filter(index=>i & (1 << index))));
+    assert.deepEqual([current.components,current.chi,current.correction],[h+1,1-h,h-1]);
+    assert.equal(current.area,current.interior+current.boundary/2+current.correction);
+    assert.equal(data.boundary,boundaryByEdges(outer)+holes.reduce((sum,shape)=>sum+boundaryByEdges(shape),0));
+  }
+});
+
+test("every on-edge insertion preserves the figure, and a non-lattice midpoint proposes a separate shape", () => {
+  const original=outlines.concave;
+  const candidates=insertionCandidates(original,0);
+  assert.equal(candidates.length,5);
+  for(const p of candidates) {
+    const expanded=insertVertex(original,0,p);
+    assert.equal(expanded.length,original.length+1);
+    assert.deepEqual(measurePolygon(expanded),measurePolygon(original));
+    assert.equal(boundaryByEdges(expanded),boundaryByEdges(original));
+    assert.deepEqual(deleteVertex(expanded,1),original);
+  }
+  const [preview]=insertionCandidates(original,1);
+  assert.notEqual(cross(original[1],original[2],preview),0);
+  assert.notEqual(measurePolygon(insertVertex(original,1,preview)).area,measurePolygon(original).area);
+});
+
+test("seeded free edits admit complete, non-overlapping primitive triangulations and legal Euler increments", () => {
+  let seed=1139034241;
+  const random=n=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)>>>8)%n;
+  const deltas=new Set(["0,1,1","1,3,2","1,2,1"]);
+  const seen=new Set();
+  let outline=outlines.concave;
+  for(let attempt=0;attempt<240;attempt++) {
+    const index=random(outline.length);
+    const kind=random(6);
+    const candidate=kind===0 && outline.length<10 ? insertVertex(outline,index)
+      : kind===1 && outline.length>3 ? deleteVertex(outline,index)
+        : moveVertex(outline,index,{x:random(11),y:random(7)});
+    if(candidate===outline) continue;
+    outline=candidate;
+    const id=outline.map(pointKey).join(";");
+    if(seen.has(id)) continue;
+    seen.add(id);
+    const region=measurePolygon(outline);
+    assert.equal(region.boundary,boundaryByEdges(outline));
+    let faces=initialMesh(outline);
+    let coarse=meshStatistics(faces);
+    assert.deepEqual([coarse.vertices.length,coarse.edges.length,coarse.faceCount],[outline.length,outline.length,1]);
+    for(let choices; (choices=meshChoices(faces,region.points)).length;) {
+      faces=refineMesh(faces,choices[random(choices.length)]);
+      const next=meshStatistics(faces);
+      assert(deltas.has([next.vertices.length-coarse.vertices.length,next.edges.length-coarse.edges.length,next.faceCount-coarse.faceCount].join(",")));
+      assert.equal(next.chi,1);
+      coarse=next;
+    }
+    assert.deepEqual(coarse.vertices.map(pointKey).sort(),region.points.map(pointKey).sort());
+    assert(coarse.edges.every(edge=>edge.count===1 || edge.count===2));
+    assert.equal(coarse.boundaryEdges,region.boundary);
+    assert.equal(3*faces.length,2*coarse.internalEdges+region.boundary);
+    assert(faces.every(face=>face.length===3 && Math.abs(cross(...face))===1));
+    assert.equal(faces.length,2*region.area);
+    for (const [i,face] of faces.entries()) {
+      const centroid={x:face.reduce((sum,p)=>sum+p.x,0)/3,y:face.reduce((sum,p)=>sum+p.y,0)/3};
+      assert.equal(location(outline,centroid),"interior");
+      assert(faces.every((other,j)=>j===i || location(other,centroid)!=="interior"));
+    }
+    for(const [i,{a,b}] of coarse.edges.entries()) for(const {a:c,b:d} of coarse.edges.slice(i+1)) {
+      assert(!(cross(a,b,c)*cross(a,b,d)<0 && cross(c,d,a)*cross(c,d,b)<0));
+    }
+  }
+  assert(seen.size>65,`only ${seen.size} editable outlines`);
+});
+
+test("half-open representatives agree with the determinant for both orientations and negative coordinates", () => {
+  for(let x=-3;x<=3;x++) for(let y=-3;y<=3;y++) for(let s=-3;s<=3;s++) for(let t=-3;t<=3;t++) {
+    const det=x*t-y*s;
+    if (!det) continue;
+    const q=parallelogram({u:{x,y},v:{x:s,y:t}});
+    assert.equal(q.determinant,Math.abs(det));
+    assert.equal(q.representatives.length,Math.abs(det));
+    assert(q.representatives.some(p=>p.x===0 && p.y===0));
+    for(const p of q.representatives) {
+      if(p.x===0 && p.y===0) continue;
+      const triangle=[q.o,q.u,q.v];
+      const inside=location(triangle,p)==="outside" ? {x:q.sum.x-p.x,y:q.sum.y-p.y} : p;
+      assert.notEqual(location(triangle,inside),"outside");
+      assert(!triangle.some(vertex=>pointKey(vertex)===pointKey(inside)));
+    }
   }
 });
