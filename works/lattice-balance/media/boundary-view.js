@@ -17,6 +17,7 @@ const physical=[["内点 I","interior"],["境界点 B","boundary"],["面積 A","
 
 export function boundaryMarkup() {
   return `${titleRow(5,"境界と定数","hero-chi")}
+    <p class="lbs-support lbs-instruction">外周と内周で囲む領域の面積を調べます。まず内周の頂点を動かし、面積や点の数が変わっても、二本の帯の差が残るか見ます。次に新しい閉境界を作って比べます。</p>
     <div class="lbs-boundary-editor">
       <svg data-lb-plot="boundary" role="group" aria-label="外周と内周を編集する格子。盤面にフォーカスすると矢印キーで位置を選べます。"
         tabindex="0" viewBox="0 0 ${boundaryFrame.width} ${boundaryFrame.height}"></svg>
@@ -30,7 +31,14 @@ export function boundaryMarkup() {
         <i data-track="area"></i><i data-track="area-correction"></i><i data-track="area-end"></i></div><output data-out="band-area"></output></div>
       <div class="lbs-region-ruler" aria-hidden="true">${[0,40,80,120,160].map(n=>`<span style="left:${percentage(n)}">${n}</span>`).join("")}</div>
     </div>
+    <div class="lbs-correction-detail" aria-label="計測帯の終端を六倍に拡大">
+      <span>終端 ×6</span><div class="lbs-end-ruler" aria-hidden="true">
+        <i data-end-part="points"></i><i data-end-part="point-gap"></i>
+        <i data-end-part="area"></i><i data-end-part="area-gap"></i>
+      </div><output data-out="detail-chi" aria-label="点の重みと面積の差"></output>
+    </div>
     ${metricRow(physical,"領域の独立計測")}
+    <p class="lbs-support lbs-symbols">I は内点数、B は輪郭上の格子点数、A は面積、M は点の重みの合計です。小文字の b は外周を含む閉じた線の本数、χ は点の合計と面積の差です。面積を求める式で足し引きする補正項は −χ です。</p>
     <div class="lbs-region-math" aria-label="点と面積の数式">
       <button type="button" data-region-term="m" aria-pressed="false" aria-label="点による計測"><span data-tex="M=I+\\frac B2"></span></button>
       <button type="button" data-region-term="chi" aria-pressed="false" aria-label="境界成分と標数"><span data-tex="M-A=\\chi"></span></button>
@@ -47,12 +55,13 @@ export function boundaryMarkup() {
       <button type="button" data-region-undo>元に戻す</button><button type="button" data-region-redo>やり直す</button>
       <button type="button" data-region-reset>初期形に戻す</button>
     </div>
-    <p class="lbs-support">頂点で形を、内周の辺で位置を変えます。辺を軽く選ぶと頂点の候補、色面の空いている所を選ぶと新しい境界を予告します。</p>
+    <p class="lbs-support">丸い印を引くと頂点が動き、内周の辺を引くと輪郭全体が移動します。色面の空いた所を一度選ぶと破線で予告し、同じ区画をもう一度選ぶと確定します。内周のそばの × でその成分を消せます。</p>
     <p class="lbs-support lbs-region-cue" data-region-status role="status"></p>
     <details class="lbs-topology-detail"><summary>キーボード操作と分割の計測</summary>
       <p>図にフォーカスし、矢印キーと Enter で生成候補を選びます。頂点には Tab で移動できます。矢印キーで頂点を移動、Shift と矢印キーで内周を移動、E で次の辺に追加、Delete で頂点を削除、Shift と Delete で内周を領域に戻します。</p>
       <p>頂点を二度タップすると頂点を外し、内周の余白を二度タップすると閉じた境界全体を領域に戻します。</p>
-      <p>閉じた境界を一つ増やすと、連結な平面領域のオイラー標数は1下がります。補正項は標数の符号を反転した値です。</p>
+      <p>平行移動では領域に属する点の位置が入れ替わりますが、面積と計測値は一定です。頂点を引いて形を変えると点と面積は変わります。どちらも閉じた境界の本数が同じなので、帯の長さの差は一定です。</p>
+      <p>閉じた境界を一つ作ると、点の合計から面積を引いた差は1小さくなります。点の帯が短ければ点の帯、面積の帯が短ければ面積の帯に、白い補正区画を描いて終端を揃えます。拡大欄ではこの最後の部分を六倍にして示します。</p>
       ${metricRow([["頂点 V","mesh-v"],["辺 E","mesh-e"],["最小三角形 T","mesh-t"]],"分割の計測")}
     </details>`;
 }
@@ -65,7 +74,7 @@ export function setupBoundary(panel,{on}) {
   board.innerHTML=`<defs><mask id="lbs-region-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="${boundaryFrame.width}" height="${boundaryFrame.height}"><g data-masks></g></mask></defs>
     <path class="lbs-region-grid" d="${grid}"/>
     <rect class="lbs-region-sheet" x="0" y="0" width="${boundaryFrame.width}" height="${boundaryFrame.height}" mask="url(#lbs-region-mask)"/>
-    <g data-region-mesh></g><g data-boundary-points></g><g data-contours></g>
+    <g data-region-mesh></g><g data-boundary-points></g><g data-boundary-flashes></g><g data-contours></g>
     <g data-edge-grips></g><g data-vertex-grips></g><g data-candidate-grips></g>
     <polygon class="lbs-region-ghost" data-preview-loop/><polygon class="lbs-region-ghost is-rejected" data-rejected-loop/>
     <g class="lbs-region-cursor" visibility="hidden"><path d="M-8 0H8M0-8V8"/><circle r="3"/></g>`;
@@ -77,6 +86,10 @@ export function setupBoundary(panel,{on}) {
     const [cx,cy]=plotPoint(p);
     const node=svgNode(find("[data-boundary-points]"),"circle",{cx,cy,r:3.2,class:"lbs-region-point","data-point":pointKey(p)});
     return [pointKey(p),node];
+  }));
+  const flashes=new Map(boardPoints.map(p=>{
+    const [cx,cy]=plotPoint(p);
+    return [pointKey(p),svgNode(find("[data-boundary-flashes]"),"circle",{cx,cy,r:5,class:"lbs-boundary-flash"})];
   }));
   const cache=new WeakMap();
   let lastMeasure, current=initialBoundary, selected=0, focusVertex, shaped=new Map();
@@ -119,7 +132,16 @@ export function setupBoundary(panel,{on}) {
   }
 
   function pointClasses(measure) {
-    for (const p of measure.points) attributes(lattice.get(pointKey(p)),{"data-kind":p.kind});
+    for (const p of measure.points) {
+      const key=pointKey(p), node=lattice.get(key), old=node.dataset.kind;
+      if (old===p.kind) continue;
+      attributes(node,{"data-kind":p.kind});
+      if (!old || reduce.matches) continue;
+      const flash=flashes.get(key);
+      flash.dataset.kind=p.kind;
+      flash.getAnimations().forEach(animation=>animation.cancel());
+      flash.animate([{opacity:.95},{opacity:0}],{duration:260,easing:"ease-out"});
+    }
   }
   function readings(measure) {
     const {area,boundary,interior,chi,sum,components,correction}=measure;
@@ -132,6 +154,10 @@ export function setupBoundary(panel,{on}) {
       bands.style.setProperty(`--band-${key}`,percentage(value));
     }
     bands.dataset.sign=String(Math.sign(chi));
+    const detail=find(".lbs-correction-detail");
+    detail.style.setProperty("--detail-point",percentage(6*Math.max(0,-chi)));
+    detail.style.setProperty("--detail-area",percentage(6*Math.max(0,chi)));
+    write(panel,"detail-chi",signed(chi));
     bands.setAttribute("aria-label",`点 ${sum}、面積 ${area}、差 ${number}`);
   }
 
@@ -191,10 +217,21 @@ export function setupBoundary(panel,{on}) {
           : points.map((p,i)=>({x:start[i].x+(p.x-start[i].x)*t,y:start[i].y+(p.y-start[i].y)*t}));
         shaped.set(id,draw);
         for(const node of [contourNodes.get(id),maskNodes.get(id)]) attributes(node,{points:pointsOf(draw)});
+        placeGrips(id,points,draw);
       }
       if(ratio<1) frame=requestAnimationFrame(paint);
     }
     paint(begun);
+  }
+
+  function placeGrips(id,points,draw) {
+    for (const [j,p] of points.entries()) {
+      const q=points[(j+1)%points.length];
+      const mark=vertexNodes.get(p.id), line=edgeNodes.get(`${id}/${p.id}/${q.id}`);
+      const [cx,cy]=plotPoint(draw[j]);
+      if(mark) attributes(mark,{cx,cy});
+      if(line) attributes(line,{d:edgePath(draw[j],draw[(j+1)%draw.length])});
+    }
   }
 
   function grips(loops) {
@@ -208,18 +245,18 @@ export function setupBoundary(panel,{on}) {
         line=svgNode(edges,"path",{class:"lbs-region-hit-edge"});
         edgeNodes.set(edgeId,line);
       }
-      attributes(line,{d:edgePath(p,q),"data-edge-loop":i,"data-edge-index":j});
+      attributes(line,{"data-edge-loop":i,"data-edge-index":j});
       vertexKeys.add(p.id);
       let mark=vertexNodes.get(p.id);
       if (!mark) {
         mark=svgNode(vertices,"circle",{class:"lbs-region-grip",role:"button",tabindex:0,r:7});
         vertexNodes.set(p.id,mark);
       }
-      const [cx,cy]=plotPoint(p);
-      attributes(mark,{cx,cy,"data-vertex-loop":i,"data-vertex-index":j,"data-vertex-key":p.id,
+      attributes(mark,{"data-vertex-loop":i,"data-vertex-index":j,"data-vertex-key":p.id,
         "data-selected":i===selected,"data-active":p.id===focusVertex,
         "aria-label":`${label(i)}の頂点 ${j+1}、座標 ${p.x}、${p.y}`});
     }
+    for(const {id,points} of loops) placeGrips(id,points,shaped.get(id) || points);
     for(const [id,node] of vertexNodes) if(!vertexKeys.has(id)) {node.remove();vertexNodes.delete(id);}
     for(const [id,node] of edgeNodes) if(!edgeKeys.has(id)) {node.remove();edgeNodes.delete(id);}
   }

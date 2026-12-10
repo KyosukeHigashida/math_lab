@@ -869,3 +869,49 @@
   .lbs-weight-pair { display:block; margin-bottom:.65rem; }
   .lbs-weight-pair figure { width:min(42%,9.5rem); margin-block:0 .2rem; }
 }
+
+.lbs-instruction { margin-block:.65rem 1rem; max-width:39em; }
+.lbs-lesson-note { margin-block:.65rem; font-size:.88rem; line-height:1.65; }
+.lbs-lesson-note summary { cursor:pointer; }
+.lbs-lesson-note p, .lbs-lemma-details p { max-width:44em; }
+.lbs-symbols { font-size:.81rem; }
+.lb-fixed-base { fill:var(--lb-ink); font-size:13px; }
+.lb-point[data-operable="false"][data-kind="outside"] { opacity:.35; }
+.lbs-lemma-included,.lbs-lemma-excluded { fill:none; stroke:var(--boundary); vector-effect:non-scaling-stroke; stroke-width:1.7; pointer-events:none; }
+.lbs-lemma-excluded { stroke-dasharray:4 3; }
+.lbs-line-legend { display:flex; gap:.4rem 1rem; flex-wrap:wrap; margin:.35rem 0; font-size:.73rem; }
+.lbs-line-legend span::before { content:""; display:inline-block; margin-right:.3rem; width:1.4rem; border-top:1px solid var(--boundary); vertical-align:middle; }
+.lbs-line-legend span+span::before { border-top-style:dashed; }
+.lbs-lemma-overview { display:block; width:min(100%,360px); margin-inline:auto; }
+.lbs-lemma-overview [data-overview-point] { cursor:pointer; }
+.lbs-mesh-face[data-single-face="true"] { stroke:var(--ink); stroke-width:2; fill:var(--signal); vector-effect:non-scaling-stroke; }
+.lbs-region-grip[data-selected="false"][data-vertex-loop]:not([data-vertex-loop="0"]) { fill:var(--exhibition); fill-opacity:1; stroke:var(--boundary); stroke-width:1.25; }
+.lbs-region-sheet { cursor:crosshair; }
+.lbs-boundary-flash { opacity:0; fill:none; stroke:var(--ink); stroke-width:1.35; vector-effect:non-scaling-stroke; pointer-events:none; }
+.lbs-boundary-flash[data-kind="boundary"] { stroke:var(--boundary); }
+.lbs-boundary-flash[data-kind="interior"] { stroke:var(--exhibition); }
+.lbs-correction-detail {
+  display:grid; grid-template-columns:clamp(2.4rem,8vw,3.5rem) minmax(0,1fr) 5ch;
+  align-items:center; gap:.35rem; min-height:2rem;
+  padding-block:.3rem; border-block:1px solid var(--grid);
+  font: .65rem/1.2 system-ui,sans-serif;
+}
+.lbs-correction-detail > output { text-align:right; font:600 .76rem ui-monospace,monospace; }
+.lbs-end-ruler { position:relative; height:1.4rem; }
+.lbs-end-ruler::before { content:""; position:absolute; right:12%; height:100%; border-right:1px solid var(--boundary); }
+.lbs-end-ruler i { position:absolute; height:.48rem; transition:width var(--lb-motion),right var(--lb-motion); }
+[data-end-part="points"],[data-end-part="point-gap"] { top:.11rem; }
+[data-end-part="area"],[data-end-part="area-gap"] { bottom:.11rem; }
+[data-end-part="points"] { right:calc(12% + var(--detail-point)); width:22%; background:var(--boundary); }
+[data-end-part="area"] { right:calc(12% + var(--detail-area)); width:22%; background:var(--ink); }
+[data-end-part$="gap"] { right:12%; background:var(--exhibition); outline:1px solid var(--boundary); outline-offset:-1px; }
+[data-end-part="point-gap"] { width:var(--detail-point); }
+[data-end-part="area-gap"] { width:var(--detail-area); }
+@media (max-width:420px) {
+  [data-formula-note] { min-height:8em; }
+}
+.lbs-lemma-handle .lbs-lemma-grab { fill:transparent; stroke:none; r:13; pointer-events:all; }
+.lbs-lemma-handle .lbs-lemma-tip { stroke:none; pointer-events:none; }
+.lbs-lemma-origin-label { fill:var(--ink); font:11px system-ui,sans-serif; pointer-events:none; }
+.lbs-correction-detail { font-size:.76rem; }
+.lbs-correction-detail > span { font-size:.65rem; }

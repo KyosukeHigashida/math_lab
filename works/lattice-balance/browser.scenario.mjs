@@ -10,6 +10,27 @@ export default async function ({ page, work, width, browserName, assert, settle 
   const panel = index => work.locator(`[data-panel="${index}"]`);
   const go = index => work.locator(`[data-stage="${index}"]`).click();
   const output = (index,name) => panel(index).locator(`[data-out="${name}"]`).textContent();
+  const dragTo=async(grip,svg,local)=>{
+    await svg.scrollIntoViewIfNeeded();
+    const rect=await grip.boundingBox();
+    const start={x:rect.x+rect.width/2,y:rect.y+rect.height/2};
+    const end=await svg.evaluate((node,point)=>{
+      const p=new DOMPoint(...point).matrixTransform(node.getScreenCTM());
+      return {x:p.x,y:p.y};
+    },local);
+    if(width===390 && browserName==="chromium") {
+      const touch=await page.context().newCDPSession(page);
+      await touch.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[start]});
+      await touch.send("Input.dispatchTouchEvent",{type:"touchMove",touchPoints:[end]});
+      await touch.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      await touch.detach();
+    } else {
+      await page.mouse.move(start.x,start.y);
+      await page.mouse.down();
+      await page.mouse.move(end.x,end.y);
+      await page.mouse.up();
+    }
+  };
   const set = (input,value) => input.evaluate((el,next)=>{
     el.value = next;
     el.dispatchEvent(new Event("input"));
@@ -82,6 +103,16 @@ export default async function ({ page, work, width, browserName, assert, settle 
   const viewport = page.viewportSize();
   if (width===390) await page.setViewportSize({...viewport,width:320});
   await page.emulateMedia({reducedMotion:"reduce"});
+  const picture=stage.locator("svg");
+  for(const [x,y] of [[0,1],[10,1],[0,5],[10,5]]) {
+    await reset.click();
+    await dragTo(handle,picture,[48+44*x,258-44*y]);
+    assert.equal(await stage.getAttribute("data-x"),String(x));
+    assert.equal(await stage.getAttribute("data-y"),String(y));
+  }
+  await handle.press("ArrowRight");
+  assert.equal(await stage.getAttribute("data-x"),"10");
+  await reset.click();
   await go(1);
   const weight = panel(1).getByRole("slider",{name:"境界点の重み"});
   const offset = panel(1).getByRole("slider",{name:"面積に足す補正",includeHidden:true});
@@ -131,6 +162,14 @@ export default async function ({ page, work, width, browserName, assert, settle 
   await free.locator("[data-outline]").selectOption("triangle");
   await checkWorkBackground(work);
 
+  for(const x of [0,10]) {
+    await free.locator("[data-outline]").selectOption("convex");
+    await free.locator("[data-outline]").selectOption("triangle");
+    await dragTo(free.locator("[data-vertex='2']"),free.locator("svg"),[18+36*x,18]);
+    assert.match(await free.locator("[data-vertex='2']").getAttribute("aria-label"),new RegExp(`${x}、6$`));
+  }
+  await free.locator("[data-outline]").selectOption("convex");
+  await free.locator("[data-outline]").selectOption("triangle");
   await go(3);
   const proof=panel(3);
   const proofTab=i=>proof.locator(`[data-proof-tab="${i}"]`);
@@ -142,6 +181,20 @@ export default async function ({ page, work, width, browserName, assert, settle 
   await proof.locator("[data-vector=v]").press("ArrowLeft");
   assert.match(await proof.locator("[data-vector=v]").getAttribute("aria-label"),/−1、1|-1、1/);
   assert.equal(await output(3,"triangle-area"),"1.5");
+  await proof.locator("[data-lemma-case]").selectOption("extra");
+  await proof.locator("[data-lemma-case]").selectOption("primitive");
+  await proof.locator("[data-vector=v]").press("ArrowDown");
+  const lemmaBoard=proof.locator(".lbs-lemma-board");
+  for(const radius of [3,8]) {
+    await proof.locator("[data-lemma-range]").selectOption(String(radius));
+    const initialView=await lemmaBoard.getAttribute("viewBox");
+    for(const [x,y] of [[-radius,radius],[radius,radius],[radius,-radius],[-radius,-radius]]) {
+      await dragTo(proof.locator("[data-vector=u] .lbs-lemma-grab"),lemmaBoard,[29*x,-29*y]);
+      assert.equal(await proof.locator("[data-vector=u]").getAttribute("transform"),`translate(${29*x},${-29*y})`);
+      assert.equal(await lemmaBoard.getAttribute("viewBox"),initialView);
+      assert.equal(Number(await output(3,"det")),Math.abs(y));
+    }
+  }
   assert(await proofTab(2).isDisabled());
   await proofTab(1).click();
   assert.deepEqual(await Promise.all(["v","e","f","chi"].map(name=>output(3,name))),["3","3","1","1"]);
@@ -164,6 +217,8 @@ export default async function ({ page, work, width, browserName, assert, settle 
   assert.equal(await proofTab(1).getAttribute("aria-pressed"),"true");
   await proofTab(2).click();
   assert.equal(await output(3,"incidence"),"72");
+  await proof.locator("[data-face-choice]").selectOption({index:1});
+  assert.equal(await proof.locator('[data-single-face="true"]').count(),1);
   const edge=proof.locator("[data-edge-choice]");
   const selectKind=kind=>edge.evaluate((el,end)=>[...el.options].find(option=>option.textContent.endsWith(end)).value,kind);
   await edge.selectOption(await selectKind("内辺"));

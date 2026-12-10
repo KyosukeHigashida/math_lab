@@ -16,10 +16,10 @@ const formulas=[
   [term("faces","A","area"),term("equals","=","none"),term("i","I"),term("plusI","+","none"),term("boundary","\\frac B2"),term("minus","-","none"),term("chi","\\chi")],
 ];
 const formulaNotes=[
-  "辺の数え方と V = I + B を、頂点・辺・面の式に代入します。",
-  "分子を二項に分けます。同じ対象の項を色と図で追えます。",
-  "境界の一部と三角形の一部を相殺します。",
-  "面積は最小三角形の枚数の半分。標数を右辺に移します。",
+  "オイラー標数は頂点数から辺数を引き、三角形の枚数を足した値です。頂点数を内点と境界点の合計に、辺数を三角形と境界から求めた式に置き換えました。",
+  "辺数の分数を、三角形から来た部分と境界点から来た部分に分けます。引く符号は両方にかかります。同じ色の項を見比べます。",
+  "境界点は全部から半分を引いて半分が残ります。三角形は一枚分ずつ足し、一枚半ずつ引くので、半分の枚数に負の符号がつきます。",
+  "三角形は一枚の面積が半分です。枚数の半分を面積に置き換え、式の両側に面積を足して標数を引きます。外周だけの図形では標数が1なので、点の重みから1を引けば面積になります。",
 ];
 const shortLabel={
   faces:"三角形",edges:"辺",internal:"内辺",boundary:"境界",i:"内点",chi:"オイラー標数",area:"面積",
@@ -31,23 +31,34 @@ export function proofMarkup() {
       `<button type="button" data-proof-tab="${i}" aria-pressed="${i===0}" ${i>1 ? "disabled" : ""}>${label}</button>`).join("")}</div>
     <div data-proof-lemma>${lemmaMarkup()}</div>
     <div class="lbs-proof-mesh" data-proof-mesh hidden>
+      <p class="lbs-support lbs-instruction" data-proof-purpose="1">内側と輪郭にある格子点をすべて使い、面積が半分の三角形に分けます。一手ずつ進め、頂点・辺・面が何個ずつ増えるか見てください。</p>
+      <p class="lbs-support lbs-instruction" data-proof-purpose="2" hidden>小三角形には一枚に三辺あります。共有する辺は両側から二度、外周の辺は一度数えます。図の辺を選び、何枚の三角形が接しているか確かめてください。</p>
+      <p class="lbs-support lbs-instruction" data-proof-purpose="3" hidden>面積は小三角形の枚数の半分です。頂点と辺の二つの数え方を組み合わせ、点の数から面積を求めます。</p>
       <div class="lbs-mesh-plane">${plot("mesh","分割の各面、辺、格子点を選べます。")}</div>
       ${metricRow(labels,"頂点・辺・面・オイラー標数")}
       <div class="lbs-proof-area-cue" data-lesson>
         <div class="lbs-mesh-edition" data-mesh-edition>
-          <div class="lbs-tools lbs-mesh-choices"><label>切る頂点・加える点 <select data-mesh-choice></select></label></div>
+          <div class="lbs-tools lbs-mesh-choices"><label>分け方・加える点 <select data-mesh-choice></select></label></div>
           <div class="lbs-proof-transport"><button type="button" data-mesh-prev>一手戻る</button><button type="button" data-mesh-step>一手進む</button>
             <button type="button" aria-pressed="false" data-mesh-auto>再生</button><label>速度 <select data-mesh-speed><option value="slow">ゆっくり</option><option value="fast">速く</option></select></label></div>
+          <p class="lbs-support lbs-symbols">V は頂点数、E は辺数、F は途中の面の数（分ける前の多角形も一面）です。頂点数から辺数を引いて面数を足した値をオイラー標数 χ と呼びます。</p>
           <div class="lbs-mesh-statement"><span data-tex="\\chi=V-E+F=1"></span><output data-history aria-label="分割の履歴"></output></div>
           <p class="lbs-support lbs-mesh-status" data-mesh-status aria-live="polite"></p>
+          <details class="lbs-lesson-note"><summary>どの一手でも標数が変わらない理由</summary>
+            <p>分ける前は頂点と辺が同じ数で、面は一つです。対角線を引くと頂点はそのまま、辺と面が一本・一枚ずつ増えるので、足し引きは打ち消し合います。</p>
+            <p>面に点を加えると頂点が一つ、辺が三本、面が二枚増えます。境界辺に加えると一つ・二本・一枚、内部辺に加えると両側が分かれて一つ・三本・二枚です。いずれも頂点と面の増加の合計が、辺の増加と等しくなります。分割後の対角線の入れ替えは三つの個数を保ちます。</p>
+          </details>
         </div>
         <div data-incidence hidden>
+          <p class="lbs-support lbs-symbols">T は完成した小三角形の枚数、E<sub>int</sub> は内部辺の本数、B は境界点の数です。格子点をすべて使った外周では、隣り合う点の間が一本の辺なので、ひと巡りすると境界辺の本数も B になります。</p>
           <div class="lbs-linked-formula" data-incidence-formula aria-label="各項を選べる辺の式"></div>
           <p class="lbs-edge-tally">内辺 <output data-out="internal"></output> × 2　 境界辺 <output data-out="boundary-edges"></output> × 1　 合計 <output data-out="incidence"></output></p>
-          <div class="lbs-tools"><label>辺を選択 <select data-edge-choice></select></label></div>
+          <div class="lbs-tools"><label>辺を選ぶ <select data-edge-choice></select></label>
+            <label>小三角形を選ぶ <select data-face-choice></select></label></div>
           <p class="lbs-support lbs-measure-cue" data-edge-description>図の辺を選ぶと、隣り合う三角形が分かります。</p>
         </div>
         <div data-algebra hidden>
+          <p class="lbs-support lbs-symbols">A は面積、I は内点数、B は境界点数。格子点をすべて使ったので V は I と B の合計です。E は辺数、T は小三角形の枚数、χ はオイラー標数です。</p>
           <div class="lbs-identity" data-tex="V=I+B,\\quad 3T=2E-B,\\quad V-E+T=1,\\quad A=T/2"></div>
           <div class="lbs-linked-formula" data-proof-formulas aria-label="各項を選べる面積の式"></div>
           <div class="lbs-proof-transport lbs-algebra-transport"><button type="button" data-algebra-prev>式を戻す</button><button type="button" data-algebra-next>式を進める</button><output data-algebra-index></output></div>
@@ -66,12 +77,12 @@ export function setupProof(panel,{math,on,getOutline}) {
   const faceLayer=find("[data-faces]"), edgeLayer=find("[data-edges]"), vertexLayer=find("[data-mesh-vertices]");
   const edgeTargets=find("[data-edge-targets]"), targets=find("[data-mesh-targets]");
   const auto=find("[data-mesh-auto]"), previous=find("[data-mesh-prev]"), next=find("[data-mesh-step]");
-  const choicesInput=find("[data-mesh-choice]"), edgeInput=find("[data-edge-choice]");
+  const choicesInput=find("[data-mesh-choice]"), edgeInput=find("[data-edge-choice]"), faceInput=find("[data-face-choice]");
   const status=find("[data-mesh-status]");
   const reduce=matchMedia("(prefers-reduced-motion: reduce)");
   const tabs=[...panel.querySelectorAll("[data-proof-tab]")];
   const faceNodes=new Map(), edgeNodes=new Map(), vertexNodes=new Map();
-  let outline, lattice, chapter=0, algebraStep=0, history=[], cursor=0, desiredChoice, explicitChoice, edgeId, link, delta;
+  let outline, lattice, chapter=0, algebraStep=0, history=[], cursor=0, desiredChoice, explicitChoice, edgeId, link, delta, selectedFace;
   let choices=[], running=false, pending, timer;
   const motion=()=>reduce.matches ? 0 : 260;
   const frame=()=>history[cursor];
@@ -115,7 +126,7 @@ export function setupProof(panel,{math,on,getOutline}) {
     const outlinePoints=new Set(lattice.filter(p=>p.kind==="boundary").map(pointKey));
     toggleGroup(faceNodes,new Map(faces.map(face=>[faceKey(face),face])),face=>{
       const sample=face[0].x+face[1].y;
-      return svgNode(faceLayer,"polygon",{class:"lbs-mesh-face",points:vertices(face),"data-accent":face.length===3 && Math.abs(sample%5)===0});
+      return svgNode(faceLayer,"polygon",{class:"lbs-mesh-face",points:vertices(face),"data-face-key":faceKey(face),"data-accent":face.length===3 && Math.abs(sample%5)===0});
     },animated && motion() ? 45 : 0);
     toggleGroup(edgeNodes,byEdge,edge=>{
       const node=svgNode(edgeLayer,"path",{class:"lbs-mesh-line",d:`M${at(edge.a)}L${at(edge.b)}`,pathLength:1});
@@ -132,7 +143,7 @@ export function setupProof(panel,{math,on,getOutline}) {
     }
     for (const face of faces) {
       const owner=selected && face.some((p,i)=>edgeKey(p,face[(i+1)%face.length])===edgeId);
-      attributes(faceNodes.get(faceKey(face)),{"data-edge-owner":Boolean(owner),"data-highlight":link==="area" || link==="faces"});
+      attributes(faceNodes.get(faceKey(face)),{"data-edge-owner":Boolean(owner),"data-highlight":link==="area" || link==="faces","data-single-face":selectedFace===faceKey(face)});
     }
     for (const [key,node] of vertexNodes) attributes(node,{"data-highlight":link==="i" && !outlinePoints.has(key)});
     board.dataset.link=link || "";
@@ -143,7 +154,7 @@ export function setupProof(panel,{math,on,getOutline}) {
   }
 
   function syncTargets() {
-    const {stats,available}=frame();
+    const {stats,available,faces}=frame();
     choices=available;
     if (!choices.some(choice=>choice.id===desiredChoice)) desiredChoice=choices[0]?.id;
     const targetIds=new Set(choices.map(choice=>choice.id));
@@ -155,7 +166,7 @@ export function setupProof(panel,{math,on,getOutline}) {
       attributes(node,{cx,cy,"data-selected":choice.id===desiredChoice});
     }
     choicesInput.replaceChildren(...choices.map(choice=>new Option(
-      choice.kind==="flip" ? "対角線を短くする" : `${choice.kind==="ear" ? "頂点" : "格子点"} (${choice.id})`,choice.id)));
+      choice.kind==="flip" ? "対角線を短くする" : `${choice.kind==="ear" ? "分ける角" : "加える格子点"} (${choice.id})`,choice.id)));
     if (!choices.length) choicesInput.add(new Option("分割済み",""));
     choicesInput.value=desiredChoice || "";
     choicesInput.disabled=!choices.length;
@@ -169,6 +180,8 @@ export function setupProof(panel,{math,on,getOutline}) {
       edgeInput.replaceChildren(...stats.edges.map(edge=>new Option(
         `(${pointKey(edge.a)})–(${pointKey(edge.b)}) ${edge.count===1 ? "境界" : "内辺"}`,edge.id)));
       edgeInput.value=edgeId || "";
+      faceInput.replaceChildren(new Option("三角形の一覧",""),...faces.map((face,i)=>new Option(`三角形 ${i+1}`,faceKey(face))));
+      faceInput.value=selectedFace || "";
     }
   }
   const signed=n=>n===0 ? "±0" : n>0 ? `+${n}` : `−${-n}`;
@@ -180,7 +193,7 @@ export function setupProof(panel,{math,on,getOutline}) {
     write(panel,"incidence",2*stats.internalEdges+stats.boundaryEdges);
     find("[data-history]").textContent=`${cursor} 手`;
     const message=delta ? `頂点 ${signed(delta[0])} ／ 辺 ${signed(delta[1])} ／ 面 ${signed(delta[2])}。差は ${stats.chi}。`
-      : "一つの面から始めます。図の頂点を選ぶか、一手進めます。";
+      : "一つの面から始めます。図の丸で分け方を選ぶか、「一手進む」を押します。";
     status.textContent=complete() ? `${message} 最小三角形 ${stats.triangles} 枚。${choices.length ? " 対角線を短くできます。" : ""}`
       : choices.length ? message : "分割候補がありません。前の手に戻って別の候補を選べます。";
     previous.disabled=cursor===0;
@@ -286,7 +299,8 @@ export function setupProof(panel,{math,on,getOutline}) {
       }
     });
   }
-  function highlight(nextLink,nextEdge) {
+  function highlight(nextLink,nextEdge,face) {
+    selectedFace=face;
     link=nextLink;
     edgeId=nextEdge;
     for (const node of panel.querySelectorAll("button[data-link]")) {
@@ -296,10 +310,12 @@ export function setupProof(panel,{math,on,getOutline}) {
     if (chapter>0) paint(frame(),false);
     if (chapter===2) {
       edgeInput.value=edgeId || "";
+      faceInput.value=selectedFace || "";
       const count=activeStats().edges.find(edge=>edge.id===edgeId)?.count;
       find("[data-edge-description]").textContent=count
         ? count===1 ? "境界辺を共有する三角形は一枚です。" : "内辺を共有する三角形は二枚です。"
-        : "図の辺を選ぶと、隣り合う三角形が分かります。";
+        : selectedFace ? "囲った小三角形は、元の格子一マスの半分の面積です。"
+          : "図の辺を選ぶと、隣り合う三角形が分かります。";
     }
   }
   function algebra(value) {
@@ -318,6 +334,7 @@ export function setupProof(panel,{math,on,getOutline}) {
     for (const [i,tab] of tabs.entries()) tab.setAttribute("aria-pressed",String(i===index));
     find("[data-proof-lemma]").hidden=index!==0;
     find("[data-proof-mesh]").hidden=index===0;
+    for(const note of panel.querySelectorAll("[data-proof-purpose]")) note.hidden=Number(note.dataset.proofPurpose)!==index;
     find("[data-mesh-edition]").hidden=index!==1;
     find("[data-incidence]").hidden=index!==2;
     find("[data-algebra]").hidden=index!==3;
@@ -345,12 +362,13 @@ export function setupProof(panel,{math,on,getOutline}) {
       const selected=activeStats().edges.find(item=>item.id===edge);
       highlight(selected.count===1 ? "boundary" : "internal",edge);
     } else if (chapter>1 && vertexLeaf) highlight(event.target.dataset.kind==="boundary" ? "boundary" : "i");
-    else if (chapter>1 && event.target.classList.contains("lbs-mesh-face")) highlight("faces");
+    else if (chapter>1 && event.target.dataset.faceKey) highlight("faces",undefined,event.target.dataset.faceKey);
   });
   on(edgeInput,"change",()=>{
     const edge=activeStats().edges.find(item=>item.id===edgeInput.value);
     if (edge) highlight(edge.count===1 ? "boundary" : "internal",edge.id);
   });
+  on(faceInput,"change",()=>highlight(faceInput.value ? "faces" : undefined,undefined,faceInput.value));
   for (const [selector,delta] of [["[data-algebra-prev]",-1],["[data-algebra-next]",1]]) on(find(selector),"click",()=>algebra(algebraStep+delta));
   on(panel,"click",event=>{
     const selected=event.target.closest("button[data-link]");

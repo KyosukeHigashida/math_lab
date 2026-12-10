@@ -1,4 +1,4 @@
-import { BASE, GRID, START, measureTriangle } from "../model.js";
+import { BASE, FREE_GRID, START, measureTriangle } from "../model.js";
 
 const point = (x, y) => ({ x, y });
 export const outlines = {
@@ -30,19 +30,30 @@ export function intersects(a, b, c, d) {
 }
 
 export function simpleOutline(outline) {
+  return !outlineIssue(outline);
+}
+
+export function outlineIssue(outline) {
   const length = outline.length;
-  if (length < 3 || new Set(outline.map(pointKey)).size !== length || signedDoubleArea(outline) === 0) return false;
+  if (length < 3) return "輪郭には少なくとも三つの頂点が必要です。";
+  if (new Set(outline.map(pointKey)).size !== length) return "二つの頂点が同じ格子点に重なります。";
   const edges = edgesOf(outline);
-  return edges.every(([a,b], i) => {
-    const c = edges[(i + 1) % length][1];
-    return (cross(a,b,c) !== 0 || onSegment(a,c,b))
-      && edges.every(([d,e], j) => j <= i + 1 || (i === 0 && j === length - 1) || !intersects(a,b,d,e));
-  });
+  for (const [i,[a,b]] of edges.entries()) {
+    if (edges.some(([c,d],j)=>j>i+1 && !(i===0 && j===length-1) && intersects(a,b,c,d))) {
+      return "離れた辺が交差するか触れ合います。";
+    }
+  }
+  if (signedDoubleArea(outline)===0) return "囲まれた面積が0になります。";
+  if (edges.some(([a,b],i)=>{
+    const c=edges[(i+1)%length][1];
+    return cross(a,b,c)===0 && !onSegment(a,c,b);
+  })) return "隣り合う辺が折り返して重なります。";
+  return "";
 }
 
 export function moveVertex(outline, index, next) {
   if (!outline[index] || !Number.isInteger(next.x) || !Number.isInteger(next.y)
-    || next.x < 0 || next.x > GRID.width || next.y < 0 || next.y > GRID.height
+    || next.x < 0 || next.x > FREE_GRID.width || next.y < 0 || next.y > FREE_GRID.height
     || same(outline[index], next)) return outline;
   const candidate = outline.map((p,i) => (i === index ? next : p));
   return simpleOutline(candidate) ? candidate : outline;
@@ -52,8 +63,8 @@ export function insertionCandidates(outline, after) {
   const a = outline[after], b = outline[(after + 1) % outline.length];
   if (!a) return [];
   const distance = p => (2*p.x-a.x-b.x)**2 + (2*p.y-a.y-b.y)**2;
-  const candidates = Array.from({length:(GRID.width+1)*(GRID.height+1)}, (_,i)=>
-    point(i%(GRID.width+1),Math.floor(i/(GRID.width+1))))
+  const candidates = Array.from({length:(FREE_GRID.width+1)*(FREE_GRID.height+1)}, (_,i)=>
+    point(i%(FREE_GRID.width+1),Math.floor(i/(FREE_GRID.width+1))))
     .filter(p=>!outline.some(vertex=>same(vertex,p))).sort((p,q)=>distance(p)-distance(q));
   const exact = candidates.filter(p=>onSegment(a,b,p));
   return exact.length ? exact : candidates.filter(p=>simpleOutline(outline.toSpliced(after+1,0,p))).slice(0,1);
@@ -61,7 +72,7 @@ export function insertionCandidates(outline, after) {
 
 export function insertVertex(outline, after, candidate = insertionCandidates(outline,after)[0]) {
   if (!candidate || !outline[after] || !Number.isInteger(candidate.x) || !Number.isInteger(candidate.y)
-    || candidate.x<0 || candidate.x>GRID.width || candidate.y<0 || candidate.y>GRID.height) return outline;
+    || candidate.x<0 || candidate.x>FREE_GRID.width || candidate.y<0 || candidate.y>FREE_GRID.height) return outline;
   const next = outline.toSpliced(after+1,0,candidate);
   return simpleOutline(next) ? next : outline;
 }

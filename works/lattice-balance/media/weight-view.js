@@ -13,6 +13,7 @@ const rounded = n=>Number(n.toFixed(2));
 
 export function weightMarkup() {
   return `${titleRow(2,"重みの発見","weight-input")}
+    <p class="lbs-support lbs-instruction">赤い区画一つは内点1個、青い区画一つは境界点1個です。A と B は同じ底辺を持ちます。初めの組では高さも同じです。赤の幅を1に固定し、青の幅だけを変えて二本の帯が揃う値を探します。</p>
     <div class="lbs-weight-composition">
       ${family.map((label,i)=>`<div class="lbs-weight-pair">
         <figure><figcaption>配置 ${label}</figcaption>${plot(`weight${i}`,`配置 ${label} の三角形と格子点`)}</figure>
@@ -30,7 +31,11 @@ export function weightMarkup() {
       <label class="lbs-slider" data-offset-control>面積に足す補正 <input type="range" min="0" max="2" step=".05" value="0" data-offset disabled><output data-out="offset-input"></output></label>
     </div>
     <p class="lbs-support lbs-measure-cue" role="status" data-weight-cue></p>
-    <div class="lbs-tools lbs-transfer"><label>比較する配置 <select data-weight-pair disabled><option value="0">同じ高さ、横に一目盛</option><option value="1">同じ高さ、横に三目盛</option><option value="2">高さ3と5、それぞれの面積との差</option></select></label></div>`;
+    <div class="lbs-tools lbs-transfer"><label>比較する配置 <select data-weight-pair disabled><option value="0">同じ高さ、横に一目盛</option><option value="1">同じ高さ、横に三目盛</option><option value="2">高さ3と5、それぞれの面積との差</option></select></label></div>
+    <details class="lbs-lesson-note"><summary>帯を比べる理由</summary>
+      <p>面積が同じ二つの三角形で、A から B に移ると内点が2個増え、境界点が4個減ります。青い区画を赤の半分の幅にすると、増えた分と減った分が釣り合い、どちらの帯も13になります。面積は12なので、面積の帯に1を足すと両方に届きます。点の重みから面積を出すときは、この1を引きます。</p>
+      <p>高さが違う組では面積も違います。二配置の帯同士より、各配置で点の帯と面積の帯の間にどれだけ差があるかを比べます。</p>
+    </details>`;
 }
 
 export function setupWeight(panel,{on,reveal}) {
@@ -103,9 +108,9 @@ export function setupWeight(panel,{on,reveal}) {
       : discovered
       ? aligned
         ? corrected ? `重み ${w}、補正 ${c}。三本の帯がそろいました。`
-          : "点の帯がそろいました。面積の帯にも同じ長さをつくってみます。"
+          : "点の帯が揃いました。次は黒い面積の帯に足す値を調べます。"
         : "二本の帯の終端がずれています。青の区画の幅を変えて比べます。"
-      : "同じ面積の三角形です。青の区画を伸ばし縮めして、二本の終端をそろえます。";
+      : "同じ面積の三角形です。赤い幅は1です。青い幅を変えて二本の帯の終端を見ます。";
     if (commit || !cue.textContent) cue.textContent=text;
   }
   for (const control of [weight,offset]) {
