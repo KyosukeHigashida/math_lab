@@ -1,0 +1,369 @@
+import {
+  COUNT, DEFAULT_SPREAD, STEP, TAU, angularSpeeds, clock, frequencies, initialState,
+  order, speedSpread, step, wrap,
+} from './model.js';
+
+const CENTER = 300;
+const ARC = 0.105;
+const FIRST_RING = 66;
+const LAST_RING = 244;
+const RING_DISTANCE = (LAST_RING - FIRST_RING) / (COUNT - 1);
+const ORDER_RADIUS = 46;
+const HISTORY_DURATION = 30;
+const SAMPLE_EVERY = 12;
+const SUSPENSION_GAP = 1000;
+const KEY_TURN = Math.PI / 36;
+const NUMBER = new Intl.NumberFormat('ja-JP', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function point(radius, phase) {
+  return [CENTER + radius * Math.cos(phase), CENTER - radius * Math.sin(phase)];
+}
+
+function phaseOf(x, y) {
+  return Math.atan2(CENTER - y, x - CENTER);
+}
+
+function arcPath(radius, phase) {
+  const start = point(radius, phase - ARC);
+  const end = point(radius, phase + ARC);
+  return `M${start}A${radius} ${radius} 0 0 0 ${end}`;
+}
+
+function radiusOf(index) {
+  return FIRST_RING + RING_DISTANCE * index;
+}
+
+function ticksMarkup() {
+  return Array.from({ length: 144 }, (_, i) => {
+    const angle = TAU * i / 144;
+    const major = i % 12 === 0;
+    const [x1, y1] = point(major ? 253 : 258, angle);
+    const [x2, y2] = point(265, angle);
+    return `<path class="${major ? 'cr-fiducial' : ''}" d="M${x1} ${y1}L${x2} ${y2}"/>`;
+  }).join('');
+}
+
+const icon = {
+  play: '<path d="M5 3.5v13l11-6.5z" fill="currentColor" stroke="none"/>',
+  pause: '<path d="M7 4v12m6-12v12"/>',
+  step: '<path d="m4 4 10 6-10 6zm12 0v12"/>',
+  reset: '<path d="M3.8 9.5A6.5 6.5 0 1 1 5 14m-1.2-4.5V4m0 5.5H9"/>',
+};
+function buttonIcon(name) {
+  return `<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5">${icon[name]}</svg>`;
+}
+
+export async function mount(root, { math = window.SiteMath } = {}) {
+  await math?.ready;
+  root.classList.add('cr');
+  root.innerHTML = `
+    <div class="cr-display">
+      <figure class="cr-disc">
+        <svg class="cr-plate" data-plate viewBox="0 0 600 600" tabindex="0"
+          role="group" aria-label="48本の位相の弧。上下キーで弧を選び、左右キーで回す">
+          <circle class="cr-film" data-work-surface="振動子の感光盤と目盛の内側" cx="300" cy="300" r="275"/>
+          <circle class="cr-rim" cx="300" cy="300" r="269"/>
+          <g class="cr-ticks" aria-hidden="true">${ticksMarkup()}</g>
+          <g class="cr-tracks" aria-hidden="true">${Array.from({ length: COUNT }, (_, i) =>
+            `<circle cx="300" cy="300" r="${radiusOf(i)}"/>`).join('')}</g>
+          <g class="cr-order" aria-hidden="true">
+            <circle cx="300" cy="300" r="${ORDER_RADIUS}"/>
+            <path class="cr-cross" d="M247 300h106m-53-53v106"/>
+            <path data-order-line class="cr-order-line"/>
+            <rect data-order-head x="297.5" y="297.5" width="5" height="5"/>
+          </g>
+          <g class="cr-arcs" aria-hidden="true">${Array.from({ length: COUNT }, () => '<path class="cr-arc"/>').join('')}</g>
+          <g class="cr-selected" aria-hidden="true" data-selected-trace>
+            <path data-selection-line/>
+            <path data-selection-rail/>
+            <path data-selection-arc/>
+            <circle data-selection-dot r="4"/>
+          </g>
+        </svg>
+        <figcaption><span>48本の弧</span><span>中央の針 · 位相の平均</span></figcaption>
+      </figure>
+      <div class="cr-console">
+        <div class="cr-readings">
+          <div><span>位相のまとまり</span><output data-order aria-live="off">0.00</output></div>
+          <div><span>速さのばらつき</span><output data-speed-spread aria-live="off">0.25</output></div>
+        </div>
+        <figure class="cr-record">
+          <figcaption><span>位相のまとまりの履歴</span></figcaption>
+          <svg data-history viewBox="0 0 320 138" role="img" aria-label="位相のまとまりの履歴。横軸は秒、縦軸はゼロから一">
+            <path class="cr-grid" d="M24 16H312M24 62H312M24 108H312"/>
+            <path class="cr-axis" d="M24 16V108H312"/>
+            <text x="18" y="20" text-anchor="end">1</text>
+            <text x="18" y="111" text-anchor="end">0</text>
+            <text data-window-start x="24" y="130">0.0</text>
+            <text data-window-end x="312" y="130" text-anchor="end">10.0 秒</text>
+            <path data-record-path class="cr-history-line"/>
+            <circle data-record-point class="cr-history-point" r="3.2"/>
+          </svg>
+        </figure>
+        <div class="cr-transport" aria-label="時間の操作" data-control-strip>
+          <button type="button" data-play data-control="primary" aria-pressed="false">
+            ${buttonIcon('play')}<span>再生</span>
+          </button>
+          <button type="button" data-step data-control="outline">${buttonIcon('step')}<span>一手</span></button>
+          <button type="button" data-reset data-control="quiet">${buttonIcon('reset')}<span>最初に戻す</span></button>
+        </div>
+        <div class="cr-settings">
+          <label><span>結合</span><output data-coupling-value>0.00</output>
+            <input data-coupling aria-label="結合" type="range" min="0" max="3" step="0.05" value="0">
+          </label>
+          <label><span>固有の速さのばらつき</span><output data-spread-value>0.25</output>
+            <input data-spread aria-label="固有の速さのばらつき" type="range" min="0" max="0.8" step="0.01" value="0.25">
+          </label>
+        </div>
+        <p class="cr-accessible" data-announcement aria-live="polite"></p>
+      </div>
+    </div>`;
+
+  const scope = new AbortController();
+  const listen = (target, type, callback) => target.addEventListener(type, callback, { signal: scope.signal });
+  const find = name => root.querySelector(`[data-${name}]`);
+  const plate = find('plate');
+  const arcNodes = [...root.querySelectorAll('.cr-arc')];
+  const playButton = find('play');
+  const playLabel = playButton.querySelector('span');
+  const playGlyph = playButton.querySelector('svg');
+  const historyLine = find('record-path');
+  const historyPoint = find('record-point');
+  const startLabel = find('window-start');
+  const endLabel = find('window-end');
+  const orderLine = find('order-line');
+  const orderHead = find('order-head');
+  const selection = find('selected-trace');
+  const selectionLine = find('selection-line');
+  const selectionRail = find('selection-rail');
+  const selectionArc = find('selection-arc');
+  const selectionDot = find('selection-dot');
+  const couplingInput = find('coupling');
+  const spreadInput = find('spread');
+  const couplingValue = find('coupling-value');
+  const spreadValue = find('spread-value');
+  const announcement = find('announcement');
+  const orderOutput = find('order');
+  const speedSpreadOutput = find('speed-spread');
+
+  let { phases, deviations } = initialState();
+  let omega = frequencies(deviations);
+  let coupling = 0;
+  let ticks = 0;
+  let history = [{ time: 0, r: order(phases).r }];
+  let selected = -1;
+  let drag = null;
+  let running = false;
+  let frameId = 0;
+  let lastFrame;
+  let timeline = clock();
+
+  function setText(node, value) {
+    if (node.textContent !== value) node.textContent = value;
+  }
+
+  function drawHistory(current) {
+    const time = ticks * STEP;
+    const end = Math.max(10, time);
+    const start = Math.max(0, end - HISTORY_DURATION);
+    const xy = (t, r) => [24 + 288 * (t - start) / (end - start), 108 - 92 * r];
+    const points = history.filter(sample => sample.time >= start && sample.time < time).map(sample => xy(sample.time, sample.r));
+    const [x, y] = xy(time, current);
+    historyLine.setAttribute('d', 'M' + [...points, [x, y]].join('L'));
+    historyPoint.setAttribute('cx', x);
+    historyPoint.setAttribute('cy', y);
+    setText(startLabel, start.toFixed(1));
+    setText(endLabel, `${end.toFixed(1)} 秒`);
+  }
+
+  function draw() {
+    const current = order(phases);
+    for (let i = 0; i < COUNT; i += 1) arcNodes[i].setAttribute('d', arcPath(radiusOf(i), phases[i]));
+    const x = CENTER + current.x * ORDER_RADIUS;
+    const y = CENTER - current.y * ORDER_RADIUS;
+    orderLine.setAttribute('d', `M${CENTER} ${CENTER}L${x} ${y}`);
+    orderHead.setAttribute('transform', `translate(${x - CENTER} ${y - CENTER}) rotate(45 300 300)`);
+    selection.toggleAttribute('hidden', selected < 0);
+    if (selected >= 0) {
+      const phase = phases[selected];
+      const radius = radiusOf(selected);
+      const [sx, sy] = point(radius, phase);
+      selectionLine.setAttribute('d', `M${point(radius - 10, phase)}L${point(radius + 10, phase)}`);
+      const selectedPath = arcPath(radius, phase);
+      selectionRail.setAttribute('d', selectedPath);
+      selectionArc.setAttribute('d', selectedPath);
+      selectionDot.setAttribute('cx', sx);
+      selectionDot.setAttribute('cy', sy);
+    }
+    drawHistory(current.r);
+    setText(orderOutput, NUMBER.format(current.r));
+    setText(speedSpreadOutput, NUMBER.format(speedSpread(angularSpeeds(phases, omega, coupling))));
+    root.dataset.ticks = ticks;
+    root.dataset.order = current.r.toFixed(6);
+    root.dataset.selected = selected;
+    if (selected >= 0) root.dataset.phase = phases[selected].toFixed(6);
+    else delete root.dataset.phase;
+  }
+
+  function integrate() {
+    phases = step(phases, omega, coupling);
+    ticks += 1;
+    if (ticks % SAMPLE_EVERY === 0) {
+      const time = ticks * STEP;
+      history.push({ time, r: order(phases).r });
+      if (history[0].time < time - HISTORY_DURATION) history.shift();
+    }
+  }
+
+  function frame(timestamp) {
+    if (!running) return;
+    const elapsed = timestamp - (lastFrame ?? timestamp);
+    if (elapsed <= SUSPENSION_GAP) timeline.advance(elapsed, integrate);
+    lastFrame = timestamp;
+    draw();
+    frameId = requestAnimationFrame(frame);
+  }
+
+  function setRunning(next) {
+    if (next === running) return;
+    running = next;
+    root.dataset.playing = next;
+    playButton.setAttribute('aria-pressed', String(next));
+    setText(playLabel, next ? '停止' : '再生');
+    playGlyph.innerHTML = icon[next ? 'pause' : 'play'];
+    if (next) {
+      lastFrame = undefined;
+      frameId = requestAnimationFrame(frame);
+    } else cancelAnimationFrame(frameId);
+  }
+
+  function recordIntervention() {
+    const time = ticks * STEP;
+    if (history.at(-1)?.time === time) history.pop();
+    history.push({ time, r: order(phases).r });
+  }
+
+  function select(index) {
+    selected = (index + COUNT) % COUNT;
+    draw();
+    setText(announcement, `弧 ${selected + 1} を選択`);
+  }
+
+  function platePosition(event) {
+    return new DOMPoint(event.clientX, event.clientY).matrixTransform(plate.getScreenCTM().inverse());
+  }
+
+  function hitRing(position) {
+    const theta = phaseOf(position.x, position.y);
+    const scale = Math.hypot(plate.getScreenCTM().a, plate.getScreenCTM().b);
+    const pick = parseFloat(getComputedStyle(plate).getPropertyValue('--cr-pick-distance'));
+    let best = -1;
+    let bestDistance = pick;
+    for (let i = 0; i < COUNT; i += 1) {
+      const difference = wrap(theta - phases[i] + Math.PI) - Math.PI;
+      const arcAngle = phases[i] + Math.max(-ARC, Math.min(ARC, difference));
+      const [x, y] = point(radiusOf(i), arcAngle);
+      const distance = Math.hypot(x - position.x, y - position.y) * scale;
+      if (distance < bestDistance) {
+        best = i;
+        bestDistance = distance;
+      }
+    }
+    return best;
+  }
+
+  listen(plate, 'pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    const position = platePosition(event);
+    const index = hitRing(position);
+    if (index < 0) return;
+    event.preventDefault();
+    plate.focus({ preventScroll: true });
+    setRunning(false);
+    select(index);
+    const phase = phaseOf(position.x, position.y);
+    drag = { id: event.pointerId, offset: phases[index] - phase };
+    plate.setPointerCapture(event.pointerId);
+  });
+
+  listen(plate, 'pointermove', event => {
+    if (event.pointerId !== drag?.id) return;
+    const position = platePosition(event);
+    if (Math.hypot(position.x - CENTER, position.y - CENTER) < 20) return;
+    phases[selected] = wrap(phaseOf(position.x, position.y) + drag.offset);
+    draw();
+  });
+
+  function finishDrag(event) {
+    if (event.pointerId !== drag?.id) return;
+    drag = null;
+    recordIntervention();
+    draw();
+  }
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) listen(plate, type, finishDrag);
+
+  listen(plate, 'keydown', event => {
+    if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      select(selected < 0 ? 0 : selected + (event.key === 'ArrowUp' ? 1 : -1));
+      return;
+    }
+    setRunning(false);
+    if (selected < 0) select(0);
+    phases[selected] = wrap(phases[selected] + (event.key === 'ArrowRight' ? -KEY_TURN : KEY_TURN));
+    recordIntervention();
+    draw();
+  });
+
+  listen(playButton, 'click', () => setRunning(!running));
+  listen(find('step'), 'click', () => {
+    setRunning(false);
+    for (let i = 0; i < SAMPLE_EVERY; i += 1) integrate();
+    draw();
+  });
+  listen(find('reset'), 'click', () => {
+    setRunning(false);
+    ({ phases, deviations } = initialState());
+    omega = frequencies(deviations);
+    coupling = 0;
+    couplingInput.value = '0';
+    spreadInput.value = String(DEFAULT_SPREAD);
+    setText(couplingValue, NUMBER.format(coupling));
+    setText(spreadValue, NUMBER.format(DEFAULT_SPREAD));
+    ticks = 0;
+    timeline = clock();
+    selected = -1;
+    const pointerId = drag?.id;
+    drag = null;
+    if (pointerId !== undefined && plate.hasPointerCapture(pointerId)) plate.releasePointerCapture(pointerId);
+    history = [{ time: 0, r: order(phases).r }];
+    setText(announcement, '最初の配置に戻しました');
+    draw();
+  });
+  function changeParameters() {
+    coupling = Number(couplingInput.value);
+    const spread = Number(spreadInput.value);
+    omega = frequencies(deviations, spread);
+    setText(couplingValue, NUMBER.format(coupling));
+    setText(spreadValue, NUMBER.format(spread));
+    draw();
+  }
+  listen(couplingInput, 'input', changeParameters);
+  listen(spreadInput, 'input', changeParameters);
+  listen(document, 'visibilitychange', () => {
+    if (document.hidden) setRunning(false);
+  });
+
+  root.dataset.playing = 'false';
+  draw();
+  root.dataset.ready = 'true';
+  return {
+    destroy() {
+      setRunning(false);
+      scope.abort();
+      root.replaceChildren();
+      delete root.dataset.ready;
+    },
+  };
+}

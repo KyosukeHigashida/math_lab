@@ -1,0 +1,195 @@
+[data-example="collective-rhythm"].cr {
+  --cr-film: #e6e5db;
+  --cr-ink: #292c26;
+  --cr-secondary: #777e6d;
+  --cr-groove: #c6c8b9;
+  --cr-selection: #f05b37;
+  --cr-arc-line: 2.05;
+  --cr-rim-line: 0.62;
+  --cr-pick-distance: 15;
+  --cr-panel-rule: color-mix(in srgb, currentColor 25%, transparent);
+  --art-control-line: var(--cr-panel-rule);
+  --art-control-ink: #292c26;
+  margin-block: 1rem 1.8rem;
+}
+
+[data-example="collective-rhythm"][data-artwork="soft-silver"] {
+  --cr-ink: #777e6d;
+  --cr-secondary: #292c26;
+  --cr-arc-line: 2.45;
+}
+
+.cr .cr-display {
+  display: grid;
+  grid-template-columns: minmax(0, 1.48fr) minmax(0, .90fr);
+  gap: clamp(1.2rem, 4.5vw, 4.1rem);
+  align-items: center;
+  max-width: 67rem;
+  margin-inline: auto;
+}
+
+.cr .cr-disc,
+.cr .cr-record { min-width: 0; margin: 0; }
+
+.cr .cr-plate {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  touch-action: none;
+  outline-offset: -2px;
+  user-select: none;
+  cursor: grab;
+}
+
+.cr .cr-plate:active { cursor: grabbing; }
+.cr .cr-film { fill: var(--cr-film); }
+.cr .cr-rim {
+  fill: none;
+  stroke: var(--cr-secondary);
+  stroke-width: var(--cr-rim-line);
+}
+.cr .cr-ticks {
+  fill: none;
+  stroke: var(--cr-secondary);
+  stroke-width: .62;
+}
+
+.cr .cr-ticks .cr-fiducial {
+  stroke: var(--cr-ink);
+  stroke-width: 1.35;
+}
+
+.cr .cr-tracks {
+  fill: none;
+  stroke: var(--cr-groove);
+  stroke-width: .8;
+}
+
+.cr .cr-order {
+  fill: none;
+  stroke: var(--cr-secondary);
+  stroke-width: .9;
+}
+.cr .cr-cross { stroke: var(--cr-groove); }
+.cr .cr-order-line { stroke: var(--cr-ink); stroke-width: 2; }
+.cr [data-order-head] { fill: var(--cr-ink); stroke: none; }
+.cr .cr-arc { fill: none; stroke: var(--cr-ink); stroke-width: var(--cr-arc-line); }
+
+.cr .cr-selected { fill: none; stroke: var(--cr-selection); stroke-width: 2; }
+.cr .cr-selected[hidden] { display: none; }
+.cr [data-selection-rail] { stroke: #292c26; stroke-width: 6; }
+.cr [data-selection-arc] { stroke-width: 3.9; }
+.cr [data-selection-dot] { fill: var(--cr-film); stroke: var(--cr-ink); stroke-width: 1.4; }
+
+.cr figcaption {
+  font-size: .78rem;
+  line-height: 1.55;
+}
+.cr .cr-disc figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: .5rem;
+  max-width: 34rem;
+  margin-inline: auto;
+  padding: .4rem .2rem .45rem;
+  border-block-start: 1px solid var(--cr-panel-rule);
+}
+
+.cr .cr-console {
+  display: grid;
+  gap: 1.05rem;
+  min-width: 0;
+}
+.cr .cr-readings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-block: 1px solid var(--cr-panel-rule);
+}
+.cr .cr-readings div {
+  display: grid;
+  gap: .12rem;
+  padding: .55rem .5rem .62rem;
+  font-size: .78rem;
+}
+.cr .cr-readings div + div { border-inline-start: 1px solid var(--cr-panel-rule); padding-inline-start: .9rem; }
+.cr .cr-readings output {
+  font-size: clamp(1.6rem, 4vw, 2.65rem);
+  font-weight: 500;
+  letter-spacing: -.045em;
+  line-height: 1.08;
+  font-variant-numeric: tabular-nums;
+}
+
+.cr .cr-record svg { display: block; width: 100%; overflow: visible; margin-block-start: .25rem; }
+.cr .cr-record text { fill: currentColor; stroke: none; font-size: 11px; font-variant-numeric: tabular-nums; }
+.cr .cr-grid { fill: none; stroke: currentColor; stroke-width: .55; stroke-opacity: .23; }
+.cr .cr-axis { fill: none; stroke: currentColor; stroke-width: .65; stroke-opacity: .65; }
+.cr .cr-history-line { fill: none; stroke: currentColor; stroke-width: 1.8; }
+.cr .cr-history-point { fill: currentColor; }
+
+.cr .cr-transport {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.35fr;
+  gap: .38rem;
+}
+
+.cr .cr-transport button {
+  display: inline-flex;
+  justify-content: center;
+  gap: .3em;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  line-height: 1.4;
+  padding: .35rem .25rem;
+  font-size: .84rem;
+}
+
+.cr .cr-transport button[data-control="primary"] { color: var(--cr-film); }
+.cr .cr-transport svg { flex: none; }
+
+.cr .cr-settings { display: grid; gap: .28rem; }
+.cr .cr-settings label {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+  justify-content: space-between;
+  column-gap: .5rem;
+  font-size: .82rem;
+}
+
+.cr .cr-settings output { font-variant-numeric: tabular-nums; }
+.cr .cr-settings input {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: 0;
+  min-height: 44px;
+  accent-color: currentColor;
+}
+.cr .cr-accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  margin: 0;
+}
+
+@media (max-width: 700px) {
+  .cr .cr-display {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .85rem;
+  }
+  .cr .cr-disc { width: min(19rem, 100%); margin-inline: auto; }
+  .cr .cr-console {
+    grid-template-areas: "transport" "settings" "readings" "record";
+    gap: .55rem;
+    max-width: 31rem;
+    width: 100%;
+    margin-inline: auto;
+  }
+  .cr .cr-readings { grid-area: readings; }
+  .cr .cr-transport { grid-area: transport; }
+  .cr .cr-settings { grid-area: settings; }
+  .cr .cr-record { grid-area: record; }
+}
