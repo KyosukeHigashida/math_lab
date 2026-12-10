@@ -1,0 +1,297 @@
+.lse-studio {
+  --lse-a: #b56a47;
+  --lse-b: #365f65;
+  --lse-c: #e3c999;
+  --lse-ink: #282e30;
+  --lse-paper: #f1ede4;
+  --lse-seam: color-mix(in srgb, var(--lse-ink), transparent 87%);
+  --art-control-ink: var(--lse-ink);
+  color: var(--art-control-ink);
+  max-width: 54rem;
+  margin-inline: auto;
+}
+
+.lse-studio[data-palette="obsidian"] {
+  --lse-a: #cf492d;
+  --lse-b: #243c4c;
+  --lse-c: #d2cdbe;
+  --lse-ink: #161b20;
+  --lse-paper: #f2efe7;
+}
+
+.lse-studio[data-palette="botanical"] {
+  --lse-a: #a8ad79;
+  --lse-b: #414e3c;
+  --lse-c: #c58d99;
+  --lse-ink: #343630;
+  --lse-paper: #f1eddf;
+}
+
+.lse-studio .lse-plates {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(.2rem, 2.5vw, 1.3rem);
+}
+
+.lse-studio .lse-plate {
+  margin: 0;
+  min-width: 0;
+  text-align: center;
+}
+
+.lse-studio figcaption {
+  font-size: .85rem;
+  letter-spacing: .085em;
+  color: var(--lse-ink);
+  margin: 0 0 .2rem;
+}
+
+.lse-studio .lse-plate svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.lse-studio .lse-tints polygon {
+  --lse-blend: color-mix(in oklab, var(--lse-a), var(--lse-b) var(--lse-mix));
+  --lse-color: color-mix(in oklab, var(--lse-blend), var(--lse-c) var(--lse-top));
+  fill: color-mix(in oklab, var(--lse-paper), var(--lse-color) var(--lse-shade));
+  stroke: currentColor;
+  color: color-mix(in oklab, var(--lse-paper), var(--lse-color) var(--lse-shade));
+  stroke-width: .72;
+}
+
+.lse-studio .lse-contours {
+  fill: none;
+  stroke: var(--lse-paper);
+  stroke-width: .75;
+  opacity: .67;
+  pointer-events: none;
+}
+
+.lse-studio .lse-outline {
+  stroke: var(--lse-seam);
+  stroke-width: .8;
+  fill: none;
+  pointer-events: none;
+}
+
+.lse-studio .lse-nodes circle {
+  fill: var(--lse-ink);
+  opacity: .26;
+  pointer-events: none;
+}
+
+.lse-studio .lse-hit {
+  fill: transparent;
+  stroke: transparent;
+  stroke-width: 16;
+  pointer-events: all;
+}
+
+.lse-studio .lse-slope {
+  touch-action: none;
+}
+
+.lse-studio .lse-slope-hit {
+  cursor: grab;
+}
+
+.lse-studio .lse-slope-hit:active {
+  cursor: grabbing;
+}
+
+.lse-studio .lse-specimen-hit {
+  cursor: pointer;
+  stroke-width: 0;
+}
+
+.lse-studio .lse-target,
+.lse-studio .lse-observed,
+.lse-studio .lse-connector {
+  pointer-events: none;
+}
+
+.lse-studio .lse-target {
+  stroke: var(--lse-ink);
+  stroke-width: 2.1;
+  fill: var(--lse-paper);
+}
+
+.lse-studio .lse-slope-hit:focus-visible {
+  outline: none;
+}
+
+.lse-studio .lse-slope-hit:focus-visible ~ .lse-target {
+  stroke-width: 4;
+  stroke: var(--art-focus, #8f2a19);
+}
+
+.lse-studio .lse-observed {
+  fill: var(--lse-ink);
+  stroke: var(--lse-paper);
+  stroke-width: .9;
+}
+
+.lse-studio .lse-connector {
+  stroke-dasharray: 2 2;
+  stroke: var(--lse-ink);
+  stroke-width: 1.2;
+}
+
+.lse-studio[data-separated="false"] :is(.lse-observed, .lse-connector) {
+  visibility: hidden;
+}
+
+.lse-studio .lse-axis-0 { --lse-face: var(--lse-a); }
+.lse-studio .lse-axis-1 { --lse-face: var(--lse-b); }
+.lse-studio .lse-axis-2 { --lse-face: var(--lse-c); }
+
+.lse-studio :is(.lse-tile, .lse-corner) {
+  fill: var(--lse-face);
+  stroke: var(--lse-seam);
+  stroke-width: .65;
+}
+
+.lse-studio .lse-window {
+  fill: none;
+  stroke: var(--lse-paper);
+  stroke-width: 2;
+  stroke-dasharray: 5 3;
+  paint-order: stroke;
+  filter: drop-shadow(0 0 1px var(--lse-ink));
+  pointer-events: none;
+}
+
+.lse-studio .lse-measure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .42em;
+  min-height: 1.75rem;
+  font-size: clamp(.69rem, 1.4vw, .9rem);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.lse-studio .lse-measure output {
+  width: 4.2ch;
+  text-align: right;
+  font-weight: 600;
+  color: inherit;
+}
+
+.lse-studio .lse-denominator {
+  font-size: .91em;
+  opacity: .77;
+}
+
+.lse-studio .lse-entropy-track {
+  width: min(3.2em, 18%);
+  height: 2px;
+  background: var(--lse-seam);
+}
+
+.lse-studio .lse-entropy-track i {
+  display: block;
+  height: 100%;
+  background: var(--lse-b);
+  transform-origin: left;
+}
+
+.lse-studio .lse-controls {
+  margin-block-start: .5rem;
+  padding-block-start: .1rem;
+  border-top: 1px solid var(--lse-seam);
+  gap: 0 .7rem;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+}
+
+.lse-studio .lse-controls [data-control] {
+  padding-inline: .55rem;
+  color: inherit;
+  font-size: .83rem;
+}
+
+.lse-studio .lse-controls [aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: .38rem;
+  text-decoration-thickness: 1px;
+  background: transparent;
+}
+
+.lse-studio .lse-window-controls,
+.lse-studio .lse-palette {
+  display: flex;
+  align-items: center;
+  gap: .17rem;
+  font-size: .78rem;
+}
+
+.lse-studio .lse-window-controls span,
+.lse-studio .lse-palette {
+  color: var(--lse-ink);
+}
+
+.lse-studio .lse-palette select {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+
+.lse-studio .lse-frequencies {
+  display: flex;
+  gap: .5rem 1.6rem;
+  padding-top: .25rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: clamp(.68rem, 1.2vw, .83rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.lse-studio .lse-frequencies span {
+  display: inline-flex;
+  align-items: center;
+  gap: .36em;
+}
+
+.lse-studio .lse-key {
+  width: .8em;
+  height: .48em;
+  background: var(--lse-face);
+  transform: rotate(55deg);
+}
+
+.lse-studio .lse-key.lse-axis-1 { transform: rotate(-55deg); }
+.lse-studio .lse-key.lse-axis-2 { transform: none; }
+
+.lse-studio .lse-frequencies output {
+  width: 4ch;
+  text-align: right;
+}
+
+.lse-studio .lse-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+@media (max-width: 650px) {
+  .lse-studio .lse-controls { gap: 0 .25rem; }
+  .lse-studio .lse-controls [data-control] { padding-inline: .33rem; }
+  .lse-studio .lse-frequencies { gap: .2rem .75rem; }
+}
+
+@media (max-width: 380px) {
+  .lse-studio .lse-measure { gap: .2em; }
+  .lse-studio .lse-entropy-track { display: none; }
+}
