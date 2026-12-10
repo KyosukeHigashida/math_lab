@@ -2,6 +2,7 @@ import { checkWorkBackground } from "../../tests/work-background.mjs";
 import { EMPTY, initialTown, SIZE } from "./model.js";
 
 export default async function ({ page, work, assert }) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const state = name => work.getAttribute("data-" + name);
   const board = work.locator(".eb-map");
   const button = name => work.getByRole("button", { name, exact: true });
@@ -41,7 +42,7 @@ export default async function ({ page, work, assert }) {
   assert.equal(await state("moves"), "0", "drag display never mutates the model before release");
   assert.equal(await state("phase"), "dragging");
   await page.mouse.up();
-  assert.equal(await state("moves"), "1");
+  await waitFor("moves", "1");
 
   await button("初期配置へ").click();
   await board.focus();
