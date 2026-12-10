@@ -101,7 +101,7 @@
 [data-example="probability-carrier"] .pc-mass-count {
   fill: var(--night); text-anchor: middle; dominant-baseline: central; font: 700 16px system-ui;
 }
-[data-example="probability-carrier"] [data-mass-key] { margin-top: 7px; }
+[data-example="probability-carrier"] [data-mass-key] { flex-basis: 100%; }
 @media(max-width: 590px) {
   [data-example="probability-carrier"] .pc-distributions:not([hidden]) { grid-template-columns: 1fr; gap: 6px; }
 }
@@ -144,5 +144,5 @@
   position: absolute; inset: 0; align-content: center; grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 [data-example="probability-carrier"] .pc-distributions figcaption { min-block-size: 2lh; }
-[data-example="probability-carrier"] .pc-legend { min-block-size: 3lh; align-content: start; }
+[data-example="probability-carrier"] .pc-legend { min-block-size: calc(3lh + 10px); align-content: start; }
 [data-example="probability-carrier"] [data-play] { inline-size: 9em; }

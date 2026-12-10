@@ -22,7 +22,7 @@ export default async function ({ page, work, settle, width, browserName, assert,
   const parcel = i => work.locator(`[data-parcel="${i}"]`);
   const station = work.locator('[data-station="2"]');
   const play = work.locator('[data-play]'), reset = work.locator('[data-reset]');
-  const observe = () => observePlayback(work, ['[data-play]', '[data-reset]'], ['.pc-stage', '.pc-lab']);
+  const observe = () => observePlayback(work, ['[data-play]', '[data-reset]'], ['.pc-stage', '.pc-legend', '.pc-lab']);
   await observe();
   await parcel(1).press("Enter");
   await station.press("Enter");
