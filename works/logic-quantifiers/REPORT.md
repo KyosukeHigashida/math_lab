@@ -1,5 +1,30 @@
 # すべてと、ある — 制作記録
 
+## Phase I 改修
+
+基準 `85fc86a5cf14bf3db7bda92141a615f785b45c96`。企画は [PR #106 の Phase I 末尾](https://github.com/KyosukeHigashida/math_lab/blob/f6d76e46488a4bf77bbb744b38f45f4f3878341f/production/ideas/logic-worlds-and-statements/SPEC.md#phase-i-改修仕様2026-12-10著者指示に基づく) の A・D・F・G。作業は `cycle/logic-quantifiers-phase-i` に分離。
+
+### 発見と構図
+
+敷き詰めた色片のうち、一枚が反例を作り、別の一枚が証人になる。「この一枚を変えると全部についての答えだけが変わる」という発見を、青一枚と赤一枚の場合で反対側から確かめられる。色片の大きさと位置を全モードで保つ。朱と群青の面・交互の斜めの切り口で反復を作り、黄土を現在の確認や境界に、墨を証拠に使う。
+
+四つの文は、通常ウェイトのことば、その真下の対応式、独立した真偽欄に組んだ。式は各文に一つ。主張や性質の語句と、対応する数式の群を選択できる。部分式は `何枚目の性質か` と範囲を別欄に示す。文全体の真偽はどの表示でも常に同じモデルから求める。
+
+「輪郭でたどる」は左上から行順の一つの探索例を示す。全称偽と存在真は、最初の反例・証人で止まる。全称真と存在偽では対象をすべて確認する。否定された全称の青は、否定文が真である証人になる。探索中にも文の真偽は即時評価する。色・範囲・文の変更は探索を中止し、表記のみの変更では進行を保つ。動き軽減では同じ確認結果を静止表示する。
+
+制限量化は、全24枚を台集合としたまま、対角にある二つの角を直接動かして列・行の境界に合わせる。矢印キーも同じ演算。角を一致させると範囲に一枚も入らない。任意部分集合を一枚ずつ選ぶ従来の実験も残した。
+
+### 検証と証拠
+
+- 旧版は作業前に HTTP で Chromium の1360・390・320 CSS pxを操作。初期は青一枚、第15片を赤にして対照にした状態を同条件で比較した。
+- 初期の比較 [1360px 前](evidence/phase-i/before-initial-1360.png) ・ [1360px 後](evidence/phase-i/initial-1360.png) ／ [390px 前](evidence/phase-i/before-initial-390.png) ・ [390px 後](evidence/phase-i/initial-390.png) ／ [320px 前](evidence/phase-i/before-initial-320.png) ・ [320px 後](evidence/phase-i/initial-320.png)
+- 対照の比較 [1360px 前](evidence/phase-i/before-contrast-1360.png) ・ [1360px 後](evidence/phase-i/contrast-1360.png) ／ [390px 前](evidence/phase-i/before-contrast-390.png) ・ [390px 後](evidence/phase-i/contrast-390.png) ／ [320px 前](evidence/phase-i/before-contrast-320.png) ・ [320px 後](evidence/phase-i/contrast-320.png)
+- [初回クリック直後](evidence/phase-i/after-color-390.png) ・ [探索途中](evidence/phase-i/during-search-390.png) ・ [探索完了](evidence/phase-i/completed-search-390.png) ・ [境界を空にした状態](evidence/phase-i/empty-320.png) ・ [赤一枚を囲った結果](evidence/phase-i/one-red-320.png)
+- 数学試験は従来の4対象の全256例に加え、すべての矩形、空・赤一枚・青一枚、証人と反例で止まる探索、否定された全称と青の存在を照合する。ブラウザ回帰は通常速度で探索中の寸法と説明更新を測り、低モーション、マウス・矢印キー・Chromium のタッチ相当操作、表記の切替、数式の収まり、背景透過を確認する。
+- `BROWSER=chromium CHROMIUM_PATH=/usr/bin/chromium npm run check:work -- logic-quantifiers`。ローカルFirefoxはPlaywright配布サーバーがHTTP 403で取得できなかったためPRのCIで確認する。実機タッチ・スクリーンリーダー・著者評価は未確認。
+
+## 旧版の制作記録
+
 2026-12-10。基準の仕様は [「世界とことば」 Phase I](../../production/ideas/logic-worlds-and-statements/SPEC.md)、統合コミット `b233bbe`。対象作品に数学モデル・描画・操作を閉じた。
 
 ## 体験と造形
