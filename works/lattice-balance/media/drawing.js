@@ -8,7 +8,6 @@ export const grid = Array.from({length:11},(_,x)=>`M${sx(x)} ${sy(0)}V${sy(6)}`)
   + Array.from({length:7},(_,y)=>`M${sx(0)} ${sy(y)}H${sx(10)}`).join("");
 export const plot = (id,label) => `<svg data-lb-plot="${id}" viewBox="0 0 ${board.width} ${board.height}" role="img" aria-label="${label}"></svg>`;
 export const gridPath = `<path class="lbs-grid" d="${grid}"/>`;
-export const marks = points => points.map(p=>`<circle class="lbs-dot" data-kind="${p.kind}" cx="${sx(p.x)}" cy="${sy(p.y)}" r="3.3"/>`).join("");
 export const metricRow = (pairs, name) => `<dl class="lbs-metrics" aria-label="${name}">${pairs.map(([label,key])=>
   `<div><dt>${label}</dt><dd><output data-out="${key}"></output></dd></div>`).join("")}</dl>`;
 
@@ -20,4 +19,37 @@ export function write(scope,key,value) {
 
 export function coordinate(event, svg) {
   return new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+}
+
+export const lattice = Array.from({length:77},(_,i)=>({ x:i%11,y:Math.floor(i/11) }));
+
+export function attributes(node, values) {
+  for (const [name,value] of Object.entries(values)) {
+    if (node.getAttribute(name) !== String(value)) node.setAttribute(name,value);
+  }
+  return node;
+}
+
+export function svgNode(group, tag, values = {}) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg",tag);
+  group.append(node);
+  return attributes(node,values);
+}
+
+export function pointLayer(group, points = lattice, project = p=>[sx(p.x),sy(p.y)]) {
+  return new Map(points.map(p=>{
+    const [cx,cy] = project(p);
+    const key = `${p.x},${p.y}`;
+    return [key, svgNode(group,"circle",{ class:"lbs-dot",cx,cy,r:3.3,"data-point":key,"data-kind":"outside" })];
+  }));
+}
+
+export function classify(layer, points) {
+  const kinds = new Map(points.map(p=>[`${p.x},${p.y}`,p.kind]));
+  for (const [key,node] of layer) attributes(node,{"data-kind":kinds.get(key) || "outside"});
+}
+
+export function titleRow(index,title,reading) {
+  return `<header class="lbs-heading"><span class="lbs-folio">${String(index).padStart(2,"0")} / 05</span>
+    <h2>${title}</h2><output class="lbs-hero" data-out="${reading}"></output></header>`;
 }
