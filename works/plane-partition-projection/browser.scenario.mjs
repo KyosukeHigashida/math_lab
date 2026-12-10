@@ -12,6 +12,7 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   await stage.scrollIntoViewIfNeeded();
   assert.equal(await pins.count(), specimen.filter((_, index) => legal(specimen, index, 1)).length);
   assert.equal(await stage.locator('[data-face]').count(), 75);
+  assert.equal(await stage.locator('[data-pin][data-cue]:visible').count(), 1);
   const layout = ['.pp-tools', '.pp-stage', '.pp-reading'];
   const controls = ['[data-mode]', '[data-project]', '[data-undo]', '[data-reset]', '[data-palette]'];
   await checkBackground();
@@ -39,6 +40,7 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   assert.equal(await outlines.count(), 3);
   const initialPath = await outlines.first().getAttribute('d');
   const firstTile = await stage.locator('[data-face]').first().elementHandle();
+  const obliqueSeam = await firstTile.evaluate(node => getComputedStyle(node).stroke);
   await button('project').press('Enter');
   await page.waitForFunction(() => {
     const phase = Number(document.querySelector('.pp-studio').dataset.phase);
@@ -50,6 +52,7 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   await awaitPhase('1.000');
   assert.deepEqual((await outlines.evaluateAll(nodes => nodes.map(node => node.dataset.outline))).sort(), [...selected].sort());
   assert(await firstTile.evaluate(node => node === document.querySelector('[data-face]')));
+  assert.notEqual(await firstTile.evaluate(node => getComputedStyle(node).stroke), obliqueSeam);
   assert(await button('project').evaluate(node => node === document.activeElement));
   const result = await checkPlayback(page, assert);
   assert.deepEqual(result.labels.map(item => item.label), ['立体に戻す']);

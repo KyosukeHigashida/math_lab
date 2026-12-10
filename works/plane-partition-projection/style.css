@@ -32,19 +32,19 @@
 .pp-tools [data-project] { min-inline-size: 6.65rem; border-color: color-mix(in srgb, var(--pp-ink) 35%, transparent); }
 .pp-tools [data-mode][aria-pressed="true"] { background: var(--pp-ink); color: var(--pp-paper); }
 .pp-segment { display: flex; }
-.pp-stage { position: relative; inline-size: min(100%, 36rem); margin-inline: auto; }
+.pp-stage { --pp-flat: 0; position: relative; inline-size: min(100%, 36rem); margin-inline: auto; }
 .pp-stage svg { display: block; inline-size: 100%; aspect-ratio: 520 / 440; }
 .pp-stage [data-faces] path {
-  stroke: color-mix(in srgb, var(--pp-ink) 25%, transparent);
-  stroke-width: .65;
+  stroke: color-mix(in srgb, var(--pp-ink) calc(26% + 22% * var(--pp-flat)), transparent);
+  stroke-width: calc(.65 + .25 * var(--pp-flat));
   vector-effect: non-scaling-stroke;
   cursor: crosshair;
 }
-.pp-stage [data-axis="x"] { fill: var(--pp-x); }
+.pp-stage [data-axis="x"] { fill: color-mix(in srgb, var(--pp-x), var(--pp-paper) calc(14% * var(--pp-flat))); }
 .pp-reading [data-axis="x"]::before { background: var(--pp-x); }
-.pp-stage [data-axis="y"] { fill: var(--pp-y); }
+.pp-stage [data-axis="y"] { fill: color-mix(in srgb, var(--pp-y), var(--pp-paper) calc(14% * var(--pp-flat))); }
 .pp-reading [data-axis="y"]::before { background: var(--pp-y); }
-.pp-stage [data-axis="z"] { fill: var(--pp-z); }
+.pp-stage [data-axis="z"] { fill: color-mix(in srgb, var(--pp-z), var(--pp-paper) calc(14% * var(--pp-flat))); }
 .pp-reading [data-axis="z"]::before { background: var(--pp-z); }
 .pp-stage [data-outlines] path {
   stroke: var(--pp-paper);
@@ -72,6 +72,21 @@
   font: 550 1rem / 1 system-ui, sans-serif;
 }
 .pp-pin[hidden] { display: none; }
+.pp-pin:not([data-cue], :hover, :focus-visible) {
+  background: color-mix(in srgb, var(--pp-paper) 24%, transparent);
+  border-color: color-mix(in srgb, var(--pp-ink) 45%, transparent);
+}
+.pp-pin:not([data-cue], :hover, :focus-visible) span {
+  font-size: 0;
+}
+.pp-pin:not([data-cue], :hover, :focus-visible) span::after {
+  content: "";
+  display: block;
+  inline-size: 3px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--pp-ink);
+}
 .pp-pin:hover, .pp-pin:focus-visible {
   background: var(--pp-ink);
   color: var(--pp-paper);

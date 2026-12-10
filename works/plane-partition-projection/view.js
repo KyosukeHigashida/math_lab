@@ -62,6 +62,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <label>配色 <select data-palette><option value="mineral">Mineral</option><option value="obsidian">Obsidian</option><option value="botanical">Botanical</option></select></label>
   </div>`;
   const q = selector => root.querySelector(selector);
+  const stage = q('.pp-stage');
   const facesLayer = q('[data-faces]');
   const outlines = q('[data-outlines]');
   const volumeOutput = q('[data-volume]');
@@ -109,11 +110,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       }
       outlineNodes.get(face.id).setAttribute('d', projected[index]);
     }
+    let cue = true;
     for (const [index, button] of pins.entries()) {
       const x = index % box[0], y = Math.floor(index / box[0]);
       const visible = legal(heights, index, mode);
       if (button.hidden === visible) button.hidden = !visible;
       if (!visible) continue;
+      if (button.hasAttribute('data-cue') !== cue) button.toggleAttribute('data-cue', cue);
+      cue = false;
       const z = heights[index];
       const position = p(faceMiddle(displayedFaces[index]));
       button.style.left = `${position[0] / W * 100}%`;
@@ -124,6 +128,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if (button.firstElementChild.textContent !== symbol) button.firstElementChild.textContent = symbol;
     }
     root.dataset.phase = projection.toFixed(3);
+    stage.style.setProperty('--pp-flat', root.dataset.phase);
   }
 
   function output() {
