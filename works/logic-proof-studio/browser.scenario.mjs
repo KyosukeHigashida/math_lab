@@ -53,6 +53,38 @@ export default async function ({page,work,assert,perform,width}) {
   await done(true);
   assert.equal(await board.locator('.sd-branch').count(),1);
 
+  if(width===1360) {
+    const assumption=board.locator('[data-assumption="h/n1:0"]');
+    await assumption.scrollIntoViewIfNeeded();
+    const before=await assumption.boundingBox();
+    assert.equal(await assumption.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+    await perform(async()=>{
+      const x=before.x+before.width/2,y=before.y+before.height/2;
+      await page.mouse.move(x,y);
+      await page.mouse.down();
+      await page.mouse.move(x-127,y+12,{steps:7});
+      await page.mouse.up();
+    });
+    assert((await assumption.boundingBox()).x-before.x < -100);
+    await done(true);
+    await board.locator('[data-node=n1]').click();
+    const edge=board.locator('[data-for=n1][data-resize=e]');
+    const frame=board.locator('[data-move-box=n1]');
+    const base=Number(await frame.getAttribute('width'));
+    await edge.scrollIntoViewIfNeeded();
+    const grip=await edge.boundingBox();
+    await perform(async()=>{
+      const x=grip.x+grip.width/2,y=grip.y+grip.height/2;
+      await page.mouse.move(x,y);
+      await page.mouse.down();
+      await page.mouse.move(x+77,y,{steps:6});
+      await page.mouse.up();
+    });
+    assert(Number(await frame.getAttribute('width'))>base+60);
+    await done(true);
+    await perform(()=>cmd('undo').click());
+    assert.equal(Number(await frame.getAttribute('width')),base);
+  }
   await choose('3');
   await extend('goal','arrowI');
   await extend('n1:0','arrowI');

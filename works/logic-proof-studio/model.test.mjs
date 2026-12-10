@@ -335,3 +335,28 @@ test('複製・削除・保存復元は束縛と接続を保存し、不正な�
   tampered.board.goal=parse('B');
   assert.throws(()=>restoreWorkspace(tampered));
 });
+
+test('仮定移動と箱の伸縮は保存され、配線経路は境界を横切る三次曲線になる', async () => {
+  const {layoutCircuit,placeCircuit}=await import('./media/circuit-layout.js');
+  const {wireRoute}=await import('./media/circuit-route.js');
+  const {restoreWorkspace}=await import('./media/circuit-editor.js');
+  const {circuit,editCircuit,addNode,input,output,wireAcross,goal,derivation}=strings;
+  const done=editCircuit(circuit('0'),board=>{
+    const box=addNode(board,'arrowI');
+    wireAcross(board,output(box),goal);
+    wireAcross(board,'h/n1:0',input(box,0));
+  });
+  const natural=layoutCircuit(done,()=>30,340);
+  const initial=placeCircuit(done,natural,{});
+  const places={...initial.positions,n1:{...initial.positions.n1,resize:{e:115,n:-28}},'h/n1:0':{x:-35,y:40}};
+  const after=placeCircuit(done,natural,places);
+  assert(after.nodes[0].frame.width>initial.nodes[0].frame.width+110);
+  assert.equal(after.positions['h/n1:0'].x,-35);
+  const loaded=restoreWorkspace(JSON.parse(JSON.stringify({version:1,board:done.board,places})));
+  assert.deepEqual(loaded.places,places);
+  assert(derivation(loaded,goal));
+  const route=wireRoute({x:0,y:0},{x:120,y:90},[{x:80,y:60,width:70,height:42}]);
+  assert.equal(route.crossings.length,1);
+  assert.match(route.d,/^M0 0 C/);
+  assert.doesNotMatch(route.d,/[LVHQ]/);
+});

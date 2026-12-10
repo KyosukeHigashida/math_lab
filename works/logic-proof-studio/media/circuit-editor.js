@@ -49,12 +49,13 @@ export function duplicateNodes(board, ids, positions, newPositions, offset={x:15
       if(socket.assumption) {
         scopes.set(before,after);
         ports.set(originals.scopes[before].binder,board.scopes[after].binder);
+        if(positions[originals.scopes[before].binder]) newPositions[board.scopes[after].binder]=positions[originals.scopes[before].binder];
       }
     });
     if(positions[node.id]) {
       const {x,y}=positions[node.id];
       const delta=roots.has(node.id)?offset:{x:0,y:0};
-      newPositions[id]={x:x+delta.x,y:y+delta.y};
+      newPositions[id]={...positions[node.id],x:x+delta.x,y:y+delta.y};
     }
   }
   for(const [target,source] of Object.entries(originals.edges)) {
@@ -151,8 +152,13 @@ export function restoreWorkspace(data) {
   const bindings=solveCircuit(clean,available);
   const safePlaces={};
   for(const [id,point] of Object.entries(places)) {
-    check(Object.hasOwn(clean.blocks,id) && [point.x,point.y].every(n=>Number.isFinite(n) && Math.abs(n)<1e6));
-    safePlaces[id]={x:point.x,y:point.y};
+    check((Object.hasOwn(clean.blocks,id) || available.get(id)?.binder) && [point.x,point.y].every(n=>Number.isFinite(n) && Math.abs(n)<1e6));
+    const resize={};
+    for(const [side,value] of Object.entries(point.resize??{})) {
+      check(['n','e','s','w'].includes(side) && Number.isFinite(value) && Math.abs(value)<1e6 && clean.blocks[id]);
+      resize[side]=value;
+    }
+    safePlaces[id]={x:point.x,y:point.y,...(Object.keys(resize).length?{resize}:{})};
   }
   return {board:clean,available,bindings,places:safePlaces};
 }

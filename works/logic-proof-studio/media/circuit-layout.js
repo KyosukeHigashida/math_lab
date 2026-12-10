@@ -10,9 +10,9 @@ export function layoutCircuit(state, measure, minimumWidth, minimumHeight = 360)
   const { board, available } = state;
   const byScope = new Map(Object.keys(board.scopes).map(id => [id,[]]));
   for (const node of Object.values(board.blocks)) byScope.get(node.scope).push(node);
-  const widest = ids => Math.max(88, ...ids.map(id=>measure(available.get(id))+20));
+  const widest = ids => Math.max(48, ...ids.map(id=>measure(available.get(id))+20));
   const rowWidth = entries => entries.reduce((sum,item)=>sum+item.width,0) + Math.max(0,entries.length-1)*spacing;
-  const terminalSize = ids => ids.map(id=>({id,width:Math.max(55,measure(available.get(id))+18)}));
+  const terminalSize = ids => ids.map(id=>({id,width:Math.max(48,measure(available.get(id))+14)}));
   const rootRefs = board.context.map(item=>'h/'+item.id);
 
   function region(id) {
@@ -42,9 +42,10 @@ export function layoutCircuit(state, measure, minimumWidth, minimumHeight = 360)
       const innerHeight = Math.max(0,...children.map(child=>child.height));
       const regular = terminalSize(inputs);
       const head = inputs.length ? 53 : 24;
-      const width = Math.max(widest([output(node.id)]),rowWidth(regular)+16,innerWidth+(children.length?44:0),97);
+      const width=Math.max(widest([output(node.id)]),rowWidth(regular)+12,innerWidth+(children.length?44:0),58);
+      const boxWidth=children.length?width-6:Math.max(45,rowWidth(regular)+12);
       const height = children.length ? head+innerHeight+53 : 104;
-      (rows[rank(node.id)] ??= []).push({node,regular,children,width,height,head});
+      (rows[rank(node.id)] ??= []).push({node,regular,children,width,height,head,boxWidth});
     }
     const refs = terminalSize(id===ground?rootRefs:[board.scopes[id].binder]);
     const target = id===ground?goal:id;
@@ -73,14 +74,14 @@ export function layoutCircuit(state, measure, minimumWidth, minimumHeight = 360)
     let top = y+header;
     for (const row of rows) {
       distribute(row,x,width,(item,left)=>{
-        const {node,regular,children,width,height,head} = item;
+        const {node,regular,children,width,height,head,boxWidth} = item;
         const upper=top;
         const cx = left+width/2;
         const frame = children.length ? {x:left+3,y:upper+head-14,width:width-6,height:height-head+1} : null;
-        const itemNode = { ...node,x:cx,y:upper+43, frame, rooms:children.map(child=>child.id) };
+        const itemNode = { ...node,x:cx,y:upper+43,boxWidth, frame, rooms:children.map(child=>child.id) };
         nodes.push(itemNode);
         distribute(regular,left,width,(port,l)=>coordinates.set(port.id,{x:l+port.width/2,y:upper+9}));
-        coordinates.set(output(node.id),{x:cx,y:upper+height-7});
+        coordinates.set(output(node.id),{x:cx,y:upper+(frame?height-7:78)});
         const branchHeight = Math.max(0,...children.map(child=>child.height));
         distribute(children,left,width,(child,l)=>place(child,l,upper+head,branchHeight));
       });
@@ -130,9 +131,9 @@ export function placeCircuit(state, natural, placements, gutter = 28) {
     let content=null;
     const shifts=new Map();
     const localNodes=byScope.get(id);
-    const occupied=localNodes.flatMap(node=>placements[node.id]?[{...placements[node.id],width:node.frame?.width??100,height:node.frame?.height??56}]:[]);
+    const occupied=localNodes.flatMap(node=>placements[node.id]?[{...placements[node.id],width:node.frame?.width??node.boxWidth,height:node.frame?.height??56}]:[]);
     for(const node of localNodes) {
-      const width=node.frame?.width??100,height=node.frame?.height??56;
+      const width=node.frame?.width??node.boxWidth,height=node.frame?.height??56;
       const estimate={x:node.x-seed.x,y:node.y-seed.y};
       let local=placements[node.id]??estimate;
       if(!placements[node.id]) {
@@ -151,7 +152,14 @@ export function placeCircuit(state, natural, placements, gutter = 28) {
       let outputPoint=baseOut;
       if(shifted.frame) {
         for(const room of node.rooms) shifted.frame=union(shifted.frame,walk(room,mx,my),13);
-        outputPoint={x:baseOut.x,y:Math.max(baseOut.y,bottom(shifted.frame)+12)};
+        const inset=local.resize??{};
+        const minimum=shifted.frame;
+        const left=Math.min(minimum.x,minimum.x+(inset.w??0));
+        const top=Math.min(minimum.y,minimum.y+(inset.n??0));
+        shifted.minimum=minimum;
+        shifted.frame={x:left,y:top,width:right(minimum)+Math.max(0,inset.e??0)-left,
+          height:bottom(minimum)+Math.max(0,inset.s??0)-top};
+        outputPoint={x:shifted.frame.x+shifted.frame.width/2,y:Math.max(baseOut.y,bottom(shifted.frame)+12)};
       }
       // Retain the handle position when an enclosing rectangle grows.
       shifted.handle=node.frame ? add({x:node.frame.x+23,y:node.frame.y+19},mx,my) : {x:shifted.x,y:shifted.y};
@@ -160,7 +168,7 @@ export function placeCircuit(state, natural, placements, gutter = 28) {
       shifts.set(node.id,[mx,my]);
       const footprint=shifted.frame
         ? union(shifted.frame,{x:outputPoint.x-36,y:outputPoint.y,width:72,height:22})
-        : {x:shifted.x-56,y:shifted.y-42,width:112,height:108};
+        : {x:shifted.x-node.boxWidth/2,y:shifted.y-42,width:node.boxWidth,height:108};
       content=content?union(content,footprint):footprint;
       bounds=union(bounds,footprint,14);
     }
@@ -168,12 +176,19 @@ export function placeCircuit(state, natural, placements, gutter = 28) {
     for(const [key,p] of ports.get(id)) {
       if(coordinates.has(key)) continue;
       const port=available.get(key);
-      if(key===target && content && bottom(content)+29>p.y+dy) {
+      if(port.binder && placements[key]) {
+        const local=placements[key];
+        positions[key]=local;
+        const p={x:seed.x+dx+local.x,y:seed.y+dy+local.y};
+        coordinates.set(key,p);
+        bounds=union(bounds,{x:p.x-55,y:p.y-45,width:110,height:66},12);
+      } else if(key===target && content && bottom(content)+29>p.y+dy) {
         const terminal=add(p,dx,bottom(content)+29-p.y);
         coordinates.set(key,terminal);
         bounds=union(bounds,{x:terminal.x-30,y:terminal.y,width:60,height:26},12);
       } else {
         coordinates.set(key,add(p,...(shifts.get(port.node)??[dx,dy])));
+        if(port.binder) positions[key]={x:p.x-seed.x,y:p.y-seed.y};
       }
     }
     scopes.set(id,bounds);
