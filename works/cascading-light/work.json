@@ -46,14 +46,26 @@
   ],
   "artDirection": {
     "concept": "optical",
-    "rationale": "切断面を外し、小さな菱形と導線の密度で四群をつくる。",
-    "adopted": "mineral-asymmetry",
+    "rationale": "群の輪郭は接続の密度と余白から生まれる。短い光片とその後ろに残る線が、細い導線に沿って進む。",
+    "adopted": "mineral-circuit",
     "artworks": [
       {
+        "id": "mineral-filaments",
+        "title": "直線の通電",
+        "note": "非対称の四群、細い直線、導線の上を動く光片。",
+        "baseline": "c7cf7e27bead1833e7f4c9881677a9cbbc4967ad"
+      },
+      {
+        "id": "mineral-circuit",
+        "title": "直交する配線",
+        "note": "同じ接点を直交する導線で結ぶ。交差の片方に切れ目を入れ、菱形の接点と区別する。",
+        "baseline": "c7cf7e27bead1833e7f4c9881677a9cbbc4967ad"
+      },
+      {
         "id": "mineral-asymmetry",
-        "title": "光る導線・非対称",
+        "title": "第1次公開版・非対称直線",
         "note": "群を異なる間隔と傾きで配した。頂点や辺の関係は維持し、伝達・判定・点灯を順に見られる。",
-        "baseline": "35151f32d933f4557248c4dc744d9a1179b95177"
+        "baseline": "c7cf7e27bead1833e7f4c9881677a9cbbc4967ad"
       },
       {
         "id": "balanced-lattice",

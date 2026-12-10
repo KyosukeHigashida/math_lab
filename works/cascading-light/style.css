@@ -298,3 +298,27 @@
 .cl-node:is(.is-focused,:focus-visible) .cl-small-halo { stroke:var(--cl-chalk); }
 .cl-node.is-candidate .cl-small-halo { stroke:var(--cl-judgment);stroke-dasharray:2 2; }
 .cl-node:is(.is-new,.is-edge-start) .cl-small-halo { stroke:var(--cl-judgment);stroke-width:1.6px; }
+
+.cl-wire, .cl-pulse-track { fill: none; }
+[data-example="cascading-light"]:is([data-artwork="mineral-filaments"], [data-artwork="mineral-circuit"]) {
+  --cl-wire-width: .84px;
+  --cl-track-width: 1.25px;
+  --cl-trace-opacity: .9;
+  --cl-unlit-wire: .43;
+  --cl-bridge-light: .7;
+}
+[data-example="cascading-light"]:is([data-artwork="mineral-filaments"], [data-artwork="mineral-circuit"])
+.cl-wire:not(.is-conducting) { stroke-opacity: var(--cl-unlit-wire); }
+[data-example="cascading-light"]:is([data-artwork="mineral-filaments"], [data-artwork="mineral-circuit"])
+.cl-bridge-wire:not(.is-conducting) { stroke-opacity: var(--cl-bridge-light); }
+[data-example="cascading-light"]:is([data-artwork="mineral-filaments"], [data-artwork="mineral-circuit"])
+.cl-wire.is-conducting { stroke-opacity: .93; }
+[data-example="cascading-light"][data-artwork="mineral-circuit"] .cl-bridge-wire {
+  stroke-dasharray: none;
+  stroke: var(--cl-silicate);
+}
+[data-example="cascading-light"][data-artwork="mineral-circuit"] .cl-bridge-wire.is-conducting {
+  stroke: var(--cl-lit);
+}
+[data-example="cascading-light"]:is([data-artwork="mineral-filaments"], [data-artwork="mineral-circuit"])[data-phase="judgment"]
+.cl-pulse-track { stroke-opacity: .42; }
