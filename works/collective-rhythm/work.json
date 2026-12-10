@@ -50,14 +50,32 @@
   ],
   "artDirection": {
     "concept": "optical",
-    "rationale": "同心の光を補助目盛から解放し、集まった弧の方向と輪郭を見せる。",
-    "adopted": "rotating-exposure",
+    "rationale": "止まって見えるほど揃っても回り続ける像を、大きな感光盤の上に置く。弧は24度に保ち、半径方向の間隔と線幅で、一本の精度と集積した面を両立する。",
+    "adopted": "radial-engraving",
     "artworks": [
       {
+        "id": "radial-engraving",
+        "title": "回転する彫版",
+        "note": "24度。中心側では刻線が詰まり、外周に向かって間が開く。集積した面の外縁に一本ずつの間隔を残す。",
+        "baseline": "c7cf7e27bead1833e7f4c9881677a9cbbc4967ad"
+      },
+      {
+        "id": "open-engraving",
+        "title": "疎な彫版",
+        "note": "同じ24度を等間隔の細線で描く。分散時の個々の輪郭を強調する。",
+        "baseline": "c7cf7e27bead1833e7f4c9881677a9cbbc4967ad"
+      },
+      {
+        "id": "dense-engraving",
+        "title": "密な彫版",
+        "note": "同じ24度の線幅と中心側の密度を上げる。揃うと中心側でインクが面に見える。",
+        "baseline": "c7cf7e27bead1833e7f4c9881677a9cbbc4967ad"
+      },
+      {
         "id": "rotating-exposure",
-        "title": "回転する感光像・24°",
-        "note": "24度の弧。選択時だけ軌道を描く。位相の平均の矢印は記録側へ移した。",
-        "baseline": "35151f32d933f4557248c4dc744d9a1179b95177"
+        "title": "回転する感光像・第一次",
+        "note": "第一次公開版。24度の弧を等間隔に置いた感光盤。",
+        "baseline": "c7cf7e27bead1833e7f4c9881677a9cbbc4967ad"
       },
       {
         "id": "narrow-exposure",

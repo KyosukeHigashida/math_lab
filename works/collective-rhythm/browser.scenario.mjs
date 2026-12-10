@@ -7,7 +7,29 @@ export default async function ({ page, work, workURL, assert, width, browserName
   const plate = q('plate');
   const read = name => work.getAttribute(`data-${name}`);
   const paths = () => plate.locator('.cr-arc').evaluateAll(nodes => nodes.map(node => node.getAttribute('d')));
+  const optics = () => plate.locator('.cr-arc').evaluateAll(nodes => nodes.map(node => {
+    const radius = Number(node.getAttribute('d').match(/A([\d.]+)/)[1]);
+    const length = node.getTotalLength();
+    const center = node.getPointAtLength(length / 2);
+    return {
+      radius,
+      phase: Math.atan2(300 - center.y, center.x - 300),
+      aperture: length / radius,
+      stroke: Number.parseFloat(getComputedStyle(node).strokeWidth),
+    };
+  }));
+  function sameDirections(variant, reference) {
+    assert.equal(variant.length, 48);
+    variant.forEach(({ phase, aperture, radius }, index) => {
+      assert(Math.abs(aperture - Math.PI * 24 / 180) < .003, 'the angular width is fixed at 24°');
+      const difference = phase - reference[index].phase;
+      assert(Math.abs(Math.atan2(Math.sin(difference), Math.cos(difference))) < .002,
+        'artwork changes preserve the phase of each oscillator');
+      if (index > 0) assert(radius > variant[index - 1].radius, 'radial slots keep their order');
+    });
+  }
   const first = await paths();
+  const initialOptics = await optics();
   assert.equal(first.length, 48);
   assert.equal(await plate.locator('.cr-ticks path,.cr-tracks circle').count(), 0);
   assert(await q('selection-orbit').isHidden());
@@ -76,6 +98,9 @@ export default async function ({ page, work, workURL, assert, width, browserName
   assert.deepEqual(playback.text, [], 'playback does not repeatedly announce numeric readings');
   assert.equal(await read('playing'), 'false');
   assert.notEqual(await q('record-path').getAttribute('d'), '');
+  assert.deepEqual((await optics()).map(({ radius, stroke }) => [radius, stroke]),
+    initialOptics.map(({ radius, stroke }) => [radius, stroke]),
+    'playback only changes angles and leaves the engraved slots and stroke widths fixed');
   await checkBackground();
 
   await q('step').evaluate(button => {
@@ -95,15 +120,29 @@ export default async function ({ page, work, workURL, assert, width, browserName
   await work.locator('[data-step]').waitFor();
   await q('step').click();
   const atFixedTime = await paths();
+  const adoptedOptics = await optics();
+  sameDirections(adoptedOptics, adoptedOptics);
   const orderAtFixedTime = await read('order');
   const oldInk = await plate.evaluate(svg => getComputedStyle(svg.querySelector('.cr-arc')).stroke);
-  await page.locator('[data-art-comparison] select').selectOption('soft-silver');
+  const selectArtwork = id => page.locator('[data-art-comparison] select').selectOption(id);
+  for (const id of ['rotating-exposure', 'open-engraving', 'dense-engraving']) {
+    await selectArtwork(id);
+    const variant = await optics();
+    sameDirections(variant, adoptedOptics);
+    assert.equal(variant[0].radius, adoptedOptics[0].radius);
+    assert.equal(variant.at(-1).radius, adoptedOptics.at(-1).radius);
+    assert.notEqual(variant[0].stroke, adoptedOptics[0].stroke);
+    assert.equal(await plate.locator('.cr-ticks path,.cr-tracks circle').count(), 0);
+    assert.equal(await read('ticks'), '12');
+    assert.equal(await read('order'), orderAtFixedTime);
+  }
+  await selectArtwork('soft-silver');
   assert.equal(await read('ticks'), '12');
   assert.notDeepEqual(await paths(), atFixedTime);
   assert.equal(await read('order'), orderAtFixedTime);
   assert.equal(await plate.locator('.cr-ticks path').count(), 144);
   assert.notEqual(await plate.evaluate(svg => getComputedStyle(svg.querySelector('.cr-arc')).stroke), oldInk);
-  await page.locator('[data-art-comparison] select').selectOption('wide-exposure');
+  await selectArtwork('wide-exposure');
   assert.notDeepEqual(await paths(), atFixedTime);
   await page.getByRole('button', { name: '公開版に戻す' }).click();
   assert.deepEqual(await paths(), atFixedTime);
@@ -111,4 +150,12 @@ export default async function ({ page, work, workURL, assert, width, browserName
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(workURL);
   await page.locator('[data-example="collective-rhythm"][data-ready="true"]').waitFor();
+  if (width === 390) {
+    const viewport = page.viewportSize();
+    await page.setViewportSize({ ...viewport, width: 561 });
+    const buttonsFit = await work.locator('.cr-transport button').evaluateAll(buttons =>
+      buttons.every(button => button.scrollWidth <= button.clientWidth));
+    assert(buttonsFit, 'playback controls retain their labels at intermediate widths');
+    await page.setViewportSize(viewport);
+  }
 }

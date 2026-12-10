@@ -6,6 +6,12 @@ import {
 const CENTER = 300;
 const oldArt = new Set(['negative', 'soft-silver']);
 const apertures = { 'narrow-exposure': 20, 'wide-exposure': 28 };
+const opticalProfiles = {
+  'radial-engraving': { spacingBias: .4, lineWidth: 3.1 },
+  'open-engraving': { spacingBias: 0, lineWidth: 1.7 },
+  'dense-engraving': { spacingBias: .6, lineWidth: 3.65 },
+};
+const defaultArtwork = 'radial-engraving';
 const OLD_FIRST_RING = 66;
 const FIRST_RING = 23;
 const LAST_RING = 244;
@@ -53,12 +59,9 @@ function buttonIcon(name) {
 export async function mount(root, { math = window.SiteMath } = {}) {
   await math?.ready;
   root.classList.add('cr');
-  const isLegacy = () => oldArt.has(root.dataset.artwork);
-  const aperture = () => isLegacy() ? .105 : (apertures[root.dataset.artwork] ?? 24) * Math.PI / 360;
-  const radiusOf = index => {
-    const first = isLegacy() ? OLD_FIRST_RING : FIRST_RING;
-    return first + (LAST_RING - first) * index / (COUNT - 1);
-  };
+  let halfAngle;
+  const radii = Array(COUNT);
+  const radiusOf = index => radii[index];
   root.innerHTML = `
     <div class="cr-display">
       <figure class="cr-disc">
@@ -86,6 +89,21 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <figcaption><span>48本の弧</span><span class="cr-old-caption">中央の針 · 位相の平均</span></figcaption>
       </figure>
       <div class="cr-console">
+        <div class="cr-transport" aria-label="時間の操作" data-control-strip>
+          <button type="button" data-play data-control="primary" aria-pressed="false">
+            ${buttonIcon('play')}<span>再生</span>
+          </button>
+          <button type="button" data-step data-control="outline">${buttonIcon('step')}<span>一手</span></button>
+          <button type="button" data-reset data-control="quiet">${buttonIcon('reset')}<span>最初に戻す</span></button>
+        </div>
+        <div class="cr-settings">
+          <label><span>結合</span><output data-coupling-value>0.00</output>
+            <input data-coupling aria-label="結合" type="range" min="0" max="3" step="0.05" value="0">
+          </label>
+          <label><span>固有の速さのばらつき</span><output data-spread-value>0.25</output>
+            <input data-spread aria-label="固有の速さのばらつき" type="range" min="0" max="0.8" step="0.01" value="0.25">
+          </label>
+        </div>
         <div class="cr-readings">
           <div><span>位相のまとまり</span><output data-order aria-live="off">0.00</output>
             <svg class="cr-mean-mini" viewBox="250 250 100 100" role="img" aria-label="位相の平均の向きと大きさ">
@@ -106,21 +124,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
             <circle data-record-point class="cr-history-point" r="3.2"/>
           </svg>
         </figure>
-        <div class="cr-transport" aria-label="時間の操作" data-control-strip>
-          <button type="button" data-play data-control="primary" aria-pressed="false">
-            ${buttonIcon('play')}<span>再生</span>
-          </button>
-          <button type="button" data-step data-control="outline">${buttonIcon('step')}<span>一手</span></button>
-          <button type="button" data-reset data-control="quiet">${buttonIcon('reset')}<span>最初に戻す</span></button>
-        </div>
-        <div class="cr-settings">
-          <label><span>結合</span><output data-coupling-value>0.00</output>
-            <input data-coupling aria-label="結合" type="range" min="0" max="3" step="0.05" value="0">
-          </label>
-          <label><span>固有の速さのばらつき</span><output data-spread-value>0.25</output>
-            <input data-spread aria-label="固有の速さのばらつき" type="range" min="0" max="0.8" step="0.01" value="0.25">
-          </label>
-        </div>
         <p class="cr-accessible" data-announcement aria-live="polite"></p>
       </div>
     </div>`;
@@ -187,7 +190,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function draw() {
     const current = order(phases);
-    for (let i = 0; i < COUNT; i += 1) arcNodes[i].setAttribute('d', arcPath(radiusOf(i), phases[i], aperture()));
+    for (let i = 0; i < COUNT; i += 1) arcNodes[i].setAttribute('d', arcPath(radiusOf(i), phases[i], halfAngle));
     const x = CENTER + current.x * ORDER_RADIUS;
     const y = CENTER - current.y * ORDER_RADIUS;
     orderLine.setAttribute('d', `M${CENTER} ${CENTER}L${x} ${y}`);
@@ -202,7 +205,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const [sx, sy] = point(radius, phase);
       selectionLine.setAttribute('d', `M${point(radius - 10, phase)}L${point(radius + 10, phase)}`);
       selectionOrbit.setAttribute("r", radius);
-      const selectedPath = arcPath(radius, phase, aperture());
+      const selectedPath = arcPath(radius, phase, halfAngle);
       selectionRail.setAttribute('d', selectedPath);
       selectionArc.setAttribute('d', selectedPath);
       selectionDot.setAttribute('cx', sx);
@@ -269,7 +272,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function hitRing(position) {
     const theta = phaseOf(position.x, position.y);
     const scale = Math.hypot(plate.getScreenCTM().a, plate.getScreenCTM().b);
-    const halfAngle = aperture();
     const pick = parseFloat(getComputedStyle(plate).getPropertyValue('--cr-pick-distance'));
     let best = -1;
     let bestDistance = pick;
@@ -370,10 +372,24 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   });
 
   function presentArtwork() {
-    plate.setAttribute('viewBox', isLegacy() ? '0 0 600 600' : '28 28 544 544');
-    plate.querySelector('.cr-film').setAttribute('r', isLegacy() ? 275 : 259);
-    plate.querySelector('.cr-ticks').innerHTML = isLegacy() ? ticksMarkup() : '';
-    plate.querySelector('.cr-tracks').innerHTML = isLegacy()
+    const artworkId = root.dataset.artwork || defaultArtwork;
+    const profile = opticalProfiles[artworkId];
+    const legacy = oldArt.has(artworkId);
+    halfAngle = legacy ? .105 : (apertures[artworkId] ?? 24) * Math.PI / 360;
+    const first = legacy ? OLD_FIRST_RING : FIRST_RING;
+    const bias = profile?.spacingBias ?? 0;
+    for (let i = 0; i < COUNT; i += 1) {
+      const fraction = i / (COUNT - 1);
+      // Radius identifies the oscillator. This mapping is fixed throughout playback.
+      radii[i] = first + (LAST_RING - first) * fraction * (1 - bias * (1 - fraction));
+    }
+    root.classList.toggle('cr-engraving', Boolean(profile));
+    if (profile) plate.style.setProperty('--cr-arc-line', profile.lineWidth);
+    else plate.style.removeProperty('--cr-arc-line');
+    plate.setAttribute('viewBox', legacy ? '0 0 600 600' : '28 28 544 544');
+    plate.querySelector('.cr-film').setAttribute('r', legacy ? 275 : 259);
+    plate.querySelector('.cr-ticks').innerHTML = legacy ? ticksMarkup() : '';
+    plate.querySelector('.cr-tracks').innerHTML = legacy
       ? Array.from({ length: COUNT }, (_, i) => `<circle cx="300" cy="300" r="${radiusOf(i)}"/>`).join('') : '';
     draw();
   }
