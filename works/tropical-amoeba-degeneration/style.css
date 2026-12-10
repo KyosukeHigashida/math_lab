@@ -1,0 +1,297 @@
+.tad-studio {
+  --tad-fill: #b56a47;
+  --tad-guide: #365f65;
+  --tad-probe: #365f65;
+  --tad-accent: #e3c999;
+  --tad-ink: #282e30;
+  --tad-light: #f1ede4;
+  color: var(--tad-ink);
+  background: transparent;
+  width: min(100%, 735px);
+  margin-inline: auto;
+}
+
+.tad-studio[data-palette="obsidian"] {
+  --tad-fill: #cf492d;
+  --tad-guide: #243c4c;
+  --tad-probe: #243c4c;
+  --tad-accent: #d2cdbe;
+  --tad-ink: #161b20;
+  --tad-light: #f2efe7;
+}
+
+.tad-studio[data-palette="botanical"] {
+  --tad-fill: #a8ad79;
+  --tad-guide: #414e3c;
+  --tad-probe: #414e3c;
+  --tad-accent: #c58d99;
+  --tad-ink: #343630;
+  --tad-light: #f1eddf;
+}
+
+.tad-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 114px;
+  align-items: center;
+  gap: 3px;
+  background: transparent;
+}
+
+.tad-chart, .tad-ring {
+  position: relative;
+  background: transparent;
+}
+
+.tad-chart svg, .tad-ring svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.tad-axes, .tad-ticks path {
+  fill: none;
+  stroke: var(--tad-ink);
+  stroke-opacity: .24;
+  stroke-width: 1;
+}
+
+.tad-ticks text, .tad-axis-label {
+  font: 13px/1 system-ui, sans-serif;
+  fill: var(--tad-ink);
+  opacity: .72;
+}
+
+.tad-axis-label {
+  font-style: italic;
+}
+
+.tad-band {
+  fill: var(--tad-fill);
+  fill-opacity: .76;
+}
+
+.tad-edge {
+  fill: none;
+  stroke: var(--tad-fill);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tad-limit {
+  fill: none;
+  stroke: var(--tad-guide);
+  stroke-width: 1.75;
+  stroke-dasharray: 4 3.5;
+  stroke-linecap: round;
+  visibility: hidden;
+}
+
+.tad-limit[data-shown] {
+  visibility: visible;
+}
+
+.tad-section, .tad-span, .tad-offscreen {
+  fill: none;
+  stroke: var(--tad-probe);
+}
+
+.tad-section {
+  stroke-width: 1;
+  stroke-opacity: .44;
+}
+
+.tad-span {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.tad-offscreen {
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.tad-probe {
+  fill: var(--tad-accent);
+  stroke: var(--tad-probe);
+  stroke-width: 1.8;
+}
+
+.tad-probe[data-hidden] {
+  visibility: hidden;
+}
+
+.tad-phase {
+  text-align: center;
+  color: var(--tad-ink);
+}
+
+.tad-ring-title {
+  display: block;
+  margin-top: -3px;
+  font: .79rem/1.35 system-ui, sans-serif;
+}
+
+.tad-orbit, .tad-ring-axis, .tad-hand {
+  fill: none;
+  stroke: var(--tad-probe);
+}
+
+.tad-orbit, .tad-ring-axis {
+  stroke-width: 1;
+  stroke-opacity: .5;
+}
+
+.tad-hand {
+  stroke-width: 1.4;
+}
+
+.tad-real {
+  fill: var(--tad-probe);
+  opacity: .54;
+}
+
+.tad-dial-point {
+  fill: var(--tad-accent);
+  stroke: var(--tad-probe);
+  stroke-width: 1.6;
+}
+
+.tad-chart [data-x], .tad-ring [data-angle] {
+  position: absolute;
+  z-index: 1;
+  touch-action: none;
+}
+
+.tad-chart [data-x] {
+  top: 3.14%;
+  right: 4.18%;
+  bottom: 3.38%;
+  left: 7.98%;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.tad-ring [data-angle] {
+  inset: 7%;
+  border-radius: 50%;
+  cursor: grab;
+}
+
+.tad-ring [data-angle]:active {
+  cursor: grabbing;
+}
+
+.tad-studio :is([role="slider"], button, select, input):focus-visible {
+  outline: 2px solid var(--tad-probe);
+  outline-offset: 2px;
+}
+
+.tad-tools, .tad-buttons, .tad-temp {
+  display: flex;
+  align-items: center;
+}
+
+.tad-tools {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 16px;
+  row-gap: 3px;
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  padding: 4px 0 2px;
+}
+
+.tad-temp, .tad-buttons {
+  gap: 5px;
+}
+
+.tad-temp {
+  flex: 1 1 170px;
+  min-height: 33px;
+  white-space: nowrap;
+  font: .82rem/1 system-ui, sans-serif;
+}
+
+.tad-temp input {
+  min-width: 55px;
+  width: min(112px, 100%);
+  margin: 0;
+  accent-color: var(--tad-probe);
+  cursor: pointer;
+}
+
+.tad-temp output {
+  display: inline-block;
+  width: 4.6ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tad-tools button, .tad-tools select {
+  border: 1px solid transparent;
+  border-radius: 3px;
+  color: inherit;
+  background: transparent;
+  padding: 4px 8px;
+  min-height: 33px;
+  white-space: nowrap;
+  font: .82rem/1.2 system-ui, sans-serif;
+}
+
+.tad-tools button[data-cool] {
+  min-width: 70px;
+}
+
+.tad-tools button:hover, .tad-tools select:hover {
+  border-color: var(--tad-probe);
+}
+
+.tad-tools button[data-compare][aria-pressed="true"] {
+  background-color: var(--tad-ink);
+  color: var(--tad-light);
+}
+
+.tad-palette {
+  white-space: nowrap;
+  font: .74rem/1 system-ui, sans-serif;
+}
+
+.tad-tools select {
+  padding-inline: 4px;
+}
+
+@media (max-width: 545px) {
+  .tad-stage {
+    grid-template-columns: minmax(0, 1fr) 58px;
+    gap: 0;
+  }
+  .tad-ticks text, .tad-axis-label {
+    font-size: 19px;
+  }
+  .tad-ring-title {
+    font-size: .69rem;
+  }
+  .tad-tools button, .tad-tools select {
+    padding-inline: 5px;
+    font-size: .72rem;
+  }
+  .tad-tools button[data-cool] {
+    min-width: 55px;
+  }
+  .tad-buttons {
+    gap: 2px;
+  }
+}
+
+@media (max-width: 350px) {
+  .tad-buttons {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .tad-tools button, .tad-tools select {
+    padding-inline: 3px;
+  }
+  .tad-tools button[data-cool] {
+    min-width: 46px;
+  }
+}
