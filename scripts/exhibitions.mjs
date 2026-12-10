@@ -10,6 +10,10 @@ export const exhibitions = new Map([
   ['propositional-logic', {
     title: '命題論理',
     description: '命題が成り立つ世界を眺める。証明を組み立て、ほどいてみる。命題同士の関係から、新しい形を見つける。論理という一つの数学を、四つの異なる視点から探索します。'
+  }],
+  ['fourier-analysis', {
+    title: 'Fourier ― 移動、対称性、スペクトル',
+    description: '矢印の列をずらし、回して重ねる。円周に点を足し、その円周を開いていく。四つの作品で、移動と波のかたちの関係をたどります。'
   }]
 ]);
 
