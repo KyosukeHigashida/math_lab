@@ -107,7 +107,7 @@ function cardPreview(work, prefix) {
 }
 
 function exhibitionCard(group) {
-  const representative = group.members[0];
+  const representative = group.members.find(work => work.id === group.representative) ?? group.members[0];
   return `<li data-exhibition-card="${group.id}">
     <a class="work-card exhibition-card" href="exhibitions/${group.id}/">
       ${cardPreview(representative, "")}
