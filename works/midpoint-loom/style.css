@@ -10,7 +10,7 @@
 .midpoint-loom [data-moving] { pointer-events: none; }
 .midpoint-loom [data-moving] circle { fill: var(--vertex); }
 .midpoint-loom .loom-center { stroke: #395253; stroke-width: 2; pointer-events: none; }
-.midpoint-loom .loom-state { color: #375b53; text-align: center; min-height: 2.6em; margin: .65rem 0 0; font-size: .9rem; }
+.midpoint-loom .loom-state { color: #375b53; text-align: center; min-block-size: 2lh; margin: .65rem 0 0; font-size: .9rem; }
 .midpoint-loom .loom-controls { display: flex; flex-wrap: wrap; gap: .65rem 1rem; align-items: center; justify-content: center; }
 .midpoint-loom .loom-controls :is(button,select) { font: inherit; min-height: 42px; padding: .4rem .7rem; border-radius: .45rem; color: #234641; border: 1px solid #86a39a; background: #f7faf6; }
 .midpoint-loom .loom-controls [data-play] { background: #31584d; color: #fff; }

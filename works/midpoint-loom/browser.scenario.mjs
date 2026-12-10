@@ -34,7 +34,7 @@ export default async function ({ page, work, assert, width, browserName }) {
   assert.equal(await point.getAttribute('data-active'), 'true');
   const edited = await center.getAttribute('transform');
   await work.locator('[name=speed]').selectOption('350');
-  await observePlayback(work, ['[data-play]', '[data-reset]']);
+  await observePlayback(work, ['[data-play]', '[data-reset]'], ['.loom-state', '.loom-comparison']);
   await work.locator('[data-play]').click();
   await page.waitForFunction(() => Number(document.querySelector('[data-example]').dataset.result) >= 2);
   await work.locator('[data-play]').click();
