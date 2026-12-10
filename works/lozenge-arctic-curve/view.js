@@ -37,7 +37,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
         aria-label="六角形を敷き詰めた菱形。触れるか、矢印キーで観察窓を動かします。"></canvas>
       <figcaption class="arctic-caption">
         <span data-identification></span>
-        <output aria-live="polite" data-local>観察窓を置く</output>
+        <div class="arctic-window"><span aria-hidden="true">窓の枚数</span><output aria-live="polite" data-local>—</output></div>
       </figcaption>
     </figure>
     <div class="arctic-controls">
@@ -45,7 +45,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
       <label class="arctic-select"><span>一辺</span><select data-size aria-label="一辺の菱形の枚数">
         <option value="12">12</option><option value="24">24</option><option value="32" selected>32</option>
         <option value="44">44</option></select></label>
-      <label class="arctic-select"><span>地色</span><select data-palette aria-label="配色">
+      <label class="arctic-select"><span>配色</span><select data-palette aria-label="配色">
         <option>Mineral</option><option>Obsidian</option><option>Botanical</option></select></label>
       <button type="button" data-reset data-control="quiet">リセット</button>
     </div>
@@ -92,7 +92,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     context.clearRect(0,0,canvas.width,canvas.height);
     context.drawImage(backing,0,0);
     if (!probe) {
-      local.textContent = '観察窓を置く';
+      local.textContent = '—';
       local.removeAttribute('aria-label');
       return;
     }
@@ -190,7 +190,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
       const {size,seed,horizon,heights} = data;
       state = {size,seed,horizon,heights,tiles:surface(heights,size)};
       if(probe && !touchesHex(probe,size)) probe = [0,0];
-      status.textContent = `種 ${seed} · 合流を確認`;
+      status.textContent = `種 ${seed} · 平衡標本（合流済み）`;
       redraw();
     };
     instance.onerror = () => {
@@ -252,13 +252,13 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     input.value = initial.seed;
     palette.value = 'Mineral';
     size.value = initial.size;
-    status.textContent = `種 ${state.seed} · 合流を確認`;
+    status.textContent = `種 ${state.seed} · 平衡標本（合流済み）`;
     redraw();
   },{signal});
 
   const observer = new ResizeObserver(redraw);
   observer.observe(canvas);
-  status.textContent = `種 ${state.seed} · 合流を確認`;
+  status.textContent = `種 ${state.seed} · 平衡標本（合流済み）`;
   redraw();
   root.dataset.ready = 'true';
   return { destroy() {

@@ -35,6 +35,7 @@
   color: var(--arctic-muted);
 }
 
+.arctic .arctic-window,
 .arctic [data-local] {
   display: flex;
   gap: .55rem;
@@ -120,6 +121,10 @@
 }
 
 @media (max-width: 430px) {
+  .arctic .arctic-window {
+    gap: .28rem;
+  }
+
   .arctic .arctic-controls {
     column-gap: .4rem;
   }
