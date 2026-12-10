@@ -99,7 +99,12 @@
   display: grid;
   gap: 1.05rem;
   min-width: 0;
+  grid-template-areas: "readings" "record" "transport" "settings";
 }
+.cr .cr-readings { grid-area: readings; }
+.cr .cr-transport { grid-area: transport; }
+.cr .cr-settings { grid-area: settings; }
+.cr .cr-record { grid-area: record; }
 .cr .cr-readings {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -188,10 +193,6 @@
     width: 100%;
     margin-inline: auto;
   }
-  .cr .cr-readings { grid-area: readings; }
-  .cr .cr-transport { grid-area: transport; }
-  .cr .cr-settings { grid-area: settings; }
-  .cr .cr-record { grid-area: record; }
 }
 
 .cr .cr-mean-mini, .cr [data-selection-orbit] { display:none; }
@@ -223,4 +224,60 @@
   .cr:not([data-artwork="negative"], [data-artwork="soft-silver"]) .cr-readings div + div {
     border-inline-start:0;border-block-start:1px solid var(--cr-panel-rule);padding-inline-start:.5rem;
   }
+}
+
+/* The plate is the exhibition object. Controls and observation stay on its lower edge. */
+.cr.cr-engraving:not([data-artwork="negative"], [data-artwork="soft-silver"]) .cr-display {
+  grid-template-columns: minmax(0, 1fr);
+  gap: .65rem;
+}
+.cr.cr-engraving .cr-disc {
+  width: min(100%, clamp(30rem, 70svh, 43rem));
+  margin-inline: auto;
+}
+.cr.cr-engraving .cr-disc figcaption { display: none; }
+.cr.cr-engraving .cr-console {
+  width: min(100%, 40rem);
+  margin-inline: auto;
+  gap: .35rem 1.25rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-areas: "transport settings" "readings record";
+  align-items: center;
+}
+.cr.cr-engraving .cr-transport button {
+  white-space: nowrap;
+}
+.cr.cr-engraving .cr-settings label { font-size: .76rem; }
+.cr.cr-engraving .cr-settings input { min-height: 30px; }
+.cr.cr-engraving .cr-readings {
+  grid-template-columns: 1fr 1fr;
+  border-block: 0;
+}
+.cr.cr-engraving .cr-readings div {
+  padding: .45rem .25rem;
+  min-width: 0;
+  font-size: .73rem;
+}
+.cr.cr-engraving .cr-readings div + div {
+  border-block-start: 0;
+  border-inline-start: 1px solid var(--cr-panel-rule);
+  padding-inline-start: .45rem;
+}
+.cr.cr-engraving .cr-readings output { font-size: 1.02rem; letter-spacing: 0; }
+.cr.cr-engraving .cr-mean-mini {
+  width: 1.25rem;
+  height: 1.25rem;
+  bottom: .4rem;
+}
+.cr.cr-engraving .cr-record { color: var(--cr-secondary); }
+.cr.cr-engraving .cr-record figcaption { font-size: .72rem; }
+.cr.cr-engraving .cr-record svg { max-height: 4.2rem; }
+.cr.cr-engraving [data-selection-arc] { stroke-width: 4.1; }
+@media (max-width: 700px) {
+  .cr.cr-engraving .cr-console {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "transport" "settings" "readings" "record";
+    gap: .4rem;
+  }
+  .cr.cr-engraving .cr-settings input { min-height: 44px; }
 }
