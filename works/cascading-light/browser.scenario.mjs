@@ -1,0 +1,152 @@
+import { checkWorkBackground } from "../../tests/work-background.mjs";
+
+export default async function ({ page, work, assert, width, browserName, baseURL }) {
+  const board = work.locator(".cl-board");
+  const play = work.locator(".cl-play");
+  const step = work.getByRole("button", { name: "一手", exact: true });
+  const phase = () => work.getAttribute("data-phase");
+  const active = () => work.getAttribute("data-active");
+  const initial = () => work.getAttribute("data-origins");
+  const round = () => work.getAttribute("data-round");
+  const node = id => work.locator(`[data-node="${id}"]`);
+  const awaitPhase = value => page.waitForSelector(`[data-example="cascading-light"][data-phase="${value}"]`);
+  const box = () => board.evaluate(element => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    return [x, y, width, height, scrollY];
+  });
+
+  assert.equal(await active(), "6");
+  assert.equal(await round(), "0");
+  await checkWorkBackground(work);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await step.scrollIntoViewIfNeeded();
+  const before = await box();
+  await step.click();
+  await awaitPhase("transmission");
+  assert.equal(await active(), "6", "transmitted wave has not changed the discrete state");
+  assert(await work.locator(".cl-pulse").count() > 0);
+  assert.deepEqual(await box(), before);
+  await awaitPhase("judgment");
+  assert.equal(await active(), "6", "judgment is based on the old set");
+  assert.equal(await work.locator(".is-candidate").count(), 5);
+  assert.deepEqual(await box(), before);
+  await awaitPhase("idle");
+  assert.equal(await active(), "11");
+  assert.equal(await round(), "1");
+  assert.deepEqual(await box(), before);
+
+  const focus = node(4);
+  await focus.focus();
+  const previous = await focus.getAttribute("transform");
+  await focus.press("Alt+ArrowDown");
+  assert.notEqual(await focus.getAttribute("transform"), previous);
+  assert.equal(await active(), "11", "position only");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await play.click();
+  await awaitPhase("stable");
+  assert.equal(await active(), "64");
+  assert(await step.isDisabled());
+
+  const seeds = work.getByLabel("発端の例");
+  await seeds.selectOption("small");
+  assert.equal(await phase(), "idle");
+  assert.equal(await active(), "6");
+  const advanceToStable = async expected => {
+    for (let i = 0; i < 20 && await phase() !== "stable"; i++) await step.click();
+    assert.equal(await phase(), "stable");
+    assert.equal(await active(), expected);
+  };
+  await advanceToStable("16");
+  await seeds.selectOption("spread");
+  await work.getByRole("button", { name: "群を結ぶ橋" }).click();
+  await advanceToStable("16");
+
+  // Pointer drag keeps the stage in the same mathematical state.
+  await node(0).scrollIntoViewIfNeeded();
+  const origin = await node(0).evaluate(glyph => {
+    const point = new DOMPoint().matrixTransform(glyph.getScreenCTM());
+    return { x: point.x, y: point.y };
+  });
+  const geometry = await node(0).getAttribute("transform");
+  await page.mouse.move(origin.x, origin.y);
+  await page.mouse.down();
+  await page.mouse.move(origin.x + 12, origin.y + 12, { steps: 4 });
+  await page.mouse.up();
+  assert.notEqual(await node(0).getAttribute("transform"), geometry);
+  assert.equal(await active(), "16");
+
+  const edge = work.getByRole("button", { name: "導線を編集" });
+  await edge.click();
+  await node(0).press("Enter");
+  const wireCount = await work.locator(".cl-wire").count();
+  await node(16).focus();
+  await node(16).press("Enter");
+  assert.equal(await work.locator(".cl-wire").count(), wireCount + 1);
+  assert.equal(await active(), "6");
+  assert.equal(await round(), "0");
+  await edge.click();
+
+  const threshold = work.getByRole("slider", { name: "点灯の閾値" });
+  await threshold.press("End");
+  assert.equal(await threshold.getAttribute("aria-valuetext"), "100%");
+  await step.click();
+  assert.notEqual(await active(), "64");
+  await threshold.press("Home");
+  for (let i = 0; i < 25; i++) await threshold.press("ArrowRight");
+  assert.equal(await threshold.getAttribute("aria-valuetext"), "30%");
+
+  await work.getByLabel("導線", { exact: true }).selectOption("random");
+  assert(await work.getByRole("button", { name: "群を結ぶ橋" }).isDisabled());
+  await seeds.selectOption("empty");
+  await step.click();
+  assert.equal(await phase(), "stable");
+  assert.equal(await active(), "0");
+  const startingNode = node(4);
+  const oldCount = await initial();
+  await startingNode.focus();
+  await startingNode.press("Enter");
+  assert.notEqual(await initial(), oldCount);
+
+  await work.getByLabel("導線", { exact: true }).selectOption("communities");
+  await work.getByRole("button", { name: "最初に戻す" }).click();
+  await checkWorkBackground(work);
+  if (width === 390 && browserName === "chromium") {
+    const viewport = page.viewportSize();
+    await page.setViewportSize({ ...viewport, width: 320 });
+    const touch = await page.context().newCDPSession(page);
+    await node(0).scrollIntoViewIfNeeded();
+    const center = await node(0).evaluate(glyph => {
+      const point = new DOMPoint().matrixTransform(glyph.getScreenCTM());
+      return { x: point.x, y: point.y };
+    });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [center] });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await touch.detach();
+    assert.equal(await initial(), "5");
+    await page.setViewportSize(viewport);
+    await work.getByLabel("発端の例").selectOption("spread");
+  }
+
+  const compare = await page.context().browser().newPage({ viewport: page.viewportSize(), reducedMotion: "reduce" });
+  try {
+    await compare.goto(baseURL + "works/cascading-light/compare/");
+    const root = compare.locator("[data-example][data-ready=true]");
+    await root.waitFor();
+    await root.getByRole("button", { name: "一手", exact: true }).click();
+    const artBefore = await root.getAttribute("data-artwork");
+    const positionBefore = await root.locator('[data-node="0"]').getAttribute("transform");
+    const countBefore = await root.getAttribute("data-active");
+    const color = () => root.locator(".is-active .cl-face").first().evaluate(element => getComputedStyle(element).fill);
+    const colorBefore = await color();
+    await compare.locator("[data-art-comparison] select").selectOption("mineral-inversion");
+    assert.equal(artBefore, "mineral-light");
+    assert.equal(await root.getAttribute("data-artwork"), "mineral-inversion");
+    assert.notEqual(await color(), colorBefore);
+    assert.equal(await root.getAttribute("data-round"), "1");
+    assert.equal(await root.getAttribute("data-active"), countBefore);
+    assert.equal(await root.locator('[data-node="0"]').getAttribute("transform"), positionBefore);
+  } finally {
+    await compare.close();
+  }
+}
