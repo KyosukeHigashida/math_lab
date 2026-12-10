@@ -6,10 +6,10 @@ export const initial = Array.from({length:columns*rows},(_,id)=>({id,red:id!==14
 // The plus and minus markers divide the original sentence into its selectable
 // scope and predicate. The natural-language scope can surround the predicate.
 export const sentences = [
-  { words:['すべて','赤い',''], limited:['範囲の中はすべて','赤い',''], symbol:'\\forall x', body:'R(x)', all:true, red:true },
-  { words:['','赤い','ものがある'], limited:['範囲の中に','赤い','ものがある'], symbol:'\\exists x', body:'R(x)', all:false, red:true },
-  { words:['','赤くない','ものがある'], limited:['範囲の中に','赤くない','ものがある'], symbol:'\\exists x', body:'\\neg R(x)', all:false, red:false },
-  { words:['すべてが','赤い','わけではない'], limited:['範囲の中がすべて','赤い','わけではない'], symbol:'\\neg\\forall x', body:'R(x)', all:true, red:true, negate:true },
+  { words:['すべて','赤い',''], limited:['範囲内はすべて','赤い',''], symbol:'\\forall x', body:'R(x)', all:true, red:true },
+  { words:['','赤い','ものがある'], limited:['範囲に','赤い','ものがある'], symbol:'\\exists x', body:'R(x)', all:false, red:true },
+  { words:['','赤くない','ものがある'], limited:['範囲に','赤くない','ものがある'], symbol:'\\exists x', body:'\\neg R(x)', all:false, red:false },
+  { words:['すべてが','赤い','わけではない'], limited:['範囲内がすべて','赤い','わけではない'], symbol:'\\neg\\forall x', body:'R(x)', all:true, red:true, negate:true },
 ];
 
 export function moveCorner(bounds,corner,x,y) {

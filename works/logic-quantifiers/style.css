@@ -26,7 +26,10 @@
   gap: .05rem .65rem;
   font-size: .8rem;
 }
-.qn-tools { margin-block-end: .75rem; }
+.qn-settings { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:.25rem; margin-block:.55rem; }
+.qn-mode-action { display:grid; width:9.8em; }
+.qn-mode-action > button { grid-area:1/1; justify-self:start; }
+.qn-mode-guide { margin:0 0 .48rem; color:var(--muted); font-size:.82rem; line-height:1.45; }
 .qn-tools label,.qn-notation label { display: flex; align-items: center; gap: .35rem; }
 .qn select { min-block-size: 2rem; border: 1px solid var(--qn-line); padding: .1rem .3rem; }
 .qn-quiet,.qn-search { padding: .1rem .3rem; min-block-size: 2.35rem; }
@@ -227,4 +230,20 @@
   .qn-tools label > span { display: none; }
   .qn-line { --qn-verdict-width: 2.1rem; }
   .qn-bullet { left: .8rem; }
+}
+
+@media(max-width:360px) {
+  .qn-field button { aspect-ratio: 1.22; }
+  .qn-observation { margin-block: .2rem .24rem; }
+  .qn-reading ul { margin-block: .2rem; }
+}
+
+@media(max-width:420px) {
+  .qn-line[data-line="3"] .qn-natural {
+    display:flex;
+    flex-wrap:wrap;
+    align-content:center;
+    justify-content:center;
+    min-block-size:4rem;
+  }
 }

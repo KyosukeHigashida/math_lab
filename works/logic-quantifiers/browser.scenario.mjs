@@ -101,6 +101,7 @@ export default async function ({page,work,assert,settle,checkBackground,width,br
 
   await reset.click();
   await limit.selectOption('boundary');
+  assert.match(await page.locator('.work-action').textContent(),/枠の角をドラッグ/);
   await work.locator('[data-empty]').click();
   assert.deepEqual(await truth(),['真','偽','偽','偽']);
   assert.equal(await inside(),0);
@@ -120,6 +121,8 @@ export default async function ({page,work,assert,settle,checkBackground,width,br
   assert.deepEqual(await truth(),['偽','偽','真','真']);
   assert.equal(await inside(),1);
   assert.notEqual(await cell(14).getAttribute('data-mark'),'outside');
+  assert.match(await cell(14).getAttribute('aria-label'),/範囲内/);
+  assert.match(await cell(13).getAttribute('aria-label'),/範囲外/);
 
   if (width===1360) {
     await reset.click();
@@ -172,6 +175,31 @@ export default async function ({page,work,assert,settle,checkBackground,width,br
     }
     assert.equal(await inside(),6);
     await checkBackground();
+    await limit.selectOption('all');
+    await notation.selectOption('words');
+    await reset.click();
+    await page.setViewportSize({width:320,height:568});
+    await page.evaluate(()=>scrollTo(0,0));
+    const firstLook=await work.evaluate(root=>[root.querySelector('[data-cell="14"]'),...root.querySelectorAll('[data-verdict]')].slice(0,3)
+      .map(node=>node.getBoundingClientRect().bottom<=innerHeight+1));
+    assert(firstLook.every(Boolean),'the initial exception and first two verdicts fit the 320×568 first view');
+    const footprint=()=>page.evaluate(()=>[...document.querySelectorAll(
+      '.work-action,.qn-field,.qn-observation,.qn-verdict,.qn-settings,.work-interpretation',
+    )].flatMap(node=>{
+      const {x,y,width,height}=node.getBoundingClientRect();
+      return [x+scrollX,y+scrollY,width,height];
+    }));
+    for(const view of ['words','both','math']){
+      await notation.selectOption(view);
+      await limit.selectOption('all');
+      await page.evaluate(()=>SiteMath.render());
+      const base=await footprint();
+      for(const mode of ['boundary','subset']){
+        await limit.selectOption(mode);
+        await page.evaluate(()=>SiteMath.render());
+        assert((await footprint()).every((n,i)=>Math.abs(n-base[i])<=1),`fixed 320px footprint: ${view} / ${mode}`);
+      }
+    }
     await setWidth();
   }
 }

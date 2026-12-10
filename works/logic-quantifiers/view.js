@@ -11,18 +11,7 @@ function markup() {
     `<button type="button" class="qn-phrase" data-part="${part}" ${text?'':'hidden'}>${text}</button>`;
   return `<section class="qn" data-mode="all" data-notation="words">
     <div class="qn-plate">
-      <div class="qn-tools">
-        <label><span>色片の見方</span>
-          <select data-limit aria-label="色片の見方">
-            <option value="all">色を変える</option>
-            <option value="boundary">境界で囲う</option>
-            <option value="subset">一枚ずつ範囲を選ぶ</option>
-          </select>
-        </label>
-        <button type="button" class="qn-quiet" data-mirror>赤と青を入れ替える</button>
-        <button type="button" class="qn-quiet" data-empty hidden>範囲を空に</button>
-        <button type="button" class="qn-quiet" data-reset>初めから</button>
-      </div>
+      <p class="qn-mode-guide" data-mode-guide hidden></p>
       <div class="qn-stage">
         <div class="qn-field" aria-label="24枚の色片">
           ${initial.map(({id})=>`<button type="button" data-cell="${id}">
@@ -42,10 +31,6 @@ function markup() {
       </div>
     </div>
     <section class="qn-reading" aria-label="四つの文">
-      <div class="qn-notation"><label>表示 <select data-view>
-        <option value="words">ことば</option><option value="both">対照</option>
-        <option value="math">論理式</option>
-      </select></label></div>
       <ul>
         ${sentences.map(({words},i)=>`<li class="qn-line" data-line="${i}">
           <span class="qn-bullet" aria-hidden="true"></span>
@@ -60,6 +45,26 @@ function markup() {
           <output class="qn-verdict" data-verdict></output>
         </li>`).join('')}
       </ul>
+      <div class="qn-settings">
+      <div class="qn-tools">
+        <label><span>色片の見方</span>
+          <select data-limit aria-label="色片の見方">
+            <option value="all">色を変える</option>
+            <option value="boundary">境界で囲う</option>
+            <option value="subset">一枚ずつ範囲を選ぶ</option>
+          </select>
+        </label>
+        <div class="qn-mode-action">
+          <button type="button" class="qn-quiet" data-mirror>赤と青を入れ替える</button>
+          <button type="button" class="qn-quiet" data-empty hidden>範囲を空に</button>
+        </div>
+        <button type="button" class="qn-quiet" data-reset>初めから</button>
+      </div>
+      <div class="qn-notation"><label>表示 <select data-view>
+        <option value="words">ことば</option><option value="both">対照</option>
+        <option value="math">論理式</option>
+      </select></label></div>
+      </div>
       <details><summary>記号と輪郭の見方</summary>
         <p><span data-tex="\\forall"></span> はすべて、<span data-tex="\\exists"></span> は少なくとも一つ。
           <span data-tex="R(x)"></span> は赤い、<span data-tex="D(x)"></span> は選んだ範囲に入る、
@@ -83,6 +88,10 @@ export async function mount(root,{math=window.SiteMath}={}) {
   const studio=root.querySelector('.qn');
   const stage=root.querySelector('.qn-stage');
   const field=root.querySelector('.qn-field');
+  const sibling=root.previousElementSibling;
+  const guide=sibling?.matches('.work-action')?sibling:q('mode-guide');
+  const originalGuide=guide.textContent;
+  guide.hidden=false;
   const cells=[...field.querySelectorAll('[data-cell]')];
   const lines=[...root.querySelectorAll('[data-line]')];
   const grips=[...root.querySelectorAll('[data-corner]')];
@@ -109,7 +118,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
       cell.dataset.red=String(object.red);
       cell.dataset.mark=mark;
       cell.dataset.assigned=String(part==='property'&&focused?.id===object.id);
-      cell.setAttribute('aria-label',`${object.id+1}枚目、${object.red?'赤':'青'}${included?'':'、範囲外'}`);
+      cell.setAttribute('aria-label',`${object.id+1}枚目、${object.red?'赤':'青'}${mode==='all'?'':included?'、範囲内':'、範囲外'}`);
       if(mode==='subset')setPress(cell,included);
       else if(mode==='all')setPress(cell,object.red);
       else cell.removeAttribute('aria-pressed');
@@ -141,6 +150,8 @@ export async function mount(root,{math=window.SiteMath}={}) {
   function drawBounds() {
     studio.dataset.mode=mode;
     const active=mode==='boundary';
+    setText(guide,active?'枠の角をドラッグ。矢印キーでも動く。'
+      :mode==='subset'?'色片を押して範囲への出入りを選ぶ。':'色片を押して、図と文を見比べる。');
     q('region').hidden=!active;
     q('mirror').hidden=mode!=='all';
     q('empty').hidden=mode==='all';
@@ -350,6 +361,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
     cancelSearch();
     resize.disconnect();
     events.abort();
+    setText(guide,originalGuide);
     root.replaceChildren();
     delete root.dataset.ready;
   }};
