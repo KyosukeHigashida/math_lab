@@ -12,7 +12,7 @@ export function mountStudio(root,{math,events,reveal}) {
   studio.className="lb-studio";
   studio.innerHTML=`<nav class="lbs-tabs" aria-label="実験の段階">${titles.map((title,i)=>
     `<button type="button" data-stage="${i}" aria-pressed="${i===0}">${title}</button>`).join("")}</nav>
-    ${[titleRow(1,"観察","observed-area"),weightMarkup(),freeMarkup(),proofMarkup(),boundaryMarkup()].map((markup,i)=>
+    ${[titleRow(1,"観察","observed-area")+'<p class="lbs-support lbs-instruction">格子点だけで面積を測れるか調べます。頂点を横に動かし、面積と、内側・輪郭の二種類の点の数を見比べてください。</p>',weightMarkup(),freeMarkup(),proofMarkup(),boundaryMarkup()].map((markup,i)=>
       `<section class="lbs-panel" data-panel="${i}" aria-label="${titles[i]}" ${i ? "hidden" : ""}>${markup}</section>`).join("")}`;
   root.prepend(studio);
   const panel=n=>studio.querySelector(`[data-panel="${n}"]`);

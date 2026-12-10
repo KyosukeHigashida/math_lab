@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BASE, LIMITS, START, measureTriangle, snapApex } from "./model.js";
+import { BASE, FREE_GRID, LEMMA_RANGES, LIMITS, OBSERVATION_GRID, START, gridPoints, measureTriangle, snapApex, snapLemma } from "./model.js";
 
 const counts = apex => {
   const { area, interior, boundary } = measureTriangle(apex);
@@ -14,9 +14,12 @@ test("one horizontal move exchanges lattice points at constant area", () => {
   assert.equal(counts({ x: 5, y: 5 })[0], 15);
 });
 
-test("independent edge gcd and Pick's theorem match all 45 playable states", () => {
+test("independent edge gcd and Pick's theorem match all 55 playable states (including all prior 45)", () => {
   const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
   const [left, right] = BASE;
+  assert.equal((LIMITS.right-LIMITS.left+1)*(LIMITS.top-LIMITS.bottom+1),55);
+  assert.equal(LIMITS.right,OBSERVATION_GRID.width);
+  assert.equal(LIMITS.top,OBSERVATION_GRID.height);
   for (let x = LIMITS.left; x <= LIMITS.right; x++) {
     for (let y = LIMITS.bottom; y <= LIMITS.top; y++) {
       const [area, interior, boundary] = counts({ x, y });
@@ -28,8 +31,8 @@ test("independent edge gcd and Pick's theorem match all 45 playable states", () 
 
 test("snapping cannot create a degenerate triangle", () => {
   assert.deepEqual(snapApex(4.7, 3.1), { x: 5, y: 3 });
-  assert.deepEqual(snapApex(-10, -1), { x: 1, y: 1 });
-  assert.deepEqual(snapApex(22, 18), { x: 9, y: 5 });
+  assert.deepEqual(snapApex(-10, -1), { x: 0, y: 1 });
+  assert.deepEqual(snapApex(22, 18), { x: 10, y: 5 });
 });
 
 import {
@@ -331,4 +334,30 @@ test("auto refinements and reversible shorter diagonals keep every primitive fac
     assert(faces.every(face=>Math.abs(cross(...face))===1));
   }
   assert(count>0);
+});
+
+
+test("the free grid and primitive partitions include every point of the sixth row", () => {
+  const rectangle=[{x:0,y:0},{x:FREE_GRID.width,y:0},{x:FREE_GRID.width,y:FREE_GRID.height},{x:0,y:FREE_GRID.height}];
+  assert.deepEqual(moveVertex(outlines.triangle,2,{x:0,y:FREE_GRID.height})[2],{x:0,y:6});
+  assert.equal(measurePolygon(rectangle).points.length,gridPoints(FREE_GRID).length);
+  const mesh=triangulate(rectangle), stats=meshStatistics(mesh);
+  assert.equal(mesh.length,120);
+  assert.equal(stats.vertices.length,77);
+  assert.equal(stats.chi,1);
+  assert(mesh.every(face=>Math.abs(cross(...face))===1));
+});
+
+test("both lemma scales admit the complete visible lattice, including every corner and negative determinant", () => {
+  const v={x:1,y:0};
+  for(const radius of LEMMA_RANGES) {
+    for(const p of gridPoints({width:radius*2,height:radius*2})) {
+      const u={x:p.x-radius,y:p.y-radius};
+      assert.deepEqual(snapLemma(u,radius),u);
+      const q=parallelogram({u,v});
+      assert.equal(q.determinant,Math.abs(u.y));
+      assert.equal(q.representatives.length,q.determinant);
+      assert.deepEqual(q.sum,{x:u.x+1,y:u.y});
+    }
+  }
 });

@@ -1,11 +1,13 @@
-export const board = { width: 396, height: 252, left: 18, bottom: 234, step:36 };
+import { FREE_GRID, gridPoints } from "../model.js";
+
+export const board = { width:36*(FREE_GRID.width+1), height:36*(FREE_GRID.height+1), left:18, bottom:18+36*FREE_GRID.height, step:36 };
 export const sx = x => board.left + board.step * x;
 export const sy = y => board.bottom - board.step * y;
 export const at = p => `${sx(p.x)},${sy(p.y)}`;
 export const vertices = face => face.map(at).join(" ");
 export const path = face => `M${face.map(at).join("L")}Z`;
-export const grid = Array.from({length:11},(_,x)=>`M${sx(x)} ${sy(0)}V${sy(6)}`).join("")
-  + Array.from({length:7},(_,y)=>`M${sx(0)} ${sy(y)}H${sx(10)}`).join("");
+export const grid = Array.from({length:FREE_GRID.width+1},(_,x)=>`M${sx(x)} ${sy(0)}V${sy(FREE_GRID.height)}`).join("")
+  + Array.from({length:FREE_GRID.height+1},(_,y)=>`M${sx(0)} ${sy(y)}H${sx(FREE_GRID.width)}`).join("");
 export const plot = (id,label) => `<svg data-lb-plot="${id}" viewBox="0 0 ${board.width} ${board.height}" role="img" aria-label="${label}"></svg>`;
 export const gridPath = `<path class="lbs-grid" d="${grid}"/>`;
 export const metricRow = (pairs, name) => `<dl class="lbs-metrics" aria-label="${name}">${pairs.map(([label,key])=>
@@ -21,7 +23,7 @@ export function coordinate(event, svg) {
   return new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());
 }
 
-export const lattice = Array.from({length:77},(_,i)=>({ x:i%11,y:Math.floor(i/11) }));
+export const lattice = gridPoints(FREE_GRID);
 
 export function attributes(node, values) {
   for (const [name,value] of Object.entries(values)) {

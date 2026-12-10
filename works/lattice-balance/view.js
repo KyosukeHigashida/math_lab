@@ -1,12 +1,14 @@
 import { mountStudio } from "./media/studio.js";
-import { BASE, GRID, LIMITS, START, measureTriangle, snapApex } from "./model.js";
+import { BASE, OBSERVATION_GRID, LIMITS, START, measureTriangle, snapApex, gridPoints } from "./model.js";
 import { crossSection } from "./media/geometry.js";
 
-const FRAME = { width: 536, height: 288, left: 48, bottom: 258, step: 44 };
+const FRAME = { width:96+44*OBSERVATION_GRID.width, height:68+44*OBSERVATION_GRID.height, left:48, bottom:38+44*OBSERVATION_GRID.height, step:44 };
 const xAt = x => FRAME.left + x * FRAME.step;
 const yAt = y => FRAME.bottom - y * FRAME.step;
-const guidePath = y => `M${xAt(0)} ${yAt(y)}H${xAt(GRID.width)}`;
-const maxWeight = (BASE[1].x - BASE[0].x) * LIMITS.top / 2 + 1;
+const guidePath = y => `M${xAt(0)} ${yAt(y)}H${xAt(OBSERVATION_GRID.width)}`;
+const measurements=gridPoints(OBSERVATION_GRID).filter(p=>p.y>=LIMITS.bottom).map(measureTriangle);
+const maxWeight=Math.max(...measurements.map(({interior,boundary,area})=>Math.max(interior+boundary/2,area+1)));
+const maxCount=Math.max(...measurements.map(({interior,boundary,area})=>Math.max(interior+boundary,area)));
 const pointList = measureTriangle(START).points;
 
 export async function mount(root, { math = window.SiteMath } = {}) {
@@ -14,14 +16,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <div class="lb-art">
       <div class="lb-stage" data-dragging="false">
         <svg class="lb-figure" viewBox="0 0 ${FRAME.width} ${FRAME.height}" aria-hidden="true">
-          <path class="lb-grid" d="${Array.from({ length: GRID.width + 1 }, (_, x) =>
-            `M${xAt(x)} ${yAt(0)}V${yAt(GRID.height)}`).join(" ")} ${Array.from({ length: GRID.height + 1 }, (_, y) => guidePath(y)).join(" ")}"/>
+          <path class="lb-grid" d="${Array.from({ length: OBSERVATION_GRID.width + 1 }, (_, x) =>
+            `M${xAt(x)} ${yAt(0)}V${yAt(OBSERVATION_GRID.height)}`).join(" ")} ${Array.from({ length: OBSERVATION_GRID.height + 1 }, (_, y) => guidePath(y)).join(" ")}"/>
           <path class="lb-guide"/>
           <polygon class="lb-previous"/>
           <polygon class="lb-triangle"/>
           <path class="lb-base" d="M${xAt(BASE[0].x)} ${yAt(0)}H${xAt(BASE[1].x)}"/>
+          <text class="lb-fixed-base" x="${xAt(5)}" y="${yAt(0)+22}" text-anchor="middle">固定した底辺</text>
           <g class="lb-points">${pointList.map(({ x, y, kind }) =>
-            `<circle class="lb-point" cx="${xAt(x)}" cy="${yAt(y)}" r="5.3" data-kind="${kind}"/>`).join("")}</g>
+            `<circle data-operable="${y>0}" class="lb-point" cx="${xAt(x)}" cy="${yAt(y)}" r="5.3" data-kind="${kind}"/>`).join("")}</g>
           <g class="lb-traces">${pointList.map(({ x,y })=>
             `<circle cx="${xAt(x)}" cy="${yAt(y)}" r="7"/>`).join("")}</g>
           <g class="lb-sections" visibility="hidden">
@@ -53,6 +56,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
           <button type="button" class="lb-reset" data-control="quiet">はじめに戻す</button>
           <span class="lb-live" role="status"></span>
         </div>
+        <details class="lbs-lesson-note"><summary>横に動かしても面積が同じなのはなぜ？</summary>
+          <p>底辺を固定すると、横に動かしても底辺から頂点までの高さは同じです。面積は底辺と高さを掛けて半分にするので変わりません。</p>
+          <p>「水平断面」を選ぶと、動かす前を破線、今の位置を実線で比べられます。同じ高さの切り口は、場所が横へずれても同じ長さです。底辺から頂点まで、どの高さでも長さが等しいので、二つの三角形の面積は等しくなります。</p>
+        </details>
       </div>
     </div>`;
 
@@ -112,6 +119,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     handle.style.top = `${100 * yAt(apex.y) / FRAME.height}%`;
     stage.dataset.x = apex.x;
     stage.dataset.y = apex.y;
+    handle.setAttribute("aria-description", `頂点の座標 ${apex.x}、${apex.y}。矢印キーでも移動できます。`);
     for (const [i, { kind }] of points.entries()) {
       if (pointMarks[i].dataset.kind !== kind) {
         traces[i].dataset.kind=pointMarks[i].dataset.kind;
@@ -122,7 +130,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     for (const output of outputs) output.value = measurement[output.dataset.reading];
     const discovered = measures.hasAttribute("data-discovered");
     for (const [key, value] of Object.entries({ area, boundary: boundary / (discovered ? 2 : 1), interior })) {
-      measures.style.setProperty(`--lb-${key}`, `${value * 100 / (discovered ? maxWeight : 26)}%`);
+      measures.style.setProperty(`--lb-${key}`, `${value * 100 / (discovered ? maxWeight : maxCount)}%`);
     }
     measures.style.setProperty("--lb-offset", `${100 / maxWeight}%`);
     const hero=find('[data-out="observed-area"]');

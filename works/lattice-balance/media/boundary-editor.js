@@ -1,5 +1,5 @@
 import {
-  boundaryGrid, componentCandidate, edgeCandidates, initialBoundary, maxInner, translatedCandidate, validBoundary,
+  boundaryGrid, boundaryIssue, componentCandidate, edgeCandidates, initialBoundary, maxInner, translatedCandidate, validBoundary,
   vertexCandidate, withVertex, withoutVertex,
 } from "./boundary-model.js";
 import { coordinate as svgCoordinate } from "./drawing.js";
@@ -192,9 +192,10 @@ export function setupBoundaryEditor({board,on,find,render,select,propose,ghost,c
       const original=from[action.loop].points[action.vertex];
       trial=vertexCandidate(from,action.loop,action.vertex,{x:original.x+dx,y:original.y+dy});
     }
-    if (!validBoundary(trial)) {
-      gesture.rejected=trial[action.loop].points;
-      ghost(gesture.rejected,true,true);
+    const issue=boundaryIssue(trial);
+    if (issue) {
+      gesture.rejected={points:trial[action.loop].points,issue};
+      ghost(gesture.rejected.points,true,true);
       return;
     }
     gesture.rejected=undefined;
@@ -215,11 +216,11 @@ export function setupBoundaryEditor({board,on,find,render,select,propose,ghost,c
     if(!moved) {touchAction(action);return;}
     lastTap=undefined;
     if (action.type==="vertex" || action.type==="edge" && action.loop>0) {
-      const message=rejected ? "接触・交差・退化を避け、直前の有効な輪郭を残しました。"
+      const message=rejected ? `${rejected.issue}直前の有効な輪郭を残しました。`
         : action.type==="vertex" ? "輪郭が変わりました。境界成分数と補正項は一定です。"
           : "内周を平行移動しました。格子点数・面積・補正項は一定です。";
       commit(draft,message);
-      if (rejected) ghost(rejected,true);
+      if (rejected) ghost(rejected.points,true);
     }
   }
   on(board,"pointerup",event=>finish(event,true));
@@ -258,7 +259,7 @@ export function setupBoundaryEditor({board,on,find,render,select,propose,ghost,c
         : vertexCandidate(committed(),loop,index,{x:point.x+x,y:point.y+y});
       if(!commit(trial,moving ? "内周を平行移動しました。" : "頂点を移動しました。補正項は一定です。")) {
         ghost(trial[loop].points,true);
-        announce("その配置には移動できません。");
+        announce(boundaryIssue(trial));
       }
     } else if(event.key.toLowerCase()==="e") {
       event.preventDefault();prepareEdge(loop,index,true);

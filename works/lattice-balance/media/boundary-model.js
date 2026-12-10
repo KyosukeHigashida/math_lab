@@ -1,8 +1,9 @@
-import { boundaryByEdges, cross, edgeKey, edgesOf, gcd, intersects, location, pointKey, signedDoubleArea, simpleOutline } from "./geometry.js";
+import { boundaryByEdges, cross, edgeKey, edgesOf, gcd, intersects, location, outlineIssue, pointKey, signedDoubleArea } from "./geometry.js";
+import { gridPoints } from "../model.js";
 
 export const boundaryGrid={width:14,height:10};
 export const maxInner=2;
-export const boardPoints=Array.from({length:165},(_,i)=>({x:i%15,y:Math.floor(i/15)}));
+export const boardPoints=gridPoints(boundaryGrid);
 
 export const initialBoundary=[
   {id:0,points:[[0,0],[10,0],[10,1],[14,1],[14,9],[5,9],[5,10],[0,10]]},
@@ -14,12 +15,28 @@ const latticePoint=({x,y})=>Number.isInteger(x) && Number.isInteger(y)
 const touches=(a,b)=>edgesOf(a).some(([p,q])=>edgesOf(b).some(([r,s])=>intersects(p,q,r,s)));
 
 export function validBoundary(loops) {
-  if (!loops.length || loops.length>maxInner+1
-    || loops.some(({points})=>!points.every(latticePoint) || !simpleOutline(points))) return false;
+  return !boundaryIssue(loops);
+}
+
+export function boundaryIssue(loops) {
+  if (!loops.length || loops.length>maxInner+1) return "この盤面では外周一つと内周二つまで置けます。";
+  for(const {points} of loops) {
+    if(!points.every(latticePoint)) return "頂点が表示された格子の範囲を外れます。";
+    const issue=outlineIssue(points);
+    if(issue) return issue;
+  }
   const [outer,...inner]=loops.map(loop=>loop.points);
-  return inner.every((path,i)=>location(outer,path[0])==="interior" && !touches(outer,path)
-    && inner.slice(0,i).every(other=>!touches(path,other)
-      && location(path,other[0])==="outside" && location(other,path[0])==="outside"));
+  for(const [i,path] of inner.entries()) {
+    if(touches(outer,path)) return "外周と内周が触れるか交差します。";
+    if(location(outer,path[0])!=="interior") return "内周は外周の内側に置きます。";
+    for(const other of inner.slice(0,i)) {
+      if(touches(path,other)) return "内周どうしが触れるか交差します。";
+      if(location(path,other[0])!=="outside" || location(other,path[0])!=="outside") {
+        return "一つの内周の中に別の内周は置けません。";
+      }
+    }
+  }
+  return "";
 }
 
 export function regionLocation(loops,p) {
