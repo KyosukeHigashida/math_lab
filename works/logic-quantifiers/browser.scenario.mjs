@@ -185,21 +185,31 @@ export default async function ({page,work,assert,settle,checkBackground,width,br
     assert(firstLook.every(Boolean),'the initial exception and first two verdicts fit the 320×568 first view');
     const footprint=()=>page.evaluate(()=>[...document.querySelectorAll(
       '.work-action,.qn-field,.qn-observation,.qn-verdict,.qn-settings,.work-interpretation',
-    )].flatMap(node=>{
+    )].map(node=>{
       const {x,y,width,height}=node.getBoundingClientRect();
-      return [x+scrollX,y+scrollY,width,height];
+      return {label:node.className,box:[x+scrollX,y+scrollY,width,height]};
     }));
-    for(const view of ['words','both','math']){
-      await notation.selectOption(view);
-      await limit.selectOption('all');
-      await page.evaluate(()=>SiteMath.render());
-      const base=await footprint();
-      for(const mode of ['boundary','subset']){
-        await limit.selectOption(mode);
+    const assertStableFootprint=async()=>{
+      for(const view of ['words','both','math']){
+        await notation.selectOption(view);
+        await limit.selectOption('all');
         await page.evaluate(()=>SiteMath.render());
-        assert((await footprint()).every((n,i)=>Math.abs(n-base[i])<=1),`fixed 320px footprint: ${view} / ${mode}`);
+        const base=await footprint();
+        for(const mode of ['boundary','subset']){
+          await limit.selectOption(mode);
+          await page.evaluate(()=>SiteMath.render());
+          const current=await footprint();
+          const shifts=current.flatMap(({label,box},i)=>box.some((n,j)=>Math.abs(n-base[i].box[j])>1)
+            ? [{label,before:base[i].box,after:box}] : []);
+          assert.deepEqual(shifts,[],`fixed 320px footprint: ${view} / ${mode}`);
+        }
       }
-    }
+    };
+    await assertStableFootprint();
+    // Slightly wider glyphs reproduce the wrapping seen with a different CJK fallback.
+    const wideText=await page.addStyleTag({content:'.qn .qn-phrase { font-family: "Noto Sans Mono CJK JP", monospace; letter-spacing: .035em; }'});
+    await assertStableFootprint();
+    await wideText.evaluate(node=>node.remove());
     await setWidth();
   }
 }

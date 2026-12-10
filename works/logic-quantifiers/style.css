@@ -239,7 +239,7 @@
 }
 
 @media(max-width:420px) {
-  .qn-line[data-line="3"] .qn-natural {
+  .qn-line:is([data-line="2"],[data-line="3"]) .qn-natural {
     display:flex;
     flex-wrap:wrap;
     align-content:center;
