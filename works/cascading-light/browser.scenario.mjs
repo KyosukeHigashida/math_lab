@@ -23,16 +23,30 @@ export default async function ({ page, work, assert, width, browserName, baseURL
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await step.scrollIntoViewIfNeeded();
   const before = await box();
-  await step.click();
-  await awaitPhase("transmission");
+  await page.clock.install();
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 100);
+  await step.evaluate(button => button.click());
+  await page.clock.runFor(120);
+  assert.equal(await phase(), "transmission");
   assert.equal(await active(), "6", "transmitted wave has not changed the discrete state");
   assert(await work.locator(".cl-pulse").count() > 0);
+  const pulseOnWire = await work.locator('.cl-pulse[visibility="visible"]').first().evaluate(marker => {
+    const head = marker.transform.baseVal.getItem(0).matrix;
+    const tail = marker.previousElementSibling;
+    const length = tail.getTotalLength();
+    return [tail.getPointAtLength(0), tail.getPointAtLength(length)]
+      .some(point => Math.hypot(point.x - head.e, point.y - head.f) < 0.1);
+  });
+  assert(pulseOnWire, "the visible pulse and its trace share the orthogonal route");
   assert.deepEqual(await box(), before);
-  await awaitPhase("judgment");
+  await page.clock.runFor(280);
+  assert.equal(await phase(), "judgment");
   assert.equal(await active(), "6", "judgment is based on the old set");
   assert.equal(await work.locator(".is-candidate").count(), 5);
   assert.deepEqual(await box(), before);
-  await awaitPhase("idle");
+  await page.clock.runFor(340);
+  assert.equal(await phase(), "idle");
+  await page.clock.resume();
   assert.equal(await active(), "11");
   assert.equal(await round(), "1");
   assert.deepEqual(await box(), before);
@@ -144,8 +158,21 @@ export default async function ({ page, work, assert, width, browserName, baseURL
     const placed = await ownPoint.getAttribute("transform");
     const color = (selector) => root.locator(".is-active "+selector).first().evaluate(element => getComputedStyle(element).fill);
     const colorBefore = await color(".cl-small-diamond");
-    await compare.locator("[data-art-comparison] select").selectOption("mineral-inversion");
-    assert.equal(artBefore, "mineral-asymmetry");
+    const select = compare.locator("[data-art-comparison] select");
+    const positions = () => root.locator(".cl-node").evaluateAll(nodes => nodes.map(node => node.getAttribute("transform")));
+    const positionsBefore = await positions();
+    const wires = root.locator(".cl-wire");
+    const conductors = await wires.count();
+    assert.equal(artBefore, "mineral-circuit");
+    await select.selectOption("mineral-filaments");
+    assert.deepEqual(await positions(), positionsBefore);
+    assert.equal(await wires.count(), conductors);
+    assert.equal(await root.locator(".cl-wire[data-underpass]").count(), 0);
+    assert.equal(await root.getAttribute("data-round"), "1");
+    assert.equal(await root.getAttribute("data-active"), countBefore);
+    await select.selectOption("mineral-asymmetry");
+    assert.deepEqual(await positions(), positionsBefore);
+    await select.selectOption("mineral-inversion");
     assert.equal(await root.getAttribute("data-artwork"), "mineral-inversion");
     assert.notEqual(await color(".cl-face"), colorBefore);
     assert.equal(await root.getAttribute("data-round"), "1");
@@ -155,6 +182,9 @@ export default async function ({ page, work, assert, width, browserName, baseURL
     await compare.getByRole("button", { name: "公開版に戻す" }).click();
     assert.equal(await root.locator('[data-node="0"]').getAttribute("transform"), positionBefore);
     assert.equal(await root.getAttribute("data-active"), countBefore);
+    await root.getByLabel("導線", { exact: true }).selectOption("random");
+    const underpass = root.locator(".cl-wire[data-underpass]").first();
+    assert.match(await underpass.getAttribute("d"), /M.*M/);
   } finally {
     await compare.close();
   }

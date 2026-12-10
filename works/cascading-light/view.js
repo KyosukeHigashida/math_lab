@@ -1,9 +1,17 @@
 import { DEFAULT_THRESHOLD, SIZE, adjacency, edgeToggle, examples, makeGraph, planStep } from "./model.js";
+import { routeLength, wirePath, wirePoint, wireRoutes } from "./media/wire-routing.js";
 
 const W = 720;
 const H = 540;
 const svgNS = "http://www.w3.org/2000/svg";
-const timing = { transmission: 215, judgment: 220, ignition: 115, pause: 135 };
+const timing = { transmission: 380, judgment: 220, ignition: 115, pause: 135 };
+const formerTransmission = 215;
+const refinedArt = new Set(["mineral-filaments", "mineral-circuit"]);
+const wireId = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
+const tracer = {
+  previous: "M-6-2 3-2 7 0 3 2-6 2Z",
+  refined: "M-4.5 0 0-2.1 5.5 0 0 2.1Z",
+};
 const dragDistance = 5;
 const hitRadius = 18; // CSS pixels, independent of the visible diamond.
 const legacyArt = new Set(["mineral-light", "mineral-inversion"]);
@@ -58,12 +66,6 @@ function legacyChambers(parent) {
     svg("path", { class: "cl-facets", d: "M0 21l54 36 210-37M54 57 22 193m32-136 246 2M22 193l203-41 61 23m-61-23 39-132m-39 132 4 71" }, chamber);
     svg("path", { class: "cl-slit", d: "M0 21 62 0m224 175-57 48" }, chamber);
   }
-}
-
-function align(line, a, b) {
-  const [x1, y1] = a;
-  const [x2, y2] = b;
-  for (const [key, value] of Object.entries({ x1, y1, x2, y2 })) line.setAttribute(key, value);
 }
 
 export async function mount(root) {
@@ -145,7 +147,9 @@ export async function mount(root) {
   let projection;
   let drag;
   let lines = [];
+  let routes = new Map();
   let signals = [];
+  let progress = 0;
 
   const glyphs = points.map((_, id) => {
     const glyph = svg("g", { class: "cl-node", "data-node": id, role: "button", tabindex: -1 }, nodeLayer);
@@ -163,8 +167,15 @@ export async function mount(root) {
 
   function drawGeometry() {
     glyphs.forEach((glyph, id) => glyph.setAttribute("transform", `translate(${points[id].join(" ")})`));
-    for (const { line, a, b } of lines) align(line, points[a], points[b]);
-    for (const { track, a, b } of signals) align(track, points[a], points[b]);
+    const next = wireRoutes(edges, points, art === "mineral-circuit");
+    routes = new Map(lines.map(({ line, a, b }, index) => {
+      const route = next[index];
+      const path = wirePath(route);
+      line.setAttribute("d", path);
+      line.toggleAttribute("data-underpass", route.some(segment => segment.gaps.length));
+      return [wireId(a, b), { route, length: routeLength(route), path }];
+    }));
+    drawPulseFrame();
   }
 
   function drawNetwork() {
@@ -173,7 +184,7 @@ export async function mount(root) {
     lineLayer.replaceChildren();
     lines = edges.map(([a, b]) => {
       const bridge = kind === initialGraph && Math.floor(a / 16) !== Math.floor(b / 16);
-      return { a, b, line: svg("line", { class: bridge ? "cl-wire cl-bridge-wire" : "cl-wire" }, lineLayer) };
+      return { a, b, line: svg("path", { class: bridge ? "cl-wire cl-bridge-wire" : "cl-wire" }, lineLayer) };
     });
     drawGeometry();
   }
@@ -255,27 +266,45 @@ export async function mount(root) {
     live.textContent = `安定。点灯は${SIZE}点中${active.size}点。`;
   }
 
-  function drawSignals(start) {
+  function drawPulseFrame() {
+    const refined = refinedArt.has(art);
+    for (const { a, b, track, pulse } of signals) {
+      const geometry = routes.get(wireId(a, b));
+      if (!geometry?.length) {
+        pulse.setAttribute("visibility", "hidden");
+        track.removeAttribute("d");
+        continue;
+      }
+      const { route, length, path } = geometry;
+      const along = 0.12 + 0.76 * progress;
+      const direction = a < b ? 1 : -1;
+      const position = length * (direction > 0 ? along : 1 - along);
+      const { point, angle, visible } = wirePoint(route, position);
+      const tail = position - direction * Math.min(32, length * 0.36);
+      track.setAttribute("d", refined && phase === "transmission"
+        ? wirePath(route, Math.min(tail, position), Math.max(tail, position))
+        : path);
+      pulse.setAttribute("visibility", visible ? "visible" : "hidden");
+      pulse.setAttribute("transform", `translate(${point.join(" ")}) rotate(${angle + (direction < 0 ? 180 : 0)})`);
+      pulse.setAttribute("d", refined ? tracer.refined : tracer.previous);
+    }
+  }
+
+  function drawSignals(start, duration) {
+    progress = 0;
     const incoming = new Set(projection.newlyActive);
     for (const [a, b] of edges) {
       if (active.has(a) === active.has(b)) continue;
       const from = active.has(a) ? a : b;
       const to = from === a ? b : a;
       const candidate = incoming.has(to);
-      const track = svg("line", { class: "cl-pulse-track", "data-candidate": candidate }, signalLayer);
-      const pulse = svg("path", { class: "cl-pulse", "data-candidate": candidate, d: "M-6-2 3-2 7 0 3 2-6 2Z" }, signalLayer);
-      align(track, points[from], points[to]);
+      const track = svg("path", { class: "cl-pulse-track", "data-candidate": candidate }, signalLayer);
+      const pulse = svg("path", { class: "cl-pulse", "data-candidate": candidate }, signalLayer);
       signals.push({ a: from, b: to, track, pulse });
     }
     const frame = now => {
-      const progress = Math.min(1, Math.max(0, (now - start) / timing.transmission));
-      for (const { a, b, pulse } of signals) {
-        const [x, y] = points[a];
-        const [dx, dy] = [points[b][0] - x, points[b][1] - y];
-        const angle = Math.atan2(dy, dx) * 180 / Math.PI;
-        const along = 0.12 + 0.76 * progress;
-        pulse.setAttribute("transform", `translate(${x + along * dx} ${y + along * dy}) rotate(${angle})`);
-      }
+      progress = Math.min(1, Math.max(0, (now - start) / duration));
+      drawPulseFrame();
       if (progress < 1) animation = requestAnimationFrame(frame);
     };
     frame(start);
@@ -316,14 +345,16 @@ export async function mount(root) {
     }
     phase = "transmission";
     drawState();
-    drawSignals(performance.now());
+    const duration = refinedArt.has(art) ? timing.transmission : formerTransmission;
+    drawSignals(performance.now(), duration);
     timer = setTimeout(() => {
       cancelAnimationFrame(animation);
       signalLayer.querySelectorAll(".cl-pulse").forEach(pulse => pulse.remove());
       phase = "judgment";
+      drawPulseFrame();
       drawState();
       timer = setTimeout(commit, timing.judgment);
-    }, timing.transmission);
+    }, duration);
   }
 
   function focusNode(id, focus = false) {
@@ -514,7 +545,7 @@ export async function mount(root) {
     points = points.map((point, index) => placed.has(index) ? point : next[index]);
     art = nextArt;
     drawNetwork();
-    // Transmission circles are kept; drawGeometry realigns their tracks.
+    // Preserve phase and progress while reconnecting the visual paths.
     drawState();
   });
   artwork.observe(root, { attributes: true, attributeFilter: ["data-artwork"] });
