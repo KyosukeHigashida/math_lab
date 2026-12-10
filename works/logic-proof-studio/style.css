@@ -267,3 +267,21 @@
 [data-example="logic-proof-studio"] .sd-preview-input [data-feed="true"] {border-bottom:1px solid var(--sd-highlight);}
 [data-example="logic-proof-studio"] .sd-menu[data-context="selection"] {width:max-content;max-width:calc(100vw - 14px);}
 [data-example="logic-proof-studio"] .sd-assumption[data-inspect="true"] {color:var(--sd-highlight);text-decoration:underline;text-underline-offset:.25em;}
+
+/* Label coordinates come from the same measured plan as the box and the wire. */
+[data-example="logic-proof-studio"] .sd-board .sd-type.sd-assumption {
+  transform:none;display:grid;place-items:center;padding:0;min-height:0;
+}
+[data-example="logic-proof-studio"] .sd-board .sd-terminal .sd-type.sd-positioned {
+  transform:none;bottom:auto;right:auto;padding:0;justify-content:center;
+}
+[data-example="logic-proof-studio"] .sd-ink .sd-enclosure {fill:#dfe9dc22;stroke:#9baa9e;}
+[data-example="logic-proof-studio"] .sd-ink .sd-region {fill:none;stroke:#a5b4a8;}
+[data-example="logic-proof-studio"] .sd-ink .sd-gate {stroke:#83988e;}
+[data-example="logic-proof-studio"] .sd-ink .sd-wire:focus-visible {stroke:var(--sd-highlight);stroke-width:2.6;}
+[data-example="logic-proof-studio"] .sd-ink .sd-wire[data-ambiguous="true"] {
+  stroke:var(--sd-highlight);stroke-width:2;stroke-dasharray:3 4;
+}
+[data-example="logic-proof-studio"] .sd-viewport {overflow-anchor:none;}
+
+[data-example="logic-proof-studio"] .sd-measure {line-height:1;}

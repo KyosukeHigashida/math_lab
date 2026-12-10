@@ -27,7 +27,7 @@ export function diagramImage(board,geometry,scale) {
   result.append(background);
   for(const element of board.querySelector('.sd-ink').children) {
     const copy=element.cloneNode(true);
-    for(const name of ['data-source','data-edge','data-move-box','data-inspect','data-new','data-discard']) copy.removeAttribute(name);
+    for(const name of ['data-source','data-edge','data-wire','tabindex','role','aria-label','data-move-box','data-inspect','data-new','data-discard']) copy.removeAttribute(name);
     result.append(copy);
   }
   function area(element) {

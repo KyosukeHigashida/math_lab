@@ -360,3 +360,24 @@ test('仮定移動と箱の伸縮は保存され、配線経路は境界を横�
   assert.match(route.d,/^M0 0 C/);
   assert.doesNotMatch(route.d,/[LVHQ]/);
 });
+
+test('単一ベジェは左右の反転でも水平範囲を保ち、交点は切断対象を確定しない', async () => {
+  const {wireRoute}=await import('./media/circuit-route.js');
+  const {wireAt}=await import('./media/circuit-tap.js');
+  for(const x of [-92,-12,0,12,92]) {
+    const route=wireRoute({x:0,y:0},{x,y:12});
+    assert.equal((route.d.match(/ C/g)||[]).length,1);
+    assert(route.points.every(p=>p.x>=Math.min(0,x)-1e-8 && p.x<=Math.max(0,x)+1e-8));
+  }
+  const sample=y=>wireRoute({x:0,y:0},{x:60,y}).points;
+  for(const [a,b] of [[.1,0],[0,-.1],[-1,-2]]) {
+    const mid=points=>points[Math.floor(points.length/2)];
+    assert(Math.hypot(mid(sample(a)).x-mid(sample(b)).x,mid(sample(a)).y-mid(sample(b)).y)<2);
+  }
+  // A wide backward route can turn vertically between its endpoints.
+  const backward=wireRoute({x:130,y:65},{x:0,y:0});
+  assert(backward.points.every(p=>p.x>=-1 && p.x<=131));
+  const edges=[{key:'a',points:[{x:0,y:0},{x:40,y:40}]},{key:'b',points:[{x:0,y:40},{x:40,y:0}]}];
+  assert.deepEqual(wireAt(edges,{x:20,y:20},1,false).ambiguous,edges);
+  assert.equal(wireAt(edges,{x:8,y:8},1,false).key,'a');
+});
