@@ -1,0 +1,192 @@
+[data-example="crystal-gaussian-free-field"] .cf-work {
+  --cf-ink: #282e30;
+  --cf-negative: #365f65;
+  --cf-positive: #b56a47;
+  --cf-highlight: #e3c999;
+  --cf-paper: #f1ede4;
+  --cf-ruling: #a6a095;
+  max-width: 53rem;
+  margin: 0 auto;
+}
+[data-example="crystal-gaussian-free-field"] .cf-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(10rem, .34fr);
+  align-items: center;
+  gap: 1rem;
+}
+[data-example="crystal-gaussian-free-field"] .cf-frame {
+  position: relative;
+  width: 100%;
+  max-width: min(36rem, 67vh);
+  justify-self: center;
+}
+[data-example="crystal-gaussian-free-field"] [data-basin] {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+[data-example="crystal-gaussian-free-field"] [data-basin]:focus-visible {
+  outline: 1px solid var(--cf-positive);
+}
+[data-example="crystal-gaussian-free-field"] button.cf-probe {
+  position: absolute;
+  top: var(--pin-top, 50%);
+  left: var(--pin-left, 50%);
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  cursor: ns-resize;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  color: var(--cf-ink);
+  background: transparent;
+}
+[data-example="crystal-gaussian-free-field"] .cf-probe::before,
+[data-example="crystal-gaussian-free-field"] .cf-probe::after {
+  content: "";
+  grid-area: 1 / 1;
+  border-radius: 50%;
+}
+[data-example="crystal-gaussian-free-field"] .cf-probe::before {
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 1px solid var(--cf-ink);
+  box-shadow: 0 0 0 1px var(--cf-paper);
+}
+[data-example="crystal-gaussian-free-field"] .cf-probe::after {
+  width: .38rem;
+  height: .38rem;
+  background: var(--cf-ink);
+  border: 1px solid var(--cf-paper);
+}
+[data-example="crystal-gaussian-free-field"] .cf-probe:is(:hover, [data-drag])::before {
+  background: color-mix(in srgb, var(--cf-paper), transparent 43%);
+}
+[data-example="crystal-gaussian-free-field"] .cf-observe {
+  min-width: 0;
+  font-size: .83rem;
+}
+[data-example="crystal-gaussian-free-field"] .cf-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem;
+  margin-bottom: 1rem;
+}
+[data-example="crystal-gaussian-free-field"] button,
+[data-example="crystal-gaussian-free-field"] :is(input[type=number], select) {
+  padding: .3rem .5rem;
+  border: 1px solid var(--cf-ruling);
+  border-radius: 2px;
+  font: inherit;
+  font-size: .83rem;
+  color: inherit;
+  background: transparent;
+  min-height: 2.25rem;
+}
+[data-example="crystal-gaussian-free-field"] button { cursor: pointer; }
+[data-example="crystal-gaussian-free-field"] [data-view][aria-pressed="true"] {
+  color: var(--cf-paper);
+  background: var(--cf-negative);
+  border-color: var(--cf-negative);
+}
+[data-example="crystal-gaussian-free-field"] .cf-profile {
+  margin: 0;
+  min-width: 0;
+}
+[data-example="crystal-gaussian-free-field"] .cf-profile figcaption {
+  color: var(--muted);
+}
+[data-example="crystal-gaussian-free-field"] .cf-profile svg {
+  width: 100%;
+  display: block;
+  max-height: 6rem;
+}
+[data-example="crystal-gaussian-free-field"] .cf-axis,
+[data-example="crystal-gaussian-free-field"] .cf-guide {
+  stroke: var(--cf-ruling);
+  stroke-width: .8px;
+  fill: none;
+}
+[data-example="crystal-gaussian-free-field"] .cf-guide { stroke-dasharray: 2 2; }
+[data-example="crystal-gaussian-free-field"] .cf-section {
+  fill: none;
+  stroke: var(--cf-negative);
+  stroke-width: 1.7px;
+  stroke-linecap: round;
+}
+[data-example="crystal-gaussian-free-field"] [data-section-point] { fill: var(--cf-negative); }
+[data-example="crystal-gaussian-free-field"] .cf-height {
+  display: grid;
+  grid-template-columns: 1fr 5ch;
+  margin: 1.1rem 0 0;
+  align-items: center;
+  min-width: 0;
+}
+[data-example="crystal-gaussian-free-field"] .cf-height output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+[data-example="crystal-gaussian-free-field"] [data-height] {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 2.4rem;
+  accent-color: var(--cf-negative);
+  margin: 0;
+}
+[data-example="crystal-gaussian-free-field"] .cf-hint {
+  font-size: .85rem;
+  color: var(--muted);
+  margin: .55rem 0 .7rem;
+}
+[data-example="crystal-gaussian-free-field"] .cf-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: .45rem;
+  padding-top: .65rem;
+  border-top: 1px solid var(--cf-ruling);
+  font-size: .83rem;
+}
+[data-example="crystal-gaussian-free-field"] .cf-tools details > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin-top: .45rem;
+}
+[data-example="crystal-gaussian-free-field"] .cf-tools summary {
+  padding: .45rem .38rem;
+  cursor: pointer;
+}
+[data-example="crystal-gaussian-free-field"] [data-seed] {
+  width: 10ch;
+  max-width: 100%;
+}
+[data-example="crystal-gaussian-free-field"] :focus-visible {
+  outline: 2px solid var(--cf-positive);
+  outline-offset: 2px;
+}
+@media (max-width: 650px) {
+  [data-example="crystal-gaussian-free-field"] .cf-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: .25rem;
+  }
+  [data-example="crystal-gaussian-free-field"] .cf-observe {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: .7rem;
+  }
+  [data-example="crystal-gaussian-free-field"] .cf-toggle {
+    grid-column: 1 / -1;
+    margin: 0 0 .5rem;
+  }
+  [data-example="crystal-gaussian-free-field"] .cf-profile svg { max-height: 3.5rem; }
+  [data-example="crystal-gaussian-free-field"] .cf-height { margin: 0; }
+}
