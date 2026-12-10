@@ -1,0 +1,234 @@
+.dsa-studio {
+  --dsa-a: #b56a47;
+  --dsa-b: #365f65;
+  --dsa-c: #e3c999;
+  --dsa-ink: #282e30;
+  --dsa-paper: #f1ede4;
+  --dsa-reference: color-mix(in srgb, var(--dsa-ink), transparent 81%);
+  --art-control-ink: var(--dsa-ink);
+  max-width: 51rem;
+  margin-inline: auto;
+  color: var(--dsa-ink);
+}
+
+.dsa-studio[data-palette="obsidian"] {
+  --dsa-a: #cf492d;
+  --dsa-b: #243c4c;
+  --dsa-c: #d2cdbe;
+  --dsa-ink: #161b20;
+  --dsa-paper: #f2efe7;
+}
+
+.dsa-studio[data-palette="botanical"] {
+  --dsa-a: #a8ad79;
+  --dsa-b: #414e3c;
+  --dsa-c: #c58d99;
+  --dsa-ink: #343630;
+  --dsa-paper: #f1eddf;
+}
+
+.dsa-studio .dsa-term-0 { --dsa-term: var(--dsa-a); }
+.dsa-studio .dsa-term-1 { --dsa-term: var(--dsa-b); }
+.dsa-studio .dsa-term-2 { --dsa-term: var(--dsa-c); }
+
+.dsa-studio .dsa-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(.22rem, 2.4vw, 1.4rem);
+}
+
+.dsa-studio figure {
+  margin: 0;
+  min-width: 0;
+  text-align: center;
+}
+
+.dsa-studio figcaption {
+  font-size: .88rem;
+  letter-spacing: .085em;
+  margin: 0;
+}
+
+.dsa-studio svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.dsa-studio .dsa-liquid { fill: var(--dsa-ink); }
+.dsa-studio .dsa-region { fill: var(--dsa-term); }
+
+.dsa-studio .dsa-contour {
+  fill: none;
+  stroke: var(--dsa-paper);
+  stroke-opacity: .69;
+  stroke-width: .75;
+}
+
+.dsa-studio .dsa-axes {
+  fill: none;
+  stroke: var(--dsa-paper);
+  stroke-opacity: .55;
+  stroke-dasharray: 1.6 3.8;
+  stroke-width: 1;
+}
+
+.dsa-studio .dsa-plot { touch-action: none; }
+
+.dsa-studio .dsa-plot-hit {
+  fill: transparent;
+  pointer-events: all;
+  cursor: grab;
+}
+
+.dsa-studio .dsa-plot-hit:active { cursor: grabbing; }
+.dsa-studio .dsa-plot-hit:focus-visible { outline: none; }
+.dsa-studio .dsa-plot-hit:focus-visible ~ .dsa-probe { stroke-width: 4; }
+
+.dsa-studio .dsa-probe {
+  fill: var(--dsa-paper);
+  stroke: var(--dsa-ink);
+  stroke-width: 2;
+  pointer-events: none;
+}
+
+.dsa-studio .dsa-reference {
+  fill: none;
+  stroke: var(--dsa-reference);
+  stroke-width: 1;
+}
+
+.dsa-studio .dsa-triangle {
+  fill: color-mix(in srgb, var(--dsa-c), transparent 58%);
+}
+
+.dsa-studio[data-phase="frozen"] .dsa-triangle { visibility: hidden; }
+
+.dsa-studio .dsa-vector {
+  stroke: var(--dsa-term);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+}
+
+.dsa-studio .dsa-head { fill: var(--dsa-term); }
+
+.dsa-studio .dsa-projections {
+  fill: none;
+  stroke: var(--dsa-ink);
+  opacity: .39;
+  stroke-width: 1;
+}
+
+.dsa-studio .dsa-residual {
+  fill: none;
+  stroke: var(--dsa-ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 3;
+}
+
+.dsa-studio .dsa-origin { fill: var(--dsa-ink); }
+
+.dsa-studio .dsa-readout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55em;
+  height: 1.6rem;
+  white-space: nowrap;
+  font-size: clamp(.74rem, 1.4vw, .91rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.dsa-studio .dsa-readout output {
+  min-width: 5ch;
+  font-weight: 600;
+}
+
+.dsa-studio .dsa-phase-key {
+  width: .7em;
+  height: .7em;
+  transform: rotate(45deg);
+  background: var(--dsa-ink);
+}
+
+.dsa-studio[data-phase="frozen"][data-dominant="0"] .dsa-phase-key { background: var(--dsa-a); }
+.dsa-studio[data-phase="frozen"][data-dominant="1"] .dsa-phase-key { background: var(--dsa-b); }
+.dsa-studio[data-phase="frozen"][data-dominant="2"] .dsa-phase-key { background: var(--dsa-c); }
+
+.dsa-studio[data-phase="boundary"] .dsa-phase-key {
+  background: transparent;
+  border: 1px solid var(--dsa-ink);
+}
+
+.dsa-studio .dsa-tools {
+  margin-block-start: .55rem;
+  padding-block-start: .12rem;
+  border-top: 1px solid var(--dsa-reference);
+  column-gap: clamp(.25rem, 1.4vw, .9rem);
+  align-items: center;
+  justify-content: center;
+}
+
+.dsa-studio .dsa-weight-row,
+.dsa-studio .dsa-palette {
+  display: flex;
+  align-items: center;
+  gap: .15rem;
+}
+
+.dsa-studio .dsa-palette,
+.dsa-studio .dsa-tools [data-control] {
+  color: inherit;
+  font-size: .81rem;
+}
+
+.dsa-studio .dsa-tools [aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: .33rem;
+  background: transparent;
+}
+
+.dsa-studio .dsa-tools [data-control] { padding-inline: .55rem; }
+
+.dsa-studio .dsa-palette select {
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+}
+
+.dsa-studio .dsa-tile-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35em clamp(.8em, 2.5vw, 1.8em);
+  justify-content: center;
+  padding-block-start: .3rem;
+  font-size: .79rem;
+}
+
+.dsa-studio .dsa-tile-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+}
+
+.dsa-studio .dsa-tile-key i {
+  width: .85em;
+  height: .42em;
+  background: var(--dsa-term);
+}
+
+.dsa-studio .dsa-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .dsa-studio .dsa-tools [data-control] { padding-inline: .27rem; }
+}
