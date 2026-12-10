@@ -19,7 +19,9 @@ export default async function ({ page, work, assert }) {
   assert.equal(await attr("step"), "0");
   assert.equal(await attr("preview"), "true");
   assert.equal(await work.locator(".oc-grid,.oc-selected-keyline").count(), 0);
-  assert.match(await work.locator(".oc-trace").first().getAttribute("d"), /L/);
+  assert.match(await work.locator(".oc-trace").first().getAttribute("d"), /C/);
+  assert.deepEqual(await work.locator(".oc-cluster").allTextContents(), ["60人"]);
+  assert.equal(await work.locator(".oc-end").count(), 0);
   assert.equal(await work.locator(".oc-seed").count(), 60);
   assert.equal(await work.locator(".oc-trace").count(), 60);
   assert.equal(await play.getAttribute("aria-pressed"), "false");
@@ -52,7 +54,7 @@ export default async function ({ page, work, assert }) {
   await advance.click();
   await stepIs(1);
   assert.equal(await attr("phase"), "still", "reduced motion commits without animation");
-  assert((await work.locator(".oc-trace").first().getAttribute("d")).includes("L"));
+  assert((await work.locator(".oc-trace").first().getAttribute("d")).includes("C"));
 
   await compare.check();
   await slider.press("End");
@@ -80,6 +82,13 @@ export default async function ({ page, work, assert }) {
   await page.waitForSelector('[data-example="opinion-constellations"][data-phase="movement"]');
   assert.equal(await attr("step"), "0", "drawn interpolation does not mutate the synchronized model");
   assert.equal(await work.locator(".oc-average").count(), 1);
+  const endpointError = await plate.evaluate(svg => {
+    const path = svg.querySelector(".oc-selected-path");
+    const marker = svg.querySelector("circle.oc-selected-end");
+    const end = path.getPointAtLength(path.getTotalLength());
+    return Math.hypot(end.x - marker.cx.baseVal.value, end.y - marker.cy.baseVal.value);
+  });
+  assert(endpointError < .01, "the moving marker stays on its curve");
   await stepIs(1);
   await play.click();
   assert.equal(await play.getAttribute("aria-pressed"), "false");
@@ -105,7 +114,7 @@ export default async function ({ page, work, assert }) {
   assert.equal(await work.locator("[data-oc-groups]").textContent(), cluster);
   assert.equal(await attr("step"), "1");
   await page.getByRole("button", { name: "公開版に戻す" }).click();
-  assert.equal(await work.getAttribute("data-artwork"), "gathering-traces");
+  assert.equal(await work.getAttribute("data-artwork"), "optical-fibers");
   await plate.scrollIntoViewIfNeeded();
   assert.equal(await work.locator(".oc-selected-path").getAttribute("d"), trace);
   await reset.click();
@@ -114,7 +123,12 @@ export default async function ({ page, work, assert }) {
   await stepIs(16);
   assert.equal(await work.locator(".oc-axis").first().textContent(), "時刻（手）");
   const windowTrace = await work.locator(".oc-trace").first().getAttribute("d");
-  assert.equal(windowTrace.match(/L/g).length, 12);
+  assert.equal(windowTrace.match(/C/g).length, 16);
+  await comparison.selectOption("common-ease");
+  assert.equal(await attr("step"), "16");
+  assert.notEqual(await work.locator(".oc-trace").first().getAttribute("d"), windowTrace);
+  await comparison.selectOption("gathering-traces");
+  assert.equal((await work.locator(".oc-trace").first().getAttribute("d")).match(/L/g).length, 12);
   await work.getByRole("checkbox", { name: "全履歴" }).check();
   assert.equal(await attr("step"), "16");
   assert.equal((await work.locator(".oc-trace").first().getAttribute("d")).match(/L/g).length, 16);

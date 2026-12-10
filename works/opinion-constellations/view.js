@@ -1,11 +1,15 @@
 import {
   collectOpinions, DEFAULT_EPSILON, initialOpinions, neighborhood, updateOpinions,
 } from "./model.js";
+import { partialCurve, smoothCurve } from "./media/curves.js";
 
 const LIMIT = 120;
 const SCALE_BLOCK = 12;
 const WINDOW = 12;
+const OPTICAL_WINDOW = 24;
+const PRINT_WIDTH = 0.30;
 const legacyArt = new Set(["photographic-negative", "monochrome-study"]);
+const linearArt = new Set([...legacyArt, "gathering-traces"]);
 const RANGE = { min: 0.02, max: 0.50 };
 const geometry = { left: 38, right: 39, top: 40, bottom: 35, hit: 22, dragStart: 3 };
 const motion = { reference: 170, movement: 230, interval: 125, reducedInterval: 250 };
@@ -26,10 +30,10 @@ function canAdvance(track) {
   return !track.settled && clock(track) < LIMIT;
 }
 
-function galleryPrint() {
+function galleryPrint(epsilon) {
   const history = [initialOpinions("uniform")];
   for (let count = 0; count < LIMIT; count++) {
-    const result = updateOpinions(history.at(-1), DEFAULT_EPSILON);
+    const result = updateOpinions(history.at(-1), epsilon);
     history.push(result.next);
     if (result.settled) break;
   }
@@ -37,7 +41,9 @@ function galleryPrint() {
 }
 
 export async function mount(root) {
-  const print = galleryPrint();
+  const print = galleryPrint(PRINT_WIDTH);
+  const previousPrint = galleryPrint(DEFAULT_EPSILON);
+  const isOptical = () => !linearArt.has(root.dataset.artwork);
   const isLegacy = () => legacyArt.has(root.dataset.artwork);
   root.innerHTML = `
     <div class="oc-tools" data-control-strip>
@@ -92,6 +98,8 @@ export async function mount(root) {
   let dragFrame = 0;
   let preview = true;
   let whole = false;
+  let displayPlot;
+  const trackCurves = new WeakMap();
   const dismiss = () => {
     preview = false;
     part("print").setAttribute("aria-pressed", "false");
@@ -112,9 +120,11 @@ export async function mount(root) {
       : { left: width < 500 ? 32 : 49, right: width < 500 ? 31 : 56, top: 25, bottom: 33 };
     const xMax = width - right;
     const yMax = height - bottom;
-    const newest = printing ? print.length - 1 : maxStep() + Number(Boolean(pending));
-    const start = legacy || whole || printing ? 0 : Math.max(0, newest - WINDOW);
-    const steps = legacy || whole ? Math.max(SCALE_BLOCK, Math.ceil(newest / SCALE_BLOCK) * SCALE_BLOCK) : WINDOW;
+    const minimum = isOptical() ? OPTICAL_WINDOW : WINDOW;
+    const newest = printing ? (isOptical() ? print : previousPrint).length - 1 : maxStep() + Number(Boolean(pending));
+    const start = legacy || whole || printing ? 0 : Math.max(0, newest - minimum);
+    const steps = printing && isOptical() ? newest + 1
+      : legacy || whole ? Math.max(minimum, Math.ceil(newest / SCALE_BLOCK) * SCALE_BLOCK) : minimum;
     return {
       left, top, xMax, yMax, steps, start,
       x: step => left + (step - start) / steps * (xMax - left),
@@ -122,11 +132,25 @@ export async function mount(root) {
     };
   }
 
+  function curveFor(track, result, epsilon) {
+    const useTangents = root.dataset.artwork !== "common-ease";
+    const cached = trackCurves.get(track);
+    const length = track.history.length;
+    if (cached?.length === length && cached.result === result && cached.useTangents === useTangents) return cached.curve;
+    const samples = result ? [...track.history, result.next] : track.history;
+    const settled = result ? result.settled : track.settled;
+    const forecast = !settled && samples.length <= LIMIT ? updateOpinions(samples.at(-1), epsilon).next : null;
+    const curve = smoothCurve(samples, forecast, useTangents);
+    trackCurves.set(track, { length, result, useTangents, curve });
+    return curve;
+  }
+
   function renderPlot() {
     const legacy = isLegacy();
     const printing = !legacy && preview;
     const { left, top, xMax, yMax, steps, start, x, y } = geometryOfPlot(printing);
-    const history = printing ? print : main.history;
+    const optical = isOptical();
+    const history = printing ? (optical ? print : previousPrint) : main.history;
     const now = history.at(-1);
     const t = history.length - 1;
     seedHit.setAttribute("x", left - geometry.hit);
@@ -149,40 +173,61 @@ export async function mount(root) {
       `<text class="oc-axis" x="${x(step)}" y="${yMax + 17}" text-anchor="middle">${step}</text>`).join("");
     const labels = (legacy ? [0, 0.25, 0.50, 0.75, 1] : [0, 1]).map(v =>
       `<text class="oc-axis" x="${left - 7}" y="${y(v) + 3}" text-anchor="end">${v.toFixed(2)}</text>`).join("");
-    const compareLines = compare && !printing ? initial.map((_, index) =>
-      `<path class="oc-other" d="${trajectory(reference.history, index, x, y, start)}"/>`).join("") : "";
     const ongoing = !printing && pending?.phase === "movement";
     const progress = pending?.progress ?? 0;
-
-    function temporarySegment(track, result, index) {
-      if (!ongoing || !result) return "";
-      const start = current(track)[index];
-      return `L${x(clock(track) + progress).toFixed(2)},${y(start + (result.next[index] - start) * progress).toFixed(2)}`;
+    const mainCurve = optical ? printing
+      ? smoothCurve(history, null, root.dataset.artwork !== "common-ease")
+      : curveFor(main, pending?.main, epsilon) : null;
+    const referenceCurve = optical && compare && !printing
+      ? curveFor(reference, pending?.reference, DEFAULT_EPSILON) : null;
+    const svgPoint = (time, value) => `${x(time).toFixed(3)},${y(value).toFixed(3)}`;
+    function curveSegment(curve, t, person, fraction = 1) {
+      const [, b, c, d] = partialCurve(curve(t, person), fraction);
+      return `C${svgPoint(t + fraction / 3, b)} ${svgPoint(t + 2 * fraction / 3, c)} ${svgPoint(t + fraction, d)}`;
     }
-
-    const compareTransition = compare && !printing && ongoing && pending.reference ? initial.map((_, index) =>
-      `<path class="oc-other" d="M${x(clock(reference))},${y(current(reference)[index])}${temporarySegment(reference, pending.reference, index)}"/>`).join("") : "";
+    function trace(samples, curve, result, person) {
+      const end = samples.length - 1;
+      if (end < start) return "";
+      const moving = ongoing && result;
+      if (!curve) {
+        const a = samples[end][person];
+        return trajectory(samples, person, x, y, start) + (moving
+          ? `L${svgPoint(end + progress, a + (result.next[person] - a) * progress)}` : "");
+      }
+      let path = `M${svgPoint(start, samples[start][person])}`;
+      for (let t = start; t < end; t++) path += curveSegment(curve, t, person);
+      if (moving) path += curveSegment(curve, end, person, progress);
+      return path;
+    }
+    const compareLines = compare && !printing ? initial.map((_, index) =>
+      `<path class="oc-other" d="${trace(reference.history, referenceCurve, pending?.reference, index)}"/>`).join("") : "";
     const paths = initial.map((_, index) =>
-      `<path class="oc-trace" d="${trajectory(history, index, x, y, start)}${temporarySegment(main, pending?.main, index)}"/>`).join("");
+      `<path class="oc-trace" d="${trace(history, mainCurve, pending?.main, index)}"/>`).join("");
+    displayPlot = { history, curve: mainCurve, moving: ongoing && pending.main, progress };
     const bandX = x(t);
     const bandWidth = Math.min(11, xMax - bandX);
     const band = `<rect class="oc-band" x="${bandX - 4}" y="${lo}" width="${bandWidth + 4}" height="${hi - lo}"/>
       <path class="oc-neighbor-rule" d="M${bandX - 4},${lo}h${bandWidth + 4}m0,${hi - lo}h-${bandWidth + 4}"/>`;
-    const seedPoints = initial.map((value, index) =>
+    const seedPoints = (printing ? history[0] : initial).map((value, index) =>
       `<circle class="${index === selected ? "oc-seed oc-seed-selected" : "oc-seed"}" cx="${left}" cy="${y(value)}" r="${index === selected ? marker.activeRadius : marker.initialRadius}"/>`).join("");
     const reading = neighborhood(now, selected, epsilon);
     const visibleCluster = collectOpinions(reading.map(person => now[person]));
     const neighbors = visibleCluster.map(({ value }) =>
       `<path class="oc-neighbor" d="M${bandX + 2},${y(value)}h4"/>`).join("");
-    const end = ongoing && pending.main ? pending.main.next[selected] : now[selected];
-    const activeX = x(t + (ongoing && pending.main ? progress : 0));
-    const activeY = y(now[selected] + (end - now[selected]) * (ongoing ? progress : 0));
+    const advancing = ongoing && pending.main;
+    const activeX = x(t + (advancing ? progress : 0));
+    const activeY = y(!advancing ? now[selected] : mainCurve
+      ? partialCurve(mainCurve(t, selected), progress)[3]
+      : now[selected] + (pending.main.next[selected] - now[selected]) * progress);
     const averageMark = pending?.main ? (() => {
       const nextX = x(t + 1);
       const nextY = y(pending.main.next[selected]);
       return `<path class="oc-average" d="M${nextX - 3},${nextY}h6m-3,-3v6"/>`;
     })() : "";
-    const selectedTrace = trajectory(history, selected, x, y, start) + temporarySegment(main, pending?.main, selected);
+    const selectedTrace = trace(history, mainCurve, pending?.main, selected);
+    const activeMarker = optical
+      ? main.settled ? "" : `<circle class="oc-selected-end" cx="${activeX.toFixed(3)}" cy="${activeY.toFixed(3)}" r="2"/>`
+      : `<path class="oc-selected-end" d="M${activeX},${activeY - 4}l4,4l-4,4l-4,-4z"/>`;
     const compareKey = compare ? `<path class="oc-other oc-legend-line" d="M${xMax - 82},22h12"/><text class="oc-axis" x="${xMax - 65}" y="25">幅 0.15</text>` : "";
 
     let lastLabel = -Infinity;
@@ -190,7 +235,7 @@ export async function mount(root) {
       const yy = y(value);
       const label = t > 0 && count > 1 && yy - lastLabel > 11;
       if (label) lastLabel = yy;
-      const endpoint = `<circle class="oc-end" cx="${bandX}" cy="${yy}" r="${marker.endpointRadius}"/>`;
+      const endpoint = optical ? "" : `<circle class="oc-end" cx="${bandX}" cy="${yy}" r="${marker.endpointRadius}"/>`;
       return label ? `${endpoint}<text class="oc-cluster" x="${bandX + 7}" y="${yy + 3}">${count}人</text>` : endpoint;
     }).join("");
 
@@ -198,14 +243,15 @@ export async function mount(root) {
       <rect class="oc-paper" width="${width}" height="${height}"/>
       ${legacy ? `<path class="oc-rule" d="M${left},29H${xMax} M${left},${yMax}H${xMax} M${left},${top}V${yMax}"/>
         <text class="oc-axis" x="${left}" y="21">意見</text>` : ""}
-      <text class="oc-axis" x="${xMax}" y="${height - 7}" text-anchor="end">${printing ? "鑑賞例 · 幅 0.15" : "時刻（手）"}</text>
+      <text class="oc-axis" x="${xMax}" y="${height - 7}" text-anchor="end">${printing ? `鑑賞例 · 幅 ${formatted(optical ? PRINT_WIDTH : DEFAULT_EPSILON)}` : "時刻（手）"}</text>
       ${grid}${timeTicks}${labels}${!printing ? compareKey : ""}
       <g class="oc-band-layer">${!printing && t >= start ? band : ""}</g>
-      <g class="oc-compare-layer">${compareLines}${compareTransition}</g>
+      <g class="oc-compare-layer">${compareLines}</g>
       <g class="oc-trajectory-layer">${paths}</g>
       <g class="oc-endpoints">${endpoints}</g>
       <g class="oc-reader">${!printing && t >= start ? `${neighbors}${averageMark}${legacy ? `<path class="oc-selected-keyline" d="${selectedTrace}"/>` : ""}
-        <path class="oc-selected-path" d="${selectedTrace}"/><path class="oc-selected-end" d="M${activeX},${activeY - 4}l4,4l-4,4l-4,-4z"/>` : ""}
+        <path class="oc-selected-path" d="${selectedTrace}"/>
+        ${activeMarker}` : ""}
       </g>
       <g class="oc-seed-points">${seedPoints}</g>
     `;
@@ -323,8 +369,7 @@ export async function mount(root) {
 
   plate.addEventListener("pointerdown", event => {
     if (!event.isPrimary || event.button !== 0) return;
-    dismiss();
-    const view = geometryOfPlot();
+    const view = geometryOfPlot(!isLegacy() && preview);
     const point = toPlate(event);
     if (point.y < view.top - 5 || point.y > view.yMax + 5) return;
     const value = opinionAt(point.y);
@@ -333,9 +378,17 @@ export async function mount(root) {
       drag = { id: event.pointerId, start: point.y, moved: false, value: null };
       plate.setPointerCapture(event.pointerId);
     } else if (point.x > view.left && point.x <= view.xMax) {
-      const index = clamp(Math.round(view.start + (point.x - view.left) / (view.xMax - view.left) * view.steps), 0, clock(main));
-      selected = nearest(main.history[index], value);
+      const { history, curve, moving, progress } = displayPlot;
+      const last = history.length - 1;
+      const time = clamp(view.start + (point.x - view.left) / (view.xMax - view.left) * view.steps,
+        0, last + (moving ? progress : 0));
+      const t = Math.floor(time), fraction = time - t;
+      const positions = curve && fraction > 0
+        ? history[t].map((_, person) => partialCurve(curve(t, person), fraction)[3])
+        : history[Math.min(last, Math.round(time))];
+      selected = nearest(positions, value);
     } else return;
+    dismiss();
     plate.focus({ preventScroll: true });
     render();
   });
