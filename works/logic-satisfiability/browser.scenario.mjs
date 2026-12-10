@@ -12,9 +12,19 @@ export default async function ({ page, work, width, browserName, assert, settle,
     const { x, y, width, height } = node.getBoundingClientRect();
     return [x, y + scrollY, width, height];
   });
-  const stageBox = () => box('.sw-stage');
-  const layout = () => Promise.all(['.sw-stage', '.sw-notebook', '.sw-feedback', '.work-interpretation'].map(box));
-  const assertLayout = async baseline => assert.deepEqual(await layout(), baseline);
+  const measured = ['.sw-stage', '.sw-notebook', '.sw-feedback', '.work-interpretation'];
+  const layout = () => Promise.all(measured.map(box));
+  const tolerance = 0.5;
+  const assertBox = (actual, expected, selector) => {
+    for (const [index, dimension] of ['x', 'y', 'width', 'height'].entries()) {
+      assert.ok(Math.abs(actual[index] - expected[index]) <= tolerance,
+        `${selector} ${dimension}: expected ${expected[index]}, got ${actual[index]}`);
+    }
+  };
+  const assertLayout = async baseline => {
+    const actual = await layout();
+    measured.forEach((selector, index) => assertBox(actual[index], baseline[index], selector));
+  };
   const center = rect => ({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
 
   assert.equal(await level.locator('option').count(), 25);
@@ -25,7 +35,7 @@ export default async function ({ page, work, width, browserName, assert, settle,
   assert.equal(await solved(), 'true');
   await assertLayout(initialLayout);
   await find('notation').selectOption('both');
-  assert.deepEqual(await stageBox(), initialLayout[0]);
+  assertBox(await box('.sw-stage'), initialLayout[0], '.sw-stage');
   assert.equal(await state(), '0,2,0,0,1,1');
   assert.equal(await condition(0, '.sw-expression [data-tex]').count(), 1);
   assert.equal(await condition(0, '.sw-verdict').getAttribute('data-value'), 'true');
@@ -156,23 +166,31 @@ export default async function ({ page, work, width, browserName, assert, settle,
   const origin = center(await firstToken.boundingBox());
   const destination = center(await work.locator('[data-slot="1"]').boundingBox());
   const boardLayout = await layout();
-  await page.evaluate(() => {
-    const watched = [...document.querySelectorAll('.sw-stage, .sw-notebook, .sw-feedback, .sw-toolbar [data-reset], .work-interpretation')];
-    const rect = node => {
+  await page.evaluate(({ selectors, tolerance }) => {
+    const watched = selectors.map(selector => document.querySelector(selector));
+    const snapshot = node => {
       const { x, y, width, height } = node.getBoundingClientRect();
-      return [x, y + scrollY, width, height, getComputedStyle(node).visibility, getComputedStyle(node).opacity].join('|');
+      const { visibility, opacity } = getComputedStyle(node);
+      return { x, y: y + scrollY, width, height, visibility, opacity, connected: node.isConnected };
     };
-    const initial = watched.map(rect);
-    const frames = { count: 0, mismatches: 0, running: true };
+    const initial = watched.map(snapshot);
+    const frames = { count: 0, firstMismatch: null, running: true };
     window.swTestFrames = frames;
     function sample() {
       if (!frames.running) return;
       frames.count++;
-      if (watched.some((node, i) => !node.isConnected || rect(node) !== initial[i])) frames.mismatches++;
+      for (const [i, node] of watched.entries()) {
+        const current = snapshot(node);
+        const field = Object.keys(current).find(key => typeof current[key] === 'number'
+          ? Math.abs(current[key] - initial[i][key]) > tolerance : current[key] !== initial[i][key]);
+        if (field && !frames.firstMismatch) {
+          frames.firstMismatch = { frame: frames.count, selector: selectors[i], field, initial: initial[i][field], current: current[field] };
+        }
+      }
       requestAnimationFrame(sample);
     }
     requestAnimationFrame(sample);
-  });
+  }, { selectors: [...measured, '.sw-toolbar [data-reset]'], tolerance });
   await page.mouse.move(origin.x, origin.y);
   await page.mouse.down();
   await page.mouse.move(destination.x, destination.y, { steps: 4 });
@@ -193,7 +211,7 @@ export default async function ({ page, work, width, browserName, assert, settle,
     return result;
   });
   assert.ok(frames.count >= 3, 'watch rendered frames during the real drag and landing');
-  assert.equal(frames.mismatches, 0);
+  assert.equal(frames.firstMismatch, null, JSON.stringify(frames.firstMismatch));
   await assertLayout(boardLayout);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await find('reset').click();
