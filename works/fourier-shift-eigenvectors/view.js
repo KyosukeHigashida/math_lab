@@ -28,7 +28,7 @@ export async function mount(root) {
   const get=s=>root.querySelector(s),svg=get('svg'),layer=get('svg g'),message=get('.f-readout');
   const handles=[];
   let width=740,height=476,n=8,values,lambda,r,a,mode='compare',curve=0,folded=false,phase=0,applied=false;
-  let base=null,active='',exact=true;
+  let base=null,active='',exact=true,amplitude=[1,0];
   const clock=frameClock(draw,motion);
   const read=()=>mode==='compare'?compare(values,lambda):local(n,r,a);
   function mark() {
@@ -56,7 +56,7 @@ export async function mount(root) {
   function setExample(choice) {
     stop();
     const example=choice==='irregular';
-    values=example?irregular(n):character(n,+choice);
+    values=example?irregular(n):character(n,+choice,amplitude);
     lambda=example?[.39,.68]:unit(-Number(choice),n);
     applied=true;phase=1;base=null;
     get('[data-fit]').value='';settle();
@@ -78,7 +78,7 @@ export async function mount(root) {
     clock.start(1150,t=>{phase=t;},mark);
   }
   function reset() {
-    clock.cancel();n=8;curve=0;folded=false;mode='compare';r=polar(tau/9,.99);a=[.88,.28];exact=false;active='';
+    clock.cancel();amplitude=[1,0];n=8;curve=0;folded=false;mode='compare';r=polar(tau/9,.99);a=[.88,.28];exact=false;active='';
     get('[data-size]').value='8';get('[data-example-choice]').value='irregular';
     optionsForSize();controls();setExample('irregular');
   }
@@ -169,6 +169,11 @@ export async function mount(root) {
       const cp=point(width*.51,421),cs=22;
       ink+=label(point(cp.x-55,387),'倍率 λ','caption','end')+plane(cp,27,'axis',true)+dot(cp,22,'axis');
       ink+=arrow(cp,lambda,cs,'scale')+handle('lambda',cp,lambda,cs,'scale');
+      if(get('[data-example-choice]').value!=='irregular'){
+        const initial=point(width*.79,421);
+        ink+=label(point(initial.x,385),'初項 a','caption','middle')+plane(initial,25);
+        ink+=arrow(initial,amplitude,cs,'shift')+handle('amplitude',initial,amplitude,cs,'shift');
+      }
       if(result.match&&applied&&phase>=.82)ink+=line(point(pad,358),point(width-pad,358),'rule accent');
     } else {
       const samples=result.values;
@@ -224,6 +229,11 @@ export async function mount(root) {
     const limit=2;
     const z=polar(Math.atan2(y,x),Math.min(limit,Math.hypot(x,y)));
     if(h.id==='lambda'){lambda=z;applied=true;phase=1;}
+    if(h.id==='amplitude'&&norm(z)>.025){
+      const k=+get('[data-example-choice]').value;
+      amplitude=z;values=character(n,k,amplitude);
+      lambda=unit(-k,n);applied=true;phase=1;base=null;
+    }
     if(h.id==='r'){r=z;exact=false;get('[data-root]').value='';}
     if(h.id==='seed'&&norm(z)>.04)a=z;
     if(h.id.startsWith('value:'))values[+h.id.split(':')[1]]=z;

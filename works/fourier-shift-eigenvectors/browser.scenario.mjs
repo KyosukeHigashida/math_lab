@@ -20,6 +20,10 @@ export default async function ({page,work,assert}) {
   for(const size of ['6','8','12']){
     await choose('[data-size]',size);
     await choose('[data-example-choice]','-1');
+    const seed=work.locator('[data-value="0"]');
+    const previous=await seed.getAttribute('data-im');
+    await drag(page,hit('amplitude'),-3,-10);
+    assert.notEqual(await seed.getAttribute('data-im'),previous);
     await match(true);
     await drag(page,hit('value:3'),5,-12);
     await match(false);
