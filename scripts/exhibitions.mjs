@@ -11,6 +11,11 @@ export const exhibitions = new Map([
     title: '命題論理',
     description: '命題が成り立つ世界を眺める。証明を組み立て、ほどいてみる。命題同士の関係から、新しい形を見つける。論理という一つの数学を、四つの異なる視点から探索します。'
   }],
+  ['crystals-of-chance', {
+    title: '偶然が彫る結晶',
+    representative: 'lozenge-arctic-curve',
+    description: '箱を積み、菱形を返し、模様の縁を拡大する。小さな選択が作る結晶を、立体・経路・粒子・代数曲線の姿でたどります。'
+  }],
   ['fourier-analysis', {
     title: 'Fourier ― 移動、対称性、スペクトル',
     description: '矢印の列をずらし、回して重ねる。円周に点を足し、その円周を開いていく。四つの作品で、移動と波のかたちの関係をたどります。'
