@@ -1,11 +1,11 @@
 [data-example="lattice-balance"] {
-  --lb-ink: #302d2a;
-  --lb-grid: #dbd4c8;
-  --lb-outer: #a9a092;
-  --lb-red: #a8432d;
-  --lb-blue: #365a74;
+  --lb-ink: #191B1D;
+  --lb-grid: color-mix(in srgb, #B8B9B5 52%, transparent);
+  --lb-outer: #949692;
+  --lb-red: #E43C26;
+  --lb-blue: #24588D;
   --lb-paper: #f8f2e7;
-  --lb-area-ink: #4b433b;
+  --lb-area-ink: #191B1D;
   --lb-motion: 260ms;
 }
 
@@ -39,8 +39,8 @@
 }
 
 [data-example="lattice-balance"] .lb-triangle {
-  fill: #b95a3728;
-  stroke: #754b3c;
+  fill: #e43c2618;
+  stroke: #393b3d;
   stroke-width: 1.4;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -185,7 +185,7 @@
 [data-example="lattice-balance"] .lb-fill-boundary {
   left: var(--lb-interior);
   width: var(--lb-boundary);
-  background: repeating-linear-gradient(135deg, #527994 0 2px, #cbd9df 2px 4px);
+  background: repeating-linear-gradient(135deg, #24588D 0 2px, #b6c5d5 2px 4px);
 }
 
 [data-example="lattice-balance"] .lb-fill-area {
@@ -230,3 +230,226 @@
 @media (prefers-reduced-motion: reduce) {
   [data-example="lattice-balance"] { --lb-motion: 0ms; }
 }
+
+/* The observation preserves the original dimensions and 260 ms interpolations. */
+[data-example="lattice-balance"] .lb-measures:not([data-discovered]) .lb-fill-offset { visibility: hidden; }
+[data-example="lattice-balance"] .lb-weight-key > span:first-child { flex-shrink: 0; }
+
+.lb-studio {
+  --lbs-ink: #191b1d;
+  --lbs-signal: #e43c26;
+  --lbs-boundary: #24588d;
+  --lbs-grid: #b8b9b5;
+  --lbs-guide: color-mix(in srgb,var(--lbs-grid) 43%,transparent);
+  --lbs-layer: color-mix(in srgb,var(--lbs-boundary) 7%,transparent);
+  --lbs-focus: color-mix(in srgb,var(--lbs-boundary) 25%, transparent);
+  color: var(--lbs-ink);
+  width: min(100%, 790px);
+  margin-inline: auto;
+  font-variant-numeric: tabular-nums;
+}
+.lb-studio [hidden] { display: none !important; }
+.lbs-tabs {
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: clamp(.12rem,1.1vw,.85rem);
+  margin-block: 0 1.1rem;
+  border-bottom: 1px solid var(--lbs-grid);
+}
+.lb-studio button, .lb-studio select {
+  font: inherit;
+  color: var(--lbs-ink);
+}
+.lbs-tabs button {
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  min-height: 48px;
+  padding: .25rem .1rem;
+  font-size: clamp(.68rem,1.8vw,.93rem);
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  cursor: pointer;
+}
+.lbs-tabs button[aria-pressed="true"] { font-weight: 700; border-color: var(--lbs-signal); }
+.lb-studio button:focus-visible, .lb-studio select:focus-visible, .lb-studio input:focus-visible {
+  outline: 2px solid var(--lbs-boundary);
+  outline-offset: 2px;
+}
+.lbs-panel { max-width: 720px; margin-inline: auto; }
+.lbs-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .5rem;
+  border-bottom: 1px solid var(--lbs-ink);
+  padding-bottom: .33rem;
+  margin-bottom: .75rem;
+}
+.lbs-heading h2, .lbs-comparison h3 { margin: 0; line-height: 1.2; }
+.lbs-heading h2 { font: 700 clamp(1.15rem,3vw,1.45rem)/1.2 system-ui,sans-serif; }
+.lbs-comparison h3 { padding-block: .3rem; font: 650 .84rem/1.2 system-ui,sans-serif; }
+.lbs-counter { flex-shrink: 0; font: .85rem/1.2 system-ui,sans-serif; }
+.lbs-support { margin-block: .52rem; font-size: .86rem; line-height: 1.5; }
+.lbs-mesh-status, .lbs-measure-cue { min-height: 3.1em; }
+.lbs-panel [data-lb-plot] { display: block; width: 100%; height: auto; }
+.lbs-slice { margin: .8rem auto 0; max-width: 520px; border-top: 1px solid var(--lbs-grid); }
+.lbs-slice summary, .lbs-lemma summary { cursor: pointer; padding-block: .55rem; }
+.lbs-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .6rem;
+  margin: .7rem 0;
+  font-size: .84rem;
+}
+.lbs-tools label { display: inline-flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+.lbs-tools button, .lbs-tools select, .lbs-weight-task button, .lbs-mesh-counts button {
+  min-height: 44px;
+  max-width: 100%;
+  border: 1px solid var(--lbs-grid);
+  background: transparent;
+  padding: .33rem .55rem;
+  line-height: 1.3;
+}
+.lbs-tools button:not(:disabled), .lbs-weight-task button:not(:disabled), .lbs-mesh-counts button { cursor: pointer; }
+.lb-studio button:disabled { opacity: .45; }
+.lbs-tools button:hover:not(:disabled), .lbs-weight-task button:hover:not(:disabled), .lbs-mesh-counts button[aria-pressed="true"] {
+  background: var(--lbs-layer);
+  border-color: var(--lbs-boundary);
+}
+.lbs-slider {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .1rem .4rem;
+  min-height: 44px;
+  font-size: .85rem;
+}
+.lbs-slider input { flex: 1 1 6rem; min-width: 4rem; height: 36px; max-width: 100%; accent-color: var(--lbs-boundary); }
+.lbs-slider output { width: 3.5ch; text-align: right; }
+.lbs-grid, .lbs-outline, .lbs-face, .lbs-reference, .lbs-edge, .lbs-edge-example,
+.lbs-section-guide, .lbs-section-ref, .lbs-section-current, .lbs-proposed, .lbs-lemma-route, .lbs-lemma-parallel {
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.lbs-grid { fill: none; stroke: var(--lbs-guide); stroke-width: 1; }
+.lbs-outline { fill: none; stroke: var(--lbs-ink); stroke-width: 1.2; }
+.lbs-reference { stroke: var(--lbs-boundary); stroke-dasharray: 4 4; }
+.lbs-face { fill: var(--lbs-layer); stroke: var(--lbs-boundary); stroke-width: 1; }
+.lbs-face[data-edge-owner="true"] { fill: var(--lbs-focus); }
+.lbs-dot[data-kind="interior"] { fill: var(--lbs-signal); }
+.lbs-dot[data-kind="boundary"] { fill: none; stroke: var(--lbs-boundary); stroke-width: 1.55; r: 3.3; }
+.lbs-dot[data-kind="outside"] { display: none; }
+.lbs-section-ref, .lbs-section-current, .lbs-section-guide, .lbs-proposed, .lbs-lemma-route {
+  fill: none;
+  stroke-width: 1.8;
+}
+.lbs-section-ref, .lbs-proposed { stroke: var(--lbs-boundary); stroke-dasharray: 5 3; }
+.lbs-section-current, .lbs-lemma-route { stroke: var(--lbs-signal); }
+.lbs-section-guide { stroke: var(--lbs-grid); stroke-width: .7; }
+.lbs-comparison { display: grid; gap: clamp(.55rem,3vw,1.6rem); grid-template-columns: repeat(2,minmax(0,1fr)); }
+.lbs-metrics {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0,1fr);
+  margin: .45rem 0;
+  border-block: 1px solid var(--lbs-grid);
+  padding-block: .32rem;
+}
+.lbs-metrics div { min-width: 0; text-align: center; }
+.lbs-metrics div + div { border-left: 1px solid var(--lbs-grid); }
+.lbs-metrics dt { font-size: clamp(.55rem,1.8vw,.72rem); }
+.lbs-metrics dd { margin: 0; font: 650 clamp(.92rem,3.8vw,1.6rem)/1.35 system-ui,sans-serif; }
+.lbs-scale {
+  display: grid;
+  grid-template-columns: 3.6em minmax(0,1fr) 4ch;
+  align-items: center;
+  gap: .25rem;
+  min-height: 24px;
+  font-size: clamp(.62rem,1.8vw,.8rem);
+}
+.lbs-scale output { text-align: right; }
+.lbs-track { height: 7px; border-bottom: 1px solid var(--lbs-grid); }
+.lbs-track i { display: block; height: 100%; background: var(--lbs-boundary); transition: width var(--lb-motion); }
+.lbs-track [data-area-bar] { background: var(--lbs-ink); }
+.lbs-weight-task {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: .4rem .6rem;
+  margin-top: .9rem;
+  font-size: .8rem;
+}
+.lbs-free-plane, .lbs-mesh-plane, .lbs-hole-plane { position: relative; }
+.lbs-free-plane, .lbs-mesh-plane, .lbs-hole-plane { width: min(100%, 575px); margin-inline: auto; }
+.lbs-lemma [data-lb-plot] { width: min(100%, 400px); margin-inline: auto; }
+.lbs-vertices, .lbs-mesh-targets { position: absolute; inset: 0; pointer-events: none; }
+.lbs-vertices button, .lbs-mesh-hit, [data-hole] {
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  translate: -50% -50%;
+}
+.lbs-vertices button, .lbs-mesh-hit {
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  pointer-events: auto;
+  touch-action: none;
+}
+.lbs-vertices button { width: clamp(22px,5.3vw,40px); height: clamp(22px,5.3vw,40px); cursor: grab; }
+.lbs-vertices button::before, .lbs-mesh-hit::before {
+  content: "";
+  display: block;
+  border: 2px solid var(--lbs-ink);
+  background: var(--lbs-ink);
+  width: 8px; height: 8px;
+  border-radius: 50%;
+}
+.lbs-vertices button[aria-pressed="true"]::before { background: var(--lbs-signal); border-color: var(--lbs-ink); }
+.lbs-mesh-hit { width: 23px; height: 23px; cursor: pointer; }
+.lbs-mesh-hit::before { width: 6px; height: 6px; background: transparent; border-color: var(--lbs-boundary); }
+.lbs-mesh-hit[data-active="true"]::before { background: var(--lbs-signal); border-color: var(--lbs-ink); }
+.lbs-edge { fill: none; stroke: var(--lbs-boundary); stroke-width: .8; }
+.lbs-edge[data-count="1"] { stroke-width: 1.5; }
+.lbs-edge[data-count="2"] { stroke: var(--lbs-grid); stroke-dasharray: 2 2; }
+.lbs-edge-example { fill: none; stroke: var(--lbs-signal); stroke-width: 3; }
+.lbs-edge-count { font: 700 18px system-ui,sans-serif; fill: var(--lbs-ink); text-anchor: middle; }
+.lbs-mesh-dot, .lbs-representative { fill: var(--lbs-ink); }
+.lbs-lemma-parallel { fill: none; stroke: var(--lbs-boundary); stroke-dasharray: 4 3; }
+.lbs-lemma-origin { fill: none; stroke: var(--lbs-ink); stroke-width: 1.5; }
+.lbs-lemma-point { fill: var(--lbs-signal); }
+.lbs-mesh-counts { display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; font-size: .82rem; }
+[data-mesh-choice] { width: 8.8rem; }
+[data-mesh-auto] { width: 6.8rem; }
+.lbs-formulas { display: grid; gap: .28rem; margin: .7rem 0; font-size: clamp(.85rem,2.6vw,1.12rem); }
+.lbs-formulas:has(> :not([hidden])) { min-height: 3.8rem; }
+.lbs-proof-nav { justify-content: space-between; border-top: 1px solid var(--lbs-grid); padding-top: .45rem; }
+[data-hole] {
+  min-width: 44px; min-height: 44px;
+  border: 1px dashed var(--lbs-boundary); background: transparent;
+  font-size: clamp(.66rem,2vw,.85rem) !important;
+  cursor: pointer;
+}
+[data-hole][aria-pressed="true"] { border: 1px solid var(--lbs-ink); font-weight: 700; backdrop-filter: blur(1px); }
+@media(max-width: 420px) {
+  .lbs-metrics { padding-block: .2rem; }
+  .lbs-weight-task { grid-template-columns: minmax(0,1fr) minmax(0,8rem); }
+  .lbs-tools button, .lbs-tools select { padding-inline: .4rem; }
+}
+
+.lbs-edge-trace {
+  fill: none;
+  stroke: var(--lbs-signal);
+  stroke-width: 1.65;
+  vector-effect: non-scaling-stroke;
+  animation: lbs-trace var(--lb-motion) ease-out both;
+}
+@keyframes lbs-trace { from { opacity: 1; } to { opacity: .35; } }
+.lbs-lemma-point {
+  animation: lbs-reflection var(--lb-motion) ease-out both;
+}
+@keyframes lbs-reflection { from { translate: var(--dx) var(--dy); } to { translate: 0 0; } }
+[data-panel="1"] .lbs-measure-cue, .lbs-mesh-status { min-height: 4.5em; }
