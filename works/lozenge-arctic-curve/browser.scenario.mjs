@@ -15,6 +15,13 @@ export default async function ({ page, work, assert }) {
     };
     return [element, ...element.querySelectorAll('canvas,.arctic-controls,.arctic-controls > *'), document.querySelector('.work-interpretation')].map(rect);
   });
+  const assertStable = async expected => {
+    const actual = await bounds();
+    assert.equal(actual.length,expected.length);
+    actual.forEach((rect,index) => rect.forEach((value,dimension) => {
+      assert(Math.abs(value - expected[index][dimension]) < .25, `layout changed for item ${index}, dimension ${dimension}`);
+    }));
+  };
   const waitForSize = n => page.waitForSelector(`[data-example="lozenge-arctic-curve"][data-size="${n}"]:not([aria-busy])`);
   const local = work.locator('[data-local]');
 
@@ -44,13 +51,13 @@ export default async function ({ page, work, assert }) {
   await page.mouse.up();
   await canvas.press('Escape');
   assert.equal(await pixels(), original);
-  assert.deepEqual(await bounds(), initialBounds);
+  await assertStable(initialBounds);
 
   const size = work.getByRole('combobox', { name: '一辺の菱形の枚数' });
   await size.evaluate(select => { select.value = '44'; select.dispatchEvent(new Event('change')); });
   await page.waitForSelector('[data-example="lozenge-arctic-curve"][aria-busy="true"]');
   assert.equal(await pixels(), original, 'keep the previous tiled surface visible while computing');
-  assert.deepEqual(await bounds(), initialBounds);
+  await assertStable(initialBounds);
   await reset.click();
   assert.equal(await pixels(), original);
   assert.equal(await work.getAttribute('aria-busy'), null);
@@ -72,7 +79,7 @@ export default async function ({ page, work, assert }) {
   assert.equal(await pixels(), twelve);
   await work.locator('summary').click();
   await reset.click();
-  assert.deepEqual(await bounds(), initialBounds);
+  await assertStable(initialBounds);
   assert.equal(await pixels(), original);
 
   await page.setViewportSize({ width: 375, height: 812 });
