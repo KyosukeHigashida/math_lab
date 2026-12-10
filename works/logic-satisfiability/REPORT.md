@@ -18,3 +18,20 @@
 - 数学試験。7分類21問。全729配色で解の存在と判定を確認。矛盾2問と冗長1問、個数、右隣と同列、入れ子量化を検証。
 - Chromiumで1360・390pxとキーボード、初期・操作直後・反復・リセット、表示切り替え、背景透過を確認。320pxはタップ相当と動き軽減を試し、横はみ出しと数式エラーがないことを確認。主要操作で作品後の解題位置が動かないことを回帰試験に記録。
 - 実機タッチ、スクリーンリーダー、著者による鑑賞・承認は未確認。検証した実装SHAとCIの結果は作品PRに記録する。
+
+## Phase I 改修
+
+PR #106 の末尾 A・E・F・G（`f6d76e4`）を適用。実装開始時の main は `85fc86a`。元の七分類21問を保持し、「別のつくり方」に四つの実験を加えた。著者による鑑賞・承認はこの記録に含まない。
+
+- **組版。** 通常ウェイトの文を中央に置き、対照時は真下にSiteMathの完全な論理式を一度だけ描く。文中の語句と式の該当部分を選び、同じ対象を図から確かめる。全体の真偽は外側の定幅欄に留め、部分の評価は対象や個数とともに別欄へ置く。表示切替では配色・進捗を維持し、選択中の部分だけを解除する。
+- **矛盾と冗長。** 円の三色列、四角の三色列を三進数として、27列×27行の地図の位置を定めた。各マスの斜め二面は先頭の円・四角の色を表す。選択時は六色全部を地図の下に拡大する。集合の交差を求めてマスを同じ座標から消し、条件を外すと元の位置に戻す。矛盾では空集合への最後の一手を、冗長では残数とマス位置の両方が変化しない一手を確かめる。
+- **四種類の対話。** 属性は六色面の塗り替え（729通り）、位置は四図形の交換（24通り、2解）、接続は円から方形への線（512通り、4解）、絞り込みは27配色から見本 `[0,1,1]` を残す条件の選択。造形はそれぞれ色面、領域、二列と線、配色地図を中心にした。位置はマウスとタッチで追従・予告し、盤外で戻り、交換相手も動く。矢印キーと二回押す操作も用意した。
+- **数学検証。** 独立した判定式で旧21問の全729配色および追加四問を照合した。矛盾では条件一つを外したときの非空性、冗長では残集合の同一性、候補では世界IDと表示タイルの一致を確認した。色名を文法に合わせ、含意が真でも前件が偽になる場合に二つの判定を区別した。
+- **ブラウザ検証。** HTTPでChromiumの1360・390・320 CSS pxを操作。マウスドラッグ、指相当のイベント、キーボード、通常動作と動き軽減、画面幅、背景透過、SiteMath、繰り返し操作を確認した。作品単位の `check:work` は1360・390px、320pxは同じ作品シナリオを直接実行。動作途中のフレーム間で盤・周辺操作・後続本文の位置・寸法・表示を照合した。ローカルのFirefoxはPlaywright配布先のHTTP 403で実行できなかった。実機・スクリーンリーダー読み上げも未確認。
+
+| 記録 | 1360 px | 390 px | 320 px |
+| --- | --- | --- | --- |
+| 初期 | [旧](evidence/phase-i/before-initial-1360.png) · [新](evidence/phase-i/after-initial-1360.png) | [旧](evidence/phase-i/before-initial-390.png) · [新](evidence/phase-i/after-initial-390.png) | [旧](evidence/phase-i/before-initial-320.png) · [新](evidence/phase-i/after-initial-320.png) |
+| 同じ配色・対照 | [旧](evidence/phase-i/before-contrast-1360.png) · [新](evidence/phase-i/after-contrast-1360.png) | [旧](evidence/phase-i/before-contrast-390.png) · [新](evidence/phase-i/after-contrast-390.png) | [旧](evidence/phase-i/before-contrast-320.png) · [新](evidence/phase-i/after-contrast-320.png) |
+
+追加場面は[入れ子の式の部分選択](evidence/phase-i/after-nested-320.png)、地図の[初期](evidence/phase-i/after-atlas-start-390.png)・[適用](evidence/phase-i/after-atlas-filter-390.png)・[空集合](evidence/phase-i/after-atlas-conflict-390.png)・[復元](evidence/phase-i/after-atlas-restore-390.png)、[ドラッグ途中](evidence/phase-i/after-drag-390.png)・[確定](evidence/phase-i/after-position-390.png)、[接続の成立](evidence/phase-i/after-network-390.png)。
