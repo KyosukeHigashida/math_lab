@@ -7,6 +7,13 @@
   "concepts": ["離散ガウス自由場", "ディリクレ境界条件", "条件付き分布", "離散グリーン関数", "調和関数"],
   "date": "2026-12-11",
   "tone": "sage",
+  "status": "complete",
+  "aiValidation": {
+    "status": "passed",
+    "date": "2026-12-11",
+    "revision": "e019fe74c51558d58a21e8f182d1c8e7b12d704b",
+    "note": "数学試験5件、Chromium・Firefoxの1360pxと390pxの作品シナリオ（PR #136）。Chromiumで独立した実操作を確認。"
+  },
   "exhibition": {"id": "crystals-of-chance", "order": 9},
   "prerequisites": ["等高線", "確率の平均"],
   "experience": "高さを一点で固定する力がどこまで伝わるかを、もとの揺らぎを同じにして中心と端で比べる。",

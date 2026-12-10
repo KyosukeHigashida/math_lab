@@ -7,6 +7,12 @@
   "tone": "blue",
   "tags": ["アメーバ", "ダイマー", "相図", "対数平面", "三角不等式"],
   "status": "complete",
+  "aiValidation": {
+    "status": "passed",
+    "date": "2026-12-11",
+    "revision": "341f9e996ffd6d20878aee2977e7cd7acc3851a8",
+    "note": "数学試験4件、Chromium・Firefoxの1360pxと390pxの作品シナリオ（PR #139）。Chromiumで独立した実操作を確認。"
+  },
   "exhibition": { "id": "crystals-of-chance", "order": 11 },
   "introduction": "三本の棒を端からつないで輪を作ります。一方、色の地図には細い腕が遠くまで延びています。地図の上をたどりながら、輪のかたちがどこで変わるかを見てみましょう。",
   "interpretation": [

@@ -9,10 +9,10 @@
   "prerequisites": ["掛け算", "図形を比べる"],
   "status": "complete",
   "aiValidation": {
-    "status": "partial",
+    "status": "passed",
     "date": "2026-12-11",
-    "revision": "840e773137ff60e276bc84c65501132a46bb764a",
-    "note": "数学試験3件、Chromium 1360px・390px、独立の初見実操作、タッチ相当、キーボード、途中フレーム、動き軽減、外周透過を検証。固定版Firefoxはローカル未確認。"
+    "revision": "138ee0efa4237129f8765a18a2995948d0245b3b",
+    "note": "数学試験3件、Chromium・Firefoxの1360pxと390pxの作品シナリオ（PR #137）。Chromiumで独立した実操作を確認。"
   },
   "exhibition": { "id": "crystals-of-chance", "order": 13 },
   "introduction": "四つの角だけをそのまま残し、内側の模様を取り替えます。外から角をつなぐとき、つなぎ方を変えても残るものはあるでしょうか。",

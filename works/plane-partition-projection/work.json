@@ -8,6 +8,12 @@
   "tags": ["平面分割", "順序イデアル", "菱形タイリング", "射影"],
   "prerequisites": ["立方体", "平行投影"],
   "status": "complete",
+  "aiValidation": {
+    "status": "passed",
+    "date": "2026-12-11",
+    "revision": "e9ce27dac28cd8cced578effe06e2a811d07cabb",
+    "note": "数学試験3件、Chromium・Firefoxの1360pxと390pxの作品シナリオ（PR #129）。Chromiumで独立した実操作を確認。"
+  },
   "exhibition": { "id": "crystals-of-chance", "order": 1 },
   "introduction": "箱の山を別の向きから見ると、まだ段差は見えるでしょうか。色の付いた面を一枚、目で追ってみます。",
   "interpretation": [

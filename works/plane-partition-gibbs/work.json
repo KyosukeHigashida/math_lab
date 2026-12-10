@@ -7,6 +7,13 @@
   "concepts": ["平面分割", "菱形敷き詰め", "Gibbs分布", "マルコフ連鎖", "詳細釣り合い"],
   "date": "2026-12-11",
   "tone": "sage",
+  "status": "complete",
+  "aiValidation": {
+    "status": "passed",
+    "date": "2026-12-11",
+    "revision": "7eacf98a252a896e0a9084cdce89b724a4f8cc9e",
+    "note": "数学試験5件、Chromium・Firefoxの1360pxと390pxの作品シナリオ（PR #128）。Chromiumで独立した実操作を確認。"
+  },
   "exhibition": {"id": "crystals-of-chance", "order": 3},
   "prerequisites": ["箱の積み方", "確率とグラフの読み方"],
   "experience": "局所的な三枚の菱形の反転を追い、箱を足す・抜く確率の違いが時間をかけて山全体にどう現れるか見る。",
