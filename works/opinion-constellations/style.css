@@ -1,0 +1,162 @@
+[data-example="opinion-constellations"] {
+  --oc-paper: #E6E5DB;
+  --oc-ink: #292C26;
+  --oc-accent: #A3A900;
+  --oc-secondary: #777E6D;
+  --oc-grid: #C6C8B9;
+  --oc-trajectory-width: .65px;
+  --oc-trajectory-opacity: .34;
+  --oc-selection-width: 1.35px;
+  --oc-selection-keyline: 2.8px;
+  --oc-band-opacity: .17;
+  --oc-comparison-opacity: .58;
+  --art-control-ink: var(--oc-ink);
+  --art-control-line: var(--oc-secondary);
+  font-variant-numeric: tabular-nums;
+  color: var(--oc-ink);
+}
+
+[data-example="opinion-constellations"][data-artwork="monochrome-study"] {
+  --oc-accent: var(--oc-ink);
+}
+
+.oc-tools,
+.oc-foot,
+.oc-meter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .45rem 1rem;
+}
+
+.oc-tools {
+  margin-block: .7rem .45rem;
+}
+
+.oc-transport {
+  display: inline-flex;
+  gap: .45rem;
+}
+
+.oc-transport button {
+  inline-size: 3.75rem;
+  white-space: nowrap;
+  padding-inline: 0;
+}
+
+.oc-transport [data-oc-play] { inline-size: 5.25rem; }
+
+.oc-epsilon {
+  display: grid;
+  grid-template-columns: auto minmax(5.5rem, 9rem) 3ch;
+  align-items: center;
+  column-gap: .6rem;
+  min-block-size: 44px;
+  font-size: .86rem;
+}
+
+.oc-epsilon input {
+  width: 100%;
+  accent-color: var(--oc-ink);
+}
+
+.oc-epsilon output {
+  font: .84rem ui-monospace, monospace;
+}
+
+.oc-plate {
+  width: 100%;
+  height: clamp(295px, 48vw, 468px);
+  display: block;
+  touch-action: pan-y pinch-zoom;
+  cursor: crosshair;
+}
+
+.oc-plate:focus-visible {
+  outline: 2px solid var(--oc-ink);
+  outline-offset: 3px;
+}
+
+.oc-seed-hit { fill: transparent; touch-action: none; cursor: ns-resize; }
+.oc-paper { fill: var(--oc-paper); }
+.oc-grid { fill: none; stroke: var(--oc-grid); stroke-width: .48; }
+.oc-grid-major { stroke-width: .75; }
+.oc-rule { fill: none; stroke: var(--oc-secondary); stroke-width: .65; }
+.oc-axis { fill: var(--oc-ink); font: 10px ui-monospace, monospace; letter-spacing: .04em; }
+.oc-trace { fill: none; stroke: var(--oc-ink); stroke-width: var(--oc-trajectory-width); opacity: var(--oc-trajectory-opacity); }
+.oc-other { fill: none; stroke: var(--oc-secondary); stroke-width: .7; stroke-dasharray: 2.2 2.5; opacity: var(--oc-comparison-opacity); }
+.oc-legend-line { stroke-width: 1.25; opacity: 1; }
+.oc-band { fill: var(--oc-accent); opacity: var(--oc-band-opacity); }
+.oc-neighbor-rule { fill: none; stroke: var(--oc-ink); stroke-width: .65; stroke-dasharray: 2 2; }
+.oc-neighbor { fill: none; stroke: var(--oc-secondary); stroke-width: .65; }
+.oc-end { fill: var(--oc-ink); opacity: .8; }
+.oc-seed { fill: var(--oc-paper); stroke: var(--oc-ink); stroke-width: .8; }
+.oc-seed-selected { stroke-width: 1.35; fill: var(--oc-accent); }
+.oc-selected-keyline { fill: none; stroke: var(--oc-ink); stroke-width: var(--oc-selection-keyline); }
+.oc-average { fill: none; stroke: var(--oc-ink); stroke-width: .9; }
+.oc-selected-path { fill: none; stroke: var(--oc-accent); stroke-width: var(--oc-selection-width); }
+.oc-selected-end { fill: var(--oc-accent); stroke: var(--oc-ink); stroke-width: .8; }
+.oc-cluster { paint-order: stroke; stroke: var(--oc-paper); stroke-width: 3; fill: var(--oc-ink); font: 10px ui-monospace, monospace; }
+
+.oc-meter {
+  min-block-size: 3rem;
+  align-content: center;
+  border-bottom: 1px solid var(--oc-grid);
+  padding-block: .25rem;
+  font-size: .78rem;
+}
+
+.oc-reading {
+  display: flex;
+  gap: .65rem;
+  align-items: baseline;
+  margin: 0;
+}
+
+.oc-reading strong {
+  font-weight: 650;
+  min-inline-size: 5ch;
+}
+
+.oc-reading [data-oc-status] {
+  min-inline-size: 5.2em;
+}
+
+.oc-reading [data-oc-people],
+.oc-reading [data-oc-groups] {
+  min-inline-size: 9.5em;
+}
+
+.oc-foot {
+  gap: 0 1rem;
+  justify-content: start;
+  font-size: .79rem;
+}
+
+.oc-foot label {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-block-size: 44px;
+}
+
+.oc-foot select {
+  min-block-size: 44px;
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--oc-grid);
+  padding-inline: .1rem .25rem;
+}
+
+.oc-compare input { accent-color: var(--oc-ink); margin: 0; }
+.oc-key-hint { color: var(--oc-ink); opacity: .74; margin-left: auto; }
+
+@media (max-width: 580px) {
+  .oc-tools { gap: .05rem .7rem; }
+  .oc-meter { justify-content: start; gap: .15rem .8rem; }
+  .oc-reading:not(:first-child) { min-inline-size: 0; }
+  .oc-key-hint { margin-left: 0; }
+}
