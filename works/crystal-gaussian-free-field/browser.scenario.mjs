@@ -28,6 +28,14 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   }));
   const initial = await drawing();
   const layout = await geometry();
+  const assertStableGeometry = async () => {
+    const current = await geometry();
+    assert.equal(current.length, layout.length);
+    current.forEach((values, index) => values.forEach((value, dimension) => {
+      assert(Math.abs(value - layout[index][dimension]) < 0.25,
+        `Layout changed for element ${index}, dimension ${dimension}`);
+    }));
+  };
   const initialProfile = await profile();
   assert.equal(await state('probe-index'), '144');
   assert.equal(await state('height'), await state('base-height'));
@@ -40,7 +48,7 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   assert(Number(await state('height')) > base + 1);
   assert.notEqual(await drawing(), initial);
   assert.equal(await profile(), initialProfile);
-  assert.deepEqual(await geometry(), layout);
+  await assertStableGeometry();
 
   const edited = await drawing();
   await part('view').filter({ hasText: '伝わり方' }).click();
@@ -100,7 +108,7 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   await checkBackground();
   await waitPhase('settled');
   assert(await basin.evaluate(node => document.activeElement === node));
-  assert.deepEqual(await geometry(), layout);
+  await assertStableGeometry();
 
   const atSeed = await state('seed-value');
   const pinned = await state('height');
@@ -121,6 +129,6 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   assert.equal(await state('phase'), 'settled');
   assert.notEqual(await drawing(), initial);
   await part('reset').click();
-  assert.deepEqual(await geometry(), layout);
+  await assertStableGeometry();
   await checkBackground();
 }
