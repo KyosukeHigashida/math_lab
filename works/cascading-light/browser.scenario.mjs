@@ -17,6 +17,8 @@ export default async function ({ page, work, assert, width, browserName, baseURL
 
   assert.equal(await active(), "6");
   assert.equal(await round(), "0");
+  assert.equal(await work.locator(".cl-chambers path").count(), 0);
+  assert.equal(await work.locator(".cl-small-diamond:visible").count(), 64);
   await checkWorkBackground(work);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await step.scrollIntoViewIfNeeded();
@@ -137,15 +139,22 @@ export default async function ({ page, work, assert, width, browserName, baseURL
     const artBefore = await root.getAttribute("data-artwork");
     const positionBefore = await root.locator('[data-node="0"]').getAttribute("transform");
     const countBefore = await root.getAttribute("data-active");
-    const color = () => root.locator(".is-active .cl-face").first().evaluate(element => getComputedStyle(element).fill);
-    const colorBefore = await color();
+    const ownPoint = root.locator('[data-node="4"]');
+    await ownPoint.press("Alt+ArrowDown");
+    const placed = await ownPoint.getAttribute("transform");
+    const color = (selector) => root.locator(".is-active "+selector).first().evaluate(element => getComputedStyle(element).fill);
+    const colorBefore = await color(".cl-small-diamond");
     await compare.locator("[data-art-comparison] select").selectOption("mineral-inversion");
-    assert.equal(artBefore, "mineral-light");
+    assert.equal(artBefore, "mineral-asymmetry");
     assert.equal(await root.getAttribute("data-artwork"), "mineral-inversion");
-    assert.notEqual(await color(), colorBefore);
+    assert.notEqual(await color(".cl-face"), colorBefore);
     assert.equal(await root.getAttribute("data-round"), "1");
     assert.equal(await root.getAttribute("data-active"), countBefore);
+    assert.notEqual(await root.locator('[data-node="0"]').getAttribute("transform"), positionBefore);
+    assert.equal(await ownPoint.getAttribute("transform"), placed);
+    await compare.getByRole("button", { name: "公開版に戻す" }).click();
     assert.equal(await root.locator('[data-node="0"]').getAttribute("transform"), positionBefore);
+    assert.equal(await root.getAttribute("data-active"), countBefore);
   } finally {
     await compare.close();
   }

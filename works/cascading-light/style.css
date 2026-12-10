@@ -277,3 +277,24 @@
     text-align: start;
   }
 }
+
+.cl-small-halo, .cl-small-diamond, .cl-small-origin { display:none; }
+[data-example="cascading-light"]:not([data-artwork="mineral-light"], [data-artwork="mineral-inversion"]) {
+  --cl-wire-width:.76px;
+}
+[data-example="cascading-light"]:not([data-artwork="mineral-light"], [data-artwork="mineral-inversion"]) .cl-board {
+  touch-action:none;
+}
+[data-example="cascading-light"]:not([data-artwork="mineral-light"], [data-artwork="mineral-inversion"])
+:is(.cl-halo,.cl-diamond,.cl-face,.cl-cutline,.cl-origin) { display:none; }
+[data-example="cascading-light"]:not([data-artwork="mineral-light"], [data-artwork="mineral-inversion"])
+:is(.cl-small-halo,.cl-small-diamond,.cl-small-origin) { display:inline; }
+.cl-small-halo, .cl-small-diamond { vector-effect:non-scaling-stroke;stroke-width:1px; }
+.cl-small-halo { fill:none;stroke:transparent; }
+.cl-small-diamond { fill:var(--cl-stone);stroke:var(--cl-silicate); }
+.cl-small-origin { fill:var(--cl-stone);visibility:hidden; }
+.cl-node.is-source .cl-small-origin { visibility:visible; }
+.cl-node.is-active .cl-small-diamond { fill:var(--cl-lit);stroke:var(--cl-lit); }
+.cl-node:is(.is-focused,:focus-visible) .cl-small-halo { stroke:var(--cl-chalk); }
+.cl-node.is-candidate .cl-small-halo { stroke:var(--cl-judgment);stroke-dasharray:2 2; }
+.cl-node:is(.is-new,.is-edge-start) .cl-small-halo { stroke:var(--cl-judgment);stroke-width:1.6px; }

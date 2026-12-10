@@ -5,6 +5,14 @@ const H = 540;
 const svgNS = "http://www.w3.org/2000/svg";
 const timing = { transmission: 215, judgment: 220, ignition: 115, pause: 135 };
 const dragDistance = 5;
+const hitRadius = 18; // CSS pixels, independent of the visible diamond.
+const legacyArt = new Set(["mineral-light", "mineral-inversion"]);
+const clusters = [
+  [153, 175, 62, 45, 11, -11, 8],
+  [514, 106, 58, 32, -13, 8, 5],
+  [312, 411, 62, 34, 12, 9, -7],
+  [596, 380, 45, 45, -10, -14, 6],
+];
 const initialGraph = "communities";
 const communityEdges = makeGraph(initialGraph, { bridges: false });
 const bridgeEdges = makeGraph(initialGraph).slice(communityEdges.length);
@@ -17,12 +25,17 @@ function svg(tag, attributes = {}, parent) {
   return element;
 }
 
-function positions(kind) {
+function positions(kind, artwork) {
   return Array.from({ length: SIZE }, (_, id) => {
     if (kind === initialGraph) {
       const group = Math.floor(id / 16);
       const column = id % 4;
       const row = Math.floor(id % 16 / 4);
+      if (!legacyArt.has(artwork) && artwork !== "balanced-lattice") {
+        const [x, y, dx, dy, lean, slope, bend] = clusters[group];
+        const u = column - 1.5, v = row - 1.5;
+        return [x + dx * u + lean * v + bend * v * v / 2, y + dy * v + slope * u + bend * u * u];
+      }
       return [
         72 + group % 2 * 339 + column * 65 + row * 10,
         68 + Math.floor(group / 2) * 242 + row * 45 + column * 9,
@@ -36,7 +49,7 @@ function positions(kind) {
   });
 }
 
-function chamberOutlines(parent) {
+function legacyChambers(parent) {
   for (let i = 0; i < 4; i++) {
     const x = 33 + i % 2 * 339;
     const y = 34 + Math.floor(i / 2) * 242;
@@ -65,7 +78,7 @@ export async function mount(root) {
         <span class="cl-read" aria-live="polite"></span>
       </div>
     </div>
-    <svg class="cl-board" viewBox="0 0 ${W} ${H}" data-work-surface="薄い導線と鉱物の切断面を同じ明度軸で識別する支持面"
+    <svg class="cl-board" viewBox="0 0 ${W} ${H}" data-work-surface="消灯・伝達・点灯を同じ明度軸で識別する導線の支持面"
          role="group" aria-label="光の導線の図。矢印で点を選び、Enterで発端を入れ替えます。Altと矢印で点を移動できます。">
       <g class="cl-chambers" aria-hidden="true"></g>
       <g class="cl-lines" aria-hidden="true"></g>
@@ -113,7 +126,9 @@ export async function mount(root) {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   let kind = initialGraph;
-  let points = positions(kind);
+  let art = root.dataset.artwork;
+  let points = positions(kind, art);
+  const placed = new Set();
   let edges = makeGraph(kind);
   let neighbors = adjacency(SIZE, edges);
   let origins = new Set(examples[kind].spread);
@@ -134,6 +149,9 @@ export async function mount(root) {
 
   const glyphs = points.map((_, id) => {
     const glyph = svg("g", { class: "cl-node", "data-node": id, role: "button", tabindex: -1 }, nodeLayer);
+    svg("path", { class: "cl-small-halo", d: "M0-12 12 0 0 12-12 0Z" }, glyph);
+    svg("path", { class: "cl-small-diamond", d: "M0-5.5 6 0 0 5.5-6 0Z" }, glyph);
+    svg("circle", { class: "cl-small-origin", r: 2 }, glyph);
     svg("path", { class: "cl-halo", d: "M0-19 19 0 0 19-19 0Z" }, glyph);
     svg("path", { class: "cl-diamond", d: "M0-11 12 0 0 11-12 0Z" }, glyph);
     svg("path", { class: "cl-face", d: "M0-11 12 0 0 2-12 0Z" }, glyph);
@@ -151,7 +169,7 @@ export async function mount(root) {
 
   function drawNetwork() {
     chambers.replaceChildren();
-    if (kind === initialGraph) chamberOutlines(chambers);
+    if (kind === initialGraph && legacyArt.has(art)) legacyChambers(chambers);
     lineLayer.replaceChildren();
     lines = edges.map(([a, b]) => {
       const bridge = kind === initialGraph && Math.floor(a / 16) !== Math.floor(b / 16);
@@ -191,9 +209,9 @@ export async function mount(root) {
     showText(find(".cl-origin-count"), origins.size);
     showText(find(".cl-active-count"), active.size);
     showText(find(".cl-round"), round);
-    find(".cl-phase").textContent = {
+    showText(find(".cl-phase"), {
       idle: "待機", transmission: "伝達", judgment: "割合判定", ignition: "点灯", stable: "安定",
-    }[phase];
+    }[phase]);
   }
 
   function inspect() {
@@ -360,6 +378,7 @@ export async function mount(root) {
   }
 
   function movePoint(id, x, y) {
+    placed.add(id);
     points[id] = [Math.max(24, Math.min(W - 24, x)), Math.max(24, Math.min(H - 24, y))];
     drawGeometry();
   }
@@ -369,10 +388,25 @@ export async function mount(root) {
     if (glyph && Number(glyph.dataset.node) !== focused) focusNode(Number(glyph.dataset.node));
   });
   listen(board, "pointerdown", event => {
-    const glyph = event.target.closest(".cl-node");
-    if (!glyph || event.button !== 0 || drag) return;
-    const id = Number(glyph.dataset.node);
+    if (event.button !== 0 || drag) return;
     const start = boardPoint(event);
+    let id;
+    if (legacyArt.has(art)) {
+      const glyph = event.target.closest(".cl-node");
+      if (!glyph) return;
+      id = Number(glyph.dataset.node);
+    } else {
+      const scale = Math.hypot(board.getScreenCTM().a, board.getScreenCTM().b);
+      let closest = hitRadius;
+      for (const [index, [x, y]] of points.entries()) {
+        const distance = Math.hypot(x - start.x, y - start.y) * scale;
+        if (distance < closest) {
+          id = index;
+          closest = distance;
+        }
+      }
+      if (id === undefined) return;
+    }
     drag = { id, pointer: event.pointerId, start, clientX: event.clientX, clientY: event.clientY, from: points[id], moved: false };
     board.setPointerCapture(event.pointerId);
     focusNode(id, event.pointerType !== "touch");
@@ -441,7 +475,8 @@ export async function mount(root) {
   });
   listen(graphSelect, "change", () => {
     kind = graphSelect.value;
-    points = positions(kind);
+    points = positions(kind, art);
+    placed.clear();
     edges = makeGraph(kind);
     edgeStart = null;
     exampleSelect.value = "spread";
@@ -472,6 +507,17 @@ export async function mount(root) {
     redrawAndRewind();
   });
 
+  const artwork = new MutationObserver(() => {
+    const nextArt = root.dataset.artwork;
+    if (nextArt === art) return;
+    const next = positions(kind, nextArt);
+    points = points.map((point, index) => placed.has(index) ? point : next[index]);
+    art = nextArt;
+    drawNetwork();
+    // Transmission circles are kept; drawGeometry realigns their tracks.
+    drawState();
+  });
+  artwork.observe(root, { attributes: true, attributeFilter: ["data-artwork"] });
   drawNetwork();
   drawState();
   inspect();
@@ -479,6 +525,7 @@ export async function mount(root) {
   return {
     destroy() {
       controller.abort();
+      artwork.disconnect();
       cancel();
       root.replaceChildren();
       for (const name of ["ready", "phase", "round", "active", "origins"]) delete root.dataset[name];

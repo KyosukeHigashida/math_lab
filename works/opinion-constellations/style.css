@@ -160,3 +160,17 @@
   .oc-reading:not(:first-child) { min-inline-size: 0; }
   .oc-key-hint { margin-left: 0; }
 }
+
+[data-example="opinion-constellations"]:not([data-artwork="photographic-negative"], [data-artwork="monochrome-study"]) {
+  --oc-trajectory-width: .84px;
+  --oc-trajectory-opacity: .61;
+  --oc-selection-width: 1.65px;
+  --oc-band-opacity: .12;
+}
+[data-example="opinion-constellations"]:not([data-artwork="photographic-negative"], [data-artwork="monochrome-study"]) .oc-plate {
+  height:clamp(305px, 54vw, 510px);
+}
+[data-example="opinion-constellations"]:is([data-artwork="photographic-negative"], [data-artwork="monochrome-study"]) :is(.oc-whole,.oc-print) { display:none }
+.oc-whole input { accent-color: var(--oc-ink); margin: 0; }
+.oc-print { min-height:44px;color:inherit;font:inherit;border:0;border-bottom:1px solid transparent;background:transparent;cursor:pointer;padding-inline:.15rem }
+.oc-print[aria-pressed="true"] { border-bottom-color:currentColor }

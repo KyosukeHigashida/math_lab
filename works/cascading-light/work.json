@@ -5,10 +5,20 @@
   "action": "菱形を押して発端を置き、再生か一手で光の行方を見届ける。",
   "date": "2026-12-10",
   "tone": "sage",
-  "tags": ["社会の力学", "ネットワーク", "閾値", "連鎖"],
-  "prerequisites": ["割合"],
+  "tags": [
+    "社会の力学",
+    "ネットワーク",
+    "閾値",
+    "連鎖"
+  ],
+  "prerequisites": [
+    "割合"
+  ],
   "status": "complete",
-  "exhibition": { "id": "social-dynamics", "order": 3 },
+  "exhibition": {
+    "id": "social-dynamics",
+    "order": 3
+  },
   "introduction": "同じ人数から始めても、広がり方は同じでしょうか。石を薄く切り出したような面に、光が宿る場所をいくつか選べます。",
   "interpretation": [
     "同じ六点でも、近くに置いた場合と散らした場合では、最初の一手で光を受ける箇所が変わります。ある点が点灯するかは、つながっている相手のうち何割がすでに光っているかで決まります。孤立した点は外から光を受けません。",
@@ -21,7 +31,9 @@
       "heading": "同期する閾値モデル",
       "paragraphs": [
         "無向グラフの頂点集合を V、頂点 i の隣接点集合を N(i) とし、時刻 t に光っている点の集合を A_t とします。正の閾値 q を使い、隣接点のある頂点だけを判定の対象にします。",
-        { "tex": "A_{t+1}=A_t\\cup\\left\\{i\\in V: |N(i)|>0,\\ \\frac{|N(i)\\cap A_t|}{|N(i)|}\\ge q\\right\\}" },
+        {
+          "tex": "A_{t+1}=A_t\\cup\\left\\{i\\in V: |N(i)|>0,\\ \\frac{|N(i)\\cap A_t|}{|N(i)|}\\ge q\\right\\}"
+        },
         "すべての分子は一手を始める前の同じ集合から数えます。すでに光った点は消えないので集合は単調に増えます。ある手で一点も増えなければ次の手も同じ集合になり、有限個の頂点では必ず静止します。"
       ]
     },
@@ -34,11 +46,33 @@
   ],
   "artDirection": {
     "concept": "optical",
-    "rationale": "鉱石の切断面を思わせる暗い支持面に、四つの結晶格子と菱形の切断面を置く。移動する切片と二重の輪郭が、光の出処・判定・点灯を順に刻む。",
-    "adopted": "mineral-light",
+    "rationale": "切断面を外し、小さな菱形と導線の密度で四群をつくる。",
+    "adopted": "mineral-asymmetry",
     "artworks": [
-      { "id": "mineral-light", "title": "Mineral Light", "note": "承認済みの配色。鉱物の緑を光、褐色を判定に割り当てる。", "baseline": "c31d0bd37b2528d4d5e0d8d9f4a24cd854110903" },
-      { "id": "mineral-inversion", "title": "接点と判定の色交換", "note": "同じ輪郭、配置、時刻のまま、光と判定の色の役割を入れ替える。", "baseline": "c31d0bd37b2528d4d5e0d8d9f4a24cd854110903" }
+      {
+        "id": "mineral-asymmetry",
+        "title": "光る導線・非対称",
+        "note": "群を異なる間隔と傾きで配した。頂点や辺の関係は維持し、伝達・判定・点灯を順に見られる。",
+        "baseline": "35151f32d933f4557248c4dc744d9a1179b95177"
+      },
+      {
+        "id": "balanced-lattice",
+        "title": "光る導線・整列",
+        "note": "同じ導線と小さな菱形を、従来の四つの整列した位置で鑑賞。",
+        "baseline": "35151f32d933f4557248c4dc744d9a1179b95177"
+      },
+      {
+        "id": "mineral-light",
+        "title": "Mineral Light（旧版）",
+        "note": "承認済みの配色。鉱物の緑を光、褐色を判定に割り当てる。",
+        "baseline": "35151f32d933f4557248c4dc744d9a1179b95177"
+      },
+      {
+        "id": "mineral-inversion",
+        "title": "接点と判定の色交換",
+        "note": "同じ輪郭、配置、時刻のまま、光と判定の色の役割を入れ替える。",
+        "baseline": "c31d0bd37b2528d4d5e0d8d9f4a24cd854110903"
+      }
     ]
   }
 }
