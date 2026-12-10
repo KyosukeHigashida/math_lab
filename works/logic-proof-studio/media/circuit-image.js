@@ -13,7 +13,6 @@ export function diagramImage(board,geometry,scale) {
     .sd-enclosure {fill:#ecf1e9;stroke:#78978b}.sd-region {fill:none;stroke:#91a59b}
     .sd-crossing {fill:#e6ede4;stroke:#426e60}.sd-branch {fill:#345d51}
     .sd-symbol {fill:#edf1eb;stroke:#78978b}
-    .sd-formula-paper {fill:#f5f4ee}
     .sd-port-shape {stroke:#426e60;stroke-width:1.3;fill:#f5f4ee}
     .sd-port-shape[data-proven="true"] {fill:#426e60}
     .sd-math-image path {fill:currentColor;stroke:none}
@@ -26,7 +25,11 @@ export function diagramImage(board,geometry,scale) {
   background.setAttribute('height',geometry.height);
   background.setAttribute('fill','#f5f4ee');
   result.append(background);
-  result.append(...[...board.querySelector('.sd-ink').children].map(element=>element.cloneNode(true)));
+  for(const element of board.querySelector('.sd-ink').children) {
+    const copy=element.cloneNode(true);
+    for(const name of ['data-source','data-edge','data-move-box','data-inspect','data-new','data-discard']) copy.removeAttribute(name);
+    result.append(copy);
+  }
   function area(element) {
     const rect=element.getBoundingClientRect();
     return { x:(rect.left-base.left)/scale, y:(rect.top-base.top)/scale, width:rect.width/scale,height:rect.height/scale };
@@ -39,7 +42,6 @@ export function diagramImage(board,geometry,scale) {
     return vector;
   }
   for(const node of board.querySelectorAll('.sd-node:not(.sd-box-handle)')) shape('rect',area(node),'sd-symbol');
-  for(const label of board.querySelectorAll('.sd-type')) shape('rect',area(label),'sd-formula-paper');
   for(const marker of board.querySelectorAll('.sd-terminal i')) {
     const a=area(marker);
     const terminal=marker.parentElement;
@@ -58,7 +60,7 @@ export function diagramImage(board,geometry,scale) {
     image.classList.add('sd-math-image');
     result.append(image);
   }
-  for(const mark of board.querySelectorAll('.sd-origin,.sd-type strong')) {
+  for(const mark of board.querySelectorAll('.sd-type strong')) {
     const a=area(mark);
     const text=shape('text',{x:a.x,y:a.y+a.height*.82},'');
     text.textContent=mark.textContent;
