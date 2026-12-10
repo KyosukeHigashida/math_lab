@@ -2,6 +2,7 @@ import { observePlayback, checkPlayback } from '../../tests/playback-observation
 import { initialState } from './model.js';
 
 export default async function ({ page, work, workURL, assert, width, browserName, checkBackground }) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   const q = name => work.locator(`[data-${name}]`);
   const plate = q('plate');
   const read = name => work.getAttribute(`data-${name}`);
@@ -96,6 +97,7 @@ export default async function ({ page, work, workURL, assert, width, browserName
   assert.equal(await read('ticks'), '12');
   assert.deepEqual(await paths(), atFixedTime);
   assert.notEqual(await plate.evaluate(svg => getComputedStyle(svg.querySelector('.cr-arc')).stroke), oldInk);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(workURL);
   await page.locator('[data-example="collective-rhythm"][data-ready="true"]').waitFor();
 }
