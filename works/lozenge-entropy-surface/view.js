@@ -72,7 +72,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <div class="lse-studio" data-palette="mineral">
       <div class="lse-plates">
         <figure class="lse-plate">
-          <figcaption>局所の傾き</figcaption>
+          <figcaption>選んだ傾き</figcaption>
           <svg class="lse-slope" viewBox="0 0 320 248">
             <g class="lse-tints" data-work-surface="傾きの単体とエントロピーの濃淡"></g>
             <polygon class="lse-outline" points="${shape(triangle)}"></polygon>
@@ -92,7 +92,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
           </div>
         </figure>
         <figure class="lse-plate">
-          <figcaption>境界を固定した標本</figcaption>
+          <figcaption>標本で測った傾き</figcaption>
           <svg class="lse-specimen" viewBox="0 0 320 248" role="img" aria-label="三方向の菱形で敷き詰めた六角形。破線が観察窓">
             <g class="lse-tiles" data-work-surface="箱の境界内の菱形"></g>
             <polygon class="lse-outline" points="${outline(size)}"></polygon>
@@ -100,7 +100,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
             <polygon class="lse-hit lse-specimen-hit" points="${outline(size)}" aria-hidden="true"></polygon>
           </svg>
           <div class="lse-measure">
-            <span>同じ窓の傾き</span>
+            <span>標本数</span>
             <output aria-live="off" data-count></output>
             <span class="lse-denominator">／${total} 通り</span>
           </div>
