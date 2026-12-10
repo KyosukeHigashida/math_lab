@@ -1,15 +1,14 @@
 import {
-  analyze, candidateIds, chapters, colors, decodeWorld, initial, judgeWorld, positionStart,
+  analyze, candidateIds, cells, chapters, colors, decodeWorld, initial, positionStart,
   puzzles, sieveGoal, swapSlots, toggleLink, worldId,
 } from './model.js';
 import { createStage } from './media/stages.js';
 
 const prompt = {
-  color: '色面を押して、色を変える。',
   position: '図形を空間の別の場所へ運ぶ。',
   connection: '上の円を選び、下の四角に触れて線を結ぶ。',
   conflict: '条件を一つずつ適用して、配色が残らなくなる最小の組を探す。',
-  redundant: '条件を出し入れして、外しても配色が変わらない条件を探す。',
+  redundant: '条件をすべて適用し、外しても配色が変わらないものを探す。',
   sieve: '条件を適用して、見本の配色だけを残す。',
 };
 const fields = ['words', 'both', 'math'];
@@ -70,7 +69,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   await math.ready;
   const events = new AbortController(), { signal } = events;
   let level = 0, state, atlasSample, candidates, selected, term, last, picked, source, judgement;
-  let stage, drag, skipClick = null, clearClick = 0, generation = 0;
+  let stage, drag, branchId, comparison, skipClick = null, clearClick = 0, generation = 0;
   let flights = [];
   const filters = new Set();
 
@@ -87,6 +86,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       </select></label></div>
       <ul data-lines></ul>
       <div class="sw-evidence"><output data-part-result aria-live="polite"></output></div>
+      <div class="sw-binding" data-binding hidden>
+        <p data-binding-head></p><p data-binding-range></p>
+        <div class="sw-binding-branches" aria-label="図形の組ごとに調べる">
+          ${cells.map((_, id) => `<button type="button" data-branch="${id}" hidden></button>`).join('')}
+        </div>
+      </div>
     </section>
     <div class="sw-feedback">
       <output data-target aria-live="polite"></output>
@@ -120,7 +125,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     stopDrag();
     for (const flight of flights) flight.cancel();
     flights = [];
-    selected = term = last = source = picked = null;
+    selected = term = last = source = picked = branchId = comparison = null;
     judgement = 'idle';
     filters.clear();
     const { scene, kind } = puzzle();
@@ -136,13 +141,37 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const { kind, clues } = puzzle();
     if (kind === 'build') return solved ? 'すべての条件が成り立ちました' : `${clues.length}条件のうち ${count}つ成立`;
     if (kind === 'sieve') return solved ? '見本の配色だけが残りました' : '';
-    if (judgement === 'yes') return kind === 'conflict'
-      ? 'この組では配色が残らず、一つ外すと配色が戻ります'
-      : '選んだ条件を外しても残る配色は同じです';
-    if (judgement === 'no') return kind === 'conflict'
-      ? '残る配色か、さらに小さな組があるかを調べてみる'
-      : 'その条件を外すと、残る配色が変わります';
-    return kind === 'redundant' ? '冗長だと思う条件の文を選び、確かめる' : '';
+    if (kind === 'redundant') {
+      if (!comparison) return '条件を適用し、外したい条件を選ぶ';
+      const { index, before, after, unchanged } = comparison;
+      return `条件 ${index + 1} を外すと ${before} → ${after} 通り${unchanged ? '（同じ配色）' : ''}`;
+    }
+    if (judgement === 'yes') return 'この組では配色が残らず、一つ外すと配色が戻ります';
+    if (judgement === 'no') return '残る配色か、さらに小さな組があるかを調べてみる';
+    return '';
+  }
+
+  function drawBinding(binding) {
+    if (q('binding').hidden) return;
+    const structure = binding?.together ? '一つの y をすべての x と照合' : 'x ごとに y を探す';
+    text(q('binding-head'), binding ? structure : '文中の位置関係を選んで、図形の組を見る');
+    const names = ids => ids.map(id => cells[id]).join('、') || 'なし';
+    text(q('binding-range'), binding
+      ? `${binding.fromColor} x：${names(binding.from)}　${binding.toColor} y：${names(binding.to)}` : '');
+    for (const button of q('binding').querySelectorAll('[data-branch]')) {
+      const id = Number(button.dataset.branch);
+      const branch = binding?.branches.find(item => item.id === id);
+      button.hidden = !branch;
+      if (!branch) continue;
+      const { matches, passes } = branch;
+      const others = matches.map(item => cells[item]).join('・') || '∅';
+      text(button, binding.together ? `${others} → ${cells[id]}` : `${cells[id]} → ${others}`);
+      button.dataset.pass = passes;
+      button.setAttribute('aria-pressed', String(branchId === id));
+      const remaining = binding.together ? binding.from.filter(candidate => !matches.includes(candidate)) : [];
+      const result = passes ? '成立' : binding.together ? `対応しない x：${names(remaining)}` : '対応する y がない';
+      button.setAttribute('aria-label', `${binding.together ? 'y' : 'x'} ${cells[id]}、対応する図形 ${names(matches)}、${result}`);
+    }
   }
 
   function draw() {
@@ -152,16 +181,22 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const solved = kind === 'build' ? count === clues.length : kind === 'sieve'
       ? candidates.length === 1 && candidates[0] === worldId(sieveGoal)
       : judgement === 'yes';
-    const part = selected !== null && term !== null ? clues[selected].parts[term] : null;
+    const inspectedClue = selected === null ? null : clues[selected];
+    const part = term === null ? null : inspectedClue?.parts[term];
     const inspection = part?.inspect(state);
-    const evidence = inspection ?? (selected !== null ? full[selected] : null);
+    const binding = inspection?.binding ?? (term === null
+      ? inspectedClue?.parts.find(item => item.kind === 'binding')?.inspect(state).binding : null);
+    const branch = binding?.branches.find(item => item.id === branchId);
+    const evidence = branch ? { value: branch.passes, marks: [branch.id, ...branch.matches] }
+      : inspection ?? (selected !== null ? full[selected] : null);
 
     const chosen = activeFilters();
     root.dataset.level = level;
     root.dataset.solved = solved;
     root.dataset.scene = scene;
     root.dataset.state = Array.isArray(state) ? state.join(',') : state;
-    stage.paint({ state, sampleId: atlasSample, candidates, last, evidence, picked, source });
+    const trace = branch?.matches.map(id => binding.together ? [id, branch.id] : [branch.id, id]) ?? [];
+    stage.paint({ state, sampleId: atlasSample, candidates, last, evidence, picked, source, trace });
     for (const [index, row] of [...q('lines').children].entries()) {
       const active = selected === index;
       const value = full[index].value;
@@ -180,8 +215,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     text(q('part-result'), inspection
       ? `部分の判定 · ${inspection.label ?? part.label}${inspection.value === undefined ? '' : inspection.value ? 'では真' : 'では偽'}`
       : '');
+    drawBinding(binding);
     text(q('target'), status(count, solved));
-    q('judge').disabled = kind === 'conflict' ? !filters.size : selected === null;
+    q('judge').setAttribute('aria-disabled', String(kind === 'conflict' ? !filters.size : !filters.has(selected)));
   }
 
   async function changeLevel() {
@@ -192,16 +228,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     notebook.dataset.display = q('notation').value;
     q('lines').innerHTML = clues.map((item, i) => conditionRow(item, i, scene === 'atlas')).join('');
     q('judge').hidden = kind === 'build' || kind === 'sieve';
+    q('binding').hidden = !clues.some(item => item.parts.some(part => part.kind === 'binding'));
     text(q('judge'), kind === 'redundant' ? '外して確かめる' : '組を確かめる');
     text(q('context'), scene === 'atlas' ? '調べる配色の真偽' : '条件');
-    text(q('cue'), prompt[kind === 'build' ? scene : kind]);
+    q('cue').hidden = scene === 'color';
+    text(q('cue'), prompt[kind === 'build' ? scene : kind] ?? '');
     draw();
     await math.render(root);
     if (!signal.aborted && preview === generation) positionMathParts(notebook);
   }
 
   function inspect(index, piece = null) {
-    if (selected !== index && puzzle().kind === 'redundant') judgement = 'idle';
+    branchId = null;
     selected = index;
     term = piece;
     draw();
@@ -283,18 +321,30 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const part = data.part === undefined ? null : Number(data.part);
       const index = Number(data.inspect);
       inspect(index, selected === index && term === part ? null : part);
+    } else if (data.branch !== undefined) {
+      const id = Number(data.branch);
+      branchId = branchId === id ? null : id;
+      draw();
     } else if (data.apply !== undefined) {
       const index = Number(data.apply);
       if (filters.has(index)) filters.delete(index);
       else filters.add(index);
       selected = index;
-      term = null;
+      term = branchId = comparison = null;
       judgement = 'idle';
       setCandidates();
       draw();
-    } else if (button === q('judge')) {
-      const choice = puzzle().kind === 'conflict' ? activeFilters() : [selected];
-      judgement = analyze(level, choice) ? 'yes' : 'no';
+    } else if (button === q('judge') && button.getAttribute('aria-disabled') === 'false') {
+      if (puzzle().kind === 'conflict') judgement = analyze(level, activeFilters()) ? 'yes' : 'no';
+      else {
+        const previous = candidates;
+        const all = filters.size === puzzle().clues.length;
+        filters.delete(selected);
+        setCandidates();
+        const unchanged = previous.length === candidates.length && previous.every((id, i) => id === candidates[i]);
+        comparison = { index: selected, before: previous.length, after: candidates.length, unchanged };
+        judgement = unchanged && all ? 'yes' : 'no';
+      }
       draw();
     } else if (button === q('reset')) {
       reset();
@@ -310,7 +360,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const notation = event.target.value;
       if (!fields.includes(notation)) return;
       notebook.dataset.display = notation;
-      term = null;
+      term = branchId = null;
       draw();
       positionMathParts(notebook);
     }

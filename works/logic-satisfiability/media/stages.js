@@ -28,20 +28,20 @@ function atlasTiles(size) {
     if (size === 3) {
       // The first color is the row; the other two select the column.
       const col = column % columns, row = Math.floor(column / columns);
-      tiles += tile(id, col, row, board[0], board[2]);
-    } else tiles += tile(id, column, row, board[0], board[3]);
+      tiles += tile(id, col, row, board);
+    } else tiles += tile(id, column, row, [board[0], board[3]]);
   }
   return { tiles, columns, rows };
 }
 
-function tile(id, column, row, a, b) {
+function tile(id, column, row, colors) {
+  const pigments = colors.length === 3 ? colors.map((color, i) =>
+    `<rect data-pigment="${color}" x="${1.2 + i * 2.55}" y="1.25" width="2.5" height="7.5"/>`).join('')
+    : `<path data-pigment="${colors[0]}" d="M1 1H9L1 9Z"/><path data-pigment="${colors[1]}" d="M9 1V9H1Z"/>`;
   return `<g data-world="${id}" data-coordinate="${column},${row}" data-active="true" transform="translate(${column * 10},${row * 10})">
     <rect class="sw-world-hit" width="10" height="10"/>
     <rect class="sw-world-outline" x="1" y="1" width="8" height="8"/>
-    <g class="sw-world-colors">
-      <path data-pigment="${a}" d="M1 1H9L1 9Z"/>
-      <path data-pigment="${b}" d="M9 1V9H1Z"/>
-    </g>
+    <g class="sw-world-colors">${pigments}</g>
     <rect class="sw-world-focus" x=".45" y=".45" width="9.1" height="9.1"/>
   </g>`;
 }
@@ -54,6 +54,7 @@ export function createStage(host, puzzle, orders) {
   if (scene === 'color') {
     host.innerHTML = `<div class="sw-colorway" aria-label="色を置く場所">
       <div class="sw-column-marks" aria-hidden="true"><i></i><i></i><i></i></div>
+      <svg class="sw-binding-trace" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
       ${cells.map((id, i) => shape(i, i < 3 ? 'circle' : 'square', id, `data-cell="${i}"`)).join('')}
     </div>`;
   } else if (scene === 'position') {
@@ -72,12 +73,15 @@ export function createStage(host, puzzle, orders) {
     const { tiles, columns, rows } = atlasTiles(size);
     host.innerHTML = `<div class="sw-atlas" data-atlas-size="${size}">
       <div class="sw-atlas-head"><span>残る配色</span><output data-remaining></output><span>通り</span></div>
-      <svg data-atlas viewBox="0 0 ${10 * columns} ${10 * rows}" tabindex="0" role="group" aria-label="配色の地図。マスを押すか、矢印キーで配色を見比べる"
+      ${size === 6 ? '<div class="sw-axis"><span>四角の配色 ↓</span><span>円の配色 →</span></div>'
+        : '<div class="sw-axis"><span>各マスは左から a・b・c</span></div>'}
+      <svg data-atlas viewBox="0 0 ${10 * columns} ${10 * rows}" tabindex="0" role="group" aria-label="配色の地図。マスを押すか、矢印キーで全体の配色を見比べる"
         aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown"><g aria-hidden="true">${tiles}</g></svg>
       <div class="sw-atlas-samples">
         ${orders ? `<div class="sw-sample"><span>残したい見本</span><div class="sw-sample-shapes" aria-label="${orders.map(value => adjectives[value]).join('、')}">${swatches(orders)}</div></div>` : ''}
         <div class="sw-sample"><span data-sample-number>調べる配色</span><div class="sw-sample-shapes" data-sample></div></div>
       </div>
+      <output data-sample-readable class="sw-sample-readable" aria-live="polite"></output>
     </div>`;
   }
 
@@ -88,8 +92,9 @@ export function createStage(host, puzzle, orders) {
   const tileByCoordinate = new Map(tiles.map(el => [el.dataset.coordinate, el]));
   let lastCandidates, lastSample;
   const board = select('.sw-position');
+  const bindingTrace = select('.sw-binding-trace');
 
-  function paint({ state, sampleId, candidates, last, evidence, picked, source }) {
+  function paint({ state, sampleId, candidates, last, evidence, picked, source, trace }) {
     if (scene === 'atlas') {
       if (lastCandidates !== candidates) {
         select('[data-remaining]').value = candidates.length;
@@ -102,7 +107,10 @@ export function createStage(host, puzzle, orders) {
         tiles[sampleId].dataset.cursor = 'true';
         select('[data-sample]').innerHTML = swatches(state);
         select('[data-sample]').setAttribute('aria-label', state.map(value => adjectives[value]).join('、'));
-        select('[data-sample-number]').textContent = `調べる配色 ${sampleId + 1}`;
+        select('[data-sample-number]').textContent = `配色 ${sampleId + 1}`;
+        const colorNames = board => board.map(value => adjectives[value].slice(0, -1)).join('・');
+        select('[data-sample-readable]').value = state.length === 6
+          ? `円 ${colorNames(state.slice(0, 3))}　四角 ${colorNames(state.slice(3))}` : colorNames(state);
         lastSample = sampleId;
       }
       for (const [id, node] of [...select('[data-sample]').children].entries()) {
@@ -129,6 +137,14 @@ export function createStage(host, puzzle, orders) {
         node.setAttribute('aria-label', source === null ? targetNames[id - 3]
           : `${targetNames[id - 3]}、${sourceNames[source]}と${hasLink(state, source, id - 3) ? 'つながっている' : 'つなぐ'}`);
       }
+    }
+    if (bindingTrace) {
+      const link = ([from, to]) => {
+        const x = id => 15 + 35 * (id % 3), y = id => id < 3 ? 24 : 74;
+        return `<line x1="${x(from)}" x2="${x(to)}" y1="${y(from)}" y2="${y(to)}" vector-effect="non-scaling-stroke"/>`;
+      };
+      const links = trace.map(link).join('');
+      if (bindingTrace.innerHTML !== links) bindingTrace.innerHTML = links;
     }
     for (const [index, edge] of edges.entries()) {
       edge.dataset.connected = String(hasLink(state, Math.floor(index / 3), index % 3));

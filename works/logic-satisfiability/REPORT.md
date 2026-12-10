@@ -35,3 +35,11 @@ PR #106 の末尾 A・E・F・G（`f6d76e4`）を適用。実装開始時の mai
 | 同じ配色・対照 | [旧](evidence/phase-i/before-contrast-1360.png) · [新](evidence/phase-i/after-contrast-1360.png) | [旧](evidence/phase-i/before-contrast-390.png) · [新](evidence/phase-i/after-contrast-390.png) | [旧](evidence/phase-i/before-contrast-320.png) · [新](evidence/phase-i/after-contrast-320.png) |
 
 追加場面は[入れ子の式の部分選択](evidence/phase-i/after-nested-320.png)、地図の[初期](evidence/phase-i/after-atlas-start-390.png)・[適用](evidence/phase-i/after-atlas-filter-390.png)・[空集合](evidence/phase-i/after-atlas-conflict-390.png)・[復元](evidence/phase-i/after-atlas-restore-390.png)、[ドラッグ途中](evidence/phase-i/after-drag-390.png)・[確定](evidence/phase-i/after-position-390.png)、[接続の成立](evidence/phase-i/after-network-390.png)。
+
+## 独立批評を受けた改善
+
+最初の独立批評は `860eb0f` で実施。冗長性の確認が、画面の適用条件と異なる全条件集合を参照する問題を指摘された。確認ボタンは現在の集合から選んだ条件を実際に外し、残数の前後とIDの一致をその場で示すようにした。全条件を適用してから候補を変えずに外した場合を達成とする。途中の部分集合も比較できる。[513→729の変化](evidence/phase-i/revision-redundancy-change-390.png)・[19→19の一致](evidence/phase-i/revision-redundancy-equal-390.png)。
+
+入れ子の条件では合計数の下に、変数の範囲と代入ごとの組を置いた。`x` ごとに `y` を探す場合と、一つの `y` を全 `x` に照合する場合を区別した。組を選ぶと対応する図形だけが細線と輪郭でつながり、対応先が空の場合は `∅` と破線を示す。全体の真偽は同じ欄に残る。[証人](evidence/phase-i/revision-binding-witness-390.png)・[反例](evidence/phase-i/revision-binding-counterexample-390.png)。
+
+三色の地図は全三色を左から順に並べ、729配色の地図は行列の意味を図のそばに置いた。選んだマスは六色または三色を図形と色名で示す。初期の色面操作では重複する案内をまとめ、320×844 CSS pxでも最初の条件と色面を同時に見られるようにした。[三色の地図](evidence/phase-i/revision-sieve-three-colors-320.png)・[狭幅の最初の画面](evidence/phase-i/revision-first-viewport-320.png)。

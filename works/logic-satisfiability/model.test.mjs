@@ -135,3 +135,28 @@ test('the four studio questions define checked solution spaces and accept every 
   }
   assert.deepEqual(solutions(24),[[0,1,1]]);
 });
+
+test('nested quantifiers retain each bound assignment, including failed and empty ranges', () => {
+  for (const board of worlds()) {
+    for (const level of [15, 16, 17]) {
+      const clue = levels[level].clues[0];
+      const { binding } = clue.parts[0].inspect(board);
+      const from = board.flatMap((color, id) => color === (level === 17 ? 1 : 0) ? [id] : []);
+      const to = board.flatMap((color, id) => color === (level === 16 ? 2 : level === 17 ? 0 : 1) ? [id] : []);
+      const relates = (x, y) => level === 15 ? x !== 2 && x !== 5 && y === x + 1 : x % 3 === y % 3;
+      assert.deepEqual(binding.from, from);
+      assert.deepEqual(binding.to, to);
+      if (level === 16) {
+        assert.deepEqual(binding.branches, to.map(y => ({
+          id: y, matches: from.filter(x => relates(x, y)), passes: from.every(x => relates(x, y)),
+        })));
+        assert.equal(clue.check(board).value, binding.branches.some(branch => branch.passes));
+      } else {
+        assert.deepEqual(binding.branches, from.map(x => ({
+          id: x, matches: to.filter(y => relates(x, y)), passes: to.some(y => relates(x, y)),
+        })));
+        assert.equal(clue.check(board).value, binding.branches.every(branch => branch.passes));
+      }
+    }
+  }
+});

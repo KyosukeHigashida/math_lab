@@ -19,6 +19,7 @@ export default async function ({ page, work, width, browserName, assert, settle,
 
   assert.equal(await level.locator('option').count(), 25);
   assert.equal(await find('notation').inputValue(), 'words');
+  if (width === 320) assert.ok(await condition(0, '.sw-verdict').evaluate(node => node.getBoundingClientRect().bottom <= innerHeight));
   const initialLayout = await layout();
   for (const cell of [0, 0, 4, 4]) await work.locator(`[data-cell="${cell}"]`).press('Enter');
   assert.equal(await solved(), 'true');
@@ -60,8 +61,36 @@ export default async function ({ page, work, width, browserName, assert, settle,
   })), true, 'long math must stay inside its reading column');
   await condition(0, '.sw-math-part').click();
   assert.match(await find('part-result').textContent(), /組中/);
+  assert.match(await find('binding-head').textContent(), /一つの y/);
+  assert.equal(await work.locator('[data-branch="1"]').getAttribute('data-pass'), 'false');
+  for (const id of [2,3]) await work.locator(`[data-cell="${id}"]`).press('Enter');
+  assert.match(await find('binding-range').textContent(), /赤い x：なし/);
+  assert.equal(await work.locator('[data-branch="1"]').getAttribute('data-pass'), 'true');
   await find('reset').click();
   assert.equal(await find('part-result').textContent(), '');
+
+  await selectLevel(17);
+  await settle();
+  const bindingLayout = await layout();
+  await condition(0, '.sw-verdict').press('Enter');
+  assert.equal(await condition(0, '.sw-verdict').getAttribute('data-value'), 'true');
+  const branch = id => work.locator(`[data-branch="${id}"]`);
+  assert.equal(await branch(0).textContent(), 'a → d');
+  assert.equal(await branch(5).textContent(), 'f → c');
+  await branch(0).press('Enter');
+  assert.equal(await work.locator('.sw-binding-trace line').count(), 1);
+  assert.equal(await work.locator('[data-cell="3"]').getAttribute('data-evidence'), 'for');
+  assert.equal(await work.locator('[data-cell="5"]').getAttribute('data-evidence'), '');
+  await work.locator('[data-cell="3"]').press('Enter');
+  assert.equal(await condition(0, '.sw-verdict').getAttribute('data-value'), 'false');
+  assert.equal(await branch(0).textContent(), 'a → ∅');
+  assert.equal(await branch(0).getAttribute('data-pass'), 'false');
+  assert.equal(await work.locator('.sw-binding-trace line').count(), 0);
+  for (const id of [0,3,5]) await work.locator(`[data-cell="${id}"]`).press('Enter');
+  assert.match(await find('binding-range').textContent(), /青い x：なし/);
+  assert.equal(await condition(0, '.sw-verdict').getAttribute('data-value'), 'true');
+  assert.equal(await work.locator('[data-branch]:not([hidden])').count(), 0);
+  await assertLayout(bindingLayout);
 
   const toggle = index => work.locator(`[data-apply="${index}"]`).click();
   await selectLevel(18);
@@ -82,19 +111,39 @@ export default async function ({ page, work, width, browserName, assert, settle,
   assert.equal(await find('judge').isVisible(), true);
   assert.equal(await find('judge').isDisabled(), true);
   await work.locator('[data-world="0"]').click();
+  assert.equal(await find('sample-readable').textContent(), '円 赤・赤・赤　四角 赤・赤・赤');
+  await work.locator('[data-world="3"]').click();
+  assert.equal(await find('sample-readable').textContent(), '円 赤・青・赤　四角 赤・赤・赤');
   const sample = await state();
   await find('atlas').press('ArrowRight');
   assert.notEqual(await state(), sample);
   await assertLayout(atlasLayout);
 
   await selectLevel(20);
+  const redundancyLayout = await layout();
+  await toggle(1);
+  assert.equal(await find('remaining').textContent(), '513');
+  await find('judge').press('Enter');
+  assert.equal(await find('remaining').textContent(), '729');
+  assert.match(await find('target').textContent(), /513 → 729/);
+  assert.equal(await solved(), 'false');
+  await assertLayout(redundancyLayout);
   await toggle(0);
+  const blueSquares = await activeIds();
+  await toggle(1);
+  await find('judge').press('Enter');
+  assert.match(await find('target').textContent(), /27 → 27 通り（同じ配色）/);
+  assert.deepEqual(await activeIds(), blueSquares);
   await toggle(2);
   const subset = await activeIds();
   await toggle(1);
   assert.deepEqual(await activeIds(), subset);
   await find('judge').press('Enter');
   assert.equal(await solved(), 'true');
+  assert.match(await find('target').textContent(), /19 → 19 通り（同じ配色）/);
+  assert.deepEqual(await activeIds(), subset);
+  assert.equal(await work.locator('[data-apply="1"]').getAttribute('aria-pressed'), 'false');
+  assert.equal(await find('judge').evaluate(node => node === document.activeElement), true);
   await toggle(0);
   assert.notDeepEqual(await activeIds(), subset);
 
@@ -188,6 +237,12 @@ export default async function ({ page, work, width, browserName, assert, settle,
   await assertLayout(networkLayout);
 
   await selectLevel(24);
+  assert.deepEqual(await work.locator('[data-world="3"] .sw-world-colors [data-pigment]').evaluateAll(nodes =>
+    nodes.map(node => node.dataset.pigment)), ['0','1','0']);
+  for (const [id, middle] of [[0,'赤'], [3,'青'], [6,'黄色']]) {
+    await work.locator(`[data-world="${id}"]`).click();
+    assert.equal(await find('sample-readable').textContent(), `赤・${middle}・赤`);
+  }
   await toggle(0);
   await toggle(1);
   await toggle(2);

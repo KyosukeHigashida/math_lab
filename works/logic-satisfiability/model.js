@@ -7,7 +7,7 @@ const pigment = ['R', 'B', 'Y'];
 const is = (board, index, color) => board[index] === color;
 
 const word = (text, key) => ({ text, key });
-const part = (label, inspect) => ({ label, inspect });
+const part = (label, inspect, kind) => ({ label, inspect, kind });
 const group = tex => `\\mathord{${tex}}`;
 const result = (value, marks) => ({ value, marks });
 function clue(segments, tex, check, parts = [], displayTex = tex) {
@@ -110,9 +110,20 @@ const linked = (left, right, relation, predicate, together, position) => {
     return result(failing.length === 0, failing.length ? failing : [...from, ...to.filter(j => from.some(i => relation(i, j)))]);
   }, [part('色で範囲を定めた組', board => {
     const from = sources(board), to = targets(board);
-    const pairs = from.flatMap(i => to.filter(j => relation(i, j)).map(j => [i, j]));
-    return { marks: pairs.flat(), label: `対象の組 ${from.length * to.length}組中 ${pairs.length}組` };
-  })], formula(group(term)));
+    const branches = together ? to.map(id => {
+      const matches = from.filter(i => relation(i, id));
+      return { id, matches, passes: matches.length === from.length };
+    }) : from.map(id => {
+      const matches = to.filter(j => relation(id, j));
+      return { id, matches, passes: matches.length > 0 };
+    });
+    const pairCount = branches.reduce((total, branch) => total + branch.matches.length, 0);
+    return {
+      marks: branches.flatMap(({ id, matches }) => matches.length ? [id, ...matches] : []),
+      label: `対象の組 ${from.length * to.length}組中 ${pairCount}組`,
+      binding: { together, from, to, branches, fromColor: adjectives[left], toColor: adjectives[right] },
+    };
+  }, 'binding')], formula(group(term)));
 };
 
 export const chapters=['属性','結合子','量化','個数','位置関係','入れ子の量化','矛盾と冗長'];
