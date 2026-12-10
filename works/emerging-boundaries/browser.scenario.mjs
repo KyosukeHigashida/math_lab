@@ -1,0 +1,94 @@
+import { checkWorkBackground } from "../../tests/work-background.mjs";
+import { EMPTY, initialTown, SIZE } from "./model.js";
+
+export default async function ({ page, work, assert }) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const state = name => work.getAttribute("data-" + name);
+  const board = work.locator(".eb-map");
+  const button = name => work.getByRole("button", { name, exact: true });
+  const range = work.getByRole("slider", { name: /満足の閾値/ });
+  const layout = work.getByRole("combobox", { name: /初期配置/ });
+  const waitFor = (attribute, value) => page.waitForSelector('[data-example="emerging-boundaries"][data-' + attribute + '="' + value + '"]');
+  const initial = initialTown().board;
+
+  const geometry = () => work.evaluate(root => {
+    const rect = element => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      return [left, top, width, height];
+    };
+    return [
+      rect(root), rect(root.querySelector(".eb-map")), rect(root.querySelector(".eb-toolbar")),
+      rect(root.querySelector(".eb-observation")), rect(document.querySelector(".work-interpretation")),
+    ];
+  });
+
+  const point = index => board.locator("svg").evaluate((svg, id) => {
+    const p = new DOMPoint((id % 24 + .5) * 24, (Math.floor(id / 24) + .5) * 24).matrixTransform(svg.getScreenCTM());
+    return [p.x, p.y];
+  }, index);
+
+  assert.equal(await state("moves"), "0");
+  assert.equal(await work.locator(".eb-same").textContent(), "51.0%");
+  await checkWorkBackground(work);
+
+  await board.scrollIntoViewIfNeeded();
+  const from = initial.findIndex((value, index) => value && index > SIZE * 7);
+  const to = initial.findIndex((value, index) => value === EMPTY && index > SIZE * 10);
+  await page.mouse.click(...await point(from));
+  assert((await work.locator(".eb-neighborhood").getAttribute("d")).length > 0);
+  await page.mouse.move(...await point(from));
+  await page.mouse.down();
+  await page.mouse.move(...await point(to), { steps: 7 });
+  assert.equal(await state("moves"), "0", "drag display never mutates the model before release");
+  assert.equal(await state("phase"), "dragging");
+  await page.mouse.up();
+  await waitFor("moves", "1");
+
+  await button("初期配置へ").click();
+  await board.focus();
+  await board.press("ArrowRight");
+  assert.match(await work.locator(".eb-address").textContent(), /^\d+行・14列$/);
+  await layout.selectOption("divided");
+  assert(Number.parseFloat(await work.locator(".eb-same").textContent()) > 85);
+  await layout.selectOption("mixed");
+  assert.equal(await work.locator(".eb-same").textContent(), "51.0%");
+
+  await range.focus();
+  await range.press("Home");
+  assert.equal(await state("status"), "satisfied");
+  await button("一手").evaluate(element => element.click()); // aria-disabled keeps focus while JS ignores requests.
+  assert.equal(await state("moves"), "0");
+  await range.evaluate(input => { input.value = "40"; input.dispatchEvent(new Event("input")); });
+  assert.equal(await state("status"), "ready");
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await button("一手").scrollIntoViewIfNeeded();
+  const before = await geometry();
+  await button("一手").click();
+  await waitFor("phase", "moving");
+  await page.waitForFunction(() => document.querySelector(".eb-transit").getAttribute("d")?.length > 0);
+  assert.equal(await state("moves"), "0");
+  assert.deepEqual(await geometry(), before);
+  await waitFor("moves", "1");
+  assert.equal(await state("phase"), "settled");
+  assert.deepEqual(await geometry(), before);
+  await checkWorkBackground(work);
+
+  await button("再生・停止").click();
+  await waitFor("moves", "2");
+  await button("再生・停止").click();
+  assert.equal(await button("再生・停止").getAttribute("aria-pressed"), "false");
+  await waitFor("phase", "settled");
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await button("初期配置へ").click();
+  await button("一手").evaluate(element => {
+    for (let index = 0; index < 174; index++) element.click();
+  });
+  assert.equal(await state("moves"), "174");
+  assert.equal(await state("status"), "satisfied");
+  assert.equal(await work.locator(".eb-same").textContent(), "85.0%");
+  assert.equal(await work.locator(".eb-satisfaction").textContent(), "100.0%");
+  await checkWorkBackground(work);
+  await button("初期配置へ").click();
+}
