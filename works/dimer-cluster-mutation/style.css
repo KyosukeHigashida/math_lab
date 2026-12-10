@@ -1,0 +1,157 @@
+.dc-studio {
+  --dc-terra: #b56a47;
+  --dc-teal: #365f65;
+  --dc-metal: #e3c999;
+  --dc-ink: #282e30;
+  --dc-stone: #f1ede4;
+  --dc-hair: color-mix(in srgb, var(--dc-ink) 27%, transparent);
+  margin-inline: auto;
+  max-inline-size: 43rem;
+  color: var(--dc-ink);
+  container-type: inline-size;
+}
+.dc-studio[data-palette="obsidian"] {
+  --dc-terra: #cf492d;
+  --dc-teal: #243c4c;
+  --dc-metal: #d2cdbe;
+  --dc-ink: #161b20;
+  --dc-stone: #f2efe7;
+}
+.dc-studio[data-palette="botanical"] {
+  --dc-terra: #c58d99;
+  --dc-teal: #414e3c;
+  --dc-metal: #a8ad79;
+  --dc-ink: #343630;
+  --dc-stone: #f1eddf;
+}
+.dc-studio .dc-diagrams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: .7rem;
+}
+.dc-studio .dc-panel { min-inline-size: 0; text-align: center; }
+.dc-studio .dc-panel h2 {
+  font-size: .84rem;
+  letter-spacing: .17em;
+  font-weight: 600;
+  margin: 0;
+}
+.dc-studio .dc-panel h2 small {
+  display: inline-block;
+  margin-inline-start: .35rem;
+  font-size: .62rem;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+.dc-studio .dc-panel svg {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 19.3rem;
+  margin-inline: auto;
+}
+.dc-studio .dc-terracotta { --dc-edge: var(--dc-terra); }
+.dc-studio .dc-teal { --dc-edge: var(--dc-teal); }
+.dc-studio :is([data-ring], [data-spoke], [data-external]) {
+  stroke: var(--dc-hair);
+  stroke-linecap: round;
+  stroke-width: 1.7;
+  fill: none;
+}
+.dc-studio [data-ring] { stroke: color-mix(in srgb, var(--dc-edge) 44%, var(--dc-stone)); }
+.dc-studio [data-ring][data-selected] { stroke: var(--dc-edge); stroke-width: 9; }
+.dc-studio [data-spoke][data-selected] { stroke: var(--dc-metal); stroke-width: 7.5; }
+.dc-studio [data-joint] { fill: var(--dc-stone); stroke: var(--dc-ink); stroke-width: 1.2; }
+.dc-studio [data-hide] { visibility: hidden; }
+.dc-studio .dc-weight {
+  fill: var(--dc-ink);
+  font-family: system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  letter-spacing: .04em;
+  text-anchor: middle;
+}
+.dc-studio [data-external] { stroke-dasharray: .09 .12; }
+.dc-studio [data-external][data-connected] {
+  stroke: var(--dc-ink);
+  stroke-dasharray: none;
+  stroke-width: 5.5;
+}
+.dc-studio [data-terminal] { cursor: pointer; outline: none; }
+.dc-studio .dc-hit { fill: transparent; stroke: var(--dc-hair); stroke-width: .8; }
+.dc-studio .dc-end { fill: var(--dc-stone); stroke: var(--dc-ink); stroke-width: 1.25; }
+.dc-studio .dc-letter {
+  fill: var(--dc-ink);
+  text-anchor: middle;
+  font: 12px system-ui, sans-serif;
+  pointer-events: none;
+}
+.dc-studio [data-terminal][aria-pressed="true"] .dc-end { fill: var(--dc-ink); }
+.dc-studio [data-terminal][aria-pressed="true"] .dc-letter { fill: var(--dc-stone); }
+.dc-studio [data-terminal]:is(:focus-visible, :hover) .dc-hit {
+  fill: color-mix(in srgb, var(--dc-metal) 20%, transparent);
+  stroke: var(--dc-teal);
+  stroke-width: 1.8;
+}
+.dc-studio .dc-match {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  min-block-size: 2.7rem;
+  font-variant-numeric: tabular-nums;
+  font-size: .78rem;
+}
+.dc-studio .dc-match [data-next] {
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.dc-studio [data-next][aria-disabled="true"] {
+  color: color-mix(in srgb, var(--dc-ink) 52%, var(--dc-stone));
+  text-decoration: none;
+  cursor: default;
+}
+.dc-studio .dc-match output {
+  min-inline-size: 3.55rem;
+  text-align: start;
+}
+.dc-studio .dc-result {
+  border-block: 1px solid var(--dc-hair);
+  display: grid;
+  grid-template-rows: 1.5rem 3.05rem 1.25rem;
+  justify-items: center;
+  align-items: center;
+  text-align: center;
+  margin: .6rem auto;
+  padding-block: .45rem;
+  font-size: .8rem;
+}
+.dc-studio .dc-result [data-equation] { font-size: 1rem; }
+.dc-studio .dc-result p { margin: 0; }
+.dc-studio .dc-options {
+  justify-content: center;
+  display: grid;
+  grid-template-columns: auto auto auto auto;
+  gap: .3rem .6rem;
+  align-items: center;
+}
+.dc-studio :is([data-control], select) { min-block-size: 2.55rem; font-size: .78rem; }
+.dc-studio .dc-options label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35rem;
+  white-space: nowrap;
+  font-size: .75rem;
+}
+.dc-studio select {
+  padding-inline: .25rem;
+  background: transparent;
+  border: 1px solid var(--dc-hair);
+  color: inherit;
+  border-radius: 3px;
+}
+@container (max-width: 515px) {
+  .dc-studio .dc-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dc-studio .dc-options [data-control] { justify-self: center; }
+}
