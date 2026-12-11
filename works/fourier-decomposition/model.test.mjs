@@ -33,3 +33,20 @@ test('三成分と成分ごとの経路は解析後の選択成分へ一致す�
     }
   }
 });
+
+test('符号付き周波数による補間は格子時刻で巡回シフトに一致する',async()=>{
+  const {interpolatedShift,woven}=await import('./model.js');
+  for(const n of [6,8,12]){
+    const {coefficient,values}=woven(n);
+    let expected=values;
+    for(let j=0;j<=n;j++){
+      const actual=interpolatedShift(coefficient,2*Math.PI*j/n);
+      actual.values.forEach((z,k)=>close(z,expected[k]));
+      expected=shift(expected);
+    }
+    const oddStep=interpolatedShift(coefficient,.173);
+    oddStep.coefficients.forEach((z,k)=>assert(Math.abs(Math.hypot(...z)-Math.hypot(...coefficient[k]))<1e-12));
+    const nyquist=coefficient.map((_,k)=>k===n/2?[1,0]:[0,0]);
+    close(interpolatedShift(nyquist,Math.PI/n).coefficients[n/2],[0,-1]);
+  }
+});

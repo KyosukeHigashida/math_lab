@@ -37,3 +37,9 @@ export function arc(t,beta,length) {
   const a=t*beta;
   return Math.abs(a)<1e-6?[length*t,length*t*a/2]:[length*Math.sin(a)/beta,2*length*Math.sin(a/2)**2/beta];
 }
+
+// Use one fixed representative of each frequency class, including at Nyquist.
+export function interpolatedShift(coefficients, angle) {
+  const rotated = coefficients.map((z,k)=>mul(z,cis(-signed(k,coefficients.length)*angle)));
+  return { coefficients: rotated, values: synthesis(rotated) };
+}
