@@ -124,13 +124,14 @@ export async function mount(root) {
       }
       for(let j=0;j<n;j++){
         const contributions=terms(a,j), chain=accumulate(contributions), focused=j===focus;
-        const p=point(sx(j),height*.38);
+        if(!focused&&camera>.999)continue;
+        const p=focused?point(mix(sx(j),x0,camera),mix(height*.38,fieldY-58+diameter*.5,camera)):point(sx(j),height*.38);
         const factor=Math.min(focused?(small?38:69):(small?20:32), width*(focused?.13:.062)/Math.max(1,...chain.map(norm)));
         contributions.forEach((z,i)=>{
           const origin=tip(p,chain[i],factor), travel=t(stage,.5,2.4);
           const anchor=point(mix(p.x,origin.x,travel),mix(p.y,origin.y,travel));
           ink+=arrow(anchor,z,factor,'ink',
-            `data-component="${i}" style="color:${colors[i]};opacity:${focused?(i===k?1:.60):.27}"`,focused&&travel>.99);
+            `data-component="${i}" style="color:${colors[i]};opacity:${focused?(i===k?1:.60):.27*(1-camera)}"`,focused&&travel>.99);
         });
         if(stage>=2.4)ink+=arrow(p,f[j],factor,focused?'ink':'ghost',`data-sum="${j}"`);
       }
