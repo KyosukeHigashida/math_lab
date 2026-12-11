@@ -80,21 +80,27 @@ export async function observePlayback(work, controls, layout = [], messages = []
     };
     sample();
     frame = requestAnimationFrame(next);
+    window.playbackObservationReady = () => frames >= 5;
     window.finishPlaybackObservation = () => {
       observer.disconnect();
       proseObserver.disconnect();
       cancelAnimationFrame(frame);
       sample();
+      delete window.playbackObservationReady;
+      delete window.finishPlaybackObservation;
       return { visibility, shifts, labels, text, proseChanges, frames };
     };
   }, { controls, layout, messages });
 }
 
 export async function checkPlayback(page, assert) {
+  // Instant edits still need post-operation frames. Scenarios with playback
+  // explicitly wait for intermediate states before collecting the observation.
+  await page.waitForFunction(() => window.playbackObservationReady());
   const result = await page.evaluate(() => window.finishPlaybackObservation());
   assert.deepEqual(result.visibility, [], "controls stay painted and retain their DOM identity");
   assert.deepEqual(result.shifts, [], "controls, artwork and surrounding copy stay in place");
   assert.deepEqual(result.proseChanges, [], "introduction and interpretation text stay stable");
-  assert(result.frames > 4, "sampled intermediate animation frames");
+  assert(result.frames > 4, "sampled at least five animation frames");
   return result;
 }
