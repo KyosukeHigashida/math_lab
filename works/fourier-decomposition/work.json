@@ -1,4 +1,5 @@
 {
+  "specification": "production/ideas/2026-12-11-fourier-gallery/SPEC.md",
   "title": "波をほどく",
   "field": "解析",
   "description": "円周の複素ベクトルを、規則正しく向きを変える成分へほどきます。",

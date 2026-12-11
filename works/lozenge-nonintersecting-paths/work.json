@@ -1,4 +1,5 @@
 {
+  "specification": "production/ideas/crystals-of-chance/SPEC.md",
   "title": "結晶の中を流れる線",
   "field": "組合せ論",
   "description": "菱形の帯をたどり、一本の線の曲がりを動かします。",

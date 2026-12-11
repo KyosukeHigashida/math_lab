@@ -28,11 +28,7 @@ slugには小文字英数字とハイフンを使用。メタデータの日付�
 
 ## 検証・マージ・公開
 
-実際の設定は [.github/workflows/pages.yml](../.github/workflows/pages.yml) を正とします。`main`・`bootstrap/**` へのpushと、`main`宛てPRは検証のみです。公開は `workflow_dispatch` を **mainで、publish=true** として実行した場合に限り、検証成功後にGitHub Pagesへデプロイします。mainへのpushだけでは公開されません。
-
-通常の制作では、検証済みの作品ブランチをPR経由でmainへマージし、エージェントが続けて上記の公開実行を開始して成功まで確認します。これは著者からの継続的な許可に基づく運用で、作品ごとの再確認は不要です。CI・保護ルール・他の制作との競合を無視して進めません。著者による鑑賞・承認は公開とは別の記録です。
-
-GitHub CLIで公開を開始する例：`gh workflow run pages.yml --ref main -f publish=true`。対象SHAを確認し、対応する実行の成功まで監視する。初回のPages設定はリポジトリ管理者がSourceをGitHub Actionsにする。公開範囲やアクセス権はこの運用では変更しない。
+[検証・公開の正本](WORK_VALIDATION.md) と [実行設定](../.github/workflows/pages.yml) を参照。通常制作では PR で検証し、main への反映後に対象 SHA の自動公開を確認する。手動全体公開と定期回帰の適用条件は正本に従う。math-cycle は [AGENTS.md の工程境界](../AGENTS.md#制作skillとレビュー用サイクル) に従い、レビュー用 PR で止める。初回の Pages 設定はリポジトリ管理者が Source を GitHub Actions にする。公開範囲やアクセス権はこの運用では変更しない。
 
 ## 任意メタデータ（後方互換）
 

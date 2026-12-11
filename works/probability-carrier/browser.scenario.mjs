@@ -22,7 +22,7 @@ export default async function ({ page, work, settle, width, browserName, assert,
   const parcel = i => work.locator(`[data-parcel="${i}"]`);
   const station = work.locator('[data-station="2"]');
   const play = work.locator('[data-play]'), reset = work.locator('[data-reset]');
-  const observe = () => observePlayback(work, ['[data-play]', '[data-reset]'], ['.pc-stage', '.pc-legend', '.pc-lab']);
+  const observe = () => observePlayback(work, ['[data-play]', '[data-reset]'], ['.pc-stage', '.pc-legend', '.pc-lab'], ['.pc-legend', '.pc-feedback']);
   await observe();
   await parcel(1).press("Enter");
   await station.press("Enter");
@@ -47,7 +47,10 @@ export default async function ({ page, work, settle, width, browserName, assert,
   await play.press("Enter");
   await work.locator('.pc-distributions').waitFor();
   await checkBackground();
-  await page.waitForTimeout(180);
+  await page.waitForFunction(() => {
+    const phase = Number(document.querySelector('[data-example]').dataset.transportTime);
+    return phase > 0.05 && phase < 0.9;
+  });
   await play.press("Enter");
   assert.equal(await play.textContent(), "再開");
   await play.press("Enter");
@@ -60,6 +63,9 @@ export default async function ({ page, work, settle, width, browserName, assert,
   assert.equal(await work.locator('[data-docking], .pc-moving').count(), 0);
   await page.waitForTimeout(90);
   const transport = await checkPlayback(page, assert);
+  assert(transport.text.some(message => message.includes('一粒の質量')), "observed the transport legend changing");
+  assert(transport.text.every((message, index, updates) => index === 0 || message !== updates[index - 1]),
+    "legend and status avoid consecutive identical rewrites");
   assert.deepEqual(transport.labels.map(change => change.label), ['一時停止','再開','一時停止','最初から再生','一時停止','輸送を再生']);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await settle();

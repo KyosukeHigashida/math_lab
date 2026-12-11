@@ -1,4 +1,5 @@
 {
+  "specification": "production/ideas/crystals-of-chance/SPEC.md",
   "title": "成長する分割、縮む分割",
   "field": "組合せ論・表現論",
   "description": "箱の山を斜めに送り、切り口と粒子が一緒に動くところを見ます。",

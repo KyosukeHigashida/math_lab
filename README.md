@@ -27,10 +27,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory dist
 
 ## 検証・マージ・公開
 
-実際の設定は [.github/workflows/pages.yml](.github/workflows/pages.yml) を正とします。PRでは差分に応じて検証します。mainへのマージ後は最後に公開したコミットとの差分を検証し、同じ実行で完全なサイトをビルドしてGitHub Pagesへ自動公開します。作品単体の修正では対象作品のブラウザテストだけを実行します。共通変更や公開基準が不明な場合は全体検証を通します。
+通常の制作は PR で検証し、main への反映後に Actions で対象 SHA の自動公開を確認する。検証範囲、手動公開、定期回帰は [検証・公開の正本](docs/WORK_VALIDATION.md) と [実行設定](.github/workflows/pages.yml) を参照。レビュー用 math-cycle の範囲と著者評価の扱いは [AGENTS.md](AGENTS.md) を参照。
 
-通常の制作はPRで検証し、mainへのマージ後はActionsで対象SHAの公開完了を確認します。全体検証を伴う手動公開は **mainで、publish=true** を指定します。定期実行は全作品の回帰検証を行います。CI・保護ルール・他の制作との競合を無視して進めません。著者による鑑賞・承認は公開とは別の記録です。
-
-作品ページの導入、解題、数学的な背景の執筆とレビューは [鑑賞構造・文章制作仕様](docs/WORK_READING_EXPERIENCE.md) を参照してください。
-
-展示と作品固有の造形については [アートディレクション仕様](docs/WORK_ART_DIRECTION.md) と [コンセプトライブラリ](production/ART_CONCEPTS.md) を参照してください。
+- 作品ページの導入、解題、数学的な背景の執筆とレビューは [鑑賞構造・文章制作仕様](docs/WORK_READING_EXPERIENCE.md) を参照してください。
+- 展示と作品固有の造形については [アートディレクション仕様](docs/WORK_ART_DIRECTION.md) と [コンセプトライブラリ](production/ART_CONCEPTS.md) を参照してください。

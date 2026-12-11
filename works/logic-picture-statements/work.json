@@ -1,4 +1,5 @@
 {
+  "specification": "production/ideas/logic-worlds-and-statements/SPEC.md",
   "title": "絵とことば",
   "field": "数理論理",
   "description": "図形の色を一つ変えると、当てはまることばはいくつ変わる？",

@@ -1,4 +1,5 @@
 {
+  "specification": "production/ideas/logic-worlds-and-statements/SPEC.md",
   "title": "条件を満たす世界",
   "field": "数理論理",
   "description": "六つの色面を置く。同時に成り立つことばの組は作れるだろうか。",

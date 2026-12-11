@@ -19,7 +19,7 @@
 - [公開UX指示書](https://github.com/KyosukeHigashida/math_lab/blob/594d523dc3bfcc8bee1752f0d3a20b5643ba46f3/production/2026-12-08-ux-implementation-brief.md) は別ブランチにある当時の30作品の観察で、全体試験を要求した個別指示。現在の通常の作品修正では [検証仕様](../../docs/WORK_VALIDATION.md) とActionsが作品単位・カタログ・全体を選ぶ。未マージの [PR #48](https://github.com/KyosukeHigashida/math_lab/pull/48) にも安定性の草案がある。現行の§10の根拠にはmainの規約を参照する。
 - 既存の通常制作は検証後のPRマージと公開までを扱う。今回追加する `math-cycle` はレビュー用PRまでの工程。適用範囲を [AGENTS.md](../../AGENTS.md) に明記した。CI・本番設定は既存のまま。
 - [スライドパズル #62](https://github.com/KyosukeHigashida/math_lab/pull/62) と [#64](https://github.com/KyosukeHigashida/math_lab/pull/64)、[交通流 #65](https://github.com/KyosukeHigashida/math_lab/pull/65) と [#66](https://github.com/KyosukeHigashida/math_lab/pull/66) は仕様と制作を別PRでたどれる。[鏡 #63](https://github.com/KyosukeHigashida/math_lab/pull/63) と [#67](https://github.com/KyosukeHigashida/math_lab/pull/67) では距離18・象嵌から距離100・素地に更新された。旧記録の条件は当時の版に有効。
-- [論理シリーズ #68](https://github.com/KyosukeHigashida/math_lab/pull/68) で作品境界を明文化。[証明の工房 #74](https://github.com/KyosukeHigashida/math_lab/pull/74) から [#81](https://github.com/KyosukeHigashida/math_lab/pull/81) には操作と造形の再設計が複数回ある。現行仕様を探すときは追加資料を実装・PRと照合する。後の仕様が以前の数理的・造形的主張を全面的に承認したとは扱わない。
+- [論理シリーズ #68](https://github.com/KyosukeHigashida/math_lab/pull/68) で作品境界を明文化。[証明の工房 #74](https://github.com/KyosukeHigashida/math_lab/pull/74) から [#81](https://github.com/KyosukeHigashida/math_lab/pull/81) には操作と造形の再設計が複数回ある。現行仕様を探すときは追加資料を実装・PRと照合する。現行入口は対象 work.json が指す [SPEC](../ideas/logic-proof-studio/SPEC.md)。操作・造形は第11節（#105／#112）と維持要件を照合する。後の仕様が以前の数理的・造形的主張を全面的に承認したとは扱わない。
 
 ## 新しい知識を取り込む
 
@@ -31,3 +31,16 @@
 - 過去の資料にはSHA、画面寸法、入力方法、初見の事前知識、一次資料の所在が省略された例がある。欠けている値は不明とし、追試の結果は別に記録する。
 - 新規企画の書きぶり、実操作の楽しさ、広い適用範囲への一般化は自動検査だけで確定できない。著者の承認と実装者以外の操作記録は必要に応じ別に集める。
 - [利用方法と確認記録](SKILLS.md) に今回のSkill検証を記録する。
+
+## 制作時に探す知見
+
+対象作品の仕様・批評を先に照合し、操作・表現の課題で候補を絞る。途中に同じ対象を追う、図を切り替える、対応関係を見せる場合は [同じ対象の印](entries/leave-a-reference-during-view-changes.md)。近接した量の大小や一致を見分ける場合は [共通目盛と差の拡大](entries/magnify-near-equality.md)。造形に関する著者判断は上表の「著者の審美的な嗜好」から、対象・版・理由を確認する。計画・レビューには採用した候補の出典と適用範囲を添える。
+
+## 外部の個人知識基盤との責務
+
+リポジトリが保有するのは制作・検証を再現する契約と、共有できる証拠、作品版に紐づく著者判断。必須条件は AGENTS から到達できる正本で管理する。外部基盤は本人の会話、未公開の背景、分野横断の嗜好、整理・検索を担当する。外部基盤へのアクセスがなくても、リポジトリの規約と既存作品の受入を判断できるようにする。
+
+外部から受け取った候補は math-memory で出典、発言者の役割、対象版、適用範囲、共有可能性、採否を確かめる。共有可能な要旨と根拠だけを [ENTRY](ENTRY.md) に従って残し、外部では元記録を保持する。個人の記録を公開規約に変えるときは著者の明示判断を得てリポジトリの正本を更新する。リポジトリから外部に参照を返す場合は公開URL、コミット、安定IDを使う。同期や保存方式は外部基盤側の設計課題。
+
+
+personal_knowledge との接続後に、共通仕様を役割別に物理分割し、制作時に読むコンテキストを軽量化する。分割の前後で同じ制作計画課題を使い、必須仕様の取得率、解釈、過剰適用、取得量を比較する。基準は [仕様体系監査](../reviews/2026-12-11-knowledge-audit/README.md) と [改善・再試行記録](../reviews/2026-12-11-specification-improvement.md)。ファイルサイズの実測、モデル入力の実測、推定値は区別する。
