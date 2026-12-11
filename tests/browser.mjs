@@ -83,26 +83,38 @@ try {
                 button.hidden = false;
               }
               if (change === "shift") {
-                status.style.height = "40px";
+                // Change computed layout without a style mutation. Only frame
+                // sampling sees the shift, and the end state matches the start.
+                const motion = status.animate([{ height: "40px" }, { height: "40px" }], { duration: 1000, fill: "both" });
+                motion.pause();
+                motion.currentTime = 500;
                 await nextFrame();
                 await nextFrame();
-                status.style.height = "20px";
+                motion.cancel();
               }
               if (change === "copy") {
                 const intro = document.querySelector(".work-introduction");
                 intro.firstChild.data = "途中の説明";
                 intro.firstChild.data = "導入";
               }
+              if (change === "instant-edit") {
+                const replacement = button.cloneNode(true);
+                button.replaceWith(replacement);
+                replacement.replaceWith(button);
+              }
               if (change === "status") status.textContent = "同じ高さの確定状態";
-              for (let index = 0; index < 6; index++) await nextFrame();
             }, change);
             if (failure) await assert.rejects(checkPlayback(fixture, assert), failure);
             else assert.equal((await checkPlayback(fixture, assert)).text.length, 1);
           }
           await probePlayback("status");
-          await probePlayback("flicker", /controls stay painted/);
+          await probePlayback("flicker", error =>
+            error.actual?.some?.(event => event.error === "hidden changed"));
           await probePlayback("shift", /surrounding copy stay in place/);
           await probePlayback("copy", /interpretation text stay stable/);
+          await probePlayback("instant-edit", error =>
+            error.actual?.some?.(event => event.error === "control detached"));
+          console.log(`PASS playback probes ${engine.name()}: stable immediate edit, frame-only shift, transient visibility, prose change, transient node replacement`);
         } finally {
           await fixture.close();
         }
