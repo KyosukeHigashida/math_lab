@@ -8,49 +8,68 @@ async function drag(page,control,dx,dy) {
 }
 
 export default async function ({page,work,assert}) {
-  const hit=id=>work.locator(`[data-handle="${id}"]`);
-  const choose=(id,value)=>work.locator(id).selectOption(value);
-  const match=expected=>work.getAttribute('data-match').then(actual=>assert.equal(actual,String(expected)));
-  const stage=work.locator('.f-canvas');
-  const before=await stage.boundingBox();
-  await work.locator('[data-shift]').click();
-  await choose('[data-fit]','2');
+  const e=s=>work.locator(s), hit=id=>e(`[data-handle="${id}"]`);
+  const match=async v=>assert.equal(await work.getAttribute('data-match'),String(v));
   await match(false);
-  assert.equal(await work.locator('[data-difference]').count(),7);
-  for(const size of ['6','8','12']){
-    await choose('[data-size]',size);
-    await choose('[data-example-choice]','-1');
-    const seed=work.locator('[data-value="0"]');
-    const previous=await seed.getAttribute('data-im');
-    await drag(page,hit('amplitude'),-3,-10);
-    assert.notEqual(await seed.getAttribute('data-im'),previous);
+  await hit('fit:2').click();
+  assert.equal(await e('[data-difference]').count(),7);
+  await e('[data-reset]').click();
+  await e('[data-specimen="1"]').click();
+  await match(false);
+  const lambda=await hit('lambda').boundingBox();
+  const width=await e('.f-canvas').evaluate(s=>s.clientWidth);
+  const z=width<530?26:39;
+  await drag(page,hit('lambda'),(Math.SQRT1_2-.39)*z,(.68+Math.SQRT1_2)*z);
+  assert(parseFloat(await e('.f-measure').textContent().then(s=>s.split(' ').at(-1)))<.12);
+  await hit('lambda-root:7').click();
+  await match(true);
+  await e('.f-secondary summary').click();
+  for(const n of [6,8,12]){
+    await e('[data-size]').selectOption(String(n));
+    await e('[data-specimen="-1"]').click();
+    await e('[data-solution]').click();
     await match(true);
-    await drag(page,hit('value:3'),5,-12);
+    const before=await e('[data-value="0"]').getAttribute('data-im');
+    await drag(page,hit('amplitude'),-3,-9);
+    assert.notEqual(await e('[data-value="0"]').getAttribute('data-im'),before);
+    await match(true);
+    await drag(page,hit('value:3'),3,-10);
     await match(false);
-    await choose('[data-example-choice]','1');
+    await e('[data-specimen="-1"]').click();
     await match(true);
   }
-  await work.locator('[data-mode=seam]').click();
-  await choose('[data-size]','8');
-  const snapshot=()=>work.locator('[data-sample]').evaluateAll(nodes=>nodes.map(e=>[e.dataset.sample,e.dataset.re,e.dataset.im]));
-  const start=await snapshot();
-  await work.locator('[data-bend]').click();
+  await e('[data-mode=seam]').click();
+  await e('[data-size]').selectOption('8');
+  const content=()=>e('[data-sample]').evaluateAll(nodes=>nodes.map(v=>[v.dataset.sample,v.dataset.re,v.dataset.im]));
+  const initial=await content();
+  await e('[data-bend]').click();
   await match(false);
-  assert.equal(await work.locator('[data-seam-difference]').count(),1);
-  assert.deepEqual(await snapshot(),start);
-  await choose('[data-root]','1');
+  assert.deepEqual(await content(),initial);
+  assert.equal(await e('[data-seam-difference]').count(),1);
+  await hit('root:1').click();
   await match(true);
-  assert.equal(await work.locator('[data-sample]').count(),8);
-  await drag(page,hit('r'),0,-9);
+  assert.equal(await e('[data-sample]').count(),8);
+  await e('[data-bend]').click();
+  assert.equal(await e('[data-sample]').count(),9);
+  await e('[data-reset]').click();
+  await e('.f-canvas').press('ArrowUp');
   await match(false);
-  await choose('[data-root]','1');
-  await work.locator('[data-bend]').click();
-  assert.equal(await work.getAttribute('data-closed'),'false');
-  assert.equal(await work.locator('[data-sample]').count(),9);
-  await work.locator('[data-reset]').click();
-  await stage.press('ArrowUp');
-  await match(false);
-  const after=await stage.boundingBox();
-  assert.equal(after.height,before.height);
-  assert.equal(after.width,before.width);
+  assert(lambda.width>10);
+
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const size=await e('.f-canvas').boundingBox();
+  const length=()=>e('.f-canvas').evaluate(svg=>{
+    const pairs=svg.querySelector('polyline').getAttribute('points').split(' ').map(p=>p.split(',').map(Number));
+    return pairs.slice(1).reduce((sum,p,j)=>sum+Math.hypot(p[0]-pairs[j][0],p[1]-pairs[j][1]),0);
+  });
+  const lineLength=await length();
+  const values=()=>e('[data-value]').evaluateAll(nodes=>nodes.map(v=>[v.dataset.re,v.dataset.im]));
+  const fixed=await values();
+  await e('[data-bend]').click();
+  await page.waitForFunction(()=>{const d=document.querySelector('[data-example]').dataset;return Number(d.curve)>.18&&Number(d.curve)<.96&&Number(d.camera)===0;});
+  assert.deepEqual(await values(),fixed);
+  assert(Math.abs(await length()-lineLength)<.15);
+  assert.equal((await e('.f-canvas').boundingBox()).height,size.height);
+  await page.waitForFunction(()=>document.querySelector('[data-example]').dataset.camera==='1');
+  await page.emulateMedia({reducedMotion:'reduce'});
 }
