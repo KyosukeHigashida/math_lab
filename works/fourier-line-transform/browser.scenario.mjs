@@ -39,7 +39,10 @@ export default async function ({page,work,assert}) {
   await page.emulateMedia({reducedMotion:'no-preference'});
   await e('[data-expand]').click();
   await page.waitForFunction(()=>{const v=Number(document.querySelector('[data-example]').dataset.displayPeriod);return v>13&&v<23;});
-  const actual=await e('[data-frequency][data-k="2"]').evaluate(el=>({xi:+el.dataset.frequency,L:+el.closest('[data-example]').dataset.displayPeriod}));
+  const actual=await work.evaluate(root=>{
+    const frequency=root.querySelector('[data-frequency][data-k="2"]');
+    return {xi:+frequency.dataset.frequency,L:+root.dataset.displayPeriod};
+  });
   assert(Math.abs(actual.xi-4*Math.PI/actual.L)<1e-12);
   assert.equal(await work.getAttribute('data-width'),w);
   await page.waitForFunction(()=>document.querySelector('[data-example]').dataset.displayPeriod==='24');
