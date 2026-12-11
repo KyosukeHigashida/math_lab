@@ -1,3 +1,4 @@
+import { contemplation } from './media/contemplation.js';
 import { arc, character, compare, fit, irregular, local, norm, polar, unit } from './model.js';
 import { arrow, clamp, dot, frameClock, interaction, label, line, mix, path, plane, point, smooth, tip } from './media/ink.js';
 
@@ -11,7 +12,8 @@ export async function mount(root) {
   root.innerHTML=`<div class="f-controls f-modebar">
     <button data-mode="compare" aria-pressed="true">重ねる</button><button data-mode="seam" aria-pressed="false">つなぐ</button>
     <button data-bend aria-pressed="false">曲げる</button><button data-shift aria-label="一つずらす・停止">ずらす</button>
-    <button class="end" data-reset aria-label="初期状態へ戻す">↺</button>
+    <button class="end" data-watch aria-pressed="false">鑑賞 <span aria-hidden="true">▷</span></button>
+    <button data-reset aria-label="初期状態へ戻す">↺</button>
   </div>
   <svg class="f-canvas" tabindex="0" aria-label="複素ベクトル。角括弧で対象を選び、矢印キーで動かす。Enterで点を確定。"><g></g></svg>
   <div class="f-shelf" aria-label="列の標本"></div>
@@ -43,8 +45,10 @@ export async function mount(root) {
     for(const b of shelf.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.specimen===chosen));
     get('[data-bend]').setAttribute('aria-pressed',String(round));
     get('[data-bend]').textContent=round?'伸ばす':'曲げる';
-    get('[data-shift]').hidden=mode!=='compare';
-    shelf.style.visibility=mode==='compare'?'visible':'hidden';
+    if(!root.dataset.tourStage){
+      get('[data-shift]').style.visibility=mode==='compare'?'visible':'hidden';
+      shelf.style.visibility=mode==='compare'?'visible':'hidden';
+    }
   }
   function cards(){
     shelf.innerHTML=specimens.map(([id,name])=>{
@@ -90,8 +94,73 @@ export async function mount(root) {
     cancel();chosen=id;f=id==='irregular'?irregular(n):character(n,+id,a);
     hit=-1;finish();
   }
+  const score=[
+    ['return',2400],['irregular',2200,true],['shift',1900],['multiply',1800],['local-match',3200,true],
+    ['edit-ratio',2400],['fold',2300],['seam-gap',3200,true],['root',1600],['seam-join',3400,true],
+    ['open',2100],['character',2300],['character-shift',1800],['character-multiply',1800],['agreement',3600,true],
+  ];
+  let entry, frequency=1, tourOpacity=1;
+  const pair=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t)];
+  const polarMix=(a,b,t)=>polar(Math.atan2(a[1],a[0])+
+    (mod(Math.atan2(b[1],b[0])-Math.atan2(a[1],a[0])+Math.PI,tau)-Math.PI)*t,mix(norm(a),norm(b),t));
+  const watch=contemplation(root,signal,reduced,score,()=>{
+    entry={mode,beta,camera,f:f.map(z=>z.slice()),lambda,r,seed};cancel();
+  },(name,t,changed)=>{
+    const v=smooth(t), ordinary=irregular(n), start=[.39,.68], base=[.86,.29];
+    const fitted=fit(ordinary,2), note=unit(frequency,n), defective=polar(tau*frequency/n*.85,1);
+    const series=local(n,defective,base).values.slice(0,n), harmonic=character(n,frequency,base);
+    const comparison=['irregular','shift','multiply','local-match','edit-ratio','character','character-shift','character-multiply','agreement'];
+    if(name==='return'){
+      if(changed&&root.dataset.tourLap!=='0'){
+        entry={mode,beta,camera,f,lambda,r,seed};
+        frequency=frequency===1?2:1;
+      }
+      const opening=onset(t,0,.48), editing=onset(t,.49,1);
+      beta=mix(entry.beta,0,opening);camera=mix(entry.camera,0,onset(t,0,.22));
+      mode=entry.mode==='seam'&&editing<.46?'seam':'compare';
+      tourOpacity=entry.mode==='seam'&&editing<1?Math.abs(editing-.46)/(editing<.46?.46:.54):1;
+      f=entry.f.map((z,j)=>pair(z,ordinary[j],editing));lambda=pair(entry.lambda,start,editing);
+    }else{
+      mode=comparison.includes(name)?'compare':'seam';
+      tourOpacity=name==='fold'?onset(t,0,.17):name==='open'?1-onset(t,.83,1)
+        :name==='character'?onset(t,0,.17):name==='edit-ratio'?1-onset(t,.84,1):1;
+      if(name==='fold'){beta=tau*onset(t,.18,.68);camera=onset(t,.72,1);}
+      else if(name==='open'){beta=tau*(1-onset(t,.28,.81));camera=1-onset(t,0,.25);}
+      else {beta=mode==='seam'?tau:0;camera=mode==='seam'?1:0;}
+      if(mode==='seam'){
+        seed=base;r=name==='root'?polarMix(defective,note,v):['seam-join','open'].includes(name)?note:defective;
+        exact=name==='seam-join'||name==='open'||(name==='root'&&t===1);
+      }else{
+        f=name==='edit-ratio'?ordinary.map((z,j)=>pair(z,series[j],v))
+          :name==='character'||name.startsWith('character-')||name==='agreement'?harmonic:ordinary;
+        if(name==='character')lambda=polarMix(fitted,start,v);
+        else if(name==='agreement')lambda=unit(-frequency,n);
+        else if(['irregular','shift','character-shift'].includes(name))lambda=start;
+        else if(name==='character-multiply')lambda=unit(-frequency,n);
+        else lambda=fitted;
+      }
+    }
+    round=beta===tau;
+    chosen=f===ordinary?'irregular':name==='agreement'?String(frequency):'irregular';
+    a=base;
+    hit=['multiply','local-match'].includes(name)?2:-1;
+    op=name==='shift'||name==='character-shift'?'shift':name.endsWith('multiply')?'multiply':'';
+    fromLambda=start;step=t;
+    if(changed||t===1){mark();syncControls();}
+    draw();
+  },()=>{
+    if(op==='multiply')lambda=multiplierAt();
+    // A shift in transit is a rendering of the same shift operator.
+    tourOpacity=1;cancel();mark();syncControls();
+  });
+  function multiplierAt(){
+    const a0=Math.atan2(fromLambda[1],fromLambda[0]),a1=Math.atan2(lambda[1],lambda[0]);
+    return polar(a0+(mod(a1-a0+Math.PI,tau)-Math.PI)*onset(step,0,.46),
+      mix(norm(fromLambda),norm(lambda),onset(step,.50,1)));
+  }
   on('click',e=>{
-    const b=e.target.closest('button');if(!b)return;
+    const b=e.target.closest('button');if(!b||b.hasAttribute('data-watch'))return;
+    watch.edit();
     if(b.dataset.mode){cancel();mode=b.dataset.mode;finish();}
     if(b.dataset.specimen!==undefined)choose(b.dataset.specimen);
     if(b.hasAttribute('data-bend'))fold(!round);
@@ -100,7 +169,7 @@ export async function mount(root) {
     if(b.hasAttribute('data-solution')&&chosen!=='irregular')multiplier(unit(-Number(chosen),n));
   });
   on('change',e=>{
-    const el=e.target;
+    const el=e.target;watch.edit();
     if(el.hasAttribute('data-size')){n=+el.value;cards();choose(chosen);exact=false;finish();}
     if(el.hasAttribute('data-zoom')){zoom=+el.value;draw();}
     if(el.hasAttribute('data-fit')&&el.value!=='')target(+el.value);
@@ -123,7 +192,7 @@ export async function mount(root) {
       const finalX=mode==='compare'&&!mobile?width*(band===0?.26:.74):width*.5;
       return point(mix(width*.5,finalX,camera)+x*factor,mix(origin,finalY,camera)+y*factor);
     };
-    const valueScale=(mobile?29:53)*zoom;
+    const valueScale=(mobile?34:61)*zoom;
     const vals=mode==='compare'?f:local(n,r,seed).values;
     const positions=(j,band)=>domain(j/n-.5,band);
     const outline=band=>path(Array.from({length:145},(_,j)=>domain(j/144-.5,band)),'axis');
@@ -142,10 +211,7 @@ export async function mount(root) {
           :closed&&op==='shift'
             ?domain(((from+u)%n)/n-.5,1)
             :point(mix(positions(from,1).x,q.x,u),mix(positions(from,1).y,q.y,u));
-        const mb=op==='multiply'
-          ?polar(Math.atan2(fromLambda[1],fromLambda[0]) + (mod(Math.atan2(lambda[1],lambda[0])-Math.atan2(fromLambda[1],fromLambda[0])+Math.PI,tau)-Math.PI)*onset(step,0,.46),
-            mix(norm(fromLambda),norm(lambda),onset(step,.50,1)))
-          :lambda;
+        const mb=op==='multiply'?multiplierAt():lambda;
         const previous=f[j];
         const angle=Math.atan2(mb[1],mb[0])+Math.atan2(previous[1],previous[0]);
         const b=polar(angle,norm(mb)*norm(previous));
@@ -208,6 +274,7 @@ export async function mount(root) {
     root.dataset.curve=String(beta/tau);
     root.dataset.camera=String(camera);
     root.dataset.phase=op||'settled';
+    layer.style.opacity=tourOpacity;
     layer.innerHTML=ink;
   }
   function action(h){
@@ -235,8 +302,8 @@ export async function mount(root) {
     selected=h.id;
     if(!cancelled&&!dragged)action(h);
     mark();syncControls();draw();
-  },h=>{cancel();selected=h.id;dragged=false;});
-  on('keydown',e=>{if(e.target===svg&&e.key==='Enter'){const h=handles.find(h=>h.id===selected);if(h){e.preventDefault();dragged=false;action(h);}}});
+  },h=>{watch.edit();cancel();selected=h.id;dragged=false;});
+  on('keydown',e=>{if(e.target===svg&&e.key==='Enter'){const h=handles.find(h=>h.id===selected);if(h){e.preventDefault();watch.edit();dragged=false;action(h);}}});
   const resize=new ResizeObserver(()=>{
     width=svg.clientWidth;height=svg.clientHeight;svg.setAttribute('viewBox',`0 0 ${width} ${height}`);draw();
   });
