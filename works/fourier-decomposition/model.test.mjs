@@ -21,3 +21,15 @@ test('全対の直交性と剰余としての負周波数',()=>{
     close(character(-1,k,n),character(n-1,k,n));
   }
 });
+
+test('三成分と成分ごとの経路は解析後の選択成分へ一致する',async()=>{
+  const {woven,separatedAnalysis}=await import('./model.js');
+  for(const n of [6,8,12]){
+    const {coefficient,values}=woven(n);
+    assert.equal(coefficient.filter(z=>Math.hypot(...z)>0).length,3);
+    analysis(values).forEach((z,k)=>close(z,coefficient[k]));
+    for(let k=0;k<n;k++)for(const {l,path} of separatedAnalysis(coefficient,k)){
+      close(path.at(-1),l===k?scale(coefficient[k],n):[0,0]);
+    }
+  }
+});

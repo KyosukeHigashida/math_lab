@@ -7,32 +7,42 @@ async function drag(page,control,dx,dy) {
   await page.mouse.up();
 }
 
-export default async function ({page,work,assert,width}) {
-  const e=s=>work.locator(s),h=id=>e(`[data-handle="${id}"]`);
-  const spectrum=()=>e('.f-readout').textContent();
-  assert.equal(await e('[data-k]').count(),8);
+export default async function ({page,work,assert}) {
+  const e=s=>work.locator(s), h=id=>e(`[data-handle="${id}"]`);
+  const measure=()=>e('.f-measure').textContent();
+  assert.equal(await e('[data-shelf=first] [data-k]').count(),8);
+  assert.equal(await e('[data-shelf=first] [data-mini]').count(),64);
   assert.equal(await e('[data-basis]').count(),8);
-  const start=await spectrum();
-  await drag(page,h('a:1'),width===390?5:12,12);
-  assert.notEqual(await spectrum(),start);
-  assert.equal(await e('[data-sum]').count(),8);
-  await drag(page,h('f:1'),4,-12);
+  const before=await measure();
+  await drag(page,h('a:1'),7,9);
+  assert.notEqual(await measure(),before);
+  await drag(page,h('f:2'),-4,10);
   await e('[data-mode=analysis]').click();
   await e('[data-play]').click();
-  assert.equal(await work.getAttribute('data-step'),'3');
   assert.equal(await e('[data-average]').count(),1);
+  assert.equal(await e('[data-component="1"]').count(),8);
   await e('[data-mode=orth]').click();
-  await e('[data-other]').selectOption('1');
-  assert.match(await spectrum(),/平均 \(1\.000, 0\.000\)/);
-  await e('[data-other]').selectOption('2');
-  assert.match(await spectrum(),/平均 \(-?0\.000, -?0\.000\)/);
-  await e('[data-shift="1"]').click();
-  await e('[data-circle]').click();
-  assert.equal(await e('[data-circle]').getAttribute('aria-pressed'),'true');
+  await e('[data-shelf=second] [data-k="1"]').click();
+  assert.match(await measure(),/平均 \(1\.000, 0\.000\)/);
+  await e('[data-shelf=second] [data-k="2"]').click();
+  assert.match(await measure(),/平均 \(-?0\.000, -?0\.000\)/);
+  await e('[data-mode=mix]').click();
+  const d=await measure();
+  await e('[data-shift="1"]').click();assert.notEqual(await measure(),d);
+  await e('[data-shift="-1"]').click();assert.equal(await measure(),d);
+  await e('[data-circle]').click();assert.equal(await work.getAttribute('data-curve'),'1');
+  await e('[data-circle]').click();assert.equal(await work.getAttribute('data-curve'),'0');
   await e('[data-reset]').click();
-  await e('.f-canvas').press('ArrowUp');
-  assert.notEqual(await spectrum(),start);
+  await e('.f-secondary summary').click();
   await e('[data-size]').selectOption('12');
-  assert.equal(await e('[data-k]').count(),12);
+  assert.equal(await e('[data-shelf=first] [data-mini]').count(),144);
   assert.equal(await e('[data-coefficient]').count(),12);
+
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const initial=await e('[data-value="0"]').getAttribute('data-re');
+  await e('[data-shift="1"]').click();
+  await page.waitForFunction(()=>{const d=document.querySelector('[data-example]').dataset;return +d.motion>.15&&+d.motion<1.45;});
+  assert.equal(await e('[data-value="0"]').getAttribute('data-re'),initial);
+  await page.waitForFunction(()=>document.querySelector('[data-example]').dataset.motion==='3');
+  await page.emulateMedia({reducedMotion:'reduce'});
 }
