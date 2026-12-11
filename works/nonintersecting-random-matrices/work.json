@@ -1,4 +1,5 @@
 {
+  "specification": "production/ideas/crystals-of-chance/SPEC.md",
   "title": "互いを追い越せない粒子",
   "field": "確率論",
   "description": "動く粒子の帯から一本を拾い、固有値の密度を半円と重ねます。",

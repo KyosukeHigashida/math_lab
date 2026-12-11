@@ -1,4 +1,5 @@
 {
+  "specification": "production/ideas/2026-12-11-fourier-gallery/SPEC.md",
   "title": "円を開く",
   "field": "解析",
   "description": "局在した矢印の一団を保ちながら、周期を広げて周波数の間隔を狭めます。",

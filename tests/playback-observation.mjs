@@ -5,7 +5,9 @@ export async function observePlayback(work, controls, layout = [], messages = []
     const unique = selectors => [...new Set(selectors.flatMap(selector => [...root.querySelectorAll(selector)]))];
     const buttons = unique(controls);
     if (buttons.length === 0) throw Error("No playback controls found");
-    const measured = [...buttons, root, ...unique(layout), ...document.querySelectorAll(".work-introduction,.work-interpretation")];
+    const prose = [...document.querySelectorAll(".work-introduction,.work-interpretation")];
+    const measured = [...new Set([...buttons, root, ...unique(layout), ...prose])];
+    const names = measured.map(node => node.id || node.classList[0] || node.tagName.toLowerCase());
     const announcements = unique(messages);
     const lineages = buttons.map(button => {
       const ancestors = [];
@@ -18,11 +20,10 @@ export async function observePlayback(work, controls, layout = [], messages = []
       return [rect.x + scrollX, rect.y + scrollY, rect.width, rect.height];
     };
     const baseline = measured.map(box);
-    const visibility = [], shifts = [], labels = [], text = [];
+    const visibility = [], shifts = [], labels = [], text = [], proseChanges = [];
     let frames = 0, frame;
     const push = (list, event) => { if (list.length < 20) list.push(event); };
     function sample() {
-      frames++;
       buttons.forEach((button, i) => {
         if (!button.isConnected || !button.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) {
           push(visibility, { i, error: "not painted" });
@@ -34,7 +35,7 @@ export async function observePlayback(work, controls, layout = [], messages = []
       });
       measured.forEach((node, i) => {
         const delta = box(node).map((v, axis) => v - baseline[i][axis]);
-        if (delta.some(v => Math.abs(v) > 1)) push(shifts, { i, delta });
+        if (delta.some(v => Math.abs(v) > 1)) push(shifts, { element: names[i], delta });
       });
     }
     const observer = new MutationObserver(records => {
@@ -65,13 +66,26 @@ export async function observePlayback(work, controls, layout = [], messages = []
     });
     observer.observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeOldValue: true,
       attributeFilter: ["hidden", "style", "class"] });
-    const next = () => { sample(); frame = requestAnimationFrame(next); };
-    next();
+    // Intro and interpretation are outside the work root. Observe their text separately.
+    const proseObserver = new MutationObserver(records => {
+      for (const record of records) push(proseChanges, record.type);
+    });
+    for (const node of prose) {
+      proseObserver.observe(node, { subtree: true, childList: true, characterData: true });
+    }
+    const next = () => {
+      frames++;
+      sample();
+      frame = requestAnimationFrame(next);
+    };
+    sample();
+    frame = requestAnimationFrame(next);
     window.finishPlaybackObservation = () => {
       observer.disconnect();
+      proseObserver.disconnect();
       cancelAnimationFrame(frame);
       sample();
-      return { visibility, shifts, labels, text, frames };
+      return { visibility, shifts, labels, text, proseChanges, frames };
     };
   }, { controls, layout, messages });
 }
@@ -80,6 +94,7 @@ export async function checkPlayback(page, assert) {
   const result = await page.evaluate(() => window.finishPlaybackObservation());
   assert.deepEqual(result.visibility, [], "controls stay painted and retain their DOM identity");
   assert.deepEqual(result.shifts, [], "controls, artwork and surrounding copy stay in place");
-  assert(result.frames > 4, "sampled intermediate frames");
+  assert.deepEqual(result.proseChanges, [], "introduction and interpretation text stay stable");
+  assert(result.frames > 4, "sampled intermediate animation frames");
   return result;
 }

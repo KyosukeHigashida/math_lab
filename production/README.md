@@ -6,6 +6,21 @@ GPTは着想・数学的体験・参照試作を担当し、Codexは仕様の実
 3. 対象企画と対象作品の批評のみ（全企画を毎回読む必要はない）
 
 操作や演出の発想を探すときは、[全18作品の改修から引き継ぐ設計アイデア](ideas/2026-12-08-overhaul-patterns.md)へ。実例の動画と個別企画を参照できる。
+## 仕様の種類と正本
+
+- **必須**　[AGENTS](../AGENTS.md) の制作規約とリンク先の現行受入条件。構成は [ARCHITECTURE](../docs/ARCHITECTURE.md)、初見の設計は [DESIGN_GUIDELINES](../docs/DESIGN_GUIDELINES.md)、文章は [WORK_READING_EXPERIENCE](../docs/WORK_READING_EXPERIENCE.md)、造形は [WORK_ART_DIRECTION](../docs/WORK_ART_DIRECTION.md)、操作と運動（背景・途中安定性を含む）は [INTERACTION_MOTION](../docs/INTERACTION_MOTION.md)。批評には [QUALITY](QUALITY.md) を使う。
+- **条件付き**　対象の個別仕様、移植、共通基盤、検証・公開、レビュー用サイクルなど。依頼範囲と適用条件を照合する。公開手順は [WORK_VALIDATION](../docs/WORK_VALIDATION.md)、挙動は [Pages workflow](../.github/workflows/pages.yml) が正本。
+- **履歴的指示**　初期導入・一斉移行の計画、旧版の改修、対象SHA付きの判定。移行・監査を依頼されたときや、現行仕様の来歴を調べるときに参照する。
+- **参考事例**　作例、代替案、知見、嗜好。採用済みの対象・版・理由を確認する。転用候補は [知識索引](knowledge/README.md#制作時に探す知見) から探す。
+
+## 対象仕様の発見
+
+1. 既存作品は `works/<slug>/work.json` の `specification` が指定する Markdown を現行入口とする。ファイル名だけなら作品内、`production/` で始まるパスはリポジトリルートから解決する。
+2. 指定がなければ `production/ideas/<slug>/SPEC.md`、次に作品内の `REPORT.md` を参照する。企画の対象が一致することを確認する。どれもなければ個別の文書化された契約は未確認と記録し、現行実装・数学テスト・操作シナリオを変更前の基準にする。異名やシリーズに属する既存作品の現行仕様は、作品側の `specification` からリンクする。
+3. 現行入口に採用した差分と維持する条件が指定されていれば、その適用範囲を使う。レビューや PR で対象 SHA と実装を照合する。企画・レビューの日付のみで優先順位を決めない。
+4. 新作では [企画一覧](ideas/README.md) で和名、英名、シリーズ名、近い操作や数学を検索し、対応する既存作品・受入操作を比較する。依頼に編入が含まれる場合に限りシリーズ固有契約を適用する。
+5. 着手計画には基準 SHA、現行入口、適用節、関係する批評・嗜好の出典と適用範囲を記す。確認できなかった項目は保留として記す。
+
 ## ディレクトリ
 - ideas/<id>/SPEC.md: 着想から制作仕様まで。同一IDを維持し、移動せず status を更新。
 - ideas/<id>/prototype/: 任意の参照HTML、画像、コード。出典と再現手順を添える。

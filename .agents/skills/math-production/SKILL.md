@@ -5,7 +5,7 @@ description: Math Labの作品仕様を具体化し、数学モデル、直接�
 
 # Math Labの制作
 
-1. [AGENTS.md](../../../AGENTS.md)、[制作の流れ](../../../production/README.md)、[品質基準](../../../production/QUALITY.md) と対象作品の最新仕様、レビュー、実装を確認する。着手前に対象SHA・作業中PR・既存変更を確認し、既存作は実ブラウザで操作して基準を記録する。
+1. [AGENTS.md](../../../AGENTS.md)、[制作の流れ](../../../production/README.md)、[品質基準](../../../production/QUALITY.md) と [対象仕様の発見手順](../../../production/README.md#対象仕様の発見) から対象作品の現行入口、適用節、レビュー、実装を確認する。着手前に対象SHA・作業中PR・既存変更を確認し、既存作は実ブラウザで操作して基準を記録する。
 2. 認識の変化を一文で決め、数学の成立条件・不変量・端点と受入操作を対応させる。[実装構造](../../../docs/ARCHITECTURE.md) に従って数学モデルと描画を分け、作品の境界を保つ。
 3. [運動・操作](../../../docs/INTERACTION_MOTION.md)、[デザイン](../../../docs/DESIGN_GUIDELINES.md)、[アートディレクション](../../../docs/WORK_ART_DIRECTION.md)、[鑑賞文章](../../../docs/WORK_READING_EXPERIENCE.md) を適用する。図で一手の因果を追える設計にし、通常操作の途中フレームで外枠・文章・周辺UIの安定を確かめる。
 4. [検証仕様](../../../docs/WORK_VALIDATION.md) に従ってモデルとブラウザを検証する。具体例、境界条件、主要操作、狭幅、キーボード、リセット、該当する動き軽減・背景透過を確認する。新旧比較の条件、実行結果、未確認事項を作品に対応する記録とPRに残す。

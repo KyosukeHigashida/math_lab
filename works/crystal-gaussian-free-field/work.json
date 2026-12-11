@@ -1,4 +1,5 @@
 {
+  "specification": "production/ideas/crystals-of-chance/SPEC.md",
   "id": "crystal-gaussian-free-field",
   "title": "結晶に残る揺らぎ",
   "field": "確率論・数理物理学",

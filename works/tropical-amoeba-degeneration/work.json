@@ -1,4 +1,5 @@
 {
+  "specification": "production/ideas/crystals-of-chance/SPEC.md",
   "title": "曲線が骨格になるとき",
   "field": "代数幾何",
   "description": "境目を横切る断面を動かし、曲線が細い枝に集まる様子を見ます。",

@@ -1,4 +1,5 @@
 {
+  "specification": "production/ideas/crystals-of-chance/SPEC.md",
   "id": "plane-partition-gibbs",
   "title": "呼吸する結晶",
   "field": "統計力学・組合せ論",

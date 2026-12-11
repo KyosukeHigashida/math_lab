@@ -25,7 +25,7 @@
     "rationale": "細い藍の軌跡の上を赤の一本で縁取り、拡大しても同じ境界線と時刻を追えるようにする。"
   },
   "authorReview": { "status": "unreviewed" },
-  "specification": "REPORT.md",
+  "specification": "production/ideas/crystals-of-chance/SPEC.md",
   "validation": "REPORT.md",
   "introduction": "細い線は、時間に沿って動く粒子の軌跡です。いちばん上の赤い線を指で押し、いま見ていた場所を拡大してみます。粒子を増やすと上端の揺れはどう見えるでしょう。",
   "interpretation": [

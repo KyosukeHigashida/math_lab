@@ -1,4 +1,5 @@
 {
+  "specification": "production/ideas/crystals-of-chance/SPEC.md",
   "title": "模様を変えても残るもの",
   "field": "組合せ論",
   "description": "四角形の角を外につなぎ、枠の内側の組み方を比べます。",

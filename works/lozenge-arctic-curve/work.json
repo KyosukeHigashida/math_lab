@@ -22,7 +22,7 @@
   "relatedWorks": ["plane-partition-projection", "plane-partition-gibbs", "arctic-edge-airy"],
   "artDirection": { "concept": "graphic", "rationale": "菱形の向きを三つの色面として描き、格子線よりも先に色面の反復と混じり方を見せる。" },
   "authorReview": { "status": "unreviewed" },
-  "specification": "REPORT.md",
+  "specification": "production/ideas/crystals-of-chance/SPEC.md",
   "validation": "REPORT.md",
   "introduction": "三つの向きの菱形が、六角形を隙間なく埋めています。同じ辺の長さでも、標本を替えると一枚ずつの並びは変わります。中心から角までたどり、色が混じるところと、一色が続くところの広がりを見比べてください。",
   "interpretation": [

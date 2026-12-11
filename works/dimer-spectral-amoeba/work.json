@@ -1,4 +1,5 @@
 {
+  "specification": "production/ideas/crystals-of-chance/SPEC.md",
   "title": "相図を描く代数曲線",
   "field": "代数幾何",
   "description": "色の境目を越えると、三本の辺で作っていた図形にすき間ができる。",

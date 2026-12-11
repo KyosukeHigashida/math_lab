@@ -5,7 +5,7 @@ description: Math Labの数学題材を探索し、企画案・発見体験・�
 
 # Math Labの企画
 
-1. リポジトリの [AGENTS.md](../../../AGENTS.md)、[制作の流れ](../../../production/README.md)、[品質基準](../../../production/QUALITY.md) を確認する。既存作品の `work.json`、[企画一覧](../../../production/ideas/README.md)、対象に近い企画を検索する。題材が同じ場合は、操作・発見・表現のどこが異なるかを比較する。
+1. リポジトリの [AGENTS.md](../../../AGENTS.md)、[制作の流れ](../../../production/README.md)、[品質基準](../../../production/QUALITY.md) を確認する。既存作品の `work.json`、[企画一覧](../../../production/ideas/README.md)、対象に近い企画を検索する。[対象仕様の発見手順](../../../production/README.md#対象仕様の発見) に沿って比較する仕様と参考知見の出典を記す。題材が同じ場合は、操作・発見・表現のどこが異なるかを比較する。
 2. 各候補について「最初に何に触り、何が返り、次に何を予想できるか」を具体例で書く。変わるもの、保存されるもの、数学が成立する条件と反例を確認する。数学の魅力、操作の必然性、再探索の余地、造形、既存作との差、実装と検証の見通しから選ぶ。
 3. [アートディレクション](../../../docs/WORK_ART_DIRECTION.md) と [企画テンプレート](../../../production/templates/SPEC.md) を使い、採用案の認識の変化、三種類の喜び、アートコンセプト、受入操作を記録する。導入の問いを設計するときは [鑑賞構造](../../../docs/WORK_READING_EXPERIENCE.md) を参照する。
 4. 依頼範囲に応じて候補比較や `production/ideas/<id>/SPEC.md` を残す。未採用案には可視化する対象・操作・発見・差分を記す。検証前の仮定と実装担当への引き継ぎを明示する。

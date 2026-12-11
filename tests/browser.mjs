@@ -7,6 +7,7 @@ import { resolve, join } from "node:path";
 import { chromium, firefox } from "playwright";
 import { discoverScenarios, runScenario } from "../scripts/browser-scenarios.mjs";
 
+import { checkPlayback, observePlayback } from "./playback-observation.mjs";
 import { checkWorkBackground } from "./work-background.mjs";
 import { workSlugs } from "../scripts/work-scope.mjs";
 
@@ -67,6 +68,41 @@ try {
           await assert.rejects(checkWorkBackground(work), /background must show through/);
           await work.locator("canvas").evaluate(canvas => { canvas.dataset.workSurface = "local grid"; });
           await checkWorkBackground(work);
+
+          async function probePlayback(change, failure) {
+            await fixture.setContent(`<main><p class="work-introduction">導入</p>
+              <div id="work"><button>Pause</button><div class="status" style="height: 20px">短い状態</div></div>
+              <p class="work-interpretation">解題</p></main>`);
+            await observePlayback(work, ["button"], [".status"], [".status"]);
+            await work.evaluate(async (root, change) => {
+              const button = root.querySelector("button");
+              const status = root.querySelector(".status");
+              const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
+              if (change === "flicker") {
+                button.hidden = true;
+                button.hidden = false;
+              }
+              if (change === "shift") {
+                status.style.height = "40px";
+                await nextFrame();
+                await nextFrame();
+                status.style.height = "20px";
+              }
+              if (change === "copy") {
+                const intro = document.querySelector(".work-introduction");
+                intro.firstChild.data = "途中の説明";
+                intro.firstChild.data = "導入";
+              }
+              if (change === "status") status.textContent = "同じ高さの確定状態";
+              for (let index = 0; index < 6; index++) await nextFrame();
+            }, change);
+            if (failure) await assert.rejects(checkPlayback(fixture, assert), failure);
+            else assert.equal((await checkPlayback(fixture, assert)).text.length, 1);
+          }
+          await probePlayback("status");
+          await probePlayback("flicker", /controls stay painted/);
+          await probePlayback("shift", /surrounding copy stay in place/);
+          await probePlayback("copy", /interpretation text stay stable/);
         } finally {
           await fixture.close();
         }
