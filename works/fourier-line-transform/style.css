@@ -48,3 +48,14 @@
 [data-example="fourier-line-transform"] [hidden] {display:none!important;}
 [data-example="fourier-line-transform"] {--f-height:590px;}
 @media(max-width:540px) {[data-example="fourier-line-transform"] {--f-height:490px;}}
+
+[data-example="fourier-line-transform"] .f-board {position:relative;}
+[data-example="fourier-line-transform"] .f-directions {
+  display:flex;gap:.25rem;position:absolute;inset-inline-end:7%;inset-block-start:59%;
+}
+[data-example="fourier-line-transform"] .f-directions button {
+  color:var(--f-scale);font:inherit;background:transparent;border:0;
+  border-bottom:1px solid var(--f-grid);min-width:40px;min-height:40px;cursor:pointer;
+}
+[data-example="fourier-line-transform"] .f-directions button[aria-pressed="true"] {color:var(--f-shift);}
+[data-example="fourier-line-transform"] [hidden] {display:none!important;}

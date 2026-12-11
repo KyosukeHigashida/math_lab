@@ -9,6 +9,7 @@ async function drag(page,control,dx,dy) {
 
 export default async function ({page,work,assert}) {
   const e=s=>work.locator(s),h=id=>e(`[data-handle="${id}"]`);
+  await e('.f-secondary summary').click();
   const w=await work.getAttribute('data-width'),s=await work.getAttribute('data-spectrum-scale');
   const value=()=>e('[data-frequency][data-k="2"]').getAttribute('data-re').then(Number);
   const v=await value();
@@ -27,7 +28,7 @@ export default async function ({page,work,assert}) {
   assert.notEqual(await work.getAttribute('data-width'),w);
   await drag(page,h('center'),-16,0);await drag(page,h('modulation'),-4,-12);
   await e('[data-scene=inverse]').click();
-  await e('.f-secondary summary').click();await e('[data-period]').selectOption('5');
+  await e('[data-period]').selectOption('5');
   assert.equal(await work.getAttribute('data-spacing'),'0');
   await e('[data-play]').click();
   assert.equal(await e('[data-result]').count(),1);
@@ -47,4 +48,83 @@ export default async function ({page,work,assert}) {
   assert.equal(await work.getAttribute('data-width'),w);
   await page.waitForFunction(()=>document.querySelector('[data-example]').dataset.displayPeriod==='24');
   await page.emulateMedia({reducedMotion:'reduce'});
+  await e('[data-reset]').click();
+  const watch=e('[data-watch]');
+  const attr=name=>work.getAttribute('data-'+name);
+  assert.equal(await attr('watching'),'false');
+  await watch.press('Enter');
+  assert.equal(await attr('tour-stage'),'return');
+  await watch.press('Enter');
+  assert.notEqual(await attr('tour-stage'),'return');
+  assert.equal(await attr('watching'),'false');
+  await e('[data-reset]').click();
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.clock.install();
+  const tick=ms=>page.clock.fastForward(ms);
+  await watch.press('Enter');
+  await tick(33);
+  const layout=await e('.f-canvas').boundingBox();
+  await tick(9600);
+  assert.equal(await attr('tour-stage'),'frequency-grid');
+  const state=await work.evaluate(root=>{
+    const point=root.querySelector('[data-frequency][data-k="2"]');
+    return {xi:+point.dataset.frequency,L:+root.dataset.displayPeriod,width:+root.dataset.width};
+  });
+  assert(Math.abs(state.xi-4*Math.PI/state.L)<1e-12);
+  assert.equal(state.width,1.08);
+  const paused=await attr('tour-time');
+  await watch.press('Enter');
+  const stop=await attr('tour-time');
+  await tick(1000);
+  assert.equal(await attr('tour-time'),stop);
+  assert(+stop>=+paused);
+  await watch.press('Enter');
+  await tick(100);
+  const resumed=await work.evaluate(node=>{
+    Object.defineProperty(document,'hidden',{configurable:true,value:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+    return node.dataset.tourTime;
+  });
+  await tick(1600);
+  assert.equal(await attr('tour-time'),resumed);
+  await page.evaluate(()=>{
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await tick(33);
+  assert(+await attr('tour-time')-resumed<180);
+  await e('.f-canvas').scrollIntoViewIfNeeded();
+  const liveHandle=await e('[data-handle="center"]').evaluate(node=>node.getBoundingClientRect().toJSON());
+  const px=liveHandle.x+liveHandle.width/2,py=liveHandle.y+liveHandle.height/2;
+  await page.mouse.move(px,py);
+  await page.mouse.down();
+  await page.mouse.move(px+8,py-3);
+  await page.mouse.up();
+  assert.equal(await attr('watching'),'false');
+  assert.equal(await attr('tour-stage'),null);
+  await watch.press('Enter');
+  await tick(33);
+  assert.equal(await attr('tour-stage'),'return');
+  await tick(53000);
+  assert(+await attr('tour-lap')>=1);
+  const final=await e('.f-canvas').boundingBox();
+  assert.equal(final.width,layout.width);
+  assert.equal(final.height,layout.height);
+  await e('[data-reset]').click();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const destroyed=await page.evaluate(async url=>{
+    const {mount}=await import(new URL('view.js',url));
+    const node=document.createElement('div');
+    document.body.append(node);
+    const instance=await mount(node);
+    node.querySelector('[data-watch]').click();
+    instance.destroy();
+    const time=node.dataset.tourTime;
+    await Promise.resolve();
+    const clean=!node.firstChild&&node.dataset.tourTime===time;
+    node.remove();
+    return clean;
+  },page.url());
+  assert(destroyed);
+
 }
