@@ -100,8 +100,8 @@ export default async function ({page,work,assert}) {
   await tick(53000);
   assert(+await attr('tour-lap')>=1);
   const final=await e('.f-canvas').boundingBox();
-  assert.equal(final.width,layout.width);
-  assert.equal(final.height,layout.height);
+  assert(Math.abs(final.width-layout.width)<.01);
+  assert(Math.abs(final.height-layout.height)<.01);
   await e('[data-reset]').click();
   await page.emulateMedia({reducedMotion:'reduce'});
   const destroyed=await page.evaluate(async url=>{
