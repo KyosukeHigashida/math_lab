@@ -1,3 +1,4 @@
+import { contemplation } from './media/contemplation.js';
 import { arc, cis, differenceFrame, harmonic, integralPath, mul, spectrum, sub, tau, value, weightedPath } from './model.js';
 import { arrow, clamp, dot, frameClock, interaction, label, line, mix, path, plane, point, smooth, tip } from './media/ink.js';
 
@@ -12,7 +13,8 @@ export async function mount(root) {
   const abort=new AbortController(),{signal}=abort,reduced=matchMedia('(prefers-reduced-motion: reduce)');
   root.innerHTML=`<div class="f-controls f-modebar">
     ${modes.slice(0,4).map(([id,name])=>`<button data-mode="${id}" aria-pressed="${id==='density'}">${name}</button>`).join('')}
-    <button class="end" data-reset aria-label="初期状態へ戻す">↺</button>
+    <button class="end" data-watch aria-pressed="false">鑑賞 <span aria-hidden="true">▷</span></button>
+    <button data-reset aria-label="初期状態へ戻す">↺</button>
   </div>
   <svg class="f-canvas" tabindex="0" aria-label="複素ベクトル場。角括弧で対象を選択、矢印キーで調整します。"><g></g></svg>
   <div class="f-controls f-modebar">
@@ -34,7 +36,7 @@ export async function mount(root) {
     root.dataset.angle=String(quantity);
     root.dataset.curve=String(beta/tau);
     const seam=Math.hypot(...sub(cis(tau*alpha),[1,0]));
-    const result=n()===Infinity?integralPath(tau,k):weightedPath(n(),k).points.at(-1);
+    const result=mode==='integral'?(n()===Infinity?integralPath(tau,k):weightedPath(n(),k).points.at(-1)):null;
     status.textContent=n()===Infinity?'連続式を有限の解像度で描いています。':'';
     get('.f-measure').textContent=mode==='integral'?`終点 (${result[0].toFixed(4)}, ${result[1].toFixed(4)}) · ${n()} 標本`
       :mode==='shift'?`移動角 ${angle.toFixed(4)} rad`:mode==='seam'
@@ -42,8 +44,8 @@ export async function mount(root) {
     for(const b of root.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
     const motionMode=['shift','difference','spectrum'].includes(mode);
     for(const button of root.querySelectorAll('[data-motion-choice]'))
-      button.style.visibility=motionMode?'visible':'hidden';
-    get('[data-play]').style.visibility=['density','seam','spectrum'].includes(mode)?'hidden':'visible';
+      if(!root.dataset.tourStage)button.style.visibility=motionMode?'visible':'hidden';
+    if(!root.dataset.tourStage)get('[data-play]').style.visibility=['density','seam','spectrum'].includes(mode)?'hidden':'visible';
     get('[data-bend]').setAttribute('aria-pressed',String(round));
     get('[data-bend]').textContent=round?'伸ばす':'曲げる';
   }
@@ -74,8 +76,56 @@ export async function mount(root) {
     cancel();playing=true;
     clock.start(2580,t=>{stage=3*t;},()=>{playing=false;settled();});
   }
+  const score=[
+    ['return',2400],['eight',2200,true],
+    ...densities.slice(1).map((_,i)=>['add-'+(i+1),980]),
+    ['full-field',4400,true],
+    ...densities.slice(1).map((_,i)=>['remove-'+(densities.length-2-i),850]),
+    ['to-spectrum',1600],['spectral-origin',2300,true],['infinitesimal',3100],
+    ['derivative',4100,true],['finite-again',2700],['to-field',1750],
+  ];
+  let entry, tourOpacity=1;
+  const watch=contemplation(root,signal,reduced,score,()=>{
+    clock.cancel();entry={mode,index,k,beta,camera,displayH};playing=false;
+  },(name,t,changed)=>{
+    const v=smooth(t), harmonicIndex=Number(root.dataset.tourLap)%2?-3:2;
+    let nextMode='density', parent=0, target=0, reveal=1, opacity=1;
+    let curve=tau, view=1, frequency=harmonicIndex, distance=tau/8;
+    if(name==='return'){
+      if(changed&&root.dataset.tourLap!=='0')entry={mode,index,k,beta,camera,displayH};
+      nextMode=t<.45?entry.mode:'density';
+      parent=entry.index;target=t<.45?entry.index:0;reveal=v;
+      curve=mix(entry.beta,tau,v);view=mix(entry.camera,1,v);
+      frequency=t<.5?entry.k:harmonicIndex;distance=mix(entry.displayH,tau/8,v);
+      if(entry.mode!=='density')opacity=t<.45?1-t/.45:(t-.45)/.55;
+      else if(entry.k!==harmonicIndex)opacity=Math.abs(2*t-1);
+    }
+    if(name.startsWith('add-')||name.startsWith('remove-')){
+      target=+name.split('-')[1];parent=target+(name.startsWith('add')?-1:1);reveal=v;
+    }
+    if(name==='full-field')parent=target=densities.length-1;
+    if(['spectral-origin','infinitesimal','derivative','finite-again'].includes(name)){
+      nextMode='spectrum';
+      distance=tau/8*(name==='infinitesimal'?1-v:name==='derivative'?0:name==='finite-again'?v:1);
+    }
+    if(name==='to-spectrum'||name==='to-field'){
+      nextMode=(t>=.5)===(name==='to-spectrum')?'spectrum':'density';
+      opacity=Math.abs(2*t-1);
+    }
+    const switchMode=mode!==nextMode;
+    mode=nextMode;index=target;previous=parent;visibility=reveal;beta=curve;camera=view;round=beta===tau;
+    k=frequency;displayH=mode==='spectrum'||name==='return'?distance:h();
+    stage=3;tourOpacity=opacity;
+    if(changed||switchMode){get('[data-k]').value=k;mark();}
+    draw();
+  },()=>{
+    if(mode==='density'&&visibility<.5)index=previous;
+    const inspected=displayH;cancel();if(mode==='spectrum')displayH=inspected;
+    tourOpacity=1;mark();
+  });
   root.addEventListener('click',e=>{
-    const b=e.target.closest('button');if(!b)return;
+    const b=e.target.closest('button');if(!b||b.hasAttribute('data-watch'))return;
+    watch.edit();
     if(b.dataset.mode){cancel();mode=b.dataset.mode;settled();}
     if(b.hasAttribute('data-reset'))reset();
     if(b.hasAttribute('data-bend'))fold();
@@ -84,7 +134,7 @@ export async function mount(root) {
     if(b.hasAttribute('data-play'))play();
   },{signal});
   root.addEventListener('change',e=>{
-    if(e.target.hasAttribute('data-k')){cancel();k=Number(e.target.value);alpha=k;settled();}
+    if(e.target.hasAttribute('data-k')){watch.edit();cancel();k=Number(e.target.value);alpha=k;settled();}
   },{signal});
   function grip(id,p,parameters={}){
     handles.push({id,p,edit:true,...parameters});
@@ -147,7 +197,7 @@ export async function mount(root) {
     const caption=(x,y,name)=>label(point(x,y),name,'micro','middle');
     let ink='';
     if(mode==='spectrum'){
-      const distance=displayH, scale=Math.min(width*.085,55), dScale=Math.min(width*.070,44);
+      const distance=displayH, scale=Math.min(width*.085,55), dScale=Math.min(width*.078,height*.034,36);
       const p=point(mid,height*.23),q=point(mid,height*.63);
       ink+=plane(p,Math.min(width*.35,112))+dot(p,scale,'axis');
       ink+=line(point(width*.1,q.y),point(width*.9,q.y),'axis')+
@@ -160,7 +210,12 @@ export async function mount(root) {
         ink+=caption(tip(q,mu,dScale).x+12,tip(q,mu,dScale).y+3,id);
       }
       ink+=caption(mid,35,'λ = e⁻ⁱᵏʰ')+caption(mid,height*.42,'μ = (λ − 1)/h');
-      ink+=rail(height-46);
+      if(root.dataset.tourStage){
+        const y=height-48,left=width*.14,right=width*.86;
+        ink+=line(point(left,y),point(right,y),'axis')+
+          caption(left,y+26,'h = 0')+caption(right,y+26,'2π / 8')+
+          grip('difference-width',point(mix(left,right,distance/(tau/8)),y));
+      }else ink+=rail(height-46);
     }else{
       const bottom=(mode==='density'||mode==='seam')?height-105:height*.63;
       const scene=field(bottom);
@@ -224,15 +279,17 @@ export async function mount(root) {
     root.dataset.curve=String(beta/tau);
     root.dataset.motion=String(stage);
     root.dataset.angle=String(mode==='shift'?angle:displayH);
+    layer.style.opacity=tourOpacity;
     layer.innerHTML=ink;
   }
   interaction(svg,signal,handles,(h,p)=>{
+    if(h.id==='difference-width')displayH=clamp((p.x/width-.14)/.72,0,1)*tau/8;
     if(h.id==='density')changeDensity(Math.round((p.x/width-.12)/.76*(densities.length-1)));
     if(h.id==='alpha')alpha=clamp((p.x-width*.24)/8,-6,6);
     if(h.id==='angle')angle=clamp((p.x-width*.16)/13,-2.2,2.2);
     if(h.id==='components'){partial=clamp(Math.round((p.x/width-.60)/.33*4),0,4);}
     draw();
-  },h=>{selected=h.id;settled();},h=>{selected=h.id;if(h.id!=='density')cancel();});
+  },h=>{selected=h.id;settled();},h=>{watch.edit();selected=h.id;if(h.id!=='density'&&h.id!=='difference-width')cancel();});
   const resize=new ResizeObserver(()=>{width=svg.clientWidth;height=svg.clientHeight;svg.setAttribute('viewBox',`0 0 ${width} ${height}`);draw();});
   resize.observe(svg);reset();root.dataset.ready='true';
   return {destroy(){abort.abort();clock.cancel();resize.disconnect();root.replaceChildren();}};
