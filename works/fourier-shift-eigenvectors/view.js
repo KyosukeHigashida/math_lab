@@ -118,7 +118,7 @@ export async function mount(root) {
     const domain=(t,band)=>{
       const [x,y]=arc(t,beta,length);
       const factor=mix(1,fitCamera,camera);
-      const origin=mode==='seam'?240:band===0?89:(mobile?377:389);
+      const origin=mode==='seam'?240:band===0?89:(mobile?424:389);
       const finalY=mode==='seam'?(mobile?141:79):mobile?(band===0?31:282):70;
       const finalX=mode==='compare'&&!mobile?width*(band===0?.26:.74):width*.5;
       return point(mix(width*.5,finalX,camera)+x*factor,mix(origin,finalY,camera)+y*factor);
@@ -130,7 +130,7 @@ export async function mount(root) {
     const closed=beta>tau-1e-8;
     let ink=outline(0);
     if(mode==='compare')ink+=outline(1);
-    const yDiff=mode==='seam'?height-126:height-91;
+    const yDiff=mode==='seam'?height-126:height-(mobile?45:84);
     if(mode==='compare'){
       const result=compare(f,lambda);
       const u=op==='shift'?onset(step,0,.53):1;

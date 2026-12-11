@@ -48,4 +48,4 @@
 [data-example="fourier-shift-eigenvectors"] .f-readout {min-height:2.95em;}
 [data-example="fourier-shift-eigenvectors"] [hidden] {display:none!important;}
 [data-example="fourier-shift-eigenvectors"] {--f-height:660px;}
-@media(max-width:540px) {[data-example="fourier-shift-eigenvectors"] {--f-height:565px;}}
+@media(max-width:540px) {[data-example="fourier-shift-eigenvectors"] {--f-height:635px;}}

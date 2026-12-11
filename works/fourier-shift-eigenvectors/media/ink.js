@@ -73,12 +73,16 @@ export function interaction(svg,signal,handles,onInput,onEnd,onStart=()=>{}) {
   const candidates=()=>handles.filter(h=>h.edit);
   svg.addEventListener('pointerdown',e=>{
     const p=position(svg,e);
-    const match=candidates().map(h=>({h,d:Math.hypot(h.p.x-p.x,h.p.y-p.y)}))
-      .filter(({h,d})=>d<=(h.radius??(e.pointerType==='touch'?22:16))).sort((a,b)=>a.d-b.d)[0];
-    if(!match||e.button!==0) return;
+    const rootId=e.target.dataset?.handle;
+    const pointOnRing=/^(lambda-root|root):/.test(rootId??'')
+      ?candidates().find(h=>h.id===rootId):null;
+    const nearest=candidates().map(h=>({h,d:Math.hypot(h.p.x-p.x,h.p.y-p.y)}))
+      .filter(({h,d})=>d<=(h.radius??(e.pointerType==='touch'?22:16))).sort((a,b)=>a.d-b.d)[0]?.h;
+    const selected=pointOnRing??nearest;
+    if(!selected||e.button!==0) return;
     e.preventDefault();
-    drag={h:match.h,p,start:match.h.p};
-    onStart(match.h);
+    drag={h:selected,p,start:selected.p};
+    onStart(selected);
     svg.setPointerCapture(e.pointerId);
   },{signal});
   svg.addEventListener('pointermove',e=>{
