@@ -2,253 +2,244 @@ import { arc, character, compare, fit, irregular, local, norm, polar, unit } fro
 import { arrow, clamp, dot, frameClock, interaction, label, line, mix, path, plane, point, smooth, tip } from './media/ink.js';
 
 const tau=2*Math.PI;
-const numbers=[6,8,12];
-const options=values=>values.map(([id,name])=>`<option value="${id}">${name}</option>`).join('');
+const specimens=[['irregular','不規則'],['0','指数 0'],['1','指数 1'],['2','指数 2'],['-1','指数 −1']];
+const mod=(i,n)=>(i%n+n)%n;
+
 export async function mount(root) {
-  const controller=new AbortController();
-  const {signal}=controller;
-  const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  root.dataset.curve='0';
-  root.style.setProperty('--f-height','476px');
-  root.innerHTML=`<div class="f-controls">
-    <button type="button" data-mode="compare" aria-pressed="true">移動と倍率</button>
-    <button type="button" data-mode="seam" aria-pressed="false">両端をつなぐ</button>
-    <label>点数 <select data-size>${options(numbers.map(x=>[x,x]))}</select></label>
-    <button type="button" class="end" data-reset aria-label="初期状態へ戻す">↺</button>
+  const abort=new AbortController(),{signal}=abort;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  root.innerHTML=`<div class="f-controls f-modebar">
+    <button data-mode="compare" aria-pressed="true">重ねる</button><button data-mode="seam" aria-pressed="false">つなぐ</button>
+    <button data-bend aria-pressed="false">曲げる</button><button data-shift aria-label="一つずらす・停止">ずらす</button>
+    <button class="end" data-reset aria-label="初期状態へ戻す">↺</button>
   </div>
-  <div class="f-controls" data-tools>
-    <label data-comparison>函数 <select data-example-choice>${options([['irregular','不規則'],[0,'指数 0'],[1,'指数 1'],[2,'指数 2'],[-1,'指数 −1']])}</select></label>
-    <button type="button" data-comparison data-shift>1 点ずらす</button>
-    <label data-comparison>重ねる点 <select data-fit aria-label="一致させる点"></select></label>
-    <label data-stitch hidden>厳密な根 <select data-root aria-label="厳密な根を選択"></select></label>
-    <button type="button" data-bend aria-pressed="false">円周へ</button>
-  </div>
-  <svg class="f-canvas" tabindex="0" aria-label="複素ベクトル。矢印キーで先端を動かし、角括弧キーで対象を選びます。"><g></g></svg>
-  <p class="f-readout" role="status"></p>`;
-  const get=s=>root.querySelector(s),svg=get('svg'),layer=get('svg g'),message=get('.f-readout');
-  const handles=[];
-  let width=740,height=476,n=8,values,lambda,r,a,mode='compare',curve=0,folded=false,phase=0,applied=false;
-  let base=null,active='',exact=true,amplitude=[1,0];
-  const clock=frameClock(draw,motion);
-  const read=()=>mode==='compare'?compare(values,lambda):local(n,r,a);
-  function mark() {
-    const result=read();
-    root.dataset.mode=mode;
-    root.dataset.size=String(n);
-    root.dataset.match=String(result.match);
-    root.dataset.closed=String(folded);
-    const error=mode==='compare'?result.error:result.closure;
-    if(mode==='compare'){
-      message.textContent=result.zero?'すべて零。非零の固有函数の比較を表示します。':result.match
-        ?`全 ${n} 点で一致   ·   残差 ${error.toExponential(1)}`
-        :`一致 ${result.differences.filter(z=>norm(z)<1e-9).length} / ${n} 点   ·   RMS ${error.toFixed(3)}`;
-    } else {
-      const state=result.match?(exact?'端の値が一致 · 厳密な根':'端の値が数値精度で一致'):'端の値が異なる';
-      message.textContent=`${state}   ·   差の長さ ${error.toPrecision(3)}   ·   比の長さ ${norm(r).toFixed(3)}`;
-    }
+  <svg class="f-canvas" tabindex="0" aria-label="複素ベクトル。角括弧で対象を選び、矢印キーで動かす。Enterで点を確定。"><g></g></svg>
+  <div class="f-shelf" aria-label="列の標本"></div>
+  <p class="f-readout" role="status"></p>
+  <details class="f-secondary"><summary>設定と計測</summary><div class="f-controls">
+  <label>点数 <select data-size><option>6</option><option selected>8</option><option>12</option></select></label>
+  <label>表示倍率 <select data-zoom><option value="1">1×</option><option value=".5">½×</option><option value=".2">⅕×</option><option value=".05">¹⁄₂₀×</option><option value=".002">¹⁄₅₀₀×</option></select></label>
+  <label>重ねる点 <select data-fit></select></label>
+  <button data-solution>一致する倍率を確認</button>
+  </div><p class="f-measure"></p></details>`;
+  const get=s=>root.querySelector(s),svg=get('svg'),layer=get('svg g'),shelf=get('.f-shelf'),status=get('.f-readout');
+  const handles=[],clock=frameClock(draw,reduced);
+  let width=850,height=630,n=8,f,lambda,r,seed,a,mode,chosen,beta,camera,round,zoom,selected,hit,exact,step,op,fromLambda,dragged,errorMessage='';
+  const onset=(v,l,h)=>smooth(clamp((v-l)/(h-l),0,1));
+  const on=(t,fn)=>root.addEventListener(t,fn,{signal});
+  function mark(){
+    const result=mode==='compare'?compare(f,lambda):local(n,r,seed);
+    root.dataset.mode=mode;root.dataset.size=n;root.dataset.match=String(result.match);
+    root.dataset.closed=String(round);
+    const difference=result.error??result.closure;
+    status.textContent=errorMessage||(mode==='compare'
+      ?result.zero?'すべて零':result.match?'すべての点で重なった':''
+      :beta===tau?(result.match?(exact?'二つの端が重なった':'端が数値精度で重なった'):'輪は閉じ、二つの値の差が残る'):'');
+    get('.f-measure').textContent=mode==='compare'?`二乗平均平方根の差 ${difference.toPrecision(4)}`
+      :`端の差 ${difference.toPrecision(4)} · 比の長さ ${norm(r).toPrecision(4)}`;
   }
-  function settle(){mark();draw();}
-  function stop(){clock.cancel();applied ||= phase>0; phase=applied?1:0;}
-  function optionsForSize(){
-    get('[data-fit]').innerHTML='<option value="">点を選ぶ</option>'+options(Array.from({length:n},(_,j)=>[j,j]));
-    get('[data-root]').innerHTML='<option value="">自由</option>'+options(Array.from({length:n},(_,j)=>[j,`角 ${j}/${n} 周`]));
+  function syncControls(){
+    for(const b of root.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+    for(const b of shelf.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.specimen===chosen));
+    get('[data-bend]').setAttribute('aria-pressed',String(round));
+    get('[data-bend]').textContent=round?'伸ばす':'曲げる';
+    get('[data-shift]').hidden=mode!=='compare';
+    shelf.style.visibility=mode==='compare'?'visible':'hidden';
   }
-  function setExample(choice) {
-    stop();
-    const example=choice==='irregular';
-    values=example?irregular(n):character(n,+choice,amplitude);
-    lambda=example?[.39,.68]:unit(-Number(choice),n);
-    applied=true;phase=1;base=null;
-    get('[data-fit]').value='';settle();
+  function cards(){
+    shelf.innerHTML=specimens.map(([id,name])=>{
+      const z=id==='irregular'?irregular(n):character(n,+id);
+      const sample=z.map((z,j)=>arrow(point(9+j*8,20),z,9,'ink')).join('');
+      return `<button data-specimen="${id}" aria-label="${name}" aria-pressed="false"><svg viewBox="0 0 ${n*8+12} 38" aria-hidden="true">${sample}</svg></button>`;
+    }).join('');
+    get('[data-fit]').innerHTML='<option value="">点を選ぶ</option>'+Array.from({length:n},(_,j)=>`<option>${j}</option>`).join('');
   }
-  function controls(){
-    for(const button of root.querySelectorAll('[data-mode]'))button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
-    for(const el of root.querySelectorAll('[data-comparison],[data-stitch]'))el.hidden=mode==='compare'?el.hasAttribute('data-stitch'):el.hasAttribute('data-comparison');
-    get('[data-bend]').textContent=folded?'線分へ':'円周へ';
-    get('[data-bend]').setAttribute('aria-pressed',String(folded));
+  function finish(){
+    errorMessage='';op='';step=1;mark();syncControls();draw();
   }
-  function bend(target) {
-    if(mode==='compare'&&!applied && phase) stop();
-    folded=target===1;controls();mark();
-    const previous=curve;
-    clock.start(850,t=>{curve=mix(previous,target,smooth(t));});
+  function cancel(){clock.cancel();op='';step=1;errorMessage='';}
+  function reset(){
+    cancel();n=8;zoom=1;mode='compare';chosen='irregular';a=[1,0];seed=[.95,.45];
+    f=irregular(n);lambda=[.39,.68];r=polar(tau/9,.99);exact=false;
+    beta=camera=0;round=false;selected='';hit=-1;
+    get('[data-size]').value=n;get('[data-zoom]').value=1;
+    cards();finish();
   }
-  function runShift() {
-    applied=true;
-    clock.start(1150,t=>{phase=t;},mark);
+  function fold(to){
+    const b=beta,c=camera;cancel();round=to;syncControls();
+    clock.start(1430,t=>{
+      if(to){beta=mix(b,tau,onset(t,0,.65));camera=mix(c,1,onset(t,.68,1));}
+      else {camera=mix(c,0,onset(t,0,.34));beta=mix(b,0,onset(t,.37,1));}
+    },finish);
   }
-  function reset() {
-    clock.cancel();amplitude=[1,0];n=8;curve=0;folded=false;mode='compare';r=polar(tau/9,.99);a=[.88,.28];exact=false;active='';
-    get('[data-size]').value='8';get('[data-example-choice]').value='irregular';
-    optionsForSize();controls();setExample('irregular');
+  function compareMotion(){
+    if(op==='shift'&&clock.toggle())return;
+    cancel();op='shift';
+    clock.start(1570,t=>{step=t;},finish);
   }
-  const on=(type,fn)=>root.addEventListener(type,fn,{signal});
+  function multiplier(z){
+    const old=lambda;cancel();fromLambda=old;lambda=z;op='multiply';
+    clock.start(940,t=>{step=t;},finish);
+  }
+  function target(j){
+    const z=fit(f,j);hit=j;
+    if(z){multiplier(z);return;}
+    errorMessage='この点の値は零。別の点を選べます。';mark();draw();
+  }
+  function choose(id){
+    cancel();chosen=id;f=id==='irregular'?irregular(n):character(n,+id,a);
+    hit=-1;finish();
+  }
   on('click',e=>{
-    const b=e.target.closest('button');
-    if(!b)return;
-    if(b.hasAttribute('data-reset')) reset();
-    if(b.dataset.mode){stop();mode=b.dataset.mode;controls();settle();}
-    if(b.hasAttribute('data-bend')) bend(folded?0:1);
-    if(b.hasAttribute('data-shift')) runShift();
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.mode){cancel();mode=b.dataset.mode;finish();}
+    if(b.dataset.specimen!==undefined)choose(b.dataset.specimen);
+    if(b.hasAttribute('data-bend'))fold(!round);
+    if(b.hasAttribute('data-shift'))compareMotion();
+    if(b.hasAttribute('data-reset'))reset();
+    if(b.hasAttribute('data-solution')&&chosen!=='irregular')multiplier(unit(-Number(chosen),n));
   });
   on('change',e=>{
     const el=e.target;
-    if(el.hasAttribute('data-size')){
-      n=+el.value;optionsForSize();setExample(get('[data-example-choice]').value);exact=false;settle();
-    }
-    if(el.hasAttribute('data-example-choice'))setExample(el.value);
-    if(el.hasAttribute('data-fit')&&el.value!==''){
-      const z=fit(values,+el.value);
-      if(z){lambda=z;applied=true;phase=1;settle();}
-      else message.textContent='この点の函数値は零。別の点を選べます。';
-    }
-    if(el.hasAttribute('data-root')&&el.value!==''){
-      r=unit(+el.value,n);exact=true;settle();
-    }
+    if(el.hasAttribute('data-size')){n=+el.value;cards();choose(chosen);exact=false;finish();}
+    if(el.hasAttribute('data-zoom')){zoom=+el.value;draw();}
+    if(el.hasAttribute('data-fit')&&el.value!=='')target(+el.value);
   });
-  function handle(id,p,z,s,kind='ink',dimension=3.5){
-    const q=tip(p,z,s),selected=id===active;
-    handles.push({id,p:q,z,origin:p,s,edit:true});
-    return dot(q,selected?5:dimension,`handle ${kind}`)+dot(q,13,'grab',`data-handle="${id}"`);
+  function grip(id,p,extra={},visible=false){
+    handles.push({id,p,edit:true,...extra});
+    return (visible||selected===id?dot(p,selected===id?4:3,'handle focus'):'')+
+      dot(p,extra.radius??15,'grab',`data-handle="${id}"`);
   }
   function draw(){
-    if(!values)return;
+    if(!f||width<=0)return;
     handles.length=0;
-    const result=read(),pad=width<430?18:36;
-    const xs=(j,count=n)=>pad+(width-2*pad)*(j+.5)/count;
-    const s=Math.min(35,(width-2*pad)/n*.54);
-    const horizontal=(y)=>line(point(pad,y),point(width-pad,y),'rule');
-    let ink='';
+    const mobile=width<530,pad=mobile?31:45;
+    const length=width-2*pad, fitCamera=mobile?2.28:mode==='seam'?1.57:1.33;
+    const domain=(t,band)=>{
+      const [x,y]=arc(t,beta,length);
+      const factor=mix(1,fitCamera,camera);
+      const origin=mode==='seam'?240:band===0?89:(mobile?377:389);
+      const finalY=mode==='seam'?(mobile?141:79):mobile?(band===0?31:282):70;
+      const finalX=mode==='compare'&&!mobile?width*(band===0?.26:.74):width*.5;
+      return point(mix(width*.5,finalX,camera)+x*factor,mix(origin,finalY,camera)+y*factor);
+    };
+    const valueScale=(mobile?29:53)*zoom;
+    const vals=mode==='compare'?f:local(n,r,seed).values;
+    const positions=(j,band)=>domain(j/n-.5,band);
+    const outline=band=>path(Array.from({length:145},(_,j)=>domain(j/144-.5,band)),'axis');
+    const closed=beta>tau-1e-8;
+    let ink=outline(0);
+    if(mode==='compare')ink+=outline(1);
+    const yDiff=mode==='seam'?height-126:height-91;
     if(mode==='compare'){
-      const ys=[63,174,251,328];
-      const names=['元の函数','隣へ移す','その場で回す・伸ばす','重ね合わせ'];
-      const beta=tau*curve;
-      const arcLength=Math.min(width-2*pad-15,310);
-      const at=j=>{
-        const [x,y]=arc(j/n-.5,beta,arcLength);
-        const from=pad+17+(width-2*pad-34)*j/n;
-        return point(mix(from,width/2+x,curve),ys[0]+y);
-      };
-      ink+=label(point(pad,ys[0]-32),names[0],'caption')+
-        path(Array.from({length:97},(_,i)=>at(i*n/96)),'rule');
-      for(let j=0;j<=n;j++){
-        if(j===n&&curve>.999999)continue;
-        const p=at(j), z=values[j%n];
-        if(j<n){
-          ink+=label(point(p.x,p.y+19),j,'micro','middle');
-          ink+=plane(p,Math.max(6,s*.52))+arrow(p,z,s,'ink',`data-value="${j}" data-re="${z[0]}" data-im="${z[1]}"`);
-          if(base?.id===j)ink+=arrow(p,base.value,s,'ghost');
-          ink+=handle('value:'+j,p,z,s);
-        }else ink+=arrow(p,z,s,'ghost','data-duplicate');
-      }
-      const end=point(at(n).x,at(n).y+23);
-      handles.push({id:'bend',p:end,z:[0,0],origin:end,s:1,edit:true,initial:curve});
-      ink+=dot(end,5,'handle shift')+dot(end,15,'grab','data-handle="bend"');
-      if(curve>.03)ink+=label(point(width-pad,25),'端点は 0 の複製','micro','end');
-      ink+=`<g opacity="${1-.86*curve}">`;
-      ys.slice(1).forEach((y,i)=>{ink+=label(point(pad,y-32),names[i+1],'caption')+horizontal(y);});
-      const t=smooth(clamp(phase/.84,0,1));
+      const result=compare(f,lambda);
+      const u=op==='shift'?onset(step,0,.53):1;
+      const join=op==='shift'?onset(step,.67,1):1;
       for(let j=0;j<n;j++){
-        const x=xs(j), p=point(x,ys[1]), q=point(x,ys[2]), both=point(x,ys[3]);
-        ink+=dot(p)+arrow(p,values[j],s,'ghost')+dot(q)+arrow(q,values[j],s,'ghost');
-        ink+=arrow(q,result.multiplied[j],s,'scale');
-        const next=(j+1)%n;
-        const x1=xs(next),wrap=j===n-1;
-        const move=point(mix(x,x1,t),ys[1]+(wrap?37:7)*Math.sin(Math.PI*t));
-        if(wrap&&phase>0&&phase<1)ink+=path(Array.from({length:24},(_,i)=>point(mix(x,x1,i/23),ys[1]+37*Math.sin(Math.PI*i/23))),'trace');
-        ink+=arrow(move,values[j],s,'shift',`data-moving="${j}"`);
-        ink+=arrow(both,result.multiplied[j],s,'scale');
-        if(applied&&phase>=.82){
-          const diff=result.differences[j], good=norm(diff)<1e-10;
-          ink+=arrow(both,result.moved[j],s,good?'ink':'shift');
-          if(good)ink+=dot(tip(both,result.moved[j],s),3.5,'handle shift',`data-agreement="${j}"`);
-          else ink+=arrow(tip(both,result.multiplied[j],s),diff,s,'gold difference',`data-difference="${j}"`);
-        }
+        const p=positions(j,0), q=positions(j,1);
+        const from=mod(j-1,n), moving=from===n-1&&j===0&&!closed
+          ?point(mix(positions(from,1).x,q.x,u),mix(positions(from,1).y,q.y,u)+42*Math.sin(Math.PI*u))
+          :closed&&op==='shift'
+            ?domain(((from+u)%n)/n-.5,1)
+            :point(mix(positions(from,1).x,q.x,u),mix(positions(from,1).y,q.y,u));
+        const mb=op==='multiply'
+          ?polar(Math.atan2(fromLambda[1],fromLambda[0]) + (mod(Math.atan2(lambda[1],lambda[0])-Math.atan2(fromLambda[1],fromLambda[0])+Math.PI,tau)-Math.PI)*onset(step,0,.46),
+            mix(norm(fromLambda),norm(lambda),onset(step,.50,1)))
+          :lambda;
+        const previous=f[j];
+        const angle=Math.atan2(mb[1],mb[0])+Math.atan2(previous[1],previous[0]);
+        const b=polar(angle,norm(mb)*norm(previous));
+        const ds=result.differences[j],good=norm(ds)<1e-10;
+        ink+=dot(p,1.4)+arrow(p,previous,valueScale,'ink',`data-value="${j}" data-re="${previous[0]}" data-im="${previous[1]}"`);
+        ink+=grip('value:'+j,tip(p,previous,valueScale),{origin:p,s:valueScale},j===0);
+        ink+=grip('shift:'+j,p,{radius:15},j===Math.floor(n/2));
+        ink+=dot(q,1.1);
+        if(op==='shift'&&step<.67)ink+=arrow(positions(j,1),previous,valueScale,'ghost');
+        const split=30*(1-join);
+        ink+=arrow(moving,f[from],valueScale,good&&join>.999&&op!=='multiply'?'ink':'shift',
+          `data-moved="${from}" data-re="${f[from][0]}" data-im="${f[from][1]}"`);
+        if(!(good&&join>.999&&op!=='multiply'))ink+=arrow(point(q.x,q.y-split),b,valueScale,'scale',`data-product="${j}"`);
+        if(join>.999&&op!=='multiply'&&!good)ink+=arrow(tip(q,b,valueScale),ds,valueScale,'gold difference',`data-difference="${j}"`,true);
+        if(j===hit)ink+=dot(q,4,'handle focus');
+        ink+=grip('fit:'+j,q,{radius:13});
       }
-      ink+='</g>';
-      const cp=point(width*.51,421),cs=22;
-      ink+=label(point(cp.x-55,387),'倍率 λ','caption','end')+plane(cp,27,'axis',true)+dot(cp,22,'axis');
-      ink+=arrow(cp,lambda,cs,'scale')+handle('lambda',cp,lambda,cs,'scale');
-      if(get('[data-example-choice]').value!=='irregular'){
-        const initial=point(width*.79,421);
-        ink+=label(point(initial.x,385),'初項 a','caption','middle')+plane(initial,25);
-        ink+=arrow(initial,amplitude,cs,'shift')+handle('amplitude',initial,amplitude,cs,'shift');
+      if(!closed)ink+=arrow(positions(n,0),f[0],valueScale,'ghost','data-duplicate');
+      const p=point(width*(chosen==='irregular'?.5:.36),yDiff);
+      const scale=mobile?26:39;
+      ink+=plane(p,scale+8)+dot(p,scale,'axis')+arrow(p,lambda,scale,'scale');
+      ink+=label(point(p.x,yDiff-49),'λ','caption','middle');
+      ink+=grip('lambda',tip(p,lambda,scale),{origin:p,s:scale,radius:13},true);
+      for(let j=0;j<n;j++){
+        const q=tip(p,unit(j,n),scale);
+        ink+=dot(q,1.9,'handle gold')+grip('lambda-root:'+j,q,{origin:p,s:scale,radius:6});
       }
-      if(result.match&&applied&&phase>=.82)ink+=line(point(pad,358),point(width-pad,358),'rule accent');
+      if(chosen!=='irregular'){
+        const origin=point(width*.72,yDiff);
+        ink+=plane(origin,scale)+arrow(origin,a,scale,'ink')+label(point(origin.x,yDiff-49),'a','caption','middle');
+        ink+=grip('amplitude',tip(origin,a,scale),{origin,s:scale},true);
+      }
     } else {
-      const samples=result.values;
-      const rscale=Math.min(width-56,590);
-      const beta=tau*curve, center=point(width/2,75);
-      const pos=t=>{const [x,y]=arc(t,beta,rscale);return point(center.x+x,center.y+y);};
-      const isSeam=curve>1-1e-7;
-      const largest=Math.max(1,...samples.map(norm));
-      const fieldScale=Math.min(28,Math.max(14,width/23))/largest;
-      ink+=path(Array.from({length:129},(_,j)=>pos(j/128-.5)),'axis accent');
-      ink+=label(point(pad,23),'一つの比で生成する','caption');
-      const last=pos(.5);
+      const result=local(n,r,seed);
       for(let j=0;j<=n;j++){
-        if(j===n&&isSeam&&result.match)continue;
-        const p=pos(j/n-.5);
-        ink+=plane(p,j===0||j===n?9:4);
-        ink+=arrow(p,samples[j],fieldScale,j===n?'scale':'ink',`data-sample="${j}" data-re="${samples[j][0]}" data-im="${samples[j][1]}"`);
-        if(j===0||j===n)ink+=dot(p,3.3,j===n?'handle scale':'handle ink');
-        if(j===0)ink+=handle('seed',p,a,fieldScale);
+        if(j===n&&closed&&result.match)continue;
+        const p=positions(j,0),z=vals[j];
+        ink+=dot(p,1.25)+arrow(p,z,valueScale,j===n?'scale':'ink',`data-sample="${j}" data-re="${z[0]}" data-im="${z[1]}"`);
+        if(j===0)ink+=grip('seed',tip(p,z,valueScale),{origin:p,s:valueScale},true);
       }
-      if(isSeam&&!result.match)
-        ink+=arrow(tip(last,samples[0],fieldScale),result.difference,fieldScale,'gold difference','data-seam-difference');
-      {
-        const pane=point(width*.20,345),power=point(width*.49,345),seam=point(width*.80,345);
-        const k=Math.min(38,width/12),pwr=samples[n];
-        const ss=k/Math.max(1.3,norm(a),norm(pwr)),ps=k/Math.max(1.2,norm(pwr)/norm(a));
-        const span=Math.min(40,width/8);
-        ink+=horizontal(274)+plane(pane,span)+plane(power,span)+plane(seam,span);
-        ink+=label(point(pane.x,297),'隣接比 r','caption','middle')+label(point(power.x,297),'累乗 rⁿ','caption','middle')+label(point(seam.x,297),'端の値','caption','middle');
-        for(let j=0;j<n;j++)ink+=dot(tip(pane,unit(j,n),k),1.9,'handle gold');
-        ink+=dot(pane,k,'axis')+dot(power,ps,'axis')+dot(tip(power,[1,0],ps),3,'handle gold');
-        ink+=arrow(pane,r,k,'scale')+handle('r',pane,r,k,'scale');
-        const powered=polar(n*Math.atan2(r[1],r[0]),norm(r)**n);
-        ink+=arrow(power,powered,ps,'shift')+arrow(seam,a,ss,'ink');
-        if(!result.match||!isSeam)ink+=arrow(seam,pwr,ss,'scale');
-        if(!result.match)ink+=arrow(tip(seam,a,ss),result.difference,ss,'gold difference');
-        else ink+=dot(tip(seam,a,ss),4,'handle shift');
-        ink+=label(point(seam.x,421),result.match?'一致':'差を残す','micro','middle');
+      if(closed&&!result.match)ink+=arrow(tip(positions(0,0),seed,valueScale),result.difference,valueScale,'gold difference','data-seam-difference',true);
+      const p=point(width*.18,yDiff),q=point(width*.50,yDiff),t=point(width*.82,yDiff),s=mobile?31:47;
+      const pow=polar(n*Math.atan2(r[1],r[0]),norm(r)**n);
+      for(const [o,name] of [[p,'r'],[q,'rⁿ'],[t,'端の値']]){
+        ink+=plane(o,s+4)+label(point(o.x,o.y-s-12),name,'caption','middle');
       }
-      const end=point(last.x,last.y+23);
-      handles.push({id:'bend',p:end,z:[0,0],origin:end,s:1,edit:true,initial:curve});
-      ink+=dot(end,6,'handle shift')+dot(end,18,'grab','data-handle="bend"');
+      ink+=dot(p,s,'axis')+dot(q,s,'axis')+arrow(p,r,s,'scale')+arrow(q,pow,s*zoom,'ink');
+      ink+=dot(tip(q,[1,0],s*zoom),2,'handle gold');
+      ink+=arrow(t,seed,s*zoom,'ink');
+      if(!result.match||!closed)ink+=arrow(t,vals[n],s*zoom,'scale');
+      if(!result.match)ink+=arrow(tip(t,seed,s*zoom),result.difference,s*zoom,'gold difference','',true);
+      ink+=grip('ratio',tip(p,r,s),{origin:p,s,radius:13},true);
+      for(let j=0;j<n;j++){
+        const rootPoint=tip(p,unit(j,n),s);
+        ink+=dot(rootPoint,2.5,'handle gold')+grip('root:'+j,rootPoint,{origin:p,s,radius:6});
+      }
     }
-    root.dataset.curve=String(curve);
+    const end=positions(n,0),bend=point(end.x,end.y+21);
+    ink+=line(end,bend,'trace')+grip('bend',bend,{beta},true);
+    root.dataset.curve=String(beta/tau);
+    root.dataset.camera=String(camera);
+    root.dataset.phase=op||'settled';
     layer.innerHTML=ink;
   }
+  function action(h){
+    const [name,j]=h.id.split(':');
+    if(name==='fit')target(+j);
+    if(name==='lambda-root')multiplier(unit(+j,n));
+    if(name==='root'){r=unit(+j,n);exact=true;finish();}
+    if(name==='bend'&&!dragged)fold(!round);
+  }
   interaction(svg,signal,handles,(h,p)=>{
-    const [x,y]=[(p.x-h.origin.x)/h.s,(h.origin.y-p.y)/h.s];
-    if(h.id==='bend'){
-      curve=clamp((h.initial??0)+(p.y-h.origin.y)/135,0,1);
-      folded=curve>.999;controls();draw();return;
-    }
-    const limit=2;
-    const z=polar(Math.atan2(y,x),Math.min(limit,Math.hypot(x,y)));
-    if(h.id==='lambda'){lambda=z;applied=true;phase=1;}
-    if(h.id==='amplitude'&&norm(z)>.025){
-      const k=+get('[data-example-choice]').value;
-      amplitude=z;values=character(n,k,amplitude);
-      lambda=unit(-k,n);applied=true;phase=1;base=null;
-    }
-    if(h.id==='r'){r=z;exact=false;get('[data-root]').value='';}
-    if(h.id==='seed'&&norm(z)>.04)a=z;
-    if(h.id.startsWith('value:'))values[+h.id.split(':')[1]]=z;
+    if(Math.hypot(p.x-h.p.x,p.y-h.p.y)<2)return;
+    dragged=true;
+    if(h.id==='bend'){camera=0;beta=clamp(h.beta+(p.y-h.p.y)/150*tau,0,tau);round=beta===tau;draw();return;}
+    if(h.id.startsWith('shift:')){if(!h.fired&&Math.abs(p.x-h.p.x)>11){h.fired=true;compareMotion();}return;}
+    if(!h.origin)return;
+    const x=(p.x-h.origin.x)/h.s,y=(h.origin.y-p.y)/h.s;
+    const z=polar(Math.atan2(y,x),Math.min(2,Math.hypot(x,y)));
+    if(h.id==='lambda'||h.id.startsWith('lambda-root:'))lambda=z;
+    if(h.id==='ratio'||h.id.startsWith('root:')){r=z;exact=false;}
+    if(h.id==='seed'&&norm(z)>.01)seed=z;
+    if(h.id==='amplitude'&&norm(z)>.01){a=z;f=character(n,+chosen,a);}
+    if(h.id.startsWith('value:'))f[+h.id.split(':')[1]]=z;
     draw();
-  },h=>{active=h.id;settle();},h=>{
-    if(h.id==='bend')clock.cancel();else stop();
-    active=h.id;
-    if(h.id.startsWith('value:')){const id=+h.id.split(':')[1];base={id,value:[...values[id]]};}
-  });
+  },(h,cancelled)=>{
+    selected=h.id;
+    if(!cancelled&&!dragged)action(h);
+    mark();syncControls();draw();
+  },h=>{cancel();selected=h.id;dragged=false;});
+  on('keydown',e=>{if(e.target===svg&&e.key==='Enter'){const h=handles.find(h=>h.id===selected);if(h){e.preventDefault();dragged=false;action(h);}}});
   const resize=new ResizeObserver(()=>{
-    width=Math.round(svg.clientWidth);height=svg.clientHeight;
-    svg.setAttribute('viewBox',`0 0 ${width} ${height}`);draw();
+    width=svg.clientWidth;height=svg.clientHeight;svg.setAttribute('viewBox',`0 0 ${width} ${height}`);draw();
   });
-  resize.observe(svg);
-  reset();
-  root.dataset.ready='true';
-  return {destroy(){controller.abort();clock.cancel();resize.disconnect();root.replaceChildren();}};
+  resize.observe(svg);reset();root.dataset.ready='true';
+  return {destroy(){abort.abort();clock.cancel();resize.disconnect();root.replaceChildren();}};
 }
