@@ -9,33 +9,39 @@ async function drag(page,control,dx,dy) {
 
 export default async function ({page,work,assert}) {
   const e=s=>work.locator(s),h=id=>e(`[data-handle="${id}"]`);
-  const end=()=>e('.f-readout').textContent();
-  const width=await work.getAttribute('data-width');
-  const initial=await end();
-  const interval=+(await work.getAttribute('data-spacing'));
-  await e('[data-period]').selectOption('2');
-  assert.equal(+(await work.getAttribute('data-spacing')),interval/4);
-  assert.equal(await work.getAttribute('data-width'),width);
+  const w=await work.getAttribute('data-width'),s=await work.getAttribute('data-spectrum-scale');
+  const value=()=>e('[data-frequency][data-k="2"]').getAttribute('data-re').then(Number);
+  const v=await value();
+  await e('[data-spectrum]').click();assert(Math.abs(await value()-v/12)<1e-12);
+  assert.equal(await work.getAttribute('data-spectrum-scale'),s);
   await e('[data-spectrum]').click();
-  assert.equal(await work.getAttribute('data-density'),'false');
-  await e('[data-spectrum]').click();
+  await e('[data-expand]').click();await e('[data-expand]').click();
+  assert.equal(await work.getAttribute('data-period'),'48');assert.equal(await work.getAttribute('data-width'),w);
+  const xi=+(await e('[data-frequency][data-k="2"]').getAttribute('data-frequency'));
+  assert(Math.abs(xi-Math.PI/12)<1e-12);
   for(const kind of ['box','tent','modulated','gaussian']){
-    await e('[data-shape]').selectOption(kind);
+    await e('[data-kind="'+kind+'"]').click();
     assert.equal(await work.getAttribute('data-kind'),kind);
-    assert.notEqual(await end(),initial);
   }
-  await drag(page,h('width'),12,0);
-  assert.notEqual(await work.getAttribute('data-width'),width);
-  await drag(page,h('center'),-13,0);
-  await drag(page,h('modulation'),-4,-12);
-  await e('[data-direction=inverse]').click();
-  await e('[data-period]').selectOption('5');
-  await e('[data-play]').click();
+  await drag(page,h('width'),10,0);
+  assert.notEqual(await work.getAttribute('data-width'),w);
+  await drag(page,h('center'),-16,0);await drag(page,h('modulation'),-4,-12);
+  await e('[data-scene=inverse]').click();
+  await e('.f-secondary summary').click();await e('[data-period]').selectOption('5');
   assert.equal(await work.getAttribute('data-spacing'),'0');
-  assert.equal(await work.getAttribute('data-direction'),'inverse');
+  await e('[data-play]').click();
   assert.equal(await e('[data-result]').count(),1);
+  assert.equal(await work.getAttribute('data-direction'),'inverse');
   await e('[data-reset]').click();
+  assert.equal(await e('[data-seam]').count(),1);
   assert.equal(await work.getAttribute('data-period'),'12');
-  await e('.f-canvas').press('ArrowLeft');
-  assert.notEqual(await end(),initial);
+
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await e('[data-expand]').click();
+  await page.waitForFunction(()=>{const v=Number(document.querySelector('[data-example]').dataset.displayPeriod);return v>13&&v<23;});
+  const actual=await e('[data-frequency][data-k="2"]').evaluate(el=>({xi:+el.dataset.frequency,L:+el.closest('[data-example]').dataset.displayPeriod}));
+  assert(Math.abs(actual.xi-4*Math.PI/actual.L)<1e-12);
+  assert.equal(await work.getAttribute('data-width'),w);
+  await page.waitForFunction(()=>document.querySelector('[data-example]').dataset.displayPeriod==='24');
+  await page.emulateMedia({reducedMotion:'reduce'});
 }

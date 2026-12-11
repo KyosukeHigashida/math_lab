@@ -74,3 +74,13 @@ export function bend(x,L) {
   if(Math.abs(angle)<1e-6)return [x,x*angle/2];
   return [Math.sin(angle)/curvature,2*Math.sin(angle/2)**2/curvature];
 }
+
+export const frequencyAt=(k,L)=>tau*k/L;
+export function frequencySamples(L,cutoff=5) {
+  if(L===Infinity)return grid(L,cutoff,.028).points.map(xi=>({xi,k:null}));
+  const count=Math.floor(cutoff/frequencyAt(1,L)+1e-12);
+  return Array.from({length:2*count+1},(_,j)=>({k:j-count,xi:frequencyAt(j-count,L)}));
+}
+export function spectrumValue(xi,L,parameters,coefficient=false) {
+  return scale(density(xi,parameters),coefficient&&Number.isFinite(L)?1/L:1);
+}
