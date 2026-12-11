@@ -93,7 +93,11 @@ export default async function ({page,work,assert}) {
   });
   await tick(33);
   assert(+await attr('tour-time')-resumed<180);
-  await e('.f-canvas').scrollIntoViewIfNeeded();
+  // Use the sustained view after testing the moving finite grid above. The
+  // screen coordinate is stable while Playwright dispatches the actual drag.
+  await tick(3300);
+  assert.equal(await attr('tour-stage'),'continuous-density');
+  await e('.f-canvas').evaluate(svg=>svg.scrollIntoView({block:'center'}));
   const liveHandle=await e('[data-handle="center"]').evaluate(node=>node.getBoundingClientRect().toJSON());
   const px=liveHandle.x+liveHandle.width/2,py=liveHandle.y+liveHandle.height/2;
   await page.mouse.move(px,py);
