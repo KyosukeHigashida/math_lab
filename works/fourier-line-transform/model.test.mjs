@@ -52,3 +52,13 @@ test('長周期でも幅の狭い函数と矩形の跳びを分解して積分�
     assert(result.dx<=p.width/14+1e-12);
   }
 });
+
+test('固定した整数を追跡し、同一尺度で密度を周長で割る',async()=>{
+  const {frequencySamples,frequencyAt,spectrumValue}=await import('./model.js');
+  for(const L of [12,15.5,24,47.2,192]){
+    const k=5, record=frequencySamples(L).find(p=>p.k===k);
+    assert.equal(record.xi,frequencyAt(k,L));
+    assert(error(spectrumValue(record.xi,L,params,true),scale(spectrumValue(record.xi,L,params),1/L))<1e-12);
+  }
+  assert(frequencySamples(Infinity).every(p=>p.k===null));
+});
