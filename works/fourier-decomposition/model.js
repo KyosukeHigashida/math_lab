@@ -21,3 +21,19 @@ export function accumulate(terms) {
 export const analysis=f=>f.map((_,k)=>scale(accumulate(modulates(f,k)).at(-1),1/f.length));
 export const synthesis=a=>a.map((_,j)=>accumulate(terms(a,j)).at(-1));
 export const inner=(k,l,n)=>Array.from({length:n},(_,j)=>character(l-k,j,n));
+
+export function woven(n) {
+  const coefficient=Array.from({length:n},(_,k)=>k===1?[.57,.22]:k===n-2?[-.24,.36]:k===0?[.19,-.12]:[0,0]);
+  return {coefficient,values:synthesis(coefficient)};
+}
+export function separatedAnalysis(a,k) {
+  const n=a.length;
+  return a.map((z,l)=>{
+    const values=Array.from({length:n},(_,j)=>mul(z,character(l-k,j,n)));
+    return {l,values,path:accumulate(values)};
+  });
+}
+export function arc(t,beta,length) {
+  const a=t*beta;
+  return Math.abs(a)<1e-6?[length*t,length*t*a/2]:[length*Math.sin(a)/beta,2*length*Math.sin(a/2)**2/beta];
+}
