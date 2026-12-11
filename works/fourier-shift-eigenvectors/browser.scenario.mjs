@@ -83,8 +83,31 @@ export default async function ({page,work,assert}) {
   assert.equal(await attr('watching'),'false');
   await e('[data-reset]').click();
   await page.emulateMedia({reducedMotion:'no-preference'});
-  await page.clock.install();
-  const tick=ms=>page.clock.fastForward(ms);
+  // Drive only this document's rendering clock. The runner reuses the page
+  // for other works, so no timer shim persists into later documents.
+  await page.evaluate(()=>{
+    const request=window.requestAnimationFrame, cancel=window.cancelAnimationFrame;
+    const callbacks=new Map();
+    let handle=0, timestamp=performance.now();
+    window.requestAnimationFrame=callback=>{
+      callbacks.set(++handle,callback);
+      return handle;
+    };
+    window.cancelAnimationFrame=id=>callbacks.delete(id);
+    window.advanceWorkFrame=ms=>{
+      timestamp+=ms;
+      const pending=[...callbacks.values()];
+      callbacks.clear();
+      for(const callback of pending)callback(timestamp);
+    };
+    window.restoreWorkFrame=()=>{
+      window.requestAnimationFrame=request;
+      window.cancelAnimationFrame=cancel;
+      delete window.advanceWorkFrame;
+      delete window.restoreWorkFrame;
+    };
+  });
+  const tick=ms=>page.evaluate(ms=>window.advanceWorkFrame(ms),ms);
   await watch.press('Enter');
   await tick(33);
   const layout=await e('.f-canvas').boundingBox();
@@ -121,7 +144,7 @@ export default async function ({page,work,assert}) {
   await page.mouse.up();
   assert.equal(await attr('watching'),'false');
   assert.equal(await attr('tour-stage'),null);
-  await watch.press('Enter');
+  await watch.click();
   await tick(33);
   assert.equal(await attr('tour-stage'),'return');
   await tick(53000);
@@ -130,20 +153,26 @@ export default async function ({page,work,assert}) {
   assert(Math.abs(final.width-layout.width)<.01);
   assert(Math.abs(final.height-layout.height)<.01);
   await e('[data-reset]').click();
-  await page.emulateMedia({reducedMotion:'reduce'});
-  const destroyed=await page.evaluate(async url=>{
+  await page.evaluate(async url=>{
     const {mount}=await import(new URL('view.js',url));
     const node=document.createElement('div');
+    node.id='destruction-fixture';
     document.body.append(node);
-    const instance=await mount(node);
+    node.instance=await mount(node);
     node.querySelector('[data-watch]').click();
-    instance.destroy();
-    const time=node.dataset.tourTime;
-    await Promise.resolve();
-    const clean=!node.firstChild&&node.dataset.tourTime===time;
-    node.remove();
-    return clean;
   },page.url());
-  assert(destroyed);
-
+  await tick(33);
+  const fixture=page.locator('#destruction-fixture');
+  const destroyedAt=await fixture.evaluate(node=>{
+    const time=node.dataset.tourTime;
+    node.instance.destroy();
+    return time;
+  });
+  assert.notEqual(destroyedAt,undefined);
+  await tick(500);
+  assert.equal(await fixture.getAttribute('data-tour-time'),destroyedAt);
+  assert.equal(await fixture.locator('*').count(),0);
+  await fixture.evaluate(node=>node.remove());
+  await page.evaluate(()=>window.restoreWorkFrame());
+  await page.emulateMedia({reducedMotion:'reduce'});
 }
