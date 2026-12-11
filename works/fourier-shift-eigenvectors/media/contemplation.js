@@ -66,8 +66,10 @@ export function contemplation(root, signal, reduced, score, enter, paint, interr
     if (playing && !document.hidden) pending = requestAnimationFrame(frame);
   }, { signal });
   reduced.addEventListener('change', () => {
-    playing = false;
-    sleep();
+    if (reduced.matches) {
+      playing = false;
+      sleep();
+    }
     present();
   }, { signal });
   signal.addEventListener('abort', () => { dead = true; sleep(); }, { once: true });
