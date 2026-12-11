@@ -1,4 +1,5 @@
 {
+  "specification": "production/ideas/hanoi-state-space/SPEC.md",
   "title": "ハノイの塔の配置",
   "field": "離散数学",
   "description": "円盤を一枚動かすと、図のどこに足跡が残るだろう？",
