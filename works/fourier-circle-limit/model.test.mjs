@@ -38,3 +38,16 @@ test('固定整数の差分倍率が負の微分へ収束する',()=>{
     assert(b<.16);
   }
 });
+
+test('指定角と同じ移動から差を作り、実差だけを1/h倍する',async()=>{
+  const {movement,differenceFrame,spectrum,harmonic,mul,scale}=await import('./model.js');
+  for(const k of [-4,0,4])for(const h of [tau/8,tau/128]){
+    const v=movement(k,.85,h);
+    assert(error(v.shifted,mul(v.original,v.lambda))<1e-12);
+    assert(error(v.delta,sub(v.shifted,v.original))<1e-12);
+    assert(error(differenceFrame(k,.85,h,0).shown,v.delta)<1e-12);
+    assert(error(differenceFrame(k,.85,h,1).shown,scale(v.delta,1/h))<1e-12);
+  }
+  for(const {k,mu} of spectrum(0))assert(error(mu,[0,-k])<1e-12);
+  assert(error(movement(2,.43,.91).shifted,harmonic(2,.43-.91))<1e-12);
+});
