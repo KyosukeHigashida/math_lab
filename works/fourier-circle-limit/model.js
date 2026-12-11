@@ -37,3 +37,17 @@ export function arc(t,beta,length){
   if(Math.abs(a)<1e-6)return [length*t,length*t*a/2];
   return [length*Math.sin(a)/beta,2*length*Math.sin(a/2)**2/beta];
 }
+
+export function movement(k, theta, distance) {
+  const original=harmonic(k,theta), shifted=harmonic(k,theta-distance);
+  return {original,shifted,delta:sub(shifted,original),lambda:cis(-k*distance)};
+}
+export function differenceFrame(k,theta,h,progress) {
+  const data=movement(k,theta,h);
+  const amount=Math.min(1,Math.max(0,progress));
+  return {...data,shown:h===0?mul(harmonic(k,theta),[0,-k]):scale(data.delta,1+(1/h-1)*amount)};
+}
+export const spectrum=(h,low=-4,high=4)=>Array.from({length:high-low+1},(_,i)=>{
+  const k=i+low;
+  return {k,lambda:movement(k,0,h).lambda,mu:difference(k,h)};
+});
