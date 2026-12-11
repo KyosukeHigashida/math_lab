@@ -27,7 +27,7 @@ export async function mount(root) {
     <label>回転数 <select data-k>${frequencies.map(k=>`<option>${k}</option>`).join('')}</select></label>
   </div><p class="f-measure"></p></details>`;
   const get=s=>root.querySelector(s),svg=get('svg'),layer=get('svg g'),status=get('.f-readout'),handles=[];
-  let width=850,height=606,mode,index,previous,visibility,k,partial,alpha,angle,beta,camera,round,stage,playing,selected='',displayH;
+  let width=850,height=606,mode,index,previous,visibility,k,partial,alpha,angle,beta,camera,round,stage,playing,selected='',displayH,continuousH=false;
   const clock=frameClock(draw,reduced);
   const n=()=>densities[index],h=()=>tau/n();
   function mark(){
@@ -39,7 +39,7 @@ export async function mount(root) {
     const result=mode==='integral'?(n()===Infinity?integralPath(tau,k):weightedPath(n(),k).points.at(-1)):null;
     status.textContent=n()===Infinity?'連続式を有限の解像度で描いています。':'';
     get('.f-measure').textContent=mode==='integral'?`終点 (${result[0].toFixed(4)}, ${result[1].toFixed(4)}) · ${n()} 標本`
-      :mode==='shift'?`移動角 ${angle.toFixed(4)} rad`:mode==='seam'
+      :mode==='shift'?`移動角 ${angle.toFixed(4)} rad`:mode==='spectrum'&&(root.dataset.tourStage||continuousH)?'連続な差分幅 h · 0 ≤ h ≤ 2π / 8':mode==='seam'
       ?`回転数 ${alpha.toFixed(3)} · 端の差 ${seam.toPrecision(3)}`:`周期 2π · ${n()} 標本 · h = ${h().toFixed(5)}`;
     for(const b of root.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
     const motionMode=['shift','difference','spectrum'].includes(mode);
@@ -50,7 +50,7 @@ export async function mount(root) {
     get('[data-bend]').textContent=round?'伸ばす':'曲げる';
   }
   function settled(){mark();draw();}
-  function cancel(){clock.cancel();stage=3;visibility=1;previous=index;playing=false;displayH=h();}
+  function cancel(){clock.cancel();stage=3;visibility=1;previous=index;playing=false;displayH=h();continuousH=false;}
   function reset(){
     index=0;cancel();mode='density';previous=0;k=2;partial=2;alpha=2.25;angle=.48;
     beta=tau;camera=1;round=true;selected='';get('[data-k]').value=k;settled();
@@ -84,7 +84,7 @@ export async function mount(root) {
     ['to-spectrum',1600],['spectral-origin',2300,true],['infinitesimal',3100],
     ['derivative',4100,true],['finite-again',2700],['to-field',1750],
   ];
-  let entry, tourOpacity=1;
+  let entry, tourOpacity=1, densityLayout='';
   const watch=contemplation(root,signal,reduced,score,()=>{
     clock.cancel();entry={mode,index,k,beta,camera,displayH};playing=false;
   },(name,t,changed)=>{
@@ -120,7 +120,7 @@ export async function mount(root) {
     draw();
   },()=>{
     if(mode==='density'&&visibility<.5)index=previous;
-    const inspected=displayH;cancel();if(mode==='spectrum')displayH=inspected;
+    const inspected=displayH;cancel();if(mode==='spectrum'){displayH=inspected;continuousH=true;}
     tourOpacity=1;mark();
   });
   root.addEventListener('click',e=>{
@@ -167,11 +167,13 @@ export async function mount(root) {
     const seam=mode==='seam', alphaNow=alpha, scale=Math.min(mobile?33:60,diameter*.19);
     const rotation=phase(stage,0,1), distance=mode==='shift'?angle:displayH;
     const samples=seam?256:N;
+    const densityTransition=mode==='density'&&/^(add|remove)-/.test(root.dataset.tourStage??'');
+    let inserted='';
     for(let j=0;j<(seam?samples+1:samples);j++){
       const t=j/samples,theta=t*tau,p=position(t);
       const same=seam||j%(N/Math.min(now,old))===0;
       const opacity=same?1:(now>=old?visibility:1-visibility);
-      if(opacity<.001)continue;
+      if(opacity<.001&&!densityTransition)continue;
       let z=seam?cis(alphaNow*theta):mode==='integral'?value(theta):harmonic(k,theta),q=p;
       if(seam&&j===samples&&!open&&Math.hypot(...sub(z,[1,0]))<1e-10)continue;
       if(mode==='shift'||mode==='difference'){
@@ -179,10 +181,13 @@ export async function mount(root) {
         ink+=arrow(p,z,scale,'ghost');
       }
       const density=samples>=96?' dense':'';
-      ink+=arrow(q,z,scale,(mode==='shift'||mode==='difference'?'shift':'ink')+density,
-        `data-sample="${t}" data-re="${z[0]}" data-im="${z[1]}" opacity="${opacity*(samples>=256?.62:1)}"`);
+      const ray=arrow(q,z,scale,(mode==='shift'||mode==='difference'?'shift':'ink')+density,
+        `data-sample="${t}" data-re="${z[0]}" data-im="${z[1]}" opacity="${(densityTransition?1:opacity)*(samples>=256?.62:1)}"`);
+      if(densityTransition&&!same)inserted+=ray;
+      else ink+=ray;
       if(mode==='integral'&&stage>=3&&partial<4)ink+=arrow(p,value(theta,partial),scale,'scale'+density);
     }
+    if(densityTransition)ink+=`<g data-inserted opacity="${now>=old?visibility:1-visibility}">${inserted}</g>`;
     if(seam&&!open){
       const end=cis(alphaNow*tau),diff=sub(end,[1,0]);
       if(Math.hypot(...diff)>1e-10)ink+=arrow(tip(position(0),[1,0],scale),diff,scale,'gold difference','data-seam-difference',true);
@@ -192,6 +197,14 @@ export async function mount(root) {
   }
   function draw(){
     if(index===undefined||width<1)return;
+    const chapter=root.dataset.tourStage??'';
+    const transition=mode==='density'&&/^(add|remove)-/.test(chapter);
+    const layout=transition?[chapter,width,height,k,beta,camera].join(':'):'';
+    if(layout&&densityLayout===layout){
+      layer.querySelector('[data-inserted]').setAttribute('opacity',index>=previous?visibility:1-visibility);
+      return;
+    }
+    densityLayout=layout;
     handles.length=0;
     const mid=width*.5, mobile=width<520;
     const caption=(x,y,name)=>label(point(x,y),name,'micro','middle');
@@ -210,7 +223,7 @@ export async function mount(root) {
         ink+=caption(tip(q,mu,dScale).x+12,tip(q,mu,dScale).y+3,id);
       }
       ink+=caption(mid,35,'λ = e⁻ⁱᵏʰ')+caption(mid,height*.42,'μ = (λ − 1)/h');
-      if(root.dataset.tourStage){
+      if(root.dataset.tourStage||continuousH){
         const y=height-48,left=width*.14,right=width*.86;
         ink+=line(point(left,y),point(right,y),'axis')+
           caption(left,y+26,'h = 0')+caption(right,y+26,'2π / 8')+
