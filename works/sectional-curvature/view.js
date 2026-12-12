@@ -1,5 +1,5 @@
 import {instrument,handle,clamp,ease,signed} from './media/instrument.js';
-import {models,frame,sectional,jacobi,distance} from './model.js';
+import {models,frame,sectional,jacobi,distance,basePoint} from './model.js';
 
 const initial=()=>({model:'product',tilt:.43,azimuth:-.66,heading:.37,base:0,time:1.22,camera:0});
 const color={pos:'#a76522',neg:'#316f9a',zero:'#49766a'};
@@ -79,9 +79,9 @@ function drawing(s,phase) {
     <text x="334" y="274" class="small">破線：平坦　点線：微小角の極限</text>
     <line x1="32" x2="587" y1="343" y2="343" stroke="#b1bdb1"/>
     <text x="32" y="380">断面の符号　${symbol}</text>
-    <text x="32" y="407" class="small">基点の測地座標 ${signed(s.base)}</text><text x="336" y="380" class="ca-mono">断面曲率 ${signed(k)}</text>
-    <text x="336" y="407" class="small">距離の差 ${signed(d-2*t*Math.sin(OPEN/2))}</text>`;
-  return {svg,reading:`測地距離 ${t.toFixed(2)}`,data:{curvature:k,length:j,exact:d,distance:t,tilt:s.tilt,view:s.camera}};
+    <text x="32" y="407" class="small">基点の測地座標 ${signed(s.base)}</text><text x="336" y="380" class="ca-mono">断面曲率 ${phase?.moving?'—':signed(k)}</text>
+    <text x="336" y="407" class="small">距離の差 ${phase?.moving?'—':signed(d-2*t*Math.sin(OPEN/2))}</text>`;
+  return {svg,reading:`測地距離 ${t.toFixed(2)}`,data:{curvature:k,length:j,exact:d,distance:t,tilt:s.tilt,view:s.camera,base:basePoint(s.model,s.base).join(',')}};
 }
 function openingScale(){return .13*1.5;}
 export async function mount(root) {

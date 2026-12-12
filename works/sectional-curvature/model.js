@@ -43,3 +43,11 @@ export function distance(model,v,w,t,opening) {
   const chord=Math.sqrt(Math.max(0,(k>0?1:-1)*d[0]**2+d[1]**2+d[2]**2));
   return Math.hypot(k>0?2*Math.asin(chord/2):2*Math.asinh(chord/2),t*(v[2]-u[2]));
 }
+
+// The displayed frame is carried with an isometry along this base geodesic.
+// Homogeneity keeps its measured curvature independent of the base point.
+export function basePoint(model,s) {
+  const {k}=models[model];
+  if(!k)return [s,0,0];
+  return [k>0?Math.cos(s):Math.cosh(s),S(k,s),0,0];
+}

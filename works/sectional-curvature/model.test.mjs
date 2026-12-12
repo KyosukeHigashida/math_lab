@@ -1,8 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {models,frame,sectional,jacobi,distance,dot} from './model.js';
+import {models,frame,sectional,jacobi,distance,dot,basePoint} from './model.js';
 const near=(a,b,epsilon=1e-7)=>assert(Math.abs(a-b)<epsilon,`${a} != ${b}`);
 test('orthonormal exchange and constant models',()=>{
+  assert.notDeepEqual(basePoint('product',.4),basePoint('product',0));
+  near(dot(basePoint('product',.4),basePoint('product',.4)),1);
   for(let i=0;i<12;i++) {
     const {v,w}=frame(i/7,i/8,i/9);
     near(dot(v,v),1);near(dot(v,w),0);
