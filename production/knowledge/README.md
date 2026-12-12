@@ -44,3 +44,24 @@
 
 
 personal_knowledge との接続後に、共通仕様を役割別に物理分割し、制作時に読むコンテキストを軽量化する。分割の前後で同じ制作計画課題を使い、必須仕様の取得率、解釈、過剰適用、取得量を比較する。基準は [仕様体系監査](../reviews/2026-12-11-knowledge-audit/README.md) と [改善・再試行記録](../reviews/2026-12-11-specification-improvement.md)。ファイルサイズの実測、モデル入力の実測、推定値は区別する。
+
+## 制作中の個人知識の参照
+
+許可されたローカルの知識基盤がある場合だけ、作業環境の `PERSONAL_KNOWLEDGE_ROOT` でその場所を指定する。未設定・利用不可・取得失敗でも、上記の正本で制作を続ける。制作エージェントの参照手順であり、ビルド・CI・公開・作品実行の依存には加えない。
+
+1. 着手時に `math_lab`、対象作品の slug（新作は仮 slug）、制作目的を決める。造形、操作・運動、説明から実際に変更する論点を選び、短い語を使って Applicable を検索する。今回あると確認できる操作条件だけを渡す。
+2. 同じ論点を Inspirational でも探す。Applicable が0件でも、条件未確定の候補や別作品の参考例が見つかることがある。必要なときだけ承認待ち候補を確認する。対象版、適用条件、競合、上限による未表示を索引で確認する。本文は計画の具体的な判断に使う項目から、タスク全体でまず3件程度を目安に開く。上限超過や条件未確定があれば論点ごとに検索語を絞り、追加で確認する理由をログに記す。他作品向けの仕様、造形パラメータ、未承認の推論を今回の要件にしない。
+3. 計画には採用・参考・保留の各判断と対応する受入操作を結び付ける。レビューでは計画と実際の画面・操作証拠を照合し、利用できれば知識基盤の Verify で適用候補の版を確認する。検索未実施・失敗・該当なしは区別する。
+4. 参照した ID・版、出典、知識側のコミット、判断は許可済みの非公開ログへ。公開の計画・PR・レビュー・CIログには非公開識別子、本文、画像、会話を残さない。公開資料に基づく説明はその資料から組み立てる。
+5. 新しい本人の評価は、対象作品・版、発言者、出典、部位・条件を照合し、許可された短い候補を個人知識基盤の Capture で別ファイルにする。制作エージェントは正式記録を更新しない。未取得の会話・画像は未取得と記録する。
+
+検索の例。出力は許可された作業セッションで扱う。Python・依存・ローカル checkout の準備と、get / verify / capture の書式は知識基盤側の運用説明を参照する。
+
+```sh
+if [ -n "${PERSONAL_KNOWLEDGE_ROOT:-}" ] && [ -r "$PERSONAL_KNOWLEDGE_ROOT/scripts/pk.py" ]; then
+  python3 "$PERSONAL_KNOWLEDGE_ROOT/scripts/pk.py" search \
+    --mode applicable --project math_lab --work "$WORK_SLUG" --query "$DESIGN_QUERY"
+  python3 "$PERSONAL_KNOWLEDGE_ROOT/scripts/pk.py" search \
+    --mode inspirational --project math_lab --work "$WORK_SLUG" --query "$DESIGN_QUERY"
+fi
+```
