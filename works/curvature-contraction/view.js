@@ -1,6 +1,6 @@
 import {instrument,handle,clamp,ease,signed} from './media/instrument.js';
 import {cases,pairs,axes,vector,apply,sectional,contraction,dimensions} from './model.js';
-const initial=()=>({model:'local',view:'action',a:.32,b:-.34,z:.42,h:.31,axis:0,k:[...cases.local.k]});
+const initial=()=>({model:'local',view:'action',a:.32,b:.34,z:.42,h:.31,axis:0,k:[...cases.local.k]});
 const palette=['#a06424','#326a99','#538477','#955b4d','#4f607f','#8b703b'];
 const baseNames=['1','2','3','4'];
 const names={action:'微小輸送',sections:'断面ごと',ricci:'方向ごとの和',scalar:'全方向の和'};
@@ -27,7 +27,7 @@ function edit(s,id,p) {
 function show(base,t,reduce) {
   const lane=reduce?900:1650;
   const i=Math.min(3,Math.floor(t/lane)), stages=['action','sections','ricci','scalar'];
-  const a=i===0?base.a+(1.03-base.a)*(reduce?1:ease(t/830)):1.03;
+  const a=i===0?base.a+(.76-base.a)*(reduce?1:ease(t/830)):.76;
   const progress=reduce?1:ease((t-i*lane)/880);
   return {state:{...base,view:stages[i],a},name:stages[i],mix:progress,moving:i===0?t<830&&!reduce:progress<1,done:t>=lane*4+500};
 }
@@ -91,7 +91,7 @@ function pose(s,phase) {
     ${guideRows}${beads}
     ${s.view==='ricci'?ric.map((_,i)=>handle('axis'+i,388,yFor(i),'観測方向 '+baseNames[i],'diamond')).join(''):''}
     ${s.view==='sections'&&s.model==='local'?k.map((value,i)=>handle('section'+i,tx+value*61,yFor(i),'断面 '+headings[i][0]+' の曲率を調整')).join(''):''}
-    <text x="365" y="358" class="small">独立成分　R ${rd}　Ric ${rr}　スカラー ${rs}</text>
+    <text x="365" y="358" class="small">成分数　R ${rd}　Ric ${rr}　Scal ${rs}</text>
     <text x="365" y="386" class="small">${n>=4?`Weyl：${weyl.some(x=>Math.abs(x)>1e-8)?'縮約に現れない成分あり':'この例では零'}`:'この次元では Ric から R が決まる'}</text>`;
   return {svg,reading:s.view==='ricci'?`方向 ${s.axis+1}　Ric ${signed(ric[s.axis])}`:s.view==='scalar'? `スカラー ${signed(scalar)}`:
     s.view==='sections'?`断面 ${signed(selectedK)}`:`作用の長さ ${Math.hypot(...rz).toFixed(3)}`,
