@@ -1,12 +1,33 @@
-// A change of obstacle side is discrete. Keep a brief, endpoint-aligned
-// impression of the previous stroke while the new route is already in use.
-// This paint-only state is absent from hit tests, exports and undo entries.
+// Discrete detours fade together at their common endpoints. Geometry stays
+// deterministic; this display state is absent from hit tests and exports.
+import {distance,mixPoint} from './circuit-curve.js';
+
+function samples(points) {
+  const lengths=[0];
+  for(let i=1;i<points.length;i++) lengths.push(lengths[i-1]+distance(points[i-1],points[i]));
+  let index=1;
+  return [.25,.5,.75].map(ratio=>{
+    const target=ratio*lengths.at(-1);
+    while(index<lengths.length-1&&lengths[index]<target) index++;
+    const delta=lengths[index]-lengths[index-1];
+    return delta?mixPoint(points[index-1],points[index],(target-lengths[index-1])/delta):points[0];
+  });
+}
+
+function needsFade(previous,next,scale) {
+  const upcoming=samples(next.points);
+  return samples(previous.points).some((p,i)=>distance(p,upcoming[i])*scale>18);
+}
+
 export function routeMotion(surface) {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const displayed=new Map(), trails=new Map();
 
   function finish(id) {
-    trails.get(id)?.element.remove();
+    const trail=trails.get(id);
+    if(!trail) return;
+    trail.element.remove();
+    trail.enter.cancel();
     trails.delete(id);
   }
 
@@ -23,26 +44,33 @@ export function routeMotion(surface) {
   }
 
   return {
-    display(id,element,route,start,end,moving) {
+    display(id,element,route,start,end,moving,scale) {
       const prior=displayed.get(id);
       displayed.set(id,{start,end,route});
       if(reduced.matches) {finish(id);return;}
-      if(moving&&prior&&prior.route.variant!==route.variant) {
+      const activeBefore=trails.get(id);
+      const origin=activeBefore&&activeBefore.enter.effect.getComputedTiming().progress<.5?activeBefore:prior;
+      if(moving&&origin&&prior.route.variant!==route.variant&&origin.route.variant!==route.variant&&
+          needsFade(origin.route,route,scale)) {
         finish(id);
         const ghost=element.cloneNode(false);
         for(const key of ghost.getAttributeNames()) if(key!=='class') ghost.removeAttribute(key);
         ghost.dataset.routeTrail='';
         ghost.setAttribute('aria-hidden','true');
         ghost.style.pointerEvents='none';
-        ghost.setAttribute('d',prior.route.d);
+        ghost.setAttribute('d',origin.route.d);
         if(element.dataset.verified==='false') ghost.dataset.verified='false';
-        const trail={element:ghost,start:prior.start,end:prior.end};
+        if(element.dataset.route==='true') ghost.dataset.route='true';
+        const trail={element:ghost,start:origin.start,end:origin.end,route:origin.route};
         if(moveTrail(trail,start,end)) {
-          trails.set(id,trail);
           surface.insertBefore(ghost,element);
-          ghost.animate([{opacity:.42},{opacity:0}],{duration:105,easing:'ease-out'}).onfinish=()=>{
-            if(trails.get(id)===trail) finish(id);
-          };
+          const timing={duration:150,easing:'ease-in-out'};
+          const clock=document.timeline.currentTime;
+          trail.enter=element.animate([{opacity:0},{opacity:1}],timing);
+          const exit=ghost.animate([{opacity:1},{opacity:0}],timing);
+          trail.enter.startTime=exit.startTime=clock;
+          trails.set(id,trail);
+          exit.onfinish=()=>{if(trails.get(id)===trail) finish(id);};
         }
       }
       const active=trails.get(id);

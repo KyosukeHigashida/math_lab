@@ -434,7 +434,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       draw('wire'+edge.to,`<path class="sd-wire" data-edge="${escape(edge.to)}" data-wire="${escape(edge.to)}" tabindex="0" role="button" aria-label="接続された紐" data-source="${escape(edge.from)}"
         data-crossings="${route.crossings.length}" data-route="${relevant.has(edge.to)}" data-verified="${proven}"
         data-new="${edge.to===connection}" d="${route.d}"/>`);
-      motion.display(edge.to,lines.get('wire'+edge.to).element,route,p,end,Boolean(drag?.active));
+      motion.display(edge.to,lines.get('wire'+edge.to).element,route,p,end,Boolean(drag?.active),camera.scale);
     }
     motion.prune(new Set(edgeList.map(edge=>edge.to)));
     for (const [id,p] of coordinates) {

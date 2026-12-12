@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import {contactFixture} from './review/geometry-refactor/contact.fixture.mjs';
+import {obstacleSwapFixture} from './review/geometry-refactor/obstacle.fixture.mjs';
 import {orbitFixture} from './review/geometry-refactor/orbit.fixture.mjs';
 
 const terminal = id => '[data-terminal="'+id+'"]';
@@ -428,6 +429,17 @@ export default async function ({page,work,assert,perform,width}) {
     } finally {
       await orbit.close();
     }
+    const obstacle=await browser.newPage({viewport,reducedMotion:'no-preference'});
+    try {
+      await obstacle.bringToFront();
+      const result=await obstacleSwapFixture(obstacle,url);
+      assert(result.samples.some(s=>s.priorKeys[0]>=.93&&s.currentKeys[0]<=.07),JSON.stringify(result.samples));
+      assert(result.samples.every(s=>s.current+s.prior>.93));
+      assert.equal(result.held,result.after);
+    } finally {
+      await obstacle.close();
+    }
+
 
   }
 
