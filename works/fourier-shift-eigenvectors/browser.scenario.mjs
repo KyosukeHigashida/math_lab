@@ -222,7 +222,7 @@ export default async function ({ page, work, width, browserName, checkBackground
   assert.equal(await attr('angle'), '');
   assert.equal(await plane.locator('.fs-sector').count(), 0);
 
-  const sample = [polar(.6),polar(Math.PI/3 + .04, 1.03),polar(Math.PI/3 + .125, 1.11),polar(Math.PI/3 + .25, 1.22)];
+  const sample = [polar(.6),polar(Math.PI/3 + .025, 1.03),polar(Math.PI/3 + .105, 1.11),polar(Math.PI/3 + .25, 1.22)];
   const snapPoints = await screen(plane, sample.map(z => point(z)));
   await page.mouse.move(...snapPoints[0]); await page.mouse.down();
   await page.mouse.move(...snapPoints[1]);
@@ -242,7 +242,7 @@ export default async function ({ page, work, width, browserName, checkBackground
   }
 
   await q('[data-preset]').selectOption('2');
-  await drag(plane, [point(polar(-2.4, .8)), point(polar(-2 * Math.PI / 3 + .05, 1.03))]);
+  await drag(plane, [point(polar(-2.4, .8)), point(polar(-2 * Math.PI / 3 + .025, 1.03))]);
   assert.equal(await attr('match'),'true');
   assert.equal(await plate.locator('.fs-residual').count(),0);
   assert.match(await plane.locator('.fs-sector').getAttribute('d'), / 0 0 1 /);
