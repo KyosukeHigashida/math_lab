@@ -1,0 +1,39 @@
+{
+  "id": "curvature-contraction",
+  "title": "曲率を解剖する",
+  "field": "微分幾何",
+  "description": "数値が同じなら、曲がり方も同じだろうか。",
+  "date": "2026-12-12",
+  "tone": "sage",
+  "introduction": "二方向で囲む小さな輪に、一本の矢印を連れていきます。矢印を変える実験と、いくつもの方向の答えを一つに足す実験では、何がそれぞれ残るでしょう。",
+  "interpretation": [
+    "平面の選び方で見える曲がり方を、一つの方向について足せばリッチ曲率、さらに足せばスカラー曲率になります。正と負が消し合うだけでなく、二つの空間がリッチ曲率・スカラー曲率とも同じでも、断面で見分けられることがあります。"
+  ],
+  "mathematicalBackground": [
+    {
+      "heading": "モデルと測り方",
+      "paragraphs": [
+        "対角曲率作用素の局所代数模型です。断面曲率の全関数は偏極によりRを決めます。2次元では一つのK、3次元ではRicがRを決め、4次元以上ではWeyl成分が縮約に残りません。独立成分は R=n²(n²−1)/12、Ric=n(n+1)/2（n≥3、n=2は1）、Scal=1です。",
+        {
+          "tex": "\\mathrm{Ric}_{ii}=\\sum_{j\\ne i}K_{ij},\\qquad\\mathrm{Scal}=2\\sum_{i<j} K_{ij}"
+        }
+      ]
+    }
+  ],
+  "exhibition": {
+    "id": "curvature-anatomy",
+    "order": 5
+  },
+  "specification": "production/ideas/curvature-anatomy/SPEC.md",
+  "validation": "REPORT.md",
+  "artDirection": {
+    "concept": "craft",
+    "rationale": "平面ごとの光点を、方向ごとの束とひとつの窓へ段階的に集める。"
+  },
+  "tags": [
+    "曲率",
+    "contraction"
+  ],
+  "action": "板の向き・矢印を別々につかむ。",
+  "status": "complete"
+}
