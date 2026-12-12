@@ -130,6 +130,18 @@ export default async function ({ page, work, width, browserName, checkBackground
   const [x,y] = factor;
   close(second[0], x*.85-y*.5);
   close(second[1], x*.5+y*.85);
+  const screenAngles = await plane.evaluate(element => [0, .6, 1.6, 2.7, 3.05, 3.22].map(angle => {
+    const p = new DOMPoint(84-31*Math.sin(angle),81-31*Math.cos(angle)).matrixTransform(element.getScreenCTM());
+    return [p.x,p.y];
+  }));
+  await page.mouse.move(...screenAngles[0]); await page.mouse.down();
+  for (const point of screenAngles.slice(1,-1)) await page.mouse.move(...point);
+  const beforeCut = Number(await attr('angle'));
+  await page.mouse.move(...screenAngles.at(-1));
+  const pastCut = Number(await attr('angle'));
+  assert(beforeCut < Math.PI && pastCut > Math.PI && pastCut - beforeCut < .26);
+  assert.equal(await plate.locator('.fs-sector').count(),6);
+  await page.mouse.up();
   await plane.press('0');
   assert((await values()).every(z=>Math.hypot(...z)<1e-8));
   assert.equal(await plate.locator('.fs-zero').count(),6);
@@ -222,8 +234,25 @@ export default async function ({ page, work, width, browserName, checkBackground
   await button('reset').click();
   await q('[data-n]').fill('3');
   await observePlayback(work,controls,['.fs-plate','.fs-rail','.fs-foot','.fs-settings']);
+  await work.evaluate(root => {
+    root.factorFrames = [];
+    const observer = new MutationObserver(() => {
+      if (root.dataset.scene !== 'play' || !['rotate','stretch'].includes(root.dataset.action)) return;
+      const [a,b] = root.dataset.lambda.split(',').map(Number);
+      root.factorFrames.push([root.dataset.action,Math.hypot(a,b),Number(root.dataset.angle)]);
+    });
+    observer.observe(root,{attributes:true,attributeFilter:['data-lambda']});
+    root.factorCapture = () => { observer.disconnect(); return root.factorFrames; };
+  });
   await play.click();
   await until('scene','compare');
+  const phases = await work.evaluate(root => root.factorCapture());
+  const rotation = phases.filter(([action]) => action === 'rotate');
+  const dilation = phases.filter(([action]) => action === 'stretch');
+  assert(rotation.some(([, ,angle]) => angle > .2 && angle < .8));
+  assert(rotation.every(([, radius]) => Math.abs(radius - 1) < .000001));
+  assert(dilation.some(([, radius]) => radius > 1.04 && radius < 1.12));
+  assert(dilation.every(([, ,angle]) => Math.abs(angle-Math.PI/3) < .000001));
   await page.waitForTimeout(200);
   await play.click();
   await checkPlayback(page,assert);
