@@ -1,4 +1,7 @@
 # 証明の工房 — 型付きストリング図への全面再設計
+
+> **履歴資料。** 当時の改修仕様と著者評価を保存しています。制作・受入の現行契約は [証明の工房の仕様入口](SPEC.md) を参照してください。
+
 2026-12-10 / status: ready / 対象 works/logic-proof-studio
 本書は SPEC.md、TYPED_BLOCKS_REVISION.md、MINIMAL_CONNECTIONS_REVISION.md の操作・造形・接続表現に優先する。旧仕様は履歴として保存し、数学要件、11課題、自由制作、式組立、単一化、履歴、作品独立性は維持する。
 
