@@ -8,6 +8,12 @@
   "tags": ["数論", "有限体", "原始根", "平方剰余", "ルジャンドル記号", "二重被覆"],
   "prerequisites": ["かけ算と割り算の余り"],
   "status": "complete",
+  "aiValidation": {
+    "status": "passed",
+    "date": "2026-12-12",
+    "revision": "aeeba1b7b373df3c3c72b5220ec7f3e2bae464fb",
+    "note": "9体の数学モデル試験5件。Chromium・Firefoxの1360pxと390px（PR #160）、Chromiumの320pxとタッチ相当を検証。"
+  },
   "specification": "production/ideas/quadratic-residues/SPEC.md",
   "introduction": "同じ数たちを並べ替えると、かけ算の景色はどう変わるでしょう。道の出発点と行き先を、交互にたどってみます。",
   "interpretation": [

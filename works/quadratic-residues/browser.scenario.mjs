@@ -68,7 +68,30 @@ export default async function ({ page, work, assert, width, browserName, settle,
   await choose('lower', '0,0');
   assert.equal(await attr('fiber'), '1');
   await choose('upper', id(0));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await work.evaluate(root => {
+    const frames = [];
+    const observer = new MutationObserver(() => {
+      const position = Number(root.dataset.upperTurn);
+      if (position <= 0 || position >= .125) return;
+      frames.push({
+        upper: position,
+        lower: Number(root.dataset.lowerTurn),
+        sampled: root.querySelectorAll('[data-nodes=lower] [data-visited]').length,
+      });
+    });
+    observer.observe(root, { attributes: true, attributeFilter: ['data-upper-turn'] });
+    root.takeDiscreteFrames = () => {
+      observer.disconnect();
+      return frames;
+    };
+  });
   await button('step').press('Enter');
+  await ready();
+  const discreteFrames = await work.evaluate(root => root.takeDiscreteFrames());
+  assert(discreteFrames.length > 1);
+  assert(discreteFrames.every(frame => frame.sampled === 0 && Math.abs(frame.lower - 2 * frame.upper) < 1e-7));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   near(await top(), 1 / 8);
   assert.equal(await attr('source'), id(1));
   assert.equal(await attr('target'), id(2));
