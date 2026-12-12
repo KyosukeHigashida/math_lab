@@ -22,7 +22,7 @@
 
 - 旧版の衝突による跳び戻りの[途中フレーム](evidence/baseline-collision-strip.jpg)と[実操作](evidence/baseline-collision.webm)。
 - 改修後の容器の[途中フレーム](evidence/persistence-frames.jpg)と[実操作](evidence/persistence.webm)。
-- [三重の箱を操作中](evidence/triple-held.jpg)、[390pxの内部結論を操作中](evidence/touch-held-390.jpg)、[継ぎ目の実操作](evidence/gate.webm)。
+- [三重の箱を操作中](evidence/triple-held.jpg)、[三つの同型端子の所属](evidence/same-type-hover.jpg)、[390pxの内部結論を操作中](evidence/touch-held-390.jpg)、[継ぎ目の実操作](evidence/gate.webm)。
 
 ## 確認範囲
 
