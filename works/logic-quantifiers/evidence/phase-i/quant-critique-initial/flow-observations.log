@@ -1,0 +1,364 @@
+initial [ '反例　15枚目', '', '偽', '真', '真', '真' ] {
+  '.qn-field': [ 363.1875, 379.828125, 633.625, 267.3125 ],
+  '.qn-piece': [ 373.75, 385.84375, 84.46875, 54.796875 ],
+  '.qn-quiet': [ 571.5625, 330.234375, 124.390625, 37.59375 ],
+  '.qn-phrase': [ 620.78125, 752.0625, 69.1875, 32 ],
+  '.qn-rows': null,
+  'main h2': [ 255, 989.796875, 640, 28.3125 ],
+  '#work': null
+} [ [ 15, 'counter' ] ]
+all red [ '全対象が条件を満たす', '', '真', '真', '偽', '偽' ] {
+  '.qn-field': [ 363.1875, 379.828125, 633.625, 267.3125 ],
+  '.qn-piece': [ 373.75, 385.84375, 84.46875, 54.796875 ],
+  '.qn-quiet': [ 571.5625, 330.234375, 124.390625, 37.59375 ],
+  '.qn-phrase': [ 620.78125, 752.0625, 69.1875, 32 ],
+  '.qn-rows': null,
+  'main h2': [ 255, 989.796875, 640, 28.3125 ],
+  '#work': null
+} [
+  [ 1, 'checked' ],  [ 2, 'checked' ],
+  [ 3, 'checked' ],  [ 4, 'checked' ],
+  [ 5, 'checked' ],  [ 6, 'checked' ],
+  [ 7, 'checked' ],  [ 8, 'checked' ],
+  [ 9, 'checked' ],  [ 10, 'checked' ],
+  [ 11, 'checked' ], [ 12, 'checked' ],
+  [ 13, 'checked' ], [ 14, 'checked' ],
+  [ 15, 'checked' ], [ 16, 'checked' ],
+  [ 17, 'checked' ], [ 18, 'checked' ],
+  [ 19, 'checked' ], [ 20, 'checked' ],
+  [ 21, 'checked' ], [ 22, 'checked' ],
+  [ 23, 'checked' ], [ 24, 'checked' ]
+]
+23 blue [ '反例　1枚目', '', '偽', '真', '真', '真' ] {
+  '.qn-field': [ 363.1875, 379.828125, 633.625, 267.3125 ],
+  '.qn-piece': [ 373.75, 385.84375, 84.46875, 54.796875 ],
+  '.qn-quiet': [ 571.5625, 330.234375, 124.390625, 37.59375 ],
+  '.qn-phrase': [ 620.78125, 752.0625, 69.1875, 32 ],
+  '.qn-rows': null,
+  'main h2': [ 255, 989.796875, 640, 28.3125 ],
+  '#work': null
+} [ [ 1, 'counter' ] ]
+all blue [ '反例　1枚目', '', '偽', '偽', '真', '真' ] {
+  '.qn-field': [ 363.1875, 379.828125, 633.625, 267.3125 ],
+  '.qn-piece': [ 373.75, 385.84375, 84.46875, 54.796875 ],
+  '.qn-quiet': [ 571.5625, 330.234375, 124.390625, 37.59375 ],
+  '.qn-phrase': [ 620.78125, 752.0625, 69.1875, 32 ],
+  '.qn-rows': null,
+  'main h2': [ 255, 989.796875, 640, 28.3125 ],
+  '#work': null
+} [ [ 1, 'counter' ] ]
+scan partial [ '順に照合中', '5 / 24', '偽', '真', '真', '真' ] {
+  '.qn-field': [ 363.1875, 379.828125, 633.625, 267.3125 ],
+  '.qn-piece': [ 373.75, 385.84375, 84.46875, 54.796875 ],
+  '.qn-quiet': [ 571.5625, 330.234375, 124.390625, 37.59375 ],
+  '.qn-phrase': [ 620.78125, 752.0625, 69.1875, 32 ],
+  '.qn-rows': null,
+  'main h2': [ 255, 989.796875, 640, 28.3125 ],
+  '#work': null
+} [
+  [ 1, 'checked' ],
+  [ 2, 'checked' ],
+  [ 3, 'checked' ],
+  [ 4, 'checked' ],
+  [ 5, 'checked' ],
+  [ 6, 'cursor' ]
+]
+scan complete [ '反例　15枚目', '15 / 24', '偽', '真', '真', '真' ] {
+  '.qn-field': [ 363.1875, 379.828125, 633.625, 267.3125 ],
+  '.qn-piece': [ 373.75, 385.84375, 84.46875, 54.796875 ],
+  '.qn-quiet': [ 571.5625, 330.234375, 124.390625, 37.59375 ],
+  '.qn-phrase': [ 620.78125, 752.0625, 69.1875, 32 ],
+  '.qn-rows': null,
+  'main h2': [ 255, 989.796875, 640, 28.3125 ],
+  '#work': null
+} [
+  [ 1, 'checked' ],  [ 2, 'checked' ],
+  [ 3, 'checked' ],  [ 4, 'checked' ],
+  [ 5, 'checked' ],  [ 6, 'checked' ],
+  [ 7, 'checked' ],  [ 8, 'checked' ],
+  [ 9, 'checked' ],  [ 10, 'checked' ],
+  [ 11, 'checked' ], [ 12, 'checked' ],
+  [ 13, 'checked' ], [ 14, 'checked' ],
+  [ 15, 'counter' ]
+]
+scan cancelled [ '全対象が条件を満たす', '', '真', '真', '偽', '偽' ] {
+  '.qn-field': [ 363.1875, 379.828125, 633.625, 267.3125 ],
+  '.qn-piece': [ 373.75, 385.84375, 84.46875, 54.796875 ],
+  '.qn-quiet': [ 571.5625, 330.234375, 124.390625, 37.59375 ],
+  '.qn-phrase': [ 620.78125, 752.0625, 69.1875, 32 ],
+  '.qn-rows': null,
+  'main h2': [ 255, 989.796875, 640, 28.3125 ],
+  '#work': null
+} [
+  [ 1, 'checked' ],  [ 2, 'checked' ],
+  [ 3, 'checked' ],  [ 4, 'checked' ],
+  [ 5, 'checked' ],  [ 6, 'checked' ],
+  [ 7, 'checked' ],  [ 8, 'checked' ],
+  [ 9, 'checked' ],  [ 10, 'checked' ],
+  [ 11, 'checked' ], [ 12, 'checked' ],
+  [ 13, 'checked' ], [ 14, 'checked' ],
+  [ 15, 'checked' ], [ 16, 'checked' ],
+  [ 17, 'checked' ], [ 18, 'checked' ],
+  [ 19, 'checked' ], [ 20, 'checked' ],
+  [ 21, 'checked' ], [ 22, 'checked' ],
+  [ 23, 'checked' ], [ 24, 'checked' ]
+]
+scan stays cancelled [ '全対象が条件を満たす', '', '真', '真', '偽', '偽' ] {
+  '.qn-field': [ 363.1875, 379.828125, 633.625, 267.3125 ],
+  '.qn-piece': [ 373.75, 385.84375, 84.46875, 54.796875 ],
+  '.qn-quiet': [ 571.5625, 330.234375, 124.390625, 37.59375 ],
+  '.qn-phrase': [ 620.78125, 752.0625, 69.1875, 32 ],
+  '.qn-rows': null,
+  'main h2': [ 255, 989.796875, 640, 28.3125 ],
+  '#work': null
+} [
+  [ 1, 'checked' ],  [ 2, 'checked' ],
+  [ 3, 'checked' ],  [ 4, 'checked' ],
+  [ 5, 'checked' ],  [ 6, 'checked' ],
+  [ 7, 'checked' ],  [ 8, 'checked' ],
+  [ 9, 'checked' ],  [ 10, 'checked' ],
+  [ 11, 'checked' ], [ 12, 'checked' ],
+  [ 13, 'checked' ], [ 14, 'checked' ],
+  [ 15, 'checked' ], [ 16, 'checked' ],
+  [ 17, 'checked' ], [ 18, 'checked' ],
+  [ 19, 'checked' ], [ 20, 'checked' ],
+  [ 21, 'checked' ], [ 22, 'checked' ],
+  [ 23, 'checked' ], [ 24, 'checked' ]
+]
+reduced motion click [ '全対象が条件を満たす', '24 / 24', '真', '真', '偽', '偽' ] {
+  '.qn-field': [ 363.1875, 379.828125, 633.625, 267.3125 ],
+  '.qn-piece': [ 373.75, 385.84375, 84.46875, 54.796875 ],
+  '.qn-quiet': [ 571.5625, 330.234375, 124.390625, 37.59375 ],
+  '.qn-phrase': [ 620.78125, 752.0625, 69.1875, 32 ],
+  '.qn-rows': null,
+  'main h2': [ 255, 989.796875, 640, 28.3125 ],
+  '#work': null
+} [
+  [ 1, 'checked' ],  [ 2, 'checked' ],
+  [ 3, 'checked' ],  [ 4, 'checked' ],
+  [ 5, 'checked' ],  [ 6, 'checked' ],
+  [ 7, 'checked' ],  [ 8, 'checked' ],
+  [ 9, 'checked' ],  [ 10, 'checked' ],
+  [ 11, 'checked' ], [ 12, 'checked' ],
+  [ 13, 'checked' ], [ 14, 'checked' ],
+  [ 15, 'checked' ], [ 16, 'checked' ],
+  [ 17, 'checked' ], [ 18, 'checked' ],
+  [ 19, 'checked' ], [ 20, 'checked' ],
+  [ 21, 'checked' ], [ 22, 'checked' ],
+  [ 23, 'checked' ], [ 24, 'checked' ]
+]
+blue singleton [ '反例　15枚目', '', '偽', '偽', '真', '真' ] {
+  '.qn-field': [ 363.1875, 379.828125, 633.625, 267.3125 ],
+  '.qn-piece': [ 373.75, 385.84375, 84.46875, 54.796875 ],
+  '.qn-quiet': [ 0, 0, 0, 0 ],
+  '.qn-phrase': [ 564.796875, 752.0625, 181.140625, 32 ],
+  '.qn-rows': null,
+  'main h2': [ 255, 989.796875, 640, 28.3125 ],
+  '#work': null
+} [
+  [ 1, 'outside' ],  [ 2, 'outside' ],
+  [ 3, 'outside' ],  [ 4, 'outside' ],
+  [ 5, 'outside' ],  [ 6, 'outside' ],
+  [ 7, 'outside' ],  [ 8, 'outside' ],
+  [ 9, 'outside' ],  [ 10, 'outside' ],
+  [ 11, 'outside' ], [ 12, 'outside' ],
+  [ 13, 'outside' ], [ 14, 'outside' ],
+  [ 15, 'counter' ], [ 16, 'outside' ],
+  [ 17, 'outside' ], [ 18, 'outside' ],
+  [ 19, 'outside' ], [ 20, 'outside' ],
+  [ 21, 'outside' ], [ 22, 'outside' ],
+  [ 23, 'outside' ], [ 24, 'outside' ]
+]
+keyboard empty [ '調べる対象なし', '', '真', '偽', '偽', '偽' ] {
+  '.qn-field': [ 363.1875, 379.828125, 633.625, 267.3125 ],
+  '.qn-piece': [ 373.75, 385.84375, 84.46875, 54.796875 ],
+  '.qn-quiet': [ 0, 0, 0, 0 ],
+  '.qn-phrase': [ 564.796875, 752.0625, 181.140625, 32 ],
+  '.qn-rows': null,
+  'main h2': [ 255, 989.796875, 640, 28.3125 ],
+  '#work': null
+} [
+  [ 1, 'outside' ],  [ 2, 'outside' ],
+  [ 3, 'outside' ],  [ 4, 'outside' ],
+  [ 5, 'outside' ],  [ 6, 'outside' ],
+  [ 7, 'outside' ],  [ 8, 'outside' ],
+  [ 9, 'outside' ],  [ 10, 'outside' ],
+  [ 11, 'outside' ], [ 12, 'outside' ],
+  [ 13, 'outside' ], [ 14, 'outside' ],
+  [ 15, 'outside' ], [ 16, 'outside' ],
+  [ 17, 'outside' ], [ 18, 'outside' ],
+  [ 19, 'outside' ], [ 20, 'outside' ],
+  [ 21, 'outside' ], [ 22, 'outside' ],
+  [ 23, 'outside' ], [ 24, 'outside' ]
+]
+keyboard red singleton [ '全対象が条件を満たす', '', '真', '真', '偽', '偽' ] {
+  '.qn-field': [ 363.1875, 379.828125, 633.625, 267.3125 ],
+  '.qn-piece': [ 373.75, 385.84375, 84.46875, 54.796875 ],
+  '.qn-quiet': [ 0, 0, 0, 0 ],
+  '.qn-phrase': [ 564.796875, 752.0625, 181.140625, 32 ],
+  '.qn-rows': null,
+  'main h2': [ 255, 989.796875, 640, 28.3125 ],
+  '#work': null
+} [
+  [ 1, 'outside' ],  [ 2, 'outside' ],
+  [ 3, 'outside' ],  [ 4, 'outside' ],
+  [ 5, 'outside' ],  [ 6, 'outside' ],
+  [ 7, 'outside' ],  [ 8, 'outside' ],
+  [ 9, 'checked' ],  [ 10, 'outside' ],
+  [ 11, 'outside' ], [ 12, 'outside' ],
+  [ 13, 'outside' ], [ 14, 'outside' ],
+  [ 15, 'outside' ], [ 16, 'outside' ],
+  [ 17, 'outside' ], [ 18, 'outside' ],
+  [ 19, 'outside' ], [ 20, 'outside' ],
+  [ 21, 'outside' ], [ 22, 'outside' ],
+  [ 23, 'outside' ], [ 24, 'outside' ]
+]
+boundary piece activated by Enter [ '範囲内・15枚目の性質：偽', '', '偽', '真', '真', '真' ] {
+  '.qn-field': [ 363.1875, 379.828125, 633.625, 267.3125 ],
+  '.qn-piece': [ 373.75, 385.84375, 84.46875, 54.796875 ],
+  '.qn-quiet': [ 0, 0, 0, 0 ],
+  '.qn-phrase': [ 564.796875, 752.0625, 181.140625, 32 ],
+  '.qn-rows': null,
+  'main h2': [ 255, 989.796875, 640, 28.3125 ],
+  '#work': null
+} [
+  [ 1, 'match' ],  [ 2, 'match' ],
+  [ 3, 'match' ],  [ 4, 'match' ],
+  [ 5, 'match' ],  [ 6, 'match' ],
+  [ 7, 'match' ],  [ 8, 'match' ],
+  [ 9, 'match' ],  [ 10, 'match' ],
+  [ 11, 'match' ], [ 12, 'match' ],
+  [ 13, 'match' ], [ 14, 'match' ],
+  [ 16, 'match' ], [ 17, 'match' ],
+  [ 18, 'match' ], [ 19, 'match' ],
+  [ 20, 'match' ], [ 21, 'match' ],
+  [ 22, 'match' ], [ 23, 'match' ],
+  [ 24, 'match' ]
+]
+boundary empty button [ '範囲内に対象なし', '', '真', '偽', '偽', '偽' ] {
+  '.qn-field': [ 363.1875, 379.828125, 633.625, 267.3125 ],
+  '.qn-piece': [ 373.75, 385.84375, 84.46875, 54.796875 ],
+  '.qn-quiet': [ 0, 0, 0, 0 ],
+  '.qn-phrase': [ 564.796875, 752.0625, 181.140625, 32 ],
+  '.qn-rows': null,
+  'main h2': [ 255, 989.796875, 640, 28.3125 ],
+  '#work': null
+} [
+  [ 1, 'outside' ],  [ 2, 'outside' ],
+  [ 3, 'outside' ],  [ 4, 'outside' ],
+  [ 5, 'outside' ],  [ 6, 'outside' ],
+  [ 7, 'outside' ],  [ 8, 'outside' ],
+  [ 9, 'outside' ],  [ 10, 'outside' ],
+  [ 11, 'outside' ], [ 12, 'outside' ],
+  [ 13, 'outside' ], [ 14, 'outside' ],
+  [ 15, 'outside' ], [ 16, 'outside' ],
+  [ 17, 'outside' ], [ 18, 'outside' ],
+  [ 19, 'outside' ], [ 20, 'outside' ],
+  [ 21, 'outside' ], [ 22, 'outside' ],
+  [ 23, 'outside' ], [ 24, 'outside' ]
+]
+individual start [ '範囲内・1枚目の性質：真', '', '偽', '真', '真', '真' ] {
+  '.qn-field': [ 363.1875, 379.828125, 633.625, 267.3125 ],
+  '.qn-piece': [ 373.75, 385.84375, 84.46875, 54.796875 ],
+  '.qn-quiet': [ 0, 0, 0, 0 ],
+  '.qn-phrase': [ 564.796875, 752.0625, 181.140625, 32 ],
+  '.qn-rows': null,
+  'main h2': [ 255, 989.796875, 640, 28.3125 ],
+  '#work': null
+} [
+  [ 1, 'match' ],  [ 2, 'match' ],
+  [ 3, 'match' ],  [ 4, 'match' ],
+  [ 5, 'match' ],  [ 6, 'match' ],
+  [ 7, 'match' ],  [ 8, 'match' ],
+  [ 9, 'match' ],  [ 10, 'match' ],
+  [ 11, 'match' ], [ 12, 'match' ],
+  [ 13, 'match' ], [ 14, 'match' ],
+  [ 16, 'match' ], [ 17, 'match' ],
+  [ 18, 'match' ], [ 19, 'match' ],
+  [ 20, 'match' ], [ 21, 'match' ],
+  [ 22, 'match' ], [ 23, 'match' ],
+  [ 24, 'match' ]
+]
+individual clicked blue [ '範囲内・1枚目の性質：真', '', '真', '真', '偽', '偽' ] {
+  '.qn-field': [ 363.1875, 379.828125, 633.625, 267.3125 ],
+  '.qn-piece': [ 373.75, 385.84375, 84.46875, 54.796875 ],
+  '.qn-quiet': [ 0, 0, 0, 0 ],
+  '.qn-phrase': [ 564.796875, 752.0625, 181.140625, 32 ],
+  '.qn-rows': null,
+  'main h2': [ 255, 989.796875, 640, 28.3125 ],
+  '#work': null
+} [
+  [ 1, 'match' ],    [ 2, 'match' ],
+  [ 3, 'match' ],    [ 4, 'match' ],
+  [ 5, 'match' ],    [ 6, 'match' ],
+  [ 7, 'match' ],    [ 8, 'match' ],
+  [ 9, 'match' ],    [ 10, 'match' ],
+  [ 11, 'match' ],   [ 12, 'match' ],
+  [ 13, 'match' ],   [ 14, 'match' ],
+  [ 15, 'outside' ], [ 16, 'match' ],
+  [ 17, 'match' ],   [ 18, 'match' ],
+  [ 19, 'match' ],   [ 20, 'match' ],
+  [ 21, 'match' ],   [ 22, 'match' ],
+  [ 23, 'match' ],   [ 24, 'match' ]
+]
+restricted contrast [ '範囲内・1枚目の性質：真', '', '真', '真', '偽', '偽' ] {
+  '.qn-field': [ 363.1875, 379.828125, 633.625, 267.3125 ],
+  '.qn-piece': [ 373.75, 385.84375, 84.46875, 54.796875 ],
+  '.qn-quiet': [ 0, 0, 0, 0 ],
+  '.qn-phrase': [ 564.796875, 752.0625, 181.140625, 32 ],
+  '.qn-rows': null,
+  'main h2': [ 255, 1125.671875, 640, 28.3125 ],
+  '#work': null
+} [
+  [ 1, 'match' ],    [ 2, 'match' ],
+  [ 3, 'match' ],    [ 4, 'match' ],
+  [ 5, 'match' ],    [ 6, 'match' ],
+  [ 7, 'match' ],    [ 8, 'match' ],
+  [ 9, 'match' ],    [ 10, 'match' ],
+  [ 11, 'match' ],   [ 12, 'match' ],
+  [ 13, 'match' ],   [ 14, 'match' ],
+  [ 15, 'outside' ], [ 16, 'match' ],
+  [ 17, 'match' ],   [ 18, 'match' ],
+  [ 19, 'match' ],   [ 20, 'match' ],
+  [ 21, 'match' ],   [ 22, 'match' ],
+  [ 23, 'match' ],   [ 24, 'match' ]
+]
+semantic probe - region "四つの文":
+  - text: 表示
+  - combobox "表示":
+    - option "ことば"
+    - option "対照" [selected]
+    - option "論理式"
+  - list:
+    - listitem:
+      - button "範囲の中はすべて"
+      - button "赤い" [pressed]
+      - math: ∀ x ( D ( x ) → R ( x ) )
+      - button "文 1 の量化と範囲"
+      - button "文 1 の性質" [pressed]
+      - status: 真
+    - listitem:
+      - button "範囲の中に"
+      - button "赤い"
+      - button "ものがある"
+      - math: ∃ x ( D ( x ) ∧ R ( x ) )
+      - button "文 2 の量化と範囲"
+      - button "文 2 の性質"
+      - status: 真
+    - listitem:
+      - button "範囲の中に"
+      - button "赤くない"
+      - button "ものがある"
+      - math: ∃ x ( D ( x ) ∧ ¬ R ( x ) )
+      - button "文 3 の量化と範囲"
+      - button "文 3 の性質"
+      - status: 偽
+    - listitem:
+      - button "範囲の中がすべて"
+      - button "赤い"
+      - button "わけではない"
+      - math: ¬ ∀ x ( D ( x ) → R ( x ) )
+      - button "文 4 の量化と範囲"
+      - button "文 4 の性質"
+      - status: 偽
+  - group: 記号と輪郭の見方

@@ -1,0 +1,196 @@
+1360 all-blue {"document":[1360,1360],"scroll":0,"rows":[],"active":"<button type=\"button\" data-cell=\"14\" data-red=\"false\" data-mark=\"\" data-assigned=\"false\" aria-label=\"15枚目、青\" aria-pressed=\"false\">\n            <span class=\"qn-piece\" aria-hidden=\"true\"></span>\n          </button>","statuses":[]}
+1360 exist predicate {"document":[1360,1360],"scroll":0,"rows":[],"active":"<button type=\"button\" class=\"qn-phrase\" data-part=\"property\" aria-pressed=\"true\">赤い</button>","statuses":[]}
+1360 contrast {"document":[1360,1360],"scroll":393,"rows":[],"active":"<button type=\"button\" class=\"qn-phrase\" data-part=\"property\" aria-pressed=\"true\">赤い</button>","statuses":[]}
+Contrast AX - region "四つの文":
+  - text: 表示
+  - combobox "表示":
+    - option "ことば"
+    - option "対照" [selected]
+    - option "論理式"
+  - list:
+    - listitem:
+      - button "すべて"
+      - button "赤い"
+      - math: ∀ x R ( x )
+      - button "文 1 の量化と範囲"
+      - button "文 1 の性質"
+      - status: 偽
+    - listitem:
+      - button "赤い" [pressed]
+      - button "ものがある"
+      - math: ∃ x R ( x )
+      - button "文 2 の量化と範囲"
+      - button "文 2 の性質" [pressed]
+      - status: 真
+    - listitem:
+      - button "赤くない"
+      - button "ものがある"
+      - math: ∃ x ¬ R ( x )
+      - button "文 3 の量化と範囲"
+      - button "文 3 の性質"
+      - status: 真
+    - listitem:
+      - button "すべてが"
+      - button "赤い"
+      - button "わけではない"
+      - math: ¬ ∀ x R ( x )
+      - button "文 4 の量化と範囲"
+      - button "文 4 の性質"
+      - status: 真
+  - group: 記号と輪郭の見方
+1360 formula {"document":[1360,1360],"scroll":393,"rows":[],"active":"<body>\n  <header class=\"site-header wrap\">\n    <a class=\"wordmark\" href=\"../../\"><span aria-hidden=\"true\"></span>math_lab</a>\n    <a href=\"../../#works\">作品一覧</a>\n  </header>\n  <main class=\"wrap ind\">\n      <a class=\"back\" href=\"../../#works\">← ギャラリーに","statuses":[]}
+1360 boundary {"document":[1360,1360],"scroll":0,"rows":[],"active":"<button type=\"button\" class=\"qn-quiet\" data-reset=\"\">初めから</button>","statuses":[]}
+Boundary AX   - combobox "色片の見方":
+    - option "色を変える"
+    - option "境界で囲う" [selected]
+    - option "一枚ずつ範囲を選ぶ"
+  - button "範囲を空に"
+  - button "初めから"
+  - button "1枚目、赤"
+  - button "2枚目、赤"
+  - button "3枚目、赤"
+  - button "4枚目、赤"
+  - button "5枚目、赤"
+  - button "6枚目、赤"
+  - button "7枚目、赤"
+  - button "8枚目、赤"
+  - button "9枚目、赤"
+  - button "10枚目、赤"
+  - button "11枚目、赤"
+  - button "12枚目、赤"
+  - button "13枚目、赤"
+  - button "14枚目、赤"
+  - button "15枚目、青"
+  - button "16枚目、赤"
+  - button "17枚目、赤"
+  - button "18枚目、赤"
+  - button "19枚目、赤"
+  - button "20枚目、赤"
+  - button "21枚目、赤"
+  - button "22枚目、赤"
+  - button "23枚目、赤"
+  - button "24枚目、赤"
+  - button "境界の左上。列の境界 0、行の境界 0"
+  - button "境界の右下。列の境界 6、行の境界 4"
+  - button "輪郭でたどる"
+  - status: 反例 15枚目
+  - status "確認した枚数"
+  - region "四つの文":
+    - text: 表示
+    - combobox "表示":
+      - option "ことば" [selected]
+      - option "対照"
+      - option "論理式"
+    - list:
+      - listitem:
+        - button "範囲の中はすべて" [pressed]
+        - button "赤い"
+        - status: 偽
+      - listitem:
+        - button "範囲の中に"
+        - button "赤い"
+        - button "ものがある"
+        - status: 真
+      - listitem:
+        - button "範囲の中に"
+        - button "赤くない"
+        - button "ものがある"
+Relevant markup <div class="qn-field" aria-label="24枚の色片">
+          <button type="button" data-cell="0" data-red="true" data-mark="" data-assigned="false" aria-label="1枚目、赤">
+            <span class="qn-piece" aria-hidden="true"></span>
+          </button><button type="button" data-cell="1" data-red="true" data-mark="" data-assigned="false" aria-label="2枚目、赤">
+            <span class="qn-piece" aria-hidden="true"></span>
+          </button><button type="button" data-cell="2" data-red="true" data-mark="" data-assigned="false" aria-label="3枚目、赤">
+            <span class="qn-piece" aria-hidden="true"></span>
+          </button><button type="button" data-cell="3" data-red="true" data-mark="" data-assigned="false" aria-label="4枚目、赤">
+            <span class="qn-piece" aria-hidden="true"></span>
+          </button><button type="button" data-cell="4" data-red="true" data-mark="" data-assigned="false" aria-label="5枚目、赤">
+            <span class="qn-piece" aria-hidden="true"></span>
+          </button><button type="button" data-cell="5" data-red="true" data-mark="" data-assigned="false" aria-label="6枚目、赤">
+            <span class="qn-piece" aria-hidden="true"></span>
+          </button><button type="button" data-cell="6" data-red="true" data-mark="" data-assigned="false" aria-label="7枚目、赤">
+
+Legend [
+  '記号と輪郭の見方\n' +
+    '\n' +
+    '∀\n' +
+    ' はすべて、\n' +
+    '∃\n' +
+    ' は少なくとも一つ。 \n' +
+    '𝑅\n' +
+    '(\n' +
+    '𝑥\n' +
+    ')\n' +
+    ' は赤い、\n' +
+    '𝐷\n' +
+    '(\n' +
+    '𝑥\n' +
+    ')\n' +
+    ' は選んだ範囲に入る、 \n' +
+    '¬\n' +
+    ' は成り立たないという意味です。\n' +
+    '\n' +
+    '太い一重の線は証人、二重の線は反例。細い点線は調べた色片です。 範囲を囲うときは両端の角をドラッグするか、矢印キーで動かします。 一枚ずつ選ぶ実験では、色片の出入りを個別に切り替えられます。'
+]
+Background [
+  '記号と輪郭の見方\n' +
+    '\n' +
+    '∀\n' +
+    ' はすべて、\n' +
+    '∃\n' +
+    ' は少なくとも一つ。 \n' +
+    '𝑅\n' +
+    '(\n' +
+    '𝑥\n' +
+    ')\n' +
+    ' は赤い、\n' +
+    '𝐷\n' +
+    '(\n' +
+    '𝑥\n' +
+    ')\n' +
+    ' は選んだ範囲に入る、 \n' +
+    '¬\n' +
+    ' は成り立たないという意味です。\n' +
+    '\n' +
+    '太い一重の線は証人、二重の線は反例。細い点線は調べた色片です。 範囲を囲うときは両端の角をドラッグするか、矢印キーで動かします。 一枚ずつ選ぶ実験では、色片の出入りを個別に切り替えられます。',
+  '数学的な背景\n' +
+    '空の範囲\n' +
+    '\n' +
+    '図形そのものは24枚残る。範囲を選ぶ実験では、選択された部分集合に量化を制限する。\n' +
+    '\n' +
+    '∀\n' +
+    '𝑥\n' +
+    '(\n' +
+    '𝐷\n' +
+    '(\n' +
+    '𝑥\n' +
+    ')\n' +
+    '→\n' +
+    '𝑅\n' +
+    '(\n' +
+    '𝑥\n' +
+    ')\n' +
+    ')\n' +
+    ',\n' +
+    '∃\n' +
+    '𝑥\n' +
+    '(\n' +
+    '𝐷\n' +
+    '(\n' +
+    '𝑥\n' +
+    ')\n' +
+    '∧\n' +
+    '𝑅\n' +
+    '(\n' +
+    '𝑥\n' +
+    ')\n' +
+    ')\n' +
+    '\n' +
+    '範囲が空なら全称は真、存在は偽になる。範囲が空でも一階論理の台集合は非空のまま。'
+]
+390 contrast {"document":[390,390],"scroll":424,"rows":[],"active":"<body>\n  <header class=\"site-header wrap\">\n    <a class=\"wordmark\" href=\"../../\"><span aria-hidden=\"true\"></span>math_lab</a>\n    <a href=\"../../#works\">作品一覧</a>\n  </header>\n  <main class=\"wrap ind\">\n      <a class=\"back\" href=\"../../#works\">← ギャラリーに","statuses":[]}
+390 formula {"document":[390,390],"scroll":424,"rows":[],"active":"<body>\n  <header class=\"site-header wrap\">\n    <a class=\"wordmark\" href=\"../../\"><span aria-hidden=\"true\"></span>math_lab</a>\n    <a href=\"../../#works\">作品一覧</a>\n  </header>\n  <main class=\"wrap ind\">\n      <a class=\"back\" href=\"../../#works\">← ギャラリーに","statuses":[]}
+390 boundary {"document":[390,390],"scroll":0,"rows":[],"active":"<button type=\"button\" class=\"qn-quiet\" data-reset=\"\">初めから</button>","statuses":[]}
+320 contrast {"document":[320,320],"scroll":583,"rows":[],"active":"<body>\n  <header class=\"site-header wrap\">\n    <a class=\"wordmark\" href=\"../../\"><span aria-hidden=\"true\"></span>math_lab</a>\n    <a href=\"../../#works\">作品一覧</a>\n  </header>\n  <main class=\"wrap ind\">\n      <a class=\"back\" href=\"../../#works\">← ギャラリーに","statuses":[]}
+320 formula {"document":[320,320],"scroll":583,"rows":[],"active":"<body>\n  <header class=\"site-header wrap\">\n    <a class=\"wordmark\" href=\"../../\"><span aria-hidden=\"true\"></span>math_lab</a>\n    <a href=\"../../#works\">作品一覧</a>\n  </header>\n  <main class=\"wrap ind\">\n      <a class=\"back\" href=\"../../#works\">← ギャラリーに","statuses":[]}
+320 boundary {"document":[320,320],"scroll":154,"rows":[],"active":"<button type=\"button\" class=\"qn-quiet\" data-reset=\"\">初めから</button>","statuses":[]}
