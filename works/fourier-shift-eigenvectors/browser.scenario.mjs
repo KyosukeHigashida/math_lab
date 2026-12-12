@@ -15,7 +15,8 @@ export default async function ({ page, work, width, browserName, checkBackground
   }), points);
   const axis = (locator, key) => locator.locator('.fs-axis-text').filter({ hasText: key });
   const close = (a, b, e = .025) => assert(Math.abs(a-b)<e, a + ' vs ' + b);
-  const until = (attribute, value) => page.waitForSelector('.fs-studio[data-' + attribute + '="' + value + '"]');
+  const until = (attribute, value) => page.waitForFunction(([name, expected]) =>
+    document.querySelector('.fs-studio').getAttribute('data-' + name) === expected, [attribute, value]);
   const button = label => q('button[data-' + label + ']');
   async function drag(svg, coordinates, touch = false) {
     const screenPoints = async () => {
