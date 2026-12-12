@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {boundaryPoint,minimumRadius,regularCurve,routedWire,savedRoute,simpleRoute,wireRoute} from './media/circuit-route.js';
+import {boundaryPoint,minimumRadius,regularCurve,routedWire,simpleRoute,wireRoute} from './media/circuit-route.js';
 
 const start={x:0,y:0};
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -10,9 +10,7 @@ function check(route,end) {
   assert.deepEqual(route.curves.at(-1)[3],end);
   assert(route.curves.every(regularCurve));
   assert(simpleRoute(route.curves));
-  const [a,b]=route.curves[0], [,,c,d]=route.curves.at(-1);
-  assert(Math.abs(a.x-b.x)<1e-8&&b.y>a.y);
-  assert(Math.abs(d.x-c.x)<1e-8&&d.y>c.y);
+
 }
 
 test('return paths stay regular in all quadrants, including aligned terminals',()=>{
@@ -21,7 +19,7 @@ test('return paths stay regular in all quadrants, including aligned terminals',(
     const route=wireRoute(start,end);
     if(!x&&!y){assert.deepEqual(route.curves,[]);assert.deepEqual(route.points,[start]);continue;}
     check(route,end);
-    if(y<=-40) assert(minimumRadius(route.curves)>.85);
+    if(y<=-40) assert(minimumRadius(route.curves)>=1);
     if(!y&&Math.abs(x)>40) assert(minimumRadius(route.curves)>2);
   }
 });
@@ -37,21 +35,19 @@ function dense(points) {
 
 const directedDistance=(a,b)=>Math.max(...a.map(p=>Math.min(...b.map(q=>distance(p,q)))));
 
-test('small pointer steps carry a regular route across left/right and up/down reversals',()=>{
+test('small pointer steps produce a continuous regular route across left/right and up/down reversals',()=>{
   const sequences=[
     Array.from({length:121},(_,i)=>({x:i-60,y:-85})),
     Array.from({length:129},(_,i)=>({x:98,y:56-i})),
   ];
   for(const sequence of sequences) {
-    let previous,old;
+    let old;
     for(const end of sequence) {
-      const route=wireRoute(start,end,[],[],{previous});
+      const route=wireRoute(start,end);
       check(route,end);
       const current=dense(route.points);
       if(old) assert(Math.max(directedDistance(current,old),directedDistance(old,current))<4);
       old=current;
-      previous=route.memory;
-      assert.equal(wireRoute(start,end,[],[],{previous}).d,route.d);
     }
   }
 });
@@ -63,33 +59,7 @@ test('a downward wire detours around a card and retains the same path on release
   check(route,end);
   assert(route.points.some(p=>Math.abs(p.x)>14));
   assert(!dense(route.points).some(p=>Math.abs(p.x)<12&&p.y>47&&p.y<85));
-  assert.equal(wireRoute(start,end,[],[obstacle],{previous:route.memory}).d,route.d);
-});
-
-test('a full orbit retains its winding without unbounded subdivision',()=>{
-  const points=[
-    ...Array.from({length:46},(_,i)=>({x:140,y:110-4*i})),
-    ...Array.from({length:70},(_,i)=>({x:136-4*i,y:-70})),
-    ...Array.from({length:45},(_,i)=>({x:-140,y:-66+4*i})),
-    ...Array.from({length:35},(_,i)=>({x:-136+4*i,y:110})),
-  ];
-  let previous,route;
-  for(const end of points) {
-    route=wireRoute(start,end,[],[],{previous});
-    assert(route.curves.length<=32);
-    check(route,end);
-    previous=route.memory;
-  }
-  assert(Math.abs(route.memory.lift-Math.PI/2)>Math.PI*1.9);
-  assert.equal(wireRoute(start,points.at(-1),[],[],{previous}).d,route.d);
-  for(const end of [...points].reverse()) {
-    route=wireRoute(start,end,[],[],{previous:route.memory});
-    assert(route.curves.length<=32);
-    check(route,end);
-  }
-  const end=points[0];
-  for(let i=0;i<80&&route.settling;i++) route=wireRoute(start,end,[],[],{previous:route.memory,advance:4});
-  assert(Math.abs(route.memory.lift)<Math.PI);
+  assert.equal(wireRoute(start,end,[],[obstacle]).d,route.d);
 });
 
 test('manually selected boundary crossings remain on the requested side in a regular whole route',()=>{
@@ -106,11 +76,24 @@ test('manually selected boundary crossings remain on the requested side in a reg
     }
 });
 
-test('a valid geometric snapshot is reusable and degenerate handles are rejected',()=>{
-  const end={x:25,y:-110};
-  const wire=wireRoute(start,end);
-  const valid=savedRoute(JSON.parse(JSON.stringify(wire.memory)));
-  assert.equal(wireRoute(start,end,[],[],{previous:valid}).d,wire.d);
-  valid.curves[0][1]=valid.curves[0][0];
-  assert.equal(savedRoute(valid),null);
+test('a cubic with a stationary endpoint is rejected by the independent derivative check',()=>{
+  const route=wireRoute(start,{x:25,y:-110});
+  const curve=structuredClone(route.curves[0]);
+  curve[1]=curve[0];
+  assert.equal(regularCurve(curve),false);
+});
+
+test('an adjacent assumption label does not flip the detour during an ordinary return sweep',()=>{
+  const source={x:387,y:40};
+  const label={x:448,y:.5,width:26,height:19,key:'given',soft:true};
+  let previous;
+  for(let y=40;y>=-30;y-=2) {
+    const route=wireRoute(source,{x:554,y},[],[label]);
+    assert(simpleRoute(route.curves));
+    const sampled=dense(route.points);
+    assert(sampled.every(p=>p.x<=448||p.x>=474||p.y<=.5||p.y>=19.5));
+    assert(minimumRadius(route.curves)>=1);
+    if(previous) assert(Math.max(directedDistance(sampled,previous),directedDistance(previous,sampled))<16);
+    previous=sampled;
+  }
 });

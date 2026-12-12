@@ -1,3 +1,7 @@
+import {readFileSync} from 'node:fs';
+import {contactFixture} from './review/geometry-refactor/contact.fixture.mjs';
+import {orbitFixture} from './review/geometry-refactor/orbit.fixture.mjs';
+
 const terminal = id => '[data-terminal="'+id+'"]';
 
 export async function dragWire(page, work, from, to, { offset = 0, onSnap, onLift } = {}) {
@@ -397,4 +401,34 @@ export default async function ({page,work,assert,perform,width}) {
       await page.setViewportSize(viewport);
     }
   }
+
+  if(width===1360) {
+    const url=page.url();
+    const browser=page.context().browser();
+    const viewport=page.viewportSize();
+    const contact=await browser.newPage({viewport,reducedMotion:'reduce'});
+    try {
+      await contact.bringToFront();
+      const fixture=JSON.parse(readFileSync(new URL('./review/geometry-refactor/contact.fixture.json',import.meta.url)));
+      const motion=await contactFixture(contact,url,fixture);
+      assert(Math.abs(motion.held.inside[0]-motion.initial.inside[0]-205)<1,JSON.stringify(motion));
+      assert(motion.held.n3[0]>motion.initial.n3[0]+30);
+      assert.equal(motion.held.n3[0]-motion.initial.n3[0],motion.held.child[0]-motion.initial.child[0]);
+      assert.deepEqual(motion.initial.camera,motion.held.camera);
+      assert.deepEqual(motion.held,motion.after);
+    } finally {
+      await contact.close();
+    }
+    const orbit=await browser.newPage({viewport,reducedMotion:'reduce'});
+    try {
+      await orbit.bringToFront();
+      const reversal=await orbitFixture(orbit,url);
+      assert.equal(reversal.held,reversal.initial);
+      assert.equal(reversal.after,reversal.initial);
+    } finally {
+      await orbit.close();
+    }
+
+  }
+
 }
