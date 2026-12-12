@@ -83,7 +83,7 @@ function pose(s,phase) {
     ${stroke(center,vec,'#aa782f',2.5)}${stroke(center,transported,'#233f49',3.1,'marker-end="url(#cc-tip)"')}
     ${stroke(vec,transported,'#47796c',2,'stroke-dasharray="4 4"')}
     ${handle('plane-a',...choose,'平面の第一の方向を回す','diamond')}
-    ${handle('plane-b',...side,'平面の第二の方向を回す','diamond')}
+    ${n>2?handle('plane-b',...side,'平面の第二の方向を回す','diamond'):''}
     ${handle('vector',...vec,'運ぶ矢印を独立して回す')}
     <text x="34" y="347" class="small">金：Z　墨：輸送による差を拡大</text>
     <text x="34" y="376" class="small">${reference?`この断面 ${signed(selectedK)} · 参照 ${signed(other)}`:`選んだ断面曲率 ${signed(selectedK)}`}</text>
