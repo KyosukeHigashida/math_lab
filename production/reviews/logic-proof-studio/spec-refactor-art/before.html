@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=760, initial-scale=1">
+<title>Proof diagram</title>
+<style>
+  :root {
+    color-scheme: light;
+    background: #fff;
+    font-family: system-ui, sans-serif;
+  }
+  body { margin: 0; }
+  svg { display: block; width: 760px; height: 450px; }
+  text { fill: #262d30; font-size: 17px; }
+  .rule { font-size: 16px; fill: #454d50; }
+  .boundary { fill: none; stroke: #a7afae; stroke-width: 1.15; }
+  .inset { fill: none; stroke: #c4c9c8; stroke-width: 1; stroke-dasharray: 3 5; }
+  .wire { fill: none; stroke: #414b4d; stroke-width: 1.8; stroke-linecap: round; }
+  .stem { fill: none; stroke: #8e9998; stroke-width: 1.2; stroke-linecap: round; }
+  .source { fill: #fff; stroke: #414b4d; stroke-width: 1.8; }
+  .conclusion { fill: #414b4d; stroke: #414b4d; stroke-width: 1.4; }
+  .passage { fill: #fff; stroke: #657170; stroke-width: 1.15; }
+  .passage-thread { fill: none; stroke: #414b4d; stroke-width: 1.35; }
+  .completion { fill: none; stroke: #414b4d; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .grip { fill: none; stroke: #3b6c74; stroke-width: 1; opacity: 0; }
+  [data-frame="1"] .direct-owner.boundary { stroke: #3b6c74; stroke-width: 1.7; }
+  [data-frame="1"] .direct-owner.inset { stroke: #6e9298; stroke-width: 1.2; }
+  [data-frame="1"] .direct-owner text,
+  [data-frame="1"] text.direct-owner { fill: #325e66; font-weight: 600; }
+  [data-frame="1"] .direct-owner .source { stroke: #3b6c74; stroke-width: 2.2; }
+  [data-frame="1"] .direct-owner .conclusion { fill: #3b6c74; stroke: #3b6c74; }
+  [data-frame="1"] .grip { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+<svg id="diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 450"
+     role="img" aria-labelledby="diagram-title diagram-description" data-frame="0">
+  <title id="diagram-title">Nested implication proof</title>
+  <desc id="diagram-description">An outer A assumption is brought through two scope boundaries to prove the inner A conclusion. The inner A assumption and the parent B assumption are discharged unused. The inner implication returns upward to the parent conclusion. The parent implication reaches the outer goal.</desc>
+
+  <g id="parent-scope">
+    <rect class="boundary" x="72" y="100" width="616" height="250" rx="4"/>
+    <rect class="inset" x="83" y="111" width="594" height="228" rx="2"/>
+    <text class="rule" x="92" y="132">→I</text>
+  </g>
+  <g id="inner-scope">
+    <rect class="boundary direct-owner" x="167" y="147" width="350" height="163" rx="4"/>
+    <rect class="inset direct-owner" x="178" y="158" width="328" height="141" rx="2"/>
+    <text class="rule direct-owner" x="188" y="180">→I</text>
+  </g>
+
+  <g id="dependencies">
+    <path id="import" class="wire" d="M275 51 C275 149 326 169 326 267"/>
+    <path id="return" class="wire" d="M445 310 C445 327 457 331 477 331 H510 C535 331 548 317 548 292 V183 C548 158 559 147 577 147 C597 147 606 162 606 203"/>
+    <path class="wire" d="M382 350 C382 369 382 386 382 405"/>
+  </g>
+
+  <g id="crossings">
+    <circle id="parent-passage" class="passage" cx="289" cy="100" r="4"/>
+    <path id="parent-thread" class="passage-thread"/>
+    <circle id="inner-passage" class="passage" cx="299" cy="147" r="4"/>
+    <path id="inner-thread" class="passage-thread"/>
+  </g>
+
+  <g id="outer-assumption" aria-label="Outer assumption A">
+    <text x="275" y="31" text-anchor="middle">A</text>
+    <circle class="source" cx="275" cy="51" r="8"/>
+  </g>
+
+  <g id="compound-assumption" aria-label="Unused outside assumption A and B or C">
+    <text x="563" y="31" text-anchor="middle">A ∧ (B ∨ C)</text>
+    <path class="wire" d="M563 59 V80"/>
+    <path class="stem" d="M557 80 H569"/>
+    <circle class="source" cx="563" cy="51" r="8"/>
+  </g>
+
+  <g id="parent-assumption" aria-label="Parent assumption B">
+    <text x="115" y="161" text-anchor="middle">B</text>
+    <path class="wire" d="M115 188 V209"/>
+    <path class="stem" d="M109 209 H121"/>
+    <circle class="source" cx="115" cy="180" r="8"/>
+  </g>
+
+  <g id="inner-assumption" class="direct-owner" aria-label="Inner assumption A">
+    <text x="245" y="182" text-anchor="middle">A</text>
+    <path class="wire" d="M245 209 V230"/>
+    <path class="stem" d="M239 230 H251"/>
+    <circle class="source" cx="245" cy="201" r="8"/>
+  </g>
+
+  <g id="inner-conclusion" class="direct-owner" transform="translate(326 267)" aria-label="Inner conclusion A">
+    <rect class="grip" x="11" y="-13" width="25" height="26" rx="4"/>
+    <path class="conclusion" d="M0 -8 L8 0 L0 8 L-8 0 Z"/>
+    <text x="17" y="6">A</text>
+  </g>
+
+  <g id="inner-output" aria-label="Inner implication output A implies A">
+    <path class="stem" d="M445 291 V302"/>
+    <circle class="source" cx="445" cy="310" r="8"/>
+    <text x="413" y="290" text-anchor="end">A → A</text>
+  </g>
+
+  <g id="parent-conclusion" aria-label="Parent conclusion A implies A">
+    <path class="conclusion" d="M606 195 L614 203 L606 211 L598 203 Z"/>
+    <text x="622" y="209">A → A</text>
+  </g>
+
+  <g id="parent-output" aria-label="Parent implication output B implies A implies A">
+    <path class="stem" d="M382 332 V342"/>
+    <circle class="source" cx="382" cy="350" r="8"/>
+    <text x="399" y="357">B → (A → A)</text>
+  </g>
+
+  <g id="outer-goal" aria-label="Proved outer goal B implies A implies A">
+    <path class="conclusion" d="M382 397 L390 405 L382 413 L374 405 Z"/>
+    <text x="399" y="411">B → (A → A)</text>
+    <path class="completion" d="M515 405 L519 409 L526 401"/>
+  </g>
+</svg>
+<script>
+  const diagram = document.querySelector('#diagram');
+  const candidate = new URLSearchParams(location.search).get('frame');
+  const frame = ['0', '1', '2'].includes(candidate) ? Number(candidate) : 0;
+  const innerConclusionX = 326 + 40 * frame;
+  diagram.dataset.frame = String(frame);
+  const conclusion = document.querySelector('#inner-conclusion');
+  conclusion.setAttribute('transform', `translate(${innerConclusionX} 267)`);
+
+  const importedWire = document.querySelector('#import');
+  importedWire.setAttribute('d', `M275 51 C275 149 ${innerConclusionX} 169 ${innerConclusionX} 267`);
+
+  for (const [crossing, boundaryY] of [['parent', 100], ['inner', 147]]) {
+    let start = 0;
+    let end = importedWire.getTotalLength();
+    for (let step = 0; step < 20; step += 1) {
+      const midpoint = (start + end) / 2;
+      if (importedWire.getPointAtLength(midpoint).y < boundaryY) start = midpoint;
+      else end = midpoint;
+    }
+    const distance = (start + end) / 2;
+    const atBoundary = importedWire.getPointAtLength(distance);
+    document.querySelector(`#${crossing}-passage`).setAttribute('cx', atBoundary.x);
+    const before = importedWire.getPointAtLength(distance - 4);
+    const after = importedWire.getPointAtLength(distance + 4);
+    document.querySelector(`#${crossing}-thread`).setAttribute('d',
+      `M${before.x} ${before.y} L${after.x} ${after.y}`);
+  }
+</script>
+</html>
