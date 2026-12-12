@@ -2,10 +2,11 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {addNode,circuit,editCircuit,goal,input,output,wireAcross} from './media/circuit.js';
 import {resolveScene,rigidMembers,sceneConflicts,sweepScene} from './media/circuit-contact.js';
+import {geometrySnapshot} from './media/circuit-geometry-state.js';
 import {restoreWorkspace} from './media/circuit-editor.js';
 import {layoutCircuit,placeCircuit} from './media/circuit-layout.js';
 import {boundaryPoint,boundaryPosition,routedWire} from './media/circuit-route.js';
-import {bottom,migrateScene,placeScene,resizedPlace,right,sceneFromLegacy,translatedPlace} from './media/circuit-scene.js';
+import {bottom,placeScene,resizedPlace,right,sceneFromLegacy,translatedPlace} from './media/circuit-scene.js';
 
 const natural=state=>layoutCircuit(state,()=>({width:32,height:19}),600);
 const scene=(state,places={})=>placeScene(state,natural(state),places);
@@ -95,7 +96,7 @@ test('migration resolves a pre-existing overlap between case branches once',()=>
   const layout=natural(state);
   const old=placeCircuit(state,layout,{n3:{x:-100,y:112}});
   const world=sceneFromLegacy(old);
-  const migrated=migrateScene(state,layout,old);
+  const migrated=geometrySnapshot(state,layout,{n3:{x:-100,y:112}},[],undefined,true).scene;
   assert.equal(migrated.branchCollision,false);
   assert.equal(migrated.positions.n2.x,world.n2.x);
   assert(migrated.positions.n3.x>world.n3.x);

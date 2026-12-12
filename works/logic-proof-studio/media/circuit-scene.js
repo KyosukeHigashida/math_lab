@@ -1,4 +1,4 @@
-import { ground, goal, input, output } from './circuit.js';
+import { ground, goal, input } from './circuit.js';
 import { terminalLabel } from './circuit-layout.js';
 
 const padding = 14;
@@ -25,10 +25,17 @@ export function terminalBox(point,label,port) {
 
 // All placements are in world coordinates. Only the first placement of an
 // object uses the natural layout. A room's boundary is never its origin.
+const topology=new WeakMap();
 export function placeScene({board,available}, natural, places) {
   const positions={}, coordinates=new Map(), labels=new Map(), scopes=new Map(), nodes=[];
-  const byScope=Map.groupBy(natural.nodes,n=>n.scope);
-  const roomPorts=Map.groupBy([...natural.coordinates],([id])=>available.get(id).scope);
+  if(!topology.has(natural)) {
+    const byScope=Map.groupBy(natural.nodes,n=>n.scope);
+    const roomPorts=Map.groupBy([...natural.coordinates],([id])=>available.get(id).scope);
+    const byNode=Map.groupBy([...natural.coordinates].filter(([key])=>available.get(key).node&&
+      !board.scopes[key]&&!available.get(key).binder),([key])=>available.get(key).node);
+    topology.set(natural,{byScope,roomPorts,byNode});
+  }
+  const {byScope,roomPorts,byNode}=topology.get(natural);
   const branchConflicts=new Map();
 
   function placePort(id, seed, dx, dy) {
@@ -49,13 +56,18 @@ export function placeScene({board,available}, natural, places) {
       const port=available.get(key);
       return terminalBox(p,terminalLabel(p,port,key===goal||Boolean(board.scopes[key])),port);
     };
-    const occupied=local.filter(n=>places[n.id]&&!places[n.id].draft).map(n=>{
-      const p=places[n.id];
-      return p.frame??nodeBox({...n,...p,frame:null});
-    });
-    for(const [key,p] of entries) {
-      const saved=places[key];
-      if(saved || available.get(key).binder || key===goal) occupied.push(portFootprint(key,saved?{...p,...saved}:shift(p,dx,dy)));
+    const occupied=[];
+    if(local.some(n=>!places[n.id]||places[n.id].draft)) {
+      for(const node of local) {
+        const saved=places[node.id];
+        if(saved&&!saved.draft) occupied.push(saved.frame??nodeBox({...node,...saved,frame:null}));
+      }
+      for(const [key,p] of entries) {
+        const saved=places[key];
+        if(saved||available.get(key).binder||key===goal) {
+          occupied.push(portFootprint(key,saved?{...p,...saved}:shift(p,dx,dy)));
+        }
+      }
     }
     let content=null;
     const include=rect=>{content=union(content,rect);};
@@ -66,10 +78,10 @@ export function placeScene({board,available}, natural, places) {
     }
     for (const seed of local) {
       const saved=places[seed.id];
-      const portIDs=entries.filter(([key])=>available.get(key).node===seed.id && !board.scopes[key] && !available.get(key).binder);
-      const footprint=portIDs.reduce((box,[key,p])=>union(box,portFootprint(key,p)),nodeBox(seed));
+      const portIDs=byNode.get(seed.id)??[];
       let x=saved?.x??seed.x+dx, y=saved?.y??seed.y+dy;
       if (!saved || saved.draft) {
+        const footprint=portIDs.reduce((box,[key,p])=>union(box,portFootprint(key,p)),nodeBox(seed));
         const preferred={x,y};
         const test=()=>occupied.some(box=>overlaps(inflate(shift(footprint,x-seed.x,y-seed.y),14),box));
         const owner=board.blocks[board.scopes[id].owner];
@@ -145,29 +157,4 @@ export function resizedPlace(place, minimum, sides, dx, dy) {
   const e=sides.includes('e')?Math.max(right(minimum),right(frame)+dx):right(frame);
   const s=sides.includes('s')?Math.max(bottom(minimum),bottom(frame)+dy):bottom(frame);
   return {...place,frame:{x,y,width:e-x,height:s-y}};
-}
-
-// A fifth-edition save can already contain intersecting case branches. At
-// first load only, separate the right subtree by the existing overlap.
-export function migrateScene(state, natural, legacy) {
-  let scene=placeScene(state,natural,sceneFromLegacy(legacy));
-  const {board,available}=state;
-  const inside=(scope,room)=>{
-    for(let id=scope;id;id=board.scopes[id].parent) if(id===room) return true;
-    return false;
-  };
-  for(const [owner] of scene.branchConflicts) {
-    const distance=scene.branchConflicts.get(owner);
-    if(!distance) continue;
-    const branch=input(owner,2);
-    const positions={...scene.positions};
-    for(const [id,place] of Object.entries(positions)) {
-      const scope=board.blocks[id]?.scope??available.get(id)?.scope;
-      if(inside(scope,branch)) positions[id]=translatedPlace(place,distance,0);
-    }
-    const place=positions[owner];
-    positions[owner]={...place,rooms:{...place.rooms,[branch]:shift(place.rooms[branch],distance,0)}};
-    scene=placeScene(state,natural,positions);
-  }
-  return scene;
 }

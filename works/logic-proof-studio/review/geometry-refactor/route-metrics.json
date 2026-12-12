@@ -1,0 +1,71 @@
+{
+  "published-leg": {
+    "320": {
+      "frames": 188,
+      "maxArcCorrespondencePx": 14.035,
+      "minRadiusPx": 0.581,
+      "selfIntersectionsDetected": 0,
+      "cameraMoves": 0
+    },
+    "390": {
+      "frames": 220,
+      "maxArcCorrespondencePx": 14.509,
+      "minRadiusPx": 1.889,
+      "selfIntersectionsDetected": 0,
+      "cameraMoves": 0
+    },
+    "1360": {
+      "frames": 308,
+      "maxArcCorrespondencePx": 7.952,
+      "minRadiusPx": 2.376,
+      "selfIntersectionsDetected": 0,
+      "cameraMoves": 0
+    }
+  },
+  "candidate-leg": {
+    "320": {
+      "frames": 188,
+      "maxArcCorrespondencePx": 57.682,
+      "minRadiusPx": 2.738,
+      "selfIntersectionsDetected": 0,
+      "cameraMoves": 0
+    },
+    "390": {
+      "frames": 220,
+      "maxArcCorrespondencePx": 53.331,
+      "minRadiusPx": 10.16,
+      "selfIntersectionsDetected": 0,
+      "cameraMoves": 0
+    },
+    "1360": {
+      "frames": 308,
+      "maxArcCorrespondencePx": 47.424,
+      "minRadiusPx": 2.95,
+      "selfIntersectionsDetected": 0,
+      "cameraMoves": 0
+    }
+  },
+  "candidate2-leg": {
+    "320": {
+      "frames": 188,
+      "maxArcCorrespondencePx": 8.0,
+      "minRadiusPx": 18.185,
+      "selfIntersectionsDetected": 0,
+      "cameraMoves": 0
+    },
+    "390": {
+      "frames": 220,
+      "maxArcCorrespondencePx": 8.0,
+      "minRadiusPx": 23.128,
+      "selfIntersectionsDetected": 0,
+      "cameraMoves": 0
+    },
+    "1360": {
+      "frames": 308,
+      "maxArcCorrespondencePx": 7.952,
+      "minRadiusPx": 11.998,
+      "selfIntersectionsDetected": 0,
+      "cameraMoves": 0
+    }
+  }
+}

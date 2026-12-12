@@ -29,6 +29,7 @@ export function diagramImage(board,geometry,scale) {
   background.setAttribute('fill','#f5f4ee');
   result.append(background);
   for(const element of board.querySelector('.sd-ink').children) {
+    if(element.hasAttribute('data-route-trail')) continue;
     const copy=element.cloneNode(true);
     for(const grip of copy.querySelectorAll('.sd-crossing-grip')) grip.remove();
     for(const name of ['data-source','data-edge','data-wire','tabindex','role','aria-label','data-move-box','data-inspect','data-new','data-discard']) copy.removeAttribute(name);

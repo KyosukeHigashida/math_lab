@@ -1,24 +1,26 @@
 import { tapSequence, wireAt } from './circuit-tap.js';
-import { boundaryPosition, routedWire, savedRoute, wireRoute } from './circuit-route.js';
+import { boundaryPosition, routedWire, wireStroke } from './circuit-route.js';
 import { format, parse, tasks } from '../model.js';
 import { concrete, detachPin, expressionPiece, placeExpression, signature, specifiedSlots, substitute } from './connection.js';
 import { escape, formula, names } from './pieces.js';
 import { addNode, editCircuit, goal, ground, input, output, proofResult, ruleChoices, wireAcross } from './circuit.js';
-import { layoutCircuit, placeCircuit } from './circuit-layout.js';
 import { discard, duplicateNodes, lessons, restoreWorkspace, selectionContents, selectionRoots, starterCircuit } from './circuit-editor.js';
-import { bottom, migrateScene, placeScene } from './circuit-scene.js';
-import { resolveScene, rigidMembers, sweepScene } from './circuit-contact.js';
+import { bottom } from './circuit-scene.js';
+import { rigidMembers, sweepScene } from './circuit-contact.js';
 import { diagramImage, downloadDiagram } from './circuit-image.js';
 import { visibleBounds } from './proximity.js';
 
-const cameraOrigin=3200000;
+import { geometrySnapshot, measureLayout, workspaceHistory } from './circuit-geometry-state.js';
+
+import { routeMotion } from './circuit-route-motion.js';
+import { circuitCamera } from './circuit-camera.js';
 const portSelector = '[data-terminal]';
 const mathLabel = tex => `<span data-tex="${escape(tex)}"></span>`;
 const point = element => {
   const box = element.getBoundingClientRect();
   return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 };
-const line=(a,b)=>wireRoute(a,b).d;
+const line=wireStroke;
 const glyphButton = (name, glyph, action) => `<button type="button" data-command="${action}" aria-label="${name}" title="${name}" data-control="quiet">${glyph}</button>`;
 const stock = ['A','B','C','D','P','Q','R','⊤','⊥'].map(atom => 'atom:'+atom)
   .concat(['and','or','arrow','not'].map(op => 'frame:'+op));
@@ -48,27 +50,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   let drag;
   let ignoreClick = false;
-  let history = [];
-  let cursor = 0;
-  let scale = 1;
+  const history=workspaceHistory();
+  let editRequest=0;
   let previousComplete = false;
   let inspected = '';
   let hovered = '';
   let hoveredPort = '';
   let selectedLabel = '';
-  const routes=new Map(), wireHits=new Map();
-  const validGate=(id,model)=>{
-    const [kind,target,scope]=id.split('|');
-    return kind==='gate' && Boolean(model.edges[target] && model.scopes[scope]);
-  };
+  const wireHits=new Map();
   let naturalPlan;
-  let routeTimer=0;
-  let quietRouteFrames=0;
   let newConnection;
   let initialFocus;
   let blankLocation;
   let showRules = false;
-  const state = () => history[cursor];
+  const state=history.current;
   const notice = message => {
     const text=message || (state()?.board.task==='8'?'否定は含意で作ります。⊥を目指してみましょう。':'');
     if (text!==status.textContent) status.textContent=text;
@@ -105,13 +100,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const editor = find('.sd-editor');
   const board = find('.sd-board');
   const viewport = find('.sd-viewport');
+  const camera=circuitCamera(board,viewport);
   let initialWidth=viewport.clientWidth-2, initialHeight=Math.max(360,viewport.clientHeight-2);
   const resetCamera = ()=>{
     initialWidth=viewport.clientWidth-2;
     initialHeight=Math.max(360,viewport.clientHeight-2);
-    scale=1;
-    paintCamera();
-    viewport.scrollTo(cameraOrigin,cameraOrigin);
+    camera.reset();
   };
   const menu = find('.sd-menu');
   const tray = find('.sd-expressions');
@@ -127,16 +121,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const first=editCircuit(starterCircuit(example,classical),draft=>{
       for(const rule of lessons[example]?.rules??(example==='intro'?['andI']:[])) addNode(draft,rule);
     });
-    routes.clear();
-    history = [{ ...first, places: {} }];
-    cursor = 0;
     fit = false;
     resetCamera();
     previousComplete = false;
     formulaOpen = false;
     clearSelection();
     notice('');
-    return render();
+    return openEntry(first,{});
   }
 
   function clearSelection() {
@@ -156,67 +147,66 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function saveWorkspace() {
     try {
-      const {board,places,geometryRepair,wireGeometry}=state();
+      const {board,geometry:{places,repaired}}=state();
       const active=board.task+'/'+Number(board.classical);
-      workspaces[active]={version:2,board,places,...(geometryRepair?.length?{geometryRepair}:{}),
-        ...(wireGeometry&&Object.keys(wireGeometry).length?{wireGeometry}:{})};
+      workspaces[active]={version:2,board,places,...(repaired.length?{geometryRepair:repaired}:{})};
       localStorage.setItem(storageKey,JSON.stringify({version:2,active,workspaces}));
     } catch {
       // Local storage can be disabled or full; the live workspace remains usable.
     }
   }
 
-  function readWorkspace(data) {
-    const restored=restoreWorkspace(data);
-    restored.wireGeometry=Object.fromEntries(Object.keys(restored.board.edges).slice(0,300).flatMap(id=>{
-      const route=savedRoute(data.wireGeometry?.[id]);
-      return route?[[id,route]]:[];
-    }));
-    return restored;
-  }
-
-  function openWorkspace(example,classical) {
+  async function openWorkspace(example,classical) {
     const recent=workspaces[example+'/'+Number(classical)];
     if(!recent) return reset(example,classical);
     try {
-      const restored=readWorkspace(recent);
-      history=[restored];
-      cursor=0;
-      restoreRoutes(restored);
+      const {places,geometryRepair,legacyPlaces,...restored}=restoreWorkspace(recent);
       clearSelection();
       formulaOpen=false;
       fit=false;
       resetCamera();
       previousComplete=false;
       notice('');
-      return render();
+      return await openEntry(restored,places,geometryRepair,legacyPlaces);
     } catch {
       return reset(example,classical);
     }
   }
 
   function positionSnapshot() {
-    return {...state().places};
+    return {...state().geometry.places};
   }
 
-  function restoreRoutes(snapshot) {
-    routes.clear();
-    for(const [id,route] of Object.entries(snapshot.wireGeometry??{})) routes.set(id,route);
+  async function openEntry(model,places,repaired=[],legacy=false) {
+    const request=++editRequest;
+    await measure(model);
+    if(request!==editRequest||controller.signal.aborted) return;
+    const entry=makeEntry(model,places,repaired,undefined,legacy);
+    if(!entry) { notice('保存した配置を確定できませんでした。');return; }
+    history.reset(entry);
+    notice('');
+    saveWorkspace();
+    return render();
   }
 
-  function occupiedRoutes(model) {
-    return Object.fromEntries([...routes].filter(([id,route])=>model.edges[id]&&route.curves.length).slice(0,300));
-  }
-
-  function commit(next, places = positionSnapshot(), keepNodes = []) {
+  async function commit(next, places = positionSnapshot(), keepNodes = [], accepted) {
     gestures.clear();
-    places=Object.fromEntries(Object.entries(places).filter(([id])=>next.board.blocks[id] || (next.available.has(id) && !id.includes('|')) || validGate(id,next.board)));
-    const geometryRepair=state().geometryRepair;
-    history.splice(++cursor,history.length,{...next,places,geometryRepair,wireGeometry:occupiedRoutes(next.board)});
+    const previous=state(), request=++editRequest;
+    if(next!==previous) await measure(next);
+    if(request!==editRequest||controller.signal.aborted) return;
+    const entry=makeEntry(next,places,previous.geometry.repaired,accepted);
+    if(!entry) {
+      newConnection=undefined;
+      notice('配置を確定できませんでした。');
+      void render();
+      return;
+    }
+    history.append(entry);
     clearSelection();
     selectedNodes=new Set(keepNodes);
     selectedNode=selectedNodes.size===1?[...selectedNodes][0]:'';
     notice('');
+    saveWorkspace();
     void render();
   }
 
@@ -261,6 +251,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   ink.classList.add('sd-ink');
   ink.setAttribute('role','group');
   ink.setAttribute('aria-label','紐と境界');
+  const motion=routeMotion(ink);
   const gateInk=ink.appendChild(document.createElementNS(ns,'g'));
   const parts = new Map(), lines = new Map();
   let plan;
@@ -336,14 +327,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return ancestry;
   }
 
-  function paint(types, proofs, connection, complete, advance=0) {
+  function paint(types, proofs, connection, complete) {
     const current = state();
     const { board:model, available, bindings } = current;
     const { width,height,bounds,coordinates,nodes,scopes,labels } = plan;
-    clearTimeout(routeTimer);
-    let routeMoving=false;
-    const tracks=[];
-    const liveRoutes=new Set();
     wireHits.clear();
     const live = new Set(), strokes = new Set();
     const draw = (id,markup) => update(ink,lines,id,markup,strokes);
@@ -385,17 +372,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
           const box=scopes.get(room);
           draw(room+'region',`<rect class="sd-region" data-room="${room}" x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}"/>`);
           const end=coordinates.get(room), out=coordinates.get(output(id));
-          draw(room+'out',`<path class="sd-gate" d="${wireRoute({x:end.x,y:end.y+27},out).d}"/>`);
+          draw(room+'out',`<path class="sd-gate" d="${wireStroke({x:end.x,y:end.y+27},out)}"/>`);
           if (rooms.length===2) {
             const original=coordinates.get(input(id,0));
-            draw(room+'case',`<path class="sd-gate" d="${wireRoute(original,{x:box.x+box.width/2,y:box.y+7}).d}"/>`);
+            draw(room+'case',`<path class="sd-gate" d="${wireStroke(original,{x:box.x+box.width/2,y:box.y+7})}"/>`);
           }
         }
       }
       const position=node.handle??{x,y};
       place(id,`<button type="button" class="sd-node ${frame?'sd-box-handle':''}" data-node="${id}" data-rule="${node.rule}"
         data-content="${node.rule}" data-owner="${id}" aria-label="${names[node.rule][1]}" style="left:${position.x}px;top:${position.y}px;${frame?'':'width:'+node.boxWidth+'px'}">${mathLabel(names[node.rule][0])}</button>`);
-      const stem=(terminal,anchor)=>wireRoute(anchor,terminal).d;
+      const stem=(terminal,anchor)=>wireStroke(anchor,terminal);
       const out=coordinates.get(output(id));
       const outAnchor=frame?{x:Math.max(frame.x+10,Math.min(frame.x+frame.width-10,out.x)),y:bottom(frame)}:{x,y:y+20};
       draw(id+'stem',`<path class="sd-stem" data-owner="${id}" d="${stem(out,outAnchor)}"/>`);
@@ -420,23 +407,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         aria-label="共有される紐" d="M${p.x} ${p.y} V${end.y}"/>`);
       draw('branch'+source,`<circle class="sd-branch" data-source="${escape(source)}" cx="${end.x}" cy="${end.y}" r="4.5"/>`);
     }
-    const labelObstacles=[...labels.values()];
+    const labelObstacles=[...labels].map(([id,box])=>({...box,id,key:'label-'+id,soft:true}));
+    const boxes=nodes.map(node=>({...node.frame??{x:node.x-node.boxWidth/2,y:node.y-19,width:node.boxWidth,height:38},key:node.id}));
+    const symbols=nodes.filter(node=>node.frame).map(node=>({x:node.handle.x-23,y:node.handle.y-12,width:46,height:24,key:'symbol-'+node.id}));
     for (const edge of edgeList) {
       const start=coordinates.get(edge.from);
       const p=branches.get(edge.from)??start;
       const end=coordinates.get(edge.to);
-      const obstacles=nodes.map(node=>node.frame??{x:node.x-node.boxWidth/2,y:node.y-19,width:node.boxWidth,height:38})
-        .filter(rect=>![p,end].some(q=>q.x>=rect.x-18 && q.x<=rect.x+rect.width+18 && q.y>=rect.y-18 && q.y<=rect.y+rect.height+18));
-      const symbols=nodes.filter(node=>node.frame).map(node=>({x:node.handle.x-23,y:node.handle.y-12,width:46,height:24}));
+      const obstacles=boxes.filter(rect=>![p,end].some(q=>q.x>=rect.x-18 && q.x<=rect.x+rect.width+18 && q.y>=rect.y-18 && q.y<=rect.y+rect.height+18));
       const keys=edge.passage.map(room=>'gate|'+edge.to+'|'+room);
-      const placements=drag?.kind==='crossing'&&drag.active?drag.preview:current.places;
-      const route=routedWire(p,end,edge.passage.map(room=>scopes.get(room)),keys.map(key=>placements[key]),[...obstacles,...labelObstacles,...symbols],{
-        previous:routes.get(edge.to),neighbors:tracks.filter(track=>track.source!==edge.from).map(track=>track.points),advance
-      });
-      routes.set(edge.to,route.memory);
-      liveRoutes.add(edge.to);
-      routeMoving ||= route.settling;
-      tracks.push({source:edge.from,points:route.points});
+      const placements=drag?.kind==='crossing'&&drag.active?drag.preview:current.geometry.places;
+      const labelsAlong=labelObstacles.filter(label=>label.id!==edge.from&&label.id!==edge.to);
+      const route=routedWire(p,end,edge.passage.map(room=>scopes.get(room)),keys.map(key=>placements[key]),
+        [...obstacles,...labelsAlong,...symbols]);
       wireHits.set(edge.to,{key:edge.to,source:edge.from,targets:[edge.to],points:route.points});
       route.crossings.forEach(crossing=>{
         const room=edge.passage[crossing.index];
@@ -451,7 +434,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       draw('wire'+edge.to,`<path class="sd-wire" data-edge="${escape(edge.to)}" data-wire="${escape(edge.to)}" tabindex="0" role="button" aria-label="接続された紐" data-source="${escape(edge.from)}"
         data-crossings="${route.crossings.length}" data-route="${relevant.has(edge.to)}" data-verified="${proven}"
         data-new="${edge.to===connection}" d="${route.d}"/>`);
+      motion.display(edge.to,lines.get('wire'+edge.to).element,route,p,end,Boolean(drag?.active));
     }
+    motion.prune(new Set(edgeList.map(edge=>edge.to)));
     for (const [id,p] of coordinates) {
       const port=available.get(id);
       const reference=Boolean(port.binder);
@@ -486,9 +471,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     sweep(parts,live);
     sweep(lines,strokes);
-    board.style.width=Math.max(width,viewport.clientWidth/scale)+'px';
-    board.style.height=Math.max(height,viewport.clientHeight/scale)+'px';
-    paintCamera();
+    board.style.width=Math.max(width,viewport.clientWidth/camera.scale)+'px';
+    board.style.height=Math.max(height,viewport.clientHeight/camera.scale)+'px';
+    camera.paint();
     board.dataset.originX='0';
     board.dataset.originY='0';
     Object.assign(ink.style,{left:bounds.x+'px',top:bounds.y+'px'});
@@ -497,49 +482,30 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     ink.setAttribute('height',height);
     board.dataset.solved=String(complete);
     selectionMarks();
-    for(const key of routes.keys()) if(!liveRoutes.has(key)) routes.delete(key);
-    if(routeMoving&&drag?.active&&quietRouteFrames<48&&!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      routeTimer=setTimeout(()=>{
-        if(!drag?.active||controller.signal.aborted) return;
-        quietRouteFrames++;
-        paint(types,proofs,connection,complete,4);
-      },advance?16:110);
-    }
   }
 
-  function makePlan(current,places=current.places) {
-    const natural=layoutCircuit(current,port=>measured.get(notation(port,current.bindings))??{width:32,height:18},
-      initialWidth,initialHeight,rule=>measured.get('rule:'+rule)??{width:28,height:18});
-    const raw=current.legacyPlaces?migrateScene(current,natural,placeCircuit(current,natural,places)):placeScene(current,natural,places);
-    return {natural,...resolveScene(current,natural,raw)};
+  function makeEntry(current,places,repaired=[],accepted,legacy=false) {
+    const natural=accepted?naturalPlan:measureLayout(current,{
+      port:port=>measured.get(notation(port,current.bindings))??{width:32,height:18},
+      rule:rule=>measured.get('rule:'+rule)??{width:28,height:18},
+    },initialWidth,initialHeight);
+    const geometry=geometrySnapshot(current,natural,places,repaired,accepted,legacy);
+    return geometry?{...current,geometry,natural}:null;
   }
 
   async function render() {
     const current=state();
+    if(!current) return;
     const ticket=++run;
     const connection=newConnection;
     newConnection=undefined;
-    const preceding=connection && history[cursor-1];
-    await measure(current);
-    if (ticket!==run || controller.signal.aborted) return;
-    const resolved=makePlan(current);
-    if(resolved.unresolved) {
-      notice('配置を確定できませんでした。');
-      if(plan) return;
-    }
-    plan=resolved.scene;
-    naturalPlan=resolved.natural;
-    if(resolved.moved.length) current.geometryRepair=[...new Set([...(current.geometryRepair??[]),...resolved.moved])].slice(0,160);
-    if(current.geometryRepair?.length) board.dataset.repairedGeometry=current.geometryRepair.join(',');
+    const preceding=connection && history.previous();
+    plan=current.geometry.scene;
+    naturalPlan=current.natural;
+    if(current.geometry.repaired.length) board.dataset.repairedGeometry=current.geometry.repaired.join(',');
     else delete board.dataset.repairedGeometry;
-    current.places={...Object.fromEntries(Object.entries(current.places).filter(([key])=>validGate(key,current.board))),...plan.positions};
-    if(current.legacyPlaces) {
-      current.places=plan.positions;
-      delete current.legacyPlaces;
-    }
     if(fit) {
-      scale=Math.min(1,viewport.clientWidth/plan.width,viewport.clientHeight/plan.height);
-      viewport.scrollTo(cameraOrigin+plan.bounds.x*scale,cameraOrigin+plan.bounds.y*scale);
+      camera.fit(plan.bounds);
       fit=false;
     }
     const result=proofResult(current,goal);
@@ -566,8 +532,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (ticket!==run) return;
     await phase(current,current,complete,'settled');
     if (ticket!==run) return;
-    current.wireGeometry=occupiedRoutes(current.board);
-    saveWorkspace();
     if (result.kind==='limit') notice('検証上限に達しました。');
     if (complete && !previousComplete) {
       if(current.board.task==='intro' && guide==='ready') {
@@ -585,8 +549,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     renderMenu();
     renderTray();
     root.dataset.revision=String(ticket);
-    find('[data-command=undo]').disabled=cursor===0;
-    find('[data-command=redo]').disabled=cursor===history.length-1;
+    find('[data-command=undo]').disabled=history.atStart();
+    find('[data-command=redo]').disabled=history.atEnd();
     find('[data-command=image]').disabled=!complete;
   }
 
@@ -623,8 +587,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const rect = anchor?.getBoundingClientRect();
     if (anchor && !visibleBounds(anchor)) { menu.style.visibility='hidden'; return; }
     menu.style.visibility='';
-    const x = rect ? (rect.left+rect.right)/2 : board.getBoundingClientRect().left+((blankLocation?.x ?? 24)+plan.origin.x)*scale;
-    const y = rect ? (rect.top+rect.bottom)/2 : board.getBoundingClientRect().top+((blankLocation?.y ?? 35)+plan.origin.y)*scale;
+    const x = rect ? (rect.left+rect.right)/2 : board.getBoundingClientRect().left+((blankLocation?.x ?? 24)+plan.origin.x)*camera.scale;
+    const y = rect ? (rect.top+rect.bottom)/2 : board.getBoundingClientRect().top+((blankLocation?.y ?? 35)+plan.origin.y)*camera.scale;
     const w=menu.offsetWidth,h=menu.offsetHeight;
     const frame=selectedNode && lines.get(selectedNode+'frame')?.element.getBoundingClientRect();
     if(frame) {
@@ -753,15 +717,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if(!button || menu.hidden) { stencil.hidden=true; return; }
     try {
       const {next,places}=ruleDraft(button.dataset.add,Number(button.dataset.index),blankLocation);
-      const geometry=makePlan(next,places).scene;
+      const geometry=makeEntry(next,places)?.geometry.scene;
+      if(!geometry) return;
       const node=geometry.nodes.find(item=>item.id===next.value.id);
       const visible=viewport.getBoundingClientRect();
       const boardBox=board.getBoundingClientRect();
       const part=node.frame??{x:node.x-node.boxWidth/2,y:node.y-20,width:node.boxWidth,height:40};
-      const x=boardBox.left+(part.x-geometry.origin.x+plan.origin.x)*scale;
-      const y=boardBox.top+(part.y-geometry.origin.y+plan.origin.y)*scale;
+      const x=boardBox.left+(part.x-geometry.origin.x+plan.origin.x)*camera.scale;
+      const y=boardBox.top+(part.y-geometry.origin.y+plan.origin.y)*camera.scale;
       const l=Math.max(visible.left,x),t=Math.max(visible.top,y);
-      const w=Math.min(visible.right,x+part.width*scale)-l,h=Math.min(visible.bottom,y+part.height*scale)-t;
+      const w=Math.min(visible.right,x+part.width*camera.scale)-l,h=Math.min(visible.bottom,y+part.height*camera.scale)-t;
       stencil.hidden=w<8||h<8;
       const rule=button.dataset.add;
       if(stencil.dataset.rule!==rule) {
@@ -796,24 +761,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return x>=rect.left && x<=rect.right && y>=rect.top && y<=rect.bottom;
   }
 
-  function paintCamera() {
-    board.style.transform=`translate(${cameraOrigin}px,${cameraOrigin}px) scale(${scale})`;
-    board.style.setProperty('--sd-zoom',scale);
-  }
-
-  function world(x,y) {
-    const box=board.getBoundingClientRect();
-    return {x:(x-box.left)/scale-plan.origin.x,y:(y-box.top)/scale-plan.origin.y};
-  }
+  const world=camera.point;
 
   function zoomAt(next,x,y,afterX=x,afterY=y) {
-    const before=board.getBoundingClientRect();
-    const localX=(x-before.left)/scale,localY=(y-before.top)/scale;
     fit=false;
-    scale=Math.max(.14,Math.min(3,next));
-    paintCamera();
-    const after=board.getBoundingClientRect();
-    viewport.scrollBy(after.left+localX*scale-afterX,after.top+localY*scale-afterY);
+    camera.zoom(next,x,y,afterX,afterY);
     positionMenu();
   }
 
@@ -841,7 +793,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     trash.style.top=Math.max(4,Math.min(innerHeight-91,area.bottom-138))+'px';
   }
 
-  function markDeletion(on) {
+  function markDeletion(on,refresh=false) {
+    if(!refresh&&trash.dataset.accept===String(on)) return;
     trash.dataset.accept=String(on);
     const roots=drag?.nodes??[];
     const selected=selectionContents(state().board,roots);
@@ -895,10 +848,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       drag.nodes=drag.kind==='node'?selectionRoots(state().board,selectedNodes.has(drag.id)?selectedNodes:[drag.id]):[];
       drag.movers=drag.kind==='node'?rigidMembers(state(),drag.nodes):[drag.id];
       drag.places=positionSnapshot();
-      drag.preview=drag.places;
-      drag.routes=new Map(routes);
       drag.accepted={x:0,y:0};
-      drag.camera={scale,origin:board.getBoundingClientRect()};
+      drag.origin=world(drag.x,drag.y);
       if(drag.kind==='label') selectedLabel=drag.id;
       fit=false;
     }
@@ -912,28 +863,27 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function moveWorkspace(event) {
     const {clientX:x,clientY:y}=event;
     drag.last=event;
-    quietRouteFrames=0;
     const accept=!trash.hidden && inside(trash.getBoundingClientRect(),x,y);
     if(!trash.hidden) markDeletion(accept);
     if(accept && drag.kind!=='node') return true;
     if(drag.kind==='crossing') {
       const position=boundaryPosition(plan.scopes.get(drag.room),world(x,y));
-      drag.preview={...drag.preview,[drag.id]:position};
+      drag.preview={...drag.places,[drag.id]:position};
       paint(state(),state(),null,previousComplete);
       return true;
     }
     if(spatial.includes(drag.kind)) {
       const current=world(x,y);
-      const fromCamera=drag.camera;
-      const dx=current.x-(drag.x-fromCamera.origin.left)/fromCamera.scale;
-      const dy=current.y-(drag.y-fromCamera.origin.top)/fromCamera.scale;
+      const dx=current.x-drag.origin.x;
+      const dy=current.y-drag.origin.y;
       const from=drag.accepted;
       const moved=sweepScene(state(),naturalPlan,plan,drag.movers,dx-from.x,dy-from.y,drag.kind==='resize'?drag.side:null);
       drag.accepted={x:from.x+moved.x,y:from.y+moved.y};
-      plan=moved.scene;
-      drag.preview={...drag.places,...plan.positions};
+      drag.scene=moved.scene;
+      plan=drag.scene;
+      board.dataset.constraint=moved.constraints.join(',');
       paint(state(),state(),null,previousComplete);
-      if(accept) markDeletion(true);
+      if(accept) markDeletion(true,true);
       return true;
     }
     if(drag.kind==='range') {
@@ -960,13 +910,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       delete el.dataset.candidate;
       delete el.dataset.snap;
     }
-    clearTimeout(routeTimer);
+    delete board.dataset.constraint;
     drag = undefined;
   }
 
   function pickTerminal(event) {
     const direct=event.target.closest(portSelector);
-    if(scale>=.9||!event.target.closest('.sd-board')||
+    if(camera.scale>=.9||!event.target.closest('.sd-board')||
        event.target.closest('[data-port-label],[data-resize],[data-node],[data-crossing-key]')) return direct;
     const nearby=[...board.querySelectorAll(portSelector)].flatMap(el=>{
       if(!visibleBounds(el)) return [];
@@ -1064,7 +1014,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if(fingers.has(event.pointerId)) fingers.set(event.pointerId,{x:event.clientX,y:event.clientY});
     if(pinching && fingers.size>=2) {
       const now=pinchValues();
-      if(pinching.d>5 && now.d>5) zoomAt(scale*now.d/pinching.d,pinching.x,pinching.y,now.x,now.y);
+      if(pinching.d>5 && now.d>5) zoomAt(camera.scale*now.d/pinching.d,pinching.x,pinching.y,now.x,now.y);
       pinching=now;
       return;
     }
@@ -1083,7 +1033,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       return;
     }
     if(drag?.pointer!==event.pointerId) return;
-    const {active,kind,id,hit,nodes,preview}=drag;
+    const {active,kind,id,hit,nodes,preview,scene}=drag;
     const dropping=!trash.hidden && inside(trash.getBoundingClientRect(),event.clientX,event.clientY);
     const within=kind==='resize'
       ? inside({left:0,top:0,right:innerWidth,bottom:innerHeight},event.clientX,event.clientY)
@@ -1091,10 +1041,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const selection=range;
     range=null;
     const stationary=drag.places??positionSnapshot();
-    if(cancelled&&drag.routes) {
-      routes.clear();
-      for(const [key,value] of drag.routes) routes.set(key,value);
-    }
     clearDrag();
     if(!active) return;
     ignoreClick=true;
@@ -1114,8 +1060,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     else if(kind==='port' && state().board.edges[id] && within) {
       apply(board=>{delete board.edges[id];});
     } else if(spatial.includes(kind)) {
-      if(preview) {
-        commit(state(),preview,nodes);
+      if(preview||scene) {
+        commit(state(),preview??stationary,nodes,scene??plan);
         if(kind==='label') selectedLabel=id;
       }
     } else if(kind==='range' && selection) {
@@ -1223,7 +1169,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function wireUnder(event) {
     const p=world(event.clientX,event.clientY);
-    return wireAt(wireHits.values(),{x:p.x+plan.origin.x,y:p.y+plan.origin.y},scale,pointerIsTouch);
+    return wireAt(wireHits.values(),{x:p.x+plan.origin.x,y:p.y+plan.origin.y},camera.scale,pointerIsTouch);
   }
 
   function wirePriority(terminal,route,event) {
@@ -1320,20 +1266,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if(data.command==='remove') return removeSelection();
     if(data.command==='duplicate') return duplicateSelection();
     if(data.command==='fullscreen') return fullscreen();
-    if(data.command==='image' && previousComplete) return downloadDiagram(diagramImage(board,plan,scale));
+    if(data.command==='image' && previousComplete) return downloadDiagram(diagramImage(board,plan,camera.scale));
     if (data.command === 'reset') return reset(select.value, select.value==='10' || mode.checked);
     if(data.command==='fit') {
       fit=true;
-      viewport.scrollTo(cameraOrigin,cameraOrigin);
       void render();
       return;
     }
     if(['minus','plus','actual'].includes(data.command)) return stageZoom(data.command==='actual'?1:
-      scale*(data.command==='plus'?1.22:1/1.22));
+      camera.scale*(data.command==='plus'?1.22:1/1.22));
     if (['undo','redo'].includes(data.command)) {
-      cursor=Math.max(0,Math.min(history.length-1,cursor+(data.command==='undo'?-1:1)));
+      editRequest++;
+      history.move(data.command==='undo'?-1:1);
       clearSelection();
-      restoreRoutes(state());
       notice('');
       saveWorkspace();
       viewport.focus({preventScroll:true});
@@ -1374,15 +1319,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       event.preventDefault();
       if(crossingKey) {
         const region=plan.scopes.get(room);
-        const saved=state().places[crossingKey]??boundaryPosition(region,{x:+movement.getAttribute('cx'),y:+movement.getAttribute('cy')});
+        const saved=state().geometry.places[crossingKey]??boundaryPosition(region,{x:+movement.getAttribute('cx'),y:+movement.getAttribute('cy')});
         const delta=saved.side==='n'||saved.side==='s'?step[0]/region.width:step[1]/region.height;
-        if(delta) commit(state(),{...positionSnapshot(),[crossingKey]:{...saved,t:Math.max(.025,Math.min(.975,saved.t+delta))}});
+        if(delta) commit(state(),{...positionSnapshot(),[crossingKey]:{...saved,t:Math.max(.025,Math.min(.975,saved.t+delta))}},[],plan);
         return;
       }
       const id=box??portLabel;
       const moved=sweepScene(state(),naturalPlan,plan,[id],...step,box?side:null);
       if(moved.scene!==plan) {
-        commit(state(),{...positionSnapshot(),...moved.scene.positions},box?[box]:[]);
+        commit(state(),positionSnapshot(),box?[box]:[],moved.scene);
         if(portLabel) selectedLabel=portLabel;
       }
       return;
@@ -1395,10 +1340,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       gestures.clear();
       const wasDragging=Boolean(drag?.active);
       const restore=spatial.includes(drag?.kind);
-      if(restore&&drag.routes) {
-        routes.clear();
-        for(const [key,value] of drag.routes) routes.set(key,value);
-      }
       clearDrag();
       clearSelection();
       formulaOpen=false;
@@ -1445,7 +1386,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   viewport.addEventListener('wheel',event=>{
     if(!expanded&&!event.ctrlKey&&!event.metaKey) return;
     event.preventDefault();
-    zoomAt(scale*Math.exp(-event.deltaY*.0021),event.clientX,event.clientY);
+    zoomAt(camera.scale*Math.exp(-event.deltaY*.0021),event.clientX,event.clientY);
   },{passive:false,signal:controller.signal});
   const resize = new ResizeObserver(() => { if (!drag?.active) render(); });
   let saved;
@@ -1455,20 +1396,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const storage=JSON.parse(text);
       if(storage.version===2 && storage.workspaces && Object.hasOwn(storage.workspaces,storage.active)) {
         workspaces=storage.workspaces;
-        saved=readWorkspace(workspaces[storage.active]);
-      } else saved=readWorkspace(storage);
+        saved=restoreWorkspace(workspaces[storage.active]);
+      } else saved=restoreWorkspace(storage);
     }
   } catch {
     notice('保存データを読み込めませんでした。');
   }
   if(saved) {
-    history=[saved];
-    restoreRoutes(saved);
-    select.value=saved.board.task;
+    const {places,geometryRepair,legacyPlaces,...model}=saved;
+    select.value=model.board.task;
     mode.checked=saved.board.classical;
     resetCamera();
     notice('');
-    await render();
+    await openEntry(model,places,geometryRepair,legacyPlaces);
+    if(!state()) await reset('intro',false);
   } else await reset('intro',false);
   resize.observe(viewport);
   root.dataset.ready = 'true';
