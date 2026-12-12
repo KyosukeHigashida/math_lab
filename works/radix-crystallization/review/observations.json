@@ -1,0 +1,181 @@
+{
+  "ternary-to-binary": [
+    {
+      "name": "23-scattered",
+      "elapsed": 722,
+      "phase": "scattered",
+      "level": "0",
+      "particles": 23,
+      "frames": {},
+      "digits": ""
+    },
+    {
+      "name": "23-3-first-outline",
+      "elapsed": 2102,
+      "phase": "gather",
+      "level": "1",
+      "particles": 23,
+      "frames": {},
+      "digits": ""
+    },
+    {
+      "name": "23-3-seven-bundles",
+      "elapsed": 3482,
+      "phase": "settled",
+      "level": "1",
+      "particles": 23,
+      "frames": {
+        "1": 7
+      },
+      "digits": ""
+    },
+    {
+      "name": "23-3-nesting",
+      "elapsed": 4817,
+      "phase": "settled",
+      "level": "2",
+      "particles": 23,
+      "frames": {
+        "1": 7,
+        "2": 2
+      },
+      "digits": ""
+    },
+    {
+      "name": "23-3-before-shelf",
+      "elapsed": 5249,
+      "phase": "observe",
+      "level": "0",
+      "particles": 23,
+      "frames": {
+        "1": 7,
+        "2": 2
+      },
+      "digits": ""
+    },
+    {
+      "name": "23-3-shelf",
+      "elapsed": 6955,
+      "phase": "read",
+      "level": "0",
+      "particles": 23,
+      "frames": {
+        "1": 7,
+        "2": 2
+      },
+      "digits": "212"
+    },
+    {
+      "name": "23-unfold",
+      "elapsed": 7982,
+      "phase": "unfold",
+      "level": "2",
+      "particles": 23,
+      "frames": {
+        "1": 7
+      },
+      "digits": ""
+    },
+    {
+      "name": "23-2-shelf",
+      "elapsed": 17537,
+      "phase": "read",
+      "level": "0",
+      "particles": 23,
+      "frames": {
+        "1": 11,
+        "2": 5,
+        "3": 2,
+        "4": 1
+      },
+      "digits": "10111"
+    }
+  ],
+  "decimal": [
+    {
+      "name": "123-10-gathered",
+      "elapsed": 2214,
+      "phase": "settled",
+      "level": "1",
+      "particles": 123,
+      "frames": {
+        "1": 12
+      },
+      "digits": ""
+    },
+    {
+      "name": "123-10-shelf",
+      "elapsed": 5658,
+      "phase": "read",
+      "level": "0",
+      "particles": 123,
+      "frames": {
+        "1": 12,
+        "2": 1
+      },
+      "digits": "123"
+    }
+  ],
+  "thousand": [
+    {
+      "name": "1000-scattered",
+      "elapsed": 717,
+      "phase": "scattered",
+      "level": "0",
+      "particles": 1000,
+      "frames": {},
+      "digits": ""
+    },
+    {
+      "name": "1000-10-hundreds",
+      "elapsed": 5120,
+      "phase": "settled",
+      "level": "2",
+      "particles": 1000,
+      "frames": {
+        "1": 100,
+        "2": 10
+      },
+      "digits": ""
+    },
+    {
+      "name": "1000-10-crystal",
+      "elapsed": 6867,
+      "phase": "observe",
+      "level": "0",
+      "particles": 1000,
+      "frames": {
+        "1": 100,
+        "2": 10,
+        "3": 1
+      },
+      "digits": ""
+    },
+    {
+      "name": "1000-10-shelf",
+      "elapsed": 8567,
+      "phase": "read",
+      "level": "0",
+      "particles": 1000,
+      "frames": {
+        "1": 100,
+        "2": 10,
+        "3": 1
+      },
+      "digits": "1000"
+    },
+    {
+      "name": "1000-10-zoom",
+      "elapsed": 8700,
+      "phase": "read",
+      "level": "0",
+      "particles": 1000,
+      "frames": {
+        "1": 100,
+        "2": 10,
+        "3": 1
+      },
+      "digits": "1000"
+    }
+  ]
+}
