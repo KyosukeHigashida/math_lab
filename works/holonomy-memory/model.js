@@ -144,6 +144,7 @@ export function triangleProblem(mode,vertices) {
     if(mode==='sphere' && dot(p,q)<antipodalLimit) return '向かい合う頂点では辺を一つに決められません。';
     if(norm(minus(p,q))<1e-5) return '重なった頂点を少し離してください。';
   }
-  if(Math.abs(signedArea(mode,vertices))<1e-10) return '三点が一直線に近づいています。';
+  const coplanar=mode==='sphere' && Math.abs(dot(vertices[0],cross(vertices[1],vertices[2])))<1e-12;
+  if(coplanar || Math.abs(signedArea(mode,vertices))<1e-10) return '三点が同じ測地線に近づいています。';
   return '';
 }

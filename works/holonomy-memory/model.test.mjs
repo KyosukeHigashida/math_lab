@@ -99,4 +99,6 @@ test('an almost antipodal but admissible edge can be followed without interrupti
   assert(Math.abs(dot(carried.p,carried.v))<1e-10);
   assert(Math.abs(norm(carried.v)-1)<1e-10);
   assert.match(triangleProblem('sphere',[[1,0,0],[-1,0,0],[0,0,1]]),/向かい合う/);
+  const equator=[0,1,2].map(i=>[Math.cos(i*2*Math.PI/3),Math.sin(i*2*Math.PI/3),0]);
+  assert.match(triangleProblem('sphere',equator),/同じ測地線/);
 });
