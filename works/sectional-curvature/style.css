@@ -1,0 +1,48 @@
+[data-example="sectional-curvature"] .ca-instrument {
+  --ink:#1e2a31;
+  --edge:#47656a;
+  --faint:#87999a;
+  --positive:#a36b25;
+  --negative:#316f9a;
+  --neutral:#49766a;
+  --paper:#f0eee4;
+  max-width:900px;margin-inline:auto;color:var(--ink);
+}
+[data-example="sectional-curvature"] .ca-figure {
+  border-block:1px solid color-mix(in srgb,var(--edge) 33%,transparent);
+}
+[data-example="sectional-curvature"] .ca-svg {
+  display:block;width:100%;height:auto;overflow:hidden;touch-action:none;
+  user-select:none;font-family:inherit;
+}
+[data-example="sectional-curvature"] .ca-svg text {fill:var(--ink);font-size:16px;letter-spacing:.03em;pointer-events:none;}
+[data-example="sectional-curvature"] .ca-svg .small {font-size:13px;fill:var(--edge);}
+[data-example="sectional-curvature"] .ca-svg .ca-mono {font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums;}
+[data-example="sectional-curvature"] .ca-svg :is(path,line,ellipse,circle) {stroke-linecap:round;stroke-linejoin:round;}
+[data-example="sectional-curvature"] .ca-handle {cursor:grab;outline:none;}
+[data-example="sectional-curvature"] .ca-handle:active {cursor:grabbing;}
+[data-example="sectional-curvature"] .ca-knob {fill:var(--paper);stroke:var(--edge);stroke-width:2.5;}
+[data-example="sectional-curvature"] .ca-core {fill:var(--ink);pointer-events:none;}
+[data-example="sectional-curvature"] .ca-handle:is(:hover,:focus-visible) .ca-knob {stroke:var(--positive);stroke-width:4.5;}
+[data-example="sectional-curvature"] .ca-note {
+  min-block-size:3.25rem;display:flex;align-items:center;justify-content:space-between;
+  column-gap:.7rem;padding:.35rem .06rem;line-height:1.35;font-size:.78rem;
+}
+[data-example="sectional-curvature"] .ca-note output {color:var(--ink);font-variant-numeric:tabular-nums;text-align:end;flex:none;}
+[data-example="sectional-curvature"] .ca-controls {display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:.55rem .85rem;}
+[data-example="sectional-curvature"] .ca-controls label {display:flex;gap:.4rem;align-items:center;font-size:.8rem;}
+[data-example="sectional-curvature"] .ca-actions {display:flex;gap:.35rem;flex-wrap:wrap;}
+[data-example="sectional-curvature"] :is(.ca-controls button,.ca-controls select) {
+  min-height:2.5rem;padding:.3rem .62rem;border:1px solid #586e6f7d;border-radius:.2rem;
+  background:transparent;color:inherit;font-family:inherit;font-size:.8rem;
+}
+[data-example="sectional-curvature"] .ca-controls button[aria-pressed=true] {box-shadow:inset 0 -3px var(--neutral);}
+@media(max-width:560px){
+  [data-example="sectional-curvature"] .ca-svg text {font-size:20px;letter-spacing:0;}
+  [data-example="sectional-curvature"] .ca-svg .small {font-size:17px;}
+  [data-example="sectional-curvature"] .ca-knob {stroke-width:3;}
+  [data-example="sectional-curvature"] .ca-note {min-block-size:3.8rem;}
+}
+
+[data-example="sectional-curvature"] .ca-note {display:grid;grid-template-columns:57% minmax(0,1fr);}
+[data-example="sectional-curvature"] .ca-note output {min-width:0;overflow-wrap:anywhere;}
