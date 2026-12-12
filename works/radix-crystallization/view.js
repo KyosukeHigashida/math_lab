@@ -74,15 +74,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     board.setAttribute('viewBox', `${origin.x} ${origin.y} ${size.width / factor} ${size.height / factor}`);
     board.style.setProperty('--radix-aspect', size.width + ' / ' + size.height);
     board.dataset.zoom = String(zoom);
+    board.style.setProperty('--radix-zoom', String(factor));
     magnifier.setAttribute('aria-pressed', String(zoom));
     magnifier.setAttribute('aria-label', zoom ? '全体に戻す' : '拡大して観察');
   }
 
   function updatePlayback() {
-    const playing = !paused && program && elapsed < program.end;
+    const playing = !paused && program && !program.onlyScatter && elapsed < program.end;
     let label = '再生';
     if (playing) label = '一時停止';
-    else if (program && elapsed > 0 && elapsed < program.end) label = '再開';
+    else if (program && !program.onlyScatter && elapsed > 0 && elapsed < program.end) label = '再開';
     if (toggle.getAttribute('aria-label') !== label) {
       toggle.setAttribute('aria-label', label);
       toggle.innerHTML = playing ? pause : play;
@@ -130,6 +131,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       }
       if (item === lastPainted.get(id) && (!node.level || key === phaseKey)) continue;
       if (node.level) {
+        figure.style.setProperty('--radix-density', String(item.density));
         figure.setAttribute('x', x - width / 2);
         figure.setAttribute('y', y - height / 2);
         figure.setAttribute('width', width);

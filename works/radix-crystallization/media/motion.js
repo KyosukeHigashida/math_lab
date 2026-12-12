@@ -37,7 +37,7 @@ function sample(segment, elapsed) {
     }
     const blend = key => from[key] + (to[key] - from[key]) * t;
     frame.set(id, { node: to.node, x: blend('x'), y: blend('y') + bow * 4 * t * (1 - t),
-      width: blend('width'), height: blend('height'), radius: blend('radius'), alpha: blend('alpha') });
+      width: blend('width'), height: blend('height'), radius: blend('radius'), alpha: blend('alpha'), density: to.density });
   }
   return frame;
 }
@@ -125,7 +125,7 @@ export function planMotion(forest, size, onscreen, { restart = false, onlyScatte
               delay + (j % 3) * 18, time.movement - (j % 3) * 18, (j % 2 ? -1 : 1) * 9);
           });
           move(parent, { ...point, width: template.width * scale, height: template.height * scale,
-            radius: 0, alpha: 1 }, delay + time.movement, time.trace);
+            radius: 0, alpha: 1, density: scale }, delay + time.movement, time.trace);
         });
         remainder.forEach((child, i) => {
           carry(child, geometry.remainder[level][i], settled - 335, 335, 0);
