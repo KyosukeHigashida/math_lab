@@ -1,0 +1,407 @@
+session	snapshot	bytes	class	path	lines
+a1	old	8296	common	AGENTS.md	all
+a1	old	5990	common	production/README.md	all
+a1	old	7873	common	docs/WORK_READING_EXPERIENCE.md	all
+a1	old	12133	common	docs/WORK_ART_DIRECTION.md	all
+a1	old	6397	common	docs/DESIGN_GUIDELINES.md	all
+a1	old	5631	common	production/QUALITY.md	all
+a1	old	2543	other	works/logic-proof-studio/work.json	all
+a1	old	10392	other	production/knowledge/README.md	all
+a1	old	8399	studio	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+a1	old	7056	studio	production/ideas/logic-proof-studio/SPEC.md	all
+a1	old	7496	studio	production/ideas/logic-proof-studio/ARTWORK.md	all
+a1	old	13260	studio	production/ideas/logic-proof-studio/OPERATION.md	all
+a1	old	7382	common	docs/WORK_VALIDATION.md	all
+a1	old	13260	studio	production/ideas/logic-proof-studio/OPERATION.md	all
+a1	old	777	common	docs/INTERACTION_MOTION.md	95 175
+a1	old	7496	studio	production/ideas/logic-proof-studio/ARTWORK.md	all
+a1	old	19544	common	docs/INTERACTION_MOTION.md	1 94
+a1	old	3203	other	production/ideas/logic-proof-reduction/SPEC.md	1 95
+a1	old	6125	series	production/ideas/propositional-logic/SPEC.md	all
+a1	old	3058	other	works/logic-proof-reduction/work.json	all
+a1	old	5572	critique	works/logic-proof-studio/review/persistent-scopes/CRITIQUE.md	all
+a1	old	2588	critique	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+a1	old	7746	critique	works/logic-proof-studio/review/unified/CRITIQUE.md	all
+a1	old	2651	critique	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+a1	old	3190	critique	works/logic-proof-studio/review/direct-edit/CRITIQUE.md	all
+a1	old	4305	history	works/logic-proof-studio/review/geometry-refactor/README.md	all
+a1	old	19928	other	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	all
+a1	old	2180	history	works/logic-proof-studio/review/geometry-refactor/MEMORY.md	all
+a1	old	1607	other	docs/LESSONS_LEARNED.md	1 120
+a1	old	49	implementation	works/logic-proof-studio/view.js	1 120
+a1	old	3863	implementation	works/logic-proof-studio/route.test.mjs	1 130
+a1	old	9126	implementation	works/logic-proof-studio/model.test.mjs	1 170
+a1	old	7394	implementation	works/logic-proof-studio/browser.scenario.mjs	1 170
+a1	old	6635	implementation	works/logic-proof-studio/media/circuit-editor.js	1 140
+a1	old	6070	implementation	works/logic-proof-studio/geometry-regression.test.mjs	1 130
+a1	old	15015	common	docs/ARCHITECTURE.md	1 130
+a1	old	0	implementation	works/logic-proof-studio/browser.scenario.mjs	491 650
+a1	old	4430	implementation	.github/workflows/pages.yml	1 120
+a1	old	6713	implementation	works/logic-proof-studio/browser.scenario.mjs	171 330
+a1	old	0	implementation	works/logic-proof-studio/browser.scenario.mjs	651 810
+a1	old	6752	implementation	works/logic-proof-studio/media/circuit-view.js	1 150
+a1	old	4895	implementation	works/logic-proof-studio/browser.scenario.mjs	331 490
+a1	old	2231	other	.agents/skills/math-production/SKILL.md	all
+a1	old	1814	implementation	works/logic-proof-studio/media/circuit-tap.js	all
+a1	old	1871	implementation	works/logic-proof-studio/media/circuit-geometry-state.js	1 170
+a1	old	8507	implementation	works/logic-proof-studio/model.test.mjs	171 340
+a1	old	2403	implementation	works/logic-proof-studio/model.test.mjs	341 500
+a1	old	6256	implementation	works/logic-proof-studio/model.js	1 155
+a1	old	2224	other	production/knowledge/entries/leave-a-reference-during-view-changes.md	all
+a1	old	5878	implementation	works/logic-proof-studio/media/circuit-view.js	151 310
+a1	old	1096	implementation	.github/workflows/pages.yml	121 245
+a2	old	8296	common	AGENTS.md	all
+a2	old	6397	common	docs/DESIGN_GUIDELINES.md	all
+a2	old	7382	common	docs/WORK_VALIDATION.md	all
+a2	old	12133	common	docs/WORK_ART_DIRECTION.md	all
+a2	old	7873	common	docs/WORK_READING_EXPERIENCE.md	all
+a2	old	15015	common	docs/ARCHITECTURE.md	all
+a2	old	5631	common	production/QUALITY.md	all
+a2	old	5990	common	production/README.md	all
+a2	old	8399	studio	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+a2	old	2543	other	works/logic-proof-studio/work.json	all
+a2	old	13260	studio	production/ideas/logic-proof-studio/OPERATION.md	all
+a2	old	7056	studio	production/ideas/logic-proof-studio/SPEC.md	all
+a2	old	10392	other	production/knowledge/README.md	all
+a2	old	1607	other	docs/LESSONS_LEARNED.md	all
+a2	old	3058	other	works/logic-proof-reduction/work.json	all
+a2	old	7496	studio	production/ideas/logic-proof-studio/ARTWORK.md	all
+a2	old	6125	series	production/ideas/propositional-logic/SPEC.md	all
+a2	old	2651	critique	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+a2	old	19928	other	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	all
+a2	old	2588	critique	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+a2	old	7746	critique	works/logic-proof-studio/review/unified/CRITIQUE.md	all
+a2	old	5572	critique	works/logic-proof-studio/review/persistent-scopes/CRITIQUE.md	all
+a2	old	3190	critique	works/logic-proof-studio/review/direct-edit/CRITIQUE.md	all
+a2	old	18765	common	docs/INTERACTION_MOTION.md	1 90
+a2	old	6001	implementation	works/logic-proof-studio/geometry-regression.test.mjs	1 120
+a2	old	2180	history	works/logic-proof-studio/review/geometry-refactor/MEMORY.md	all
+a2	old	4305	history	works/logic-proof-studio/review/geometry-refactor/README.md	all
+a2	old	49	implementation	works/logic-proof-studio/view.js	1 110
+a2	old	7836	implementation	works/logic-proof-studio/browser.scenario.mjs	1 180
+a2	old	9126	implementation	works/logic-proof-studio/model.test.mjs	1 170
+a2	old	9525	implementation	works/logic-proof-studio/browser.scenario.mjs	180 400
+a2	old	5422	implementation	works/logic-proof-studio/media/circuit-view.js	1 105
+a2	old	5526	implementation	.github/workflows/pages.yml	1 180
+a2	old	2090	history	works/logic-proof-studio/review/geometry-refactor/contact.fixture.mjs	1 120
+a2	old	1671	history	works/logic-proof-studio/review/geometry-refactor/orbit.fixture.mjs	1 120
+a2	old	1904	implementation	works/logic-proof-studio/browser.scenario.mjs	399 679
+a2	old	2224	other	production/knowledge/entries/leave-a-reference-during-view-changes.md	all
+a3	old	8296	common	AGENTS.md	all
+a3	old	5631	common	production/QUALITY.md	all
+a3	old	5990	common	production/README.md	all
+a3	old	3058	other	works/logic-proof-reduction/work.json	all
+a3	old	6397	common	docs/DESIGN_GUIDELINES.md	all
+a3	old	2543	other	works/logic-proof-studio/work.json	all
+a3	old	12133	common	docs/WORK_ART_DIRECTION.md	all
+a3	old	7873	common	docs/WORK_READING_EXPERIENCE.md	all
+a3	old	7056	studio	production/ideas/logic-proof-studio/SPEC.md	all
+a3	old	19928	other	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	all
+a3	old	0	common	docs/INTERACTION_MOTION.md	100 180
+a3	old	7382	common	docs/WORK_VALIDATION.md	all
+a3	old	7496	studio	production/ideas/logic-proof-studio/ARTWORK.md	1 80
+a3	old	6894	common	docs/ARCHITECTURE.md	1 75
+a3	old	8399	studio	production/ideas/logic-proof-studio/ACCEPTANCE.md	1 85
+a3	old	13260	studio	production/ideas/logic-proof-studio/OPERATION.md	1 80
+a3	old	6125	series	production/ideas/propositional-logic/SPEC.md	1 70
+a3	old	7436	common	docs/INTERACTION_MOTION.md	55 90
+a3	old	8399	studio	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+a3	old	1576	common	docs/INTERACTION_MOTION.md	90 120
+a3	old	1879	studio	production/ideas/logic-proof-studio/ARTWORK.md	24 65
+a3	old	7746	critique	works/logic-proof-studio/review/unified/CRITIQUE.md	all
+a3	old	5572	critique	works/logic-proof-studio/review/persistent-scopes/CRITIQUE.md	all
+a3	old	2588	critique	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+a3	old	2180	history	works/logic-proof-studio/review/geometry-refactor/MEMORY.md	all
+a3	old	3190	critique	works/logic-proof-studio/review/direct-edit/CRITIQUE.md	all
+a3	old	2651	critique	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+a3	old	6545	implementation	works/logic-proof-studio/model.test.mjs	1 125
+a3	old	49	implementation	works/logic-proof-studio/view.js	1 90
+a3	old	3476	implementation	works/logic-proof-studio/route.test.mjs	1 90
+a3	old	5215	implementation	works/logic-proof-studio/geometry-regression.test.mjs	1 105
+a3	old	6761	implementation	works/logic-proof-studio/browser.scenario.mjs	1 150
+a3	old	2103	implementation	works/logic-proof-reduction/view.js	1 55
+a3	old	7762	implementation	works/logic-proof-studio/browser.scenario.mjs	175 355
+a3	old	10392	other	production/knowledge/README.md	1 70
+a3	old	1814	implementation	works/logic-proof-studio/media/circuit-tap.js	all
+a3	old	5578	implementation	works/logic-proof-studio/media/circuit-view.js	1 110
+a3	old	6208	implementation	works/logic-proof-studio/media/circuit-editor.js	1 130
+a3	old	1871	implementation	works/logic-proof-studio/media/circuit-geometry-state.js	1 105
+a3	old	3421	implementation	works/logic-proof-studio/media/circuit-route-motion.js	1 100
+a3	old	2269	implementation	.github/workflows/pages.yml	1 60
+a3	old	3710	implementation	works/logic-proof-studio/browser.scenario.mjs	356 530
+a3	old	4305	history	works/logic-proof-studio/review/geometry-refactor/README.md	1 65
+b1	new	3305	common	AGENTS.md	all
+b1	new	7705	common	production/README.md	all
+b1	new	2543	other	works/logic-proof-studio/work.json	all
+b1	new	7056	studio	production/ideas/logic-proof-studio/SPEC.md	all
+b1	new	8399	studio	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+b1	new	7496	studio	production/ideas/logic-proof-studio/ARTWORK.md	all
+b1	new	13260	studio	production/ideas/logic-proof-studio/OPERATION.md	all
+b1	new	3203	other	production/ideas/logic-proof-reduction/SPEC.md	all
+b1	new	3058	other	works/logic-proof-reduction/work.json	all
+b1	new	6056	series	production/ideas/propositional-logic/SPEC.md	all
+b1	new	2588	critique	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+b1	new	3190	critique	works/logic-proof-studio/review/direct-edit/CRITIQUE.md	all
+b1	new	5572	critique	works/logic-proof-studio/review/persistent-scopes/CRITIQUE.md	all
+b1	new	2651	critique	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+b1	new	3051	common	production/QUALITY.md	all
+b1	new	11572	common	docs/INTERACTION_MOTION.md	all
+b1	new	12201	common	docs/ARCHITECTURE.md	all
+b1	new	19928	other	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	all
+b1	new	6656	common	docs/WORK_ART_DIRECTION.md	all
+b1	new	4444	common	docs/WORK_VALIDATION.md	all
+b1	new	2740	common	docs/DESIGN_GUIDELINES.md	all
+b1	new	11286	implementation	works/logic-proof-studio/browser.scenario.mjs	1 250
+b1	new	7716	implementation	works/logic-proof-studio/browser.scenario.mjs	251 490
+b1	new	13055	implementation	works/logic-proof-studio/model.test.mjs	1 245
+b1	new	10121	implementation	works/logic-proof-studio/media/circuit-editor.js	1 230
+b1	new	1814	implementation	works/logic-proof-studio/media/circuit-tap.js	1 180
+b1	new	49	implementation	works/logic-proof-studio/view.js	1 220
+b1	new	4190	implementation	works/logic-proof-studio/scene.test.mjs	1 75
+b1	new	6070	implementation	works/logic-proof-studio/geometry-regression.test.mjs	1 160
+b1	new	8610	implementation	works/logic-proof-studio/media/circuit-view.js	1 200
+b1	new	3724	implementation	works/logic-proof-studio/route.test.mjs	1 95
+b1	new	4305	history	works/logic-proof-studio/review/geometry-refactor/README.md	all
+b1	new	2180	history	works/logic-proof-studio/review/geometry-refactor/MEMORY.md	all
+b1	new	7746	critique	works/logic-proof-studio/review/unified/CRITIQUE.md	1 140
+b1	new	2740	common	docs/DESIGN_GUIDELINES.md	1 125
+b1	new	6656	common	docs/WORK_ART_DIRECTION.md	1 95
+b1	new	11572	common	docs/INTERACTION_MOTION.md	1 88
+b1	new	0	common	docs/INTERACTION_MOTION.md	89 245
+b1	new	3420	common	docs/WORK_READING_EXPERIENCE.md	1 115
+b1	new	3421	implementation	works/logic-proof-studio/media/circuit-route-motion.js	1 110
+b1	new	3088	implementation	works/logic-proof-studio/media/circuit-view.js	201 285
+b1	new	1871	implementation	works/logic-proof-studio/media/circuit-geometry-state.js	1 135
+b1	new	2090	history	works/logic-proof-studio/review/geometry-refactor/contact.fixture.mjs	1 115
+b2	new	3305	common	AGENTS.md	all
+b2	new	7705	common	production/README.md	all
+b2	new	2543	other	works/logic-proof-studio/work.json	all
+b2	new	7056	studio	production/ideas/logic-proof-studio/SPEC.md	all
+b2	new	13260	studio	production/ideas/logic-proof-studio/OPERATION.md	all
+b2	new	7496	studio	production/ideas/logic-proof-studio/ARTWORK.md	all
+b2	new	8399	studio	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+b2	new	6056	series	production/ideas/propositional-logic/SPEC.md	all
+b2	new	2651	critique	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+b2	new	2588	critique	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+b2	new	3190	critique	works/logic-proof-studio/review/direct-edit/CRITIQUE.md	all
+b2	new	5572	critique	works/logic-proof-studio/review/persistent-scopes/CRITIQUE.md	all
+b2	new	3058	other	works/logic-proof-reduction/work.json	all
+b2	new	3203	other	production/ideas/logic-proof-reduction/SPEC.md	all
+b2	new	12201	common	docs/ARCHITECTURE.md	all
+b2	new	11572	common	docs/INTERACTION_MOTION.md	all
+b2	new	19928	other	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	all
+b2	new	4444	common	docs/WORK_VALIDATION.md	all
+b2	new	2180	history	works/logic-proof-studio/review/geometry-refactor/MEMORY.md	all
+b2	new	4305	history	works/logic-proof-studio/review/geometry-refactor/README.md	all
+b2	new	9126	implementation	works/logic-proof-studio/model.test.mjs	1 170
+b2	new	7836	implementation	works/logic-proof-studio/browser.scenario.mjs	1 180
+b2	new	7746	critique	works/logic-proof-studio/review/unified/CRITIQUE.md	all
+b2	new	49	implementation	works/logic-proof-studio/view.js	1 115
+b2	new	11572	common	docs/INTERACTION_MOTION.md	1 105
+b2	new	9052	implementation	works/logic-proof-studio/browser.scenario.mjs	181 390
+b2	new	3051	common	production/QUALITY.md	1 100
+b2	new	6137	implementation	works/logic-proof-studio/media/circuit-view.js	1 125
+b2	new	4933	implementation	works/logic-proof-studio/media/circuit-editor.js	1 110
+b2	new	1814	implementation	works/logic-proof-studio/media/circuit-tap.js	all
+b2	new	3863	implementation	works/logic-proof-studio/route.test.mjs	1 130
+b2	new	6070	implementation	works/logic-proof-studio/geometry-regression.test.mjs	1 135
+b2	new	5188	implementation	works/logic-proof-studio/media/circuit-editor.js	111 230
+b2	new	3420	common	docs/WORK_READING_EXPERIENCE.md	1 70
+b2	new	2740	common	docs/DESIGN_GUIDELINES.md	1 105
+b2	new	2114	implementation	works/logic-proof-studio/browser.scenario.mjs	391 640
+b2	new	6656	common	docs/WORK_ART_DIRECTION.md	1 98
+b2	new	1871	implementation	works/logic-proof-studio/media/circuit-geometry-state.js	1 135
+b2	new	2090	history	works/logic-proof-studio/review/geometry-refactor/contact.fixture.mjs	all
+b2	new	7007	implementation	works/logic-proof-studio/media/circuit.js	1 150
+b2	new	3402	implementation	.github/workflows/pages.yml	1 85
+b2	new	4255	implementation	works/logic-proof-studio/media/circuit-route.js	1 100
+b2	new	3421	implementation	works/logic-proof-studio/media/circuit-route-motion.js	1 130
+b3	new	3305	common	AGENTS.md	all
+b3	new	7705	common	production/README.md	all
+b3	new	7056	studio	production/ideas/logic-proof-studio/SPEC.md	all
+b3	new	2543	other	works/logic-proof-studio/work.json	all
+b3	new	6056	series	production/ideas/propositional-logic/SPEC.md	all
+b3	new	13260	studio	production/ideas/logic-proof-studio/OPERATION.md	all
+b3	new	7496	studio	production/ideas/logic-proof-studio/ARTWORK.md	all
+b3	new	8399	studio	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+b3	new	2588	critique	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+b3	new	5572	critique	works/logic-proof-studio/review/persistent-scopes/CRITIQUE.md	all
+b3	new	3058	other	works/logic-proof-reduction/work.json	all
+b3	new	2651	critique	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+b3	new	3190	critique	works/logic-proof-studio/review/direct-edit/CRITIQUE.md	all
+b3	new	49	implementation	works/logic-proof-studio/view.js	1 120
+b3	new	8214	history	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	1 38
+b3	new	19928	other	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	1 150
+b3	new	4305	history	works/logic-proof-studio/review/geometry-refactor/README.md	all
+b3	new	6910	implementation	works/logic-proof-studio/browser.scenario.mjs	1 155
+b3	new	11572	common	docs/INTERACTION_MOTION.md	1 190
+b3	new	3051	common	production/QUALITY.md	1 140
+b3	new	4444	common	docs/WORK_VALIDATION.md	1 160
+b3	new	6771	implementation	works/logic-proof-studio/model.test.mjs	1 130
+b3	new	15075	history	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	110 160
+b3	new	1814	implementation	works/logic-proof-studio/media/circuit-tap.js	1 160
+b3	new	5919	implementation	works/logic-proof-studio/media/circuit-view.js	1 120
+b3	new	3992	implementation	works/logic-proof-studio/media/circuit-editor.js	1 90
+b3	new	18571	history	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	38 110
+b3	new	2180	history	works/logic-proof-studio/review/geometry-refactor/MEMORY.md	1 100
+b3	new	7746	critique	works/logic-proof-studio/review/unified/CRITIQUE.md	1 120
+b3	new	1871	implementation	works/logic-proof-studio/media/circuit-geometry-state.js	1 115
+b3	new	2090	history	works/logic-proof-studio/review/geometry-refactor/contact.fixture.mjs	1 120
+b3	new	0	implementation	works/logic-proof-studio/browser.scenario.mjs	575 680
+b3	new	4681	implementation	works/logic-proof-studio/media/circuit-editor.js	90 180
+b3	new	9352	history	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	184 210
+b3	new	7696	history	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	160 183
+b3	new	7928	history	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	211 236
+b3	new	4993	implementation	works/logic-proof-reduction/browser.scenario.mjs	1 95
+b3	new	2740	common	docs/DESIGN_GUIDELINES.md	1 95
+b3	new	2708	implementation	works/logic-proof-studio/route.test.mjs	1 70
+b3	new	6656	common	docs/WORK_ART_DIRECTION.md	1 100
+b3	new	10916	common	docs/ARCHITECTURE.md	1 100
+b3	new	3344	implementation	works/logic-proof-studio/geometry-regression.test.mjs	1 72
+c1	refined	3305	common	AGENTS.md	all
+c1	refined	7828	common	production/README.md	all
+c1	refined	2543	other	works/logic-proof-studio/work.json	all
+c1	refined	7056	studio	production/ideas/logic-proof-studio/SPEC.md	all
+c1	refined	13260	studio	production/ideas/logic-proof-studio/OPERATION.md	all
+c1	refined	7496	studio	production/ideas/logic-proof-studio/ARTWORK.md	all
+c1	refined	8399	studio	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+c1	refined	2588	critique	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+c1	refined	2651	critique	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+c1	refined	3058	other	works/logic-proof-reduction/work.json	all
+c1	refined	3203	other	production/ideas/logic-proof-reduction/SPEC.md	all
+c1	refined	6056	series	production/ideas/propositional-logic/SPEC.md	all
+c1	refined	19928	other	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	all
+c1	refined	4305	history	works/logic-proof-studio/review/geometry-refactor/README.md	all
+c1	refined	2180	history	works/logic-proof-studio/review/geometry-refactor/MEMORY.md	all
+c1	refined	49	implementation	works/logic-proof-studio/view.js	all
+c1	refined	7109	implementation	works/logic-proof-studio/browser.scenario.mjs	1 160
+c1	refined	8562	implementation	works/logic-proof-studio/model.test.mjs	1 160
+c1	refined	11572	common	docs/INTERACTION_MOTION.md	all
+c1	refined	4444	common	docs/WORK_VALIDATION.md	all
+c1	refined	5002	implementation	works/logic-proof-studio/media/circuit-view.js	1 95
+c1	refined	4457	implementation	works/logic-proof-studio/media/circuit-editor.js	1 100
+c1	refined	1814	implementation	works/logic-proof-studio/media/circuit-tap.js	1 150
+c1	refined	6998	implementation	works/logic-proof-studio/browser.scenario.mjs	161 330
+c1	refined	8614	common	docs/ARCHITECTURE.md	1 85
+c1	refined	4895	implementation	works/logic-proof-studio/browser.scenario.mjs	331 520
+c1	refined	5138	implementation	works/logic-proof-studio/media/circuit-editor.js	100 200
+c1	refined	2090	history	works/logic-proof-studio/review/geometry-refactor/contact.fixture.mjs	1 115
+c1	refined	3863	implementation	works/logic-proof-studio/route.test.mjs	1 100
+c1	refined	2051	common	docs/ARCHITECTURE.md	95 151
+c1	refined	3190	critique	works/logic-proof-studio/review/direct-edit/CRITIQUE.md	all
+c1	refined	5572	critique	works/logic-proof-studio/review/persistent-scopes/CRITIQUE.md	all
+c1	refined	7746	critique	works/logic-proof-studio/review/unified/CRITIQUE.md	all
+c1	refined	3972	implementation	works/logic-proof-studio/geometry-regression.test.mjs	1 85
+c1	refined	1871	implementation	works/logic-proof-studio/media/circuit-geometry-state.js	1 85
+c2	refined	3305	common	AGENTS.md	all
+c2	refined	7828	common	production/README.md	all
+c2	refined	3058	other	works/logic-proof-reduction/work.json	all
+c2	refined	2543	other	works/logic-proof-studio/work.json	all
+c2	refined	7056	studio	production/ideas/logic-proof-studio/SPEC.md	all
+c2	refined	19928	other	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	all
+c2	refined	7496	studio	production/ideas/logic-proof-studio/ARTWORK.md	all
+c2	refined	6056	series	production/ideas/propositional-logic/SPEC.md	all
+c2	refined	8399	studio	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+c2	refined	13260	studio	production/ideas/logic-proof-studio/OPERATION.md	all
+c2	refined	2588	critique	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	1 100
+c2	refined	2651	critique	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	1 100
+c2	refined	5572	critique	works/logic-proof-studio/review/persistent-scopes/CRITIQUE.md	1 100
+c2	refined	3190	critique	works/logic-proof-studio/review/direct-edit/CRITIQUE.md	1 100
+c2	refined	7836	implementation	works/logic-proof-studio/browser.scenario.mjs	1 180
+c2	refined	8562	implementation	works/logic-proof-studio/model.test.mjs	1 160
+c2	refined	49	implementation	works/logic-proof-studio/view.js	1 180
+c2	refined	7746	critique	works/logic-proof-studio/review/unified/CRITIQUE.md	1 120
+c2	refined	6554	implementation	works/logic-proof-studio/media/circuit.js	1 140
+c2	refined	7574	implementation	works/logic-proof-studio/media/circuit-view.js	1 170
+c2	refined	6208	implementation	works/logic-proof-studio/media/circuit-editor.js	1 130
+c2	refined	3421	implementation	works/logic-proof-studio/media/circuit-route-motion.js	1 95
+c2	refined	1871	implementation	works/logic-proof-studio/media/circuit-geometry-state.js	1 100
+c2	refined	1814	implementation	works/logic-proof-studio/media/circuit-tap.js	1 115
+c2	refined	11968	common	docs/ARCHITECTURE.md	1 105
+c2	refined	4444	common	docs/WORK_VALIDATION.md	1 150
+c2	refined	11572	common	docs/INTERACTION_MOTION.md	1 230
+c2	refined	3051	common	production/QUALITY.md	1 130
+c2	refined	4435	implementation	works/logic-proof-reduction/view.js	1 95
+c2	refined	4177	implementation	works/logic-proof-studio/media/circuit-route.js	1 95
+c2	refined	4305	history	works/logic-proof-studio/review/geometry-refactor/README.md	1 100
+c2	refined	2180	history	works/logic-proof-studio/review/geometry-refactor/MEMORY.md	1 100
+c2	refined	7456	implementation	works/logic-proof-studio/browser.scenario.mjs	181 355
+c2	refined	3750	implementation	works/logic-proof-studio/browser.scenario.mjs	355 550
+c2	refined	3560	implementation	works/logic-proof-studio/media/circuit.js	141 233
+c2	refined	3065	implementation	works/logic-proof-studio/media/circuit-editor.js	131 195
+c2	refined	1671	history	works/logic-proof-studio/review/geometry-refactor/orbit.fixture.mjs	1 100
+c2	refined	5215	implementation	works/logic-proof-studio/geometry-regression.test.mjs	1 105
+c2	refined	2090	history	works/logic-proof-studio/review/geometry-refactor/contact.fixture.mjs	1 105
+c2	refined	3420	common	docs/WORK_READING_EXPERIENCE.md	1 78
+c2	refined	6656	common	docs/WORK_ART_DIRECTION.md	1 115
+c2	refined	2740	common	docs/DESIGN_GUIDELINES.md	1 130
+c2	refined	11122	other	production/knowledge/README.md	1 100
+c2	refined	4288	implementation	works/logic-proof-reduction/browser.scenario.mjs	1 80
+c3	refined	3305	common	AGENTS.md	all
+c3	refined	7828	common	production/README.md	all
+c3	refined	2543	other	works/logic-proof-studio/work.json	all
+c3	refined	3058	other	works/logic-proof-reduction/work.json	all
+c3	refined	7056	studio	production/ideas/logic-proof-studio/SPEC.md	all
+c3	refined	13260	studio	production/ideas/logic-proof-studio/OPERATION.md	all
+c3	refined	7496	studio	production/ideas/logic-proof-studio/ARTWORK.md	all
+c3	refined	8399	studio	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+c3	refined	19928	other	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	all
+c3	refined	6056	series	production/ideas/propositional-logic/SPEC.md	all
+c3	refined	2588	critique	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+c3	refined	4305	history	works/logic-proof-studio/review/geometry-refactor/README.md	all
+c3	refined	2651	critique	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+c3	refined	11572	common	docs/INTERACTION_MOTION.md	all
+c3	refined	4444	common	docs/WORK_VALIDATION.md	1 102
+c3	refined	10916	common	docs/ARCHITECTURE.md	1 100
+c3	refined	5638	implementation	works/logic-proof-studio/browser.scenario.mjs	1 125
+c3	refined	49	implementation	works/logic-proof-studio/view.js	1 140
+c3	refined	6137	implementation	works/logic-proof-studio/media/circuit-view.js	1 125
+c3	refined	1814	implementation	works/logic-proof-studio/media/circuit-tap.js	1 150
+c3	refined	6001	implementation	works/logic-proof-studio/geometry-regression.test.mjs	1 120
+c3	refined	6635	implementation	works/logic-proof-studio/media/circuit-editor.js	1 140
+c3	refined	7085	implementation	works/logic-proof-studio/model.test.mjs	1 135
+c3	refined	2180	history	works/logic-proof-studio/review/geometry-refactor/MEMORY.md	all
+c3	refined	3190	critique	works/logic-proof-studio/review/direct-edit/CRITIQUE.md	all
+c3	refined	5206	implementation	works/logic-proof-studio/browser.scenario.mjs	235 365
+c3	refined	3494	implementation	works/logic-proof-studio/media/circuit-editor.js	140 211
+pa	old	8296	common	AGENTS.md	all
+pa	old	5990	common	production/README.md	all
+pa	old	5631	common	production/QUALITY.md	all
+pa	old	6397	common	docs/DESIGN_GUIDELINES.md	all
+pa	old	2543	other	works/logic-proof-studio/work.json	all
+pa	old	12133	common	docs/WORK_ART_DIRECTION.md	all
+pa	old	7873	common	docs/WORK_READING_EXPERIENCE.md	all
+pa	old	7382	common	docs/WORK_VALIDATION.md	all
+pa	old	7056	studio	production/ideas/logic-proof-studio/SPEC.md	all
+pa	old	15015	common	docs/ARCHITECTURE.md	all
+pa	old	13260	studio	production/ideas/logic-proof-studio/OPERATION.md	all
+pa	old	5526	implementation	.github/workflows/pages.yml	all
+pa	old	7496	studio	production/ideas/logic-proof-studio/ARTWORK.md	all
+pa	old	6125	series	production/ideas/propositional-logic/SPEC.md	all
+pa	old	8399	studio	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+pa	old	8796	common	docs/INTERACTION_MOTION.md	1 45
+pa	old	9969	common	docs/INTERACTION_MOTION.md	46 90
+pa	old	1556	common	docs/INTERACTION_MOTION.md	91 135
+pa	old	3190	critique	works/logic-proof-studio/review/direct-edit/CRITIQUE.md	all
+pa	old	7746	critique	works/logic-proof-studio/review/unified/CRITIQUE.md	all
+pa	old	5638	implementation	works/logic-proof-studio/browser.scenario.mjs	1 125
+pa	old	49	implementation	works/logic-proof-studio/view.js	1 100
+pa	old	5919	implementation	works/logic-proof-studio/media/circuit-view.js	1 120
+pa	old	2588	critique	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	1 55
+pb	new	3305	common	AGENTS.md	all
+pb	new	7705	common	production/README.md	all
+pb	new	2543	other	works/logic-proof-studio/work.json	all
+pb	new	7056	studio	production/ideas/logic-proof-studio/SPEC.md	all
+pb	new	8399	studio	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+pb	new	3051	common	production/QUALITY.md	all
+pb	new	4444	common	docs/WORK_VALIDATION.md	all
+pb	new	3420	common	docs/WORK_READING_EXPERIENCE.md	all
+pb	new	7496	studio	production/ideas/logic-proof-studio/ARTWORK.md	all
+pb	new	13260	studio	production/ideas/logic-proof-studio/OPERATION.md	all
+pb	new	6056	series	production/ideas/propositional-logic/SPEC.md	all
+pb	new	5293	common	docs/INTERACTION_MOTION.md	47 78
+pb	new	7290	common	docs/ARCHITECTURE.md	38 94
+pb	new	7746	critique	works/logic-proof-studio/review/unified/CRITIQUE.md	all
+pb	new	4756	studio	production/ideas/logic-proof-studio/OPERATION.md	16 34
+pb	new	5186	implementation	works/logic-proof-studio/browser.scenario.mjs	1 115
+pb	new	2860	common	docs/ARCHITECTURE.md	1 37
