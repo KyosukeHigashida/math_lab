@@ -1,0 +1,115 @@
+{
+  "board": {
+    "next": 4,
+    "task": "free",
+    "classical": false,
+    "goal": null,
+    "context": [],
+    "scopes": {
+      "board": {
+        "id": "board",
+        "parent": null
+      },
+      "n1:0": {
+        "id": "n1:0",
+        "parent": "board",
+        "owner": "n1",
+        "binder": "h/n1:0",
+        "type": {
+          "meta": "n1/X"
+        }
+      },
+      "n3:0": {
+        "id": "n3:0",
+        "parent": "board",
+        "owner": "n3",
+        "binder": "h/n3:0",
+        "type": {
+          "meta": "n3/X"
+        }
+      }
+    },
+    "blocks": {
+      "n1": {
+        "id": "n1",
+        "scope": "board",
+        "rule": "arrowI"
+      },
+      "n2": {
+        "id": "n2",
+        "scope": "n1:0",
+        "rule": "andI"
+      },
+      "n3": {
+        "id": "n3",
+        "scope": "board",
+        "rule": "arrowI"
+      }
+    },
+    "edges": {},
+    "pins": {},
+    "scraps": []
+  },
+  "positions": {
+    "n1>": {
+      "x": 344,
+      "y": 381
+    },
+    "h/n1:0": {
+      "x": 344,
+      "y": 88
+    },
+    "n2:0": {
+      "x": 307,
+      "y": 158
+    },
+    "n2:1": {
+      "x": 381,
+      "y": 158
+    },
+    "n2>": {
+      "x": 344,
+      "y": 238
+    },
+    "n2": {
+      "x": 344,
+      "y": 203
+    },
+    "n1:0": {
+      "x": 344,
+      "y": 293
+    },
+    "n1": {
+      "x": 344,
+      "y": 67,
+      "frame": {
+        "x": 233,
+        "y": -0.5,
+        "width": 222,
+        "height": 375.5
+      }
+    },
+    "n3>": {
+      "x": 464,
+      "y": 187.25
+    },
+    "h/n3:0": {
+      "x": 695,
+      "y": 88
+    },
+    "n3:0": {
+      "x": 695,
+      "y": 160
+    },
+    "n3": {
+      "x": 695,
+      "y": 67,
+      "frame": {
+        "x": 605,
+        "y": -0.5,
+        "width": 180,
+        "height": 242.5
+      }
+    }
+  }
+}
