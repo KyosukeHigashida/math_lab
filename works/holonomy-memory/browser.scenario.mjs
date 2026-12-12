@@ -1,108 +1,65 @@
-import { observePlayback, checkPlayback } from "../../tests/playback-observation.mjs";
-import { check } from "./browser-check.mjs";
-
-export default async function ({ page, work, settle, width, browserName, assert }) {
-  await check(page, work);
-  await work.locator("svg").first().scrollIntoViewIfNeeded();
-  async function point(name) {
-    const box = await work.locator(`[data-drag="${name}"]`).boundingBox();
-    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+export default async function ({page,work,width,browserName,assert}) {
+  const control=name=>work.locator('[data-'+name+']');
+  const handle=id=>work.locator('[data-handle="'+id+'"]');
+  const read=key=>work.getAttribute('data-'+key);
+  const model=async value=>work.locator('[data-setting=model]').selectOption(value);
+  const near=(a,b,t=1e-6)=>assert(Math.abs(a-b)<=t,`${a} != ${b}`);
+  async function move(id,dx,dy) {
+    const target=handle(id);
+    await target.scrollIntoViewIfNeeded();
+    const b=await target.boundingBox(),p={x:b.x+b.width/2,y:b.y+b.height/2};
+    if(browserName==='chromium'&&width===390){
+      const session=await page.context().newCDPSession(page);
+      try{
+        await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[p]});
+        for(let i=1;i<=8;i++)await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:p.x+dx*i/8,y:p.y+dy*i/8}]});
+        await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      }finally{await session.detach();}
+    }else{
+      await page.mouse.move(p.x,p.y);await page.mouse.down();await page.mouse.move(p.x+dx,p.y+dy,{steps:8});await page.mouse.up();
+    }
   }
-  const start = await point("carry");
-  const end = await point(1);
-  if (browserName === "chromium" && width === 390) {
-    const input = await page.context().newCDPSession(page);
-    try {
-      await input.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [start] });
-      for (let i = 1; i <= 10; i++) {
-        await input.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [
-          { x: start.x + (end.x - start.x) * i / 10, y: start.y + (end.y - start.y) * i / 10 },
-        ] });
-      }
-      await input.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    } finally { await input.detach(); }
-  } else {
-    await page.mouse.move(start.x, start.y);
-    await page.mouse.down();
-    await page.mouse.move(end.x, end.y, { steps: 10 });
-    await page.mouse.up();
-  }
-  assert.equal(await work.getAttribute("data-step"), "1");
-  await settle();
-  await work.locator('[data-drag="carry"]').press('Shift+Enter');
-  await page.waitForSelector('[data-example][data-step="3"]');
-  await work.locator('[data-mode]').selectOption('sphere');
-  await work.locator('.holo-stage svg').scrollIntoViewIfNeeded();
-  const grid = work.locator('.holo-stage svg > path').first();
-  const perspective = await grid.getAttribute('d');
-  const grip = await point('carry'), destination = await point(1);
-  await page.mouse.move(grip.x, grip.y);
-  await page.mouse.down();
-  await page.mouse.move(destination.x, destination.y, { steps: 12 });
-  await page.mouse.up();
-  assert.equal(await work.getAttribute('data-step'), '1');
-  assert.equal(await grid.getAttribute('d'), perspective);
-  assert.equal(await work.locator('.holo-carrying').count(), 0);
-  if (browserName === 'chromium' && width === 390) {
-    const input = await page.context().newCDPSession(page);
-    try {
-      await input.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [await point('carry')] });
-      assert.equal(await work.locator('.holo-carrying').count(), 1);
-      await input.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
-      await work.locator('.holo-carrying').waitFor({state: 'detached'});
-      assert.equal(await grid.getAttribute('d'), perspective);
-    } finally { await input.detach(); }
-  }
-  await work.locator('[data-drag="carry"]').press('Shift+Enter');
-  await page.waitForSelector('[data-example][data-step="3"]');
-  await work.locator('.holo-results summary').click();
-  assert(await work.locator('.holo-return').isVisible());
-  assert.equal(Number(await work.locator('[data-return="plane"]').getAttribute('data-angle')), 0);
-  assert(Math.abs(Number(await work.locator('[data-return="sphere"]').getAttribute('data-angle'))-Math.PI/2)<1e-9);
-  await settle();
-  assert.match(await work.locator('[data-result]').getAttribute('data-tex'),/1.571.*90.00/);
-  assert.equal(await work.locator('[data-tangent]').getAttribute('data-arc'),'return');
-  assert(await work.locator('[data-area-guide]').isVisible());
-  assert(Math.abs(Number(await work.getAttribute('data-area-difference')))<1e-9);
-  const originalAngle=await work.getAttribute('data-angle');
-  await work.locator('.holo-stage svg').press('ArrowRight');
-  assert.equal(await work.getAttribute('data-angle'),originalAngle);
-  assert(Math.abs(Number(await work.locator('[data-tangent]').getAttribute('data-difference'))-Math.PI/2)<1e-5);
-  const results = work.locator('.holo-results');
-  const displayedHeight = (await results.boundingBox()).height;
-  await work.locator('[data-save]').click();
-  await work.locator('[data-reverse]').click();
-  await settle();
-  assert(Math.abs((await results.boundingBox()).height - displayedHeight) <= 1);
-  await work.locator('[data-drag="carry"]').press('Shift+Enter');
-  await page.waitForSelector('[data-example][data-step="3"]');
-  await settle();
-  assert.match(await work.locator('[data-result]').getAttribute('data-tex'),/-1.571.*-90.00.*1.571.*90.00/);
-  assert(Math.abs(Number(await work.locator('[data-return="sphere"]').getAttribute('data-angle'))+Math.PI/2)<1e-9);
-  assert(Math.abs(Number(await work.locator('[data-tangent]').getAttribute('data-difference'))+Math.PI/2)<1e-5);
-  assert.match(await work.locator('[data-result-key]').textContent(),/下：保存した紫/);
-  await work.locator('[data-mode]').selectOption('plane');
-  assert.equal(await work.getAttribute('data-saved'),'false');
-  assert(await work.locator('[data-area-guide]').isHidden());
-  await work.locator('[data-mode]').selectOption('sphere');
-  assert.equal(await work.getAttribute('data-saved'),'true');
-  await settle();
-  await work.locator('[data-reset]').click();
-  assert.equal(await work.locator('[data-return]').count(), 0);
-  await page.emulateMedia({reducedMotion:'no-preference'});
-  await observePlayback(work, ['[data-pause]', '[data-reset]']);
-  await work.locator('[data-drag="carry"]').press('Enter');
-  await page.waitForFunction(() => Number(document.querySelector('[data-example]').dataset.fraction)>.05);
-  await work.locator('[data-pause]').click();
-  const stopped=await work.getAttribute('data-fraction');
-  await page.waitForTimeout(130);
-  assert.equal(await work.getAttribute('data-fraction'),stopped);
-  await work.locator('[data-pause]').click();
-  await page.waitForSelector('[data-example][data-step="1"]');
-  assert(await work.locator('[data-pause]').evaluate(button => document.activeElement === button));
-  await work.locator('[data-drag="carry"]').press('Enter');
-  await page.waitForFunction(() => Number(document.querySelector('[data-example]').dataset.fraction)>.05);
-  await work.locator('[data-reset]').press('Enter');
-  await checkPlayback(page, assert);
-  await page.emulateMedia({reducedMotion:'reduce'});
+  const compare=()=>work.locator('[data-setting=mode]');
+  near(Number(await read('angle')),Math.PI/2);
+  const a=await read('angle');
+  await work.locator('[data-handle=camera]').press('ArrowRight');
+  assert.equal(await read('angle'),a);
+  await handle('carry').press('ArrowRight');
+  assert.equal(await read('time'),'1');
+  await control('step').click();await control('step').click();
+  assert.equal(await read('time'),'3');
+  await control('save').click();
+  await control('reverse').click();
+  near(Number(await read('angle')),-Math.PI/2);
+  const area=Math.abs(Number(await read('area')));
+  await control('contract').click();
+  assert(Math.abs(Number(await read('area')))<area);
+  await compare().selectOption('hyper');
+  near(Number(await read('angle')),-Number(await read('area')));
+  await compare().selectOption('plane');
+  near(Number(await read('angle')),0);
+  const planeArea=await read('area');
+  await move('vertex2',13,10);
+  assert.notEqual(await read('area'),planeArea);
+  await control('reset').click();
+  const geometry=async()=>work.locator('.ca-instrument').evaluate(el=>{
+    const boxes=[el,el.querySelector('.ca-figure'),el.querySelector('.ca-note'),el.querySelector('.ca-controls')];
+    return boxes.map(a=>{const r=a.getBoundingClientRect();return [r.x,r.width,r.height];});
+  });
+  const before=await geometry();
+  const play=control('play'), stop=control('stop');
+  await play.click();
+  await page.waitForFunction(el=>el.dataset.phase!=='manual',await work.elementHandle());
+  await stop.click();
+  const stopped=await work.locator('svg').innerHTML();
+  await page.waitForTimeout(110);
+  assert.equal(await work.locator('svg').innerHTML(),stopped);
+  await play.click();
+  await page.waitForFunction(el=>el.querySelector('[data-play]').getAttribute('aria-pressed')==='false',await work.elementHandle(),{timeout:10000});
+  const after=await geometry();
+  for(let i=0;i<before.length;i++) for(let j=0;j<3;j++)near(before[i][j],after[i][j],1);
+  assert.equal(await work.locator('svg').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await control('reset').click();
+  assert.equal(await read('phase'),'manual');
 }
