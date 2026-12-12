@@ -106,6 +106,7 @@ export function stackLayer(markup) {
   return (
     '<g class="qr-rim" aria-hidden="true">' + markup.map(([ring, title]) => {
       const [height, depth] = rings[ring];
+      const captionY = ring === 'lower' ? height + depth + 22 : height - depth - 18;
       const start = point(ring, .25);
       const end = point(ring, .75);
       return '<ellipse class="qr-disc" cx="' + center + '" cy="' + height + '" rx="' + radius + '" ry="' + depth + '"/>'
@@ -113,7 +114,7 @@ export function stackLayer(markup) {
         + '<path class="qr-front" d="' + arc(ring, -.25, .25) + '"/>'
         + '<path class="qr-axis" d="M' + xy(start) + 'L' + xy(end) + '"/>'
         + '<path class="qr-index" d="M' + xy(point(ring, 0, -4)) + 'L' + xy(point(ring, 0, 9)) + '"/>'
-        + '<text class="qr-rim-name" x="68" y="' + (height - depth - 18) + '">' + title + '</text>';
+        + '<text class="qr-rim-name" x="68" y="' + captionY + '">' + title + '</text>';
     }).join('') + '</g>'
   );
 }

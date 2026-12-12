@@ -33,7 +33,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     + '</div><svg data-plate class="qr-plate" viewBox="0 0 560 440" aria-label="有限体と円周の実験図">'
     + '<g data-cover-plate>' + stackLayer(coverRings)
     + '<g data-guides aria-hidden="true"></g>'
-    + '<g class="qr-angle-labels" aria-hidden="true"><text x="468" y="56" data-display-angle="upper"/><text x="468" y="258" data-display-angle="lower"/></g>'
+    + '<g class="qr-angle-labels" aria-hidden="true"><text x="468" y="56" data-display-angle="upper"/><text x="468" y="420" data-display-angle="lower"/></g>'
     + '<path data-track="upper" class="qr-track qr-upper"/><path data-track="lower-a" class="qr-track qr-lower"/>'
     + '<path data-track="lower-b" class="qr-track qr-lower qr-second-pass"/>'
     + '<g data-connections aria-hidden="true">' + connection('first') + connection('second') + '</g>'
