@@ -117,6 +117,20 @@ export default async function ({ page, work, assert, width }) {
       assert.equal(await gallery.getAttribute('data-phase'), 'read');
       assert.equal(await gallery.locator('[data-column]').count(), 3);
       assert(await gallery.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+      await gallery.locator('[data-count]').fill('1200');
+      await gallery.locator('[data-count]').press('Tab');
+      await gallery.locator('summary').tap();
+      await gallery.locator('[data-base="2"]').tap();
+      assert.equal(await gallery.locator('[data-particle]').count(), 1200);
+      assert.equal(await gallery.locator('[data-column]').count(), 11);
+      const weightGap = await gallery.locator('.radix-weight').evaluateAll(items => {
+        const boxes = items.map(e => e.getBoundingClientRect());
+        return Math.min(...boxes.slice(1).map((box, i) => box.left - boxes[i].right));
+      });
+      assert(weightGap > 1.8, `weight labels have only ${weightGap}px of separation`);
+      const stroke = await gallery.locator('.radix-boundary[data-level="1"]').first()
+        .evaluate(el => parseFloat(getComputedStyle(el).strokeWidth));
+      assert(stroke < .5, `dense first-level outlines use ${stroke}px`);
       await touch.reload();
       await gallery.locator('[data-command=step]').press('Enter');
       assert.equal(await gallery.getAttribute('data-phase'), 'settled');

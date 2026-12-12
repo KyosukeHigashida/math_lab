@@ -117,15 +117,17 @@
 [data-example="radix-crystallization"] .radix-board[data-zoom="true"]:active { cursor: grabbing; }
 [data-example="radix-crystallization"] .radix-grain { fill: var(--radix-ink); }
 [data-example="radix-crystallization"] .radix-boundary {
+  --radix-detail: calc(var(--radix-density, 1) * var(--radix-zoom, 1));
+  --radix-hairline: min(.82px, calc(.24px + .95px * var(--radix-detail)));
   fill: none;
   stroke: var(--radix-boundary);
   stroke-opacity: .69;
-  stroke-width: .82px;
+  stroke-width: var(--radix-hairline, .82px);
   vector-effect: non-scaling-stroke;
 }
-[data-example="radix-crystallization"] .radix-boundary[data-level="1"] { stroke-opacity: .52; }
+[data-example="radix-crystallization"] .radix-boundary[data-level="1"] { stroke-opacity: min(.52, calc(.29 + .41 * var(--radix-detail))); }
 [data-example="radix-crystallization"] .radix-boundary[data-level="2"] { stroke-opacity: .69; }
-[data-example="radix-crystallization"] .radix-boundary[data-fresh="true"] { stroke-opacity: .95; stroke-width: 1px; }
+[data-example="radix-crystallization"] .radix-boundary[data-fresh="true"] { stroke-opacity: .95; stroke-width: calc(var(--radix-hairline, .82px) + .18px); }
 [data-example="radix-crystallization"] .radix-tick { stroke: var(--radix-rule); stroke-width: .85; }
 [data-example="radix-crystallization"] .radix-digit,
 [data-example="radix-crystallization"] .radix-weight {
@@ -134,7 +136,11 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 [data-example="radix-crystallization"] .radix-digit { font-size: 27px; fill: var(--radix-ink); }
-[data-example="radix-crystallization"] .radix-weight { font-size: 12px; fill: var(--radix-secondary); }
+[data-example="radix-crystallization"] .radix-weight {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  fill: var(--radix-secondary);
+}
 [data-example="radix-crystallization"] .radix-result {
   position: absolute;
   inset: auto 0 1.15% 0;
@@ -155,8 +161,9 @@
 }
 @media (max-width: 380px) {
   [data-example="radix-crystallization"] .radix-controls,
-  [data-example="radix-crystallization"] .radix-parameters { gap: 0; }
-  [data-example="radix-crystallization"] .radix-base summary { min-width: 48px; }
-  [data-example="radix-crystallization"] .radix-quantity input { width: 46px; }
+  [data-example="radix-crystallization"] .radix-parameters,
+  [data-example="radix-crystallization"] .radix-transport { gap: 0; }
+  [data-example="radix-crystallization"] .radix-base summary { min-width: 44px; }
+  [data-example="radix-crystallization"] .radix-quantity input { width: 44px; }
   [data-example="radix-crystallization"] .radix-quantity { padding-inline: 0 3px; }
 }
