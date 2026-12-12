@@ -56,7 +56,7 @@ function drawing(s,phase) {
     <radialGradient id="rc-aperture"><stop stop-color="#fff8db"/><stop offset=".86" stop-color="#c2d0c6"/><stop offset="1" stop-color="#647c7d"/></radialGradient>
     </defs>
     <text x="47" y="53">入口</text><text x="473" y="53">横断面</text>
-    <text x="47" y="80" class="small">${models[s.model].name} · 半径 1</text>
+    <text x="47" y="80" class="small">${models[s.model].name} · ${s.model==='flat'?'長さの単位 1':'曲率半径 1'}</text>
     <text x="473" y="80" class="small">破線は平坦基準</text>
     <ellipse cx="77" cy="220" rx="36" ry="69" fill="url(#rc-aperture)" stroke="#526b70" stroke-width="2"/>
     <ellipse cx="77" cy="220" rx="28" ry="56" fill="none" stroke="#f4f3d6" stroke-width="2"/>
