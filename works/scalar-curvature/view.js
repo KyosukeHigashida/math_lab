@@ -57,7 +57,7 @@ function pose(s,phase) {
     <text x="471" y="39" text-anchor="middle">${name}</text>
     <g pointer-events="none">${sphere(left,0)}${sphere(right,1)}</g>
     ${handle('radius',right[0]+R,right[1],'球の縁で測地半径を変える','diamond')}
-    <text x="320" y="351" text-anchor="middle" class="small">正規座標の投影 · 粒の明暗は体積の重み · 単位曲率半径 1</text>
+    <text x="320" y="351" text-anchor="middle" class="small">正規座標の投影 · 粒の明暗は体積の重み · 長さの単位 1</text>
     <line x1="119" x2="539" y1="380" y2="380" stroke="#9ba9a4"/>
     <rect x="300" y="373" width="${147*bar*integration}" height="14" fill="${tint}" opacity=".8"/>
     <line x1="447" x2="447" y1="365" y2="394" stroke="#324f51" stroke-width="1.5"/>
