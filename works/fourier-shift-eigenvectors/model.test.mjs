@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {arc,character,compare,fit,irregular,local,norm,polar,sub,unit} from './model.js';
+import {angleNear,arc,character,compare,fit,frequencyChoices,fromOffset,irregular,local,move,norm,polar,resample,specimen,sub,toOffset,transform,unit} from './model.js';
 const close=(a,b)=>assert(norm(sub(a,b))<1e-9,JSON.stringify({a,b}));
 test('不規則な列では局所一致から全体一致は従わない',()=>{
   for(const n of [6,8,12]){
@@ -36,5 +36,46 @@ test('定義域を閉じても端点の不一致と差は残る',()=>{
       assert(Math.abs(length-300)<.001);
       assert.deepEqual(local(n,unit(1,n),[.3,.8]).values,initial);
     }
+  }
+});
+
+test('cyclic moves compose on current IDs and never modify their stored values', () => {
+  for (const n of [3, 6, 8, 16]) {
+    const initial = specimen(n).map((value, id) => ({ value, id }));
+    const moved = move(move(move(initial, 1), 1), 1);
+    assert.deepEqual(moved, move(initial, 3));
+    assert.equal(moved[3 % n], initial[0]);
+    assert.deepEqual(move(moved, -1), move(initial, 2));
+    let full = initial;
+    for (let k = 0; k < n; k++) full = move(full, 1);
+    assert.deepEqual(full, initial);
+    const edited = moved.map((entry, j) => j === 0 ? { id: entry.id, value: [0, 0] } : entry);
+    assert.equal(move(edited, 1)[1], edited[0]);
+  }
+});
+
+test('relative complex operations preserve IDs, rotate, dilate and handle zero', () => {
+  const source = [[1, 0], [0, 1], [0, 0], [.7, -.2]].map((value, id) => ({value, id}));
+  for (const factor of [[1, 0], [0, 1], [-1, 0], [2, 0], [0, 0], [.3, -.75]]) {
+    for (const [j, {id, value}] of transform(source, factor).entries()) {
+      assert.equal(id, j);
+      assert(Math.abs(norm(value) - norm(source[j].value) * norm(factor)) < 1e-9);
+      close(fromOffset(toOffset(value, 40), 40), value);
+    }
+  }
+  close(transform(transform(source, [0, 1]), [2, 0])[0].value, [0, 2]);
+  close(transform(source, [0, 1])[0].value, [0, 1]);
+  close(source[0].value, [1, 0]);
+  assert(angleNear(-Math.PI + .02, Math.PI - .02) > Math.PI);
+  assert(angleNear(Math.PI - .02, -Math.PI + .02) < -Math.PI);
+});
+
+test('periodic resampling uses the seam and every signed character is exact', () => {
+  const fixed = [[0, 0], [0, 2], [2, 0]];
+  assert.deepEqual(resample(fixed, 6), [[0, 0], [0, 1], [0, 2], [1, 1], [2, 0], [1, 0]]);
+  for (const n of [3, 6, 8, 16]) {
+    const choices = frequencyChoices(n);
+    assert.equal(new Set(choices.map(k => (k + n) % n)).size, n);
+    choices.forEach(k => assert(compare(character(n, k), unit(-k, n)).match));
   }
 });

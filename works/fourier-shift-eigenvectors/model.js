@@ -35,3 +35,33 @@ export function arc(t,beta,length) {
   }
   return [length*Math.sin(a)/beta,2*length*Math.sin(a/2)**2/beta];
 }
+
+// A place is the array index; identity and complex value travel together.
+export const wrap = (k, n) => ((k % n) + n) % n;
+export const move = (entries, steps) => entries.map((_, j) => entries[wrap(j - steps, entries.length)]);
+export const blend = (a, b, t) => a.map((x, axis) => x + (b[axis] - x) * t);
+
+export function resample(values, n) {
+  return Array.from({ length: n }, (_, j) => {
+    const position = j * values.length / n;
+    const index = Math.floor(position);
+    return blend(values[index], values[(index + 1) % values.length], position - index);
+  });
+}
+
+export function frequencyChoices(n) {
+  return Array.from({ length: n }, (_, j) => j - Math.floor((n - 1) / 2));
+}
+
+export const toOffset = ([re, im], pixels) => [-pixels * im, -pixels * re];
+export const fromOffset = ([x, y], pixels) => [-y / pixels, -x / pixels];
+export const angleNear = (angle, previous) => angle + 2 * Math.PI * Math.round((previous - angle) / (2 * Math.PI));
+
+export function limited(value, maximum) {
+  const size = norm(value);
+  return size <= maximum ? value : value.map(x => x * maximum / size);
+}
+
+export const firstSpecimen = [[0,.76],[.49,.34],[-.54,-.12],[.13,-.65],[.68,-.24],[-.38,.38]];
+export const specimen = n => resample(firstSpecimen, n);
+export const transform = (entries, factor) => entries.map(({ id, value }) => ({ id, value: product(value, factor) }));
