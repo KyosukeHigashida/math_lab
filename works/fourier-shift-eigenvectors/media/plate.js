@@ -46,9 +46,18 @@ export function orbitArc(size, from, to, n) {
     ' 0 0 ' + (to > from ? '1 ' : '0 ') + pt(place(size, to, n)) + '"/>';
 }
 
+export function pointRadii(size, n) {
+  const gap = 2 * ringRadius(size) * Math.sin(Math.PI / n);
+  return {
+    origin: Math.min(6.2, gap * .31),
+    end: Math.min(size < 410 ? 5.2 : 5.7, gap * .38),
+  };
+}
+
 export function scaffold(size, n, selected) {
+  const radius = pointRadii(size, n).origin;
   return circle([size / 2, size / 2], ringRadius(size), 'fs-ring')
-    + Array.from({ length: n }, (_, j) => circle(place(size, j, n), n > 12 ? 4.8 : 6.2,
+    + Array.from({ length: n }, (_, j) => circle(place(size, j, n), radius,
       'fs-origin', 'data-place="' + j + '"')).join('')
     + (selected === null ? '' : circle(place(size, selected, n), 10, 'fs-place-mark'));
 }
