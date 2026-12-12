@@ -53,15 +53,45 @@ export function frequencyChoices(n) {
   return Array.from({ length: n }, (_, j) => j - Math.floor((n - 1) / 2));
 }
 
-export const toOffset = ([re, im], pixels) => [-pixels * im, -pixels * re];
-export const fromOffset = ([x, y], pixels) => [-y / pixels, -x / pixels];
+export const toOffset = ([re, im], pixels) => [pixels * re, -pixels * im];
+export const fromOffset = ([x, y], pixels) => [x / pixels, -y / pixels];
 export const angleNear = (angle, previous) => angle + 2 * Math.PI * Math.round((previous - angle) / (2 * Math.PI));
 
 export function limited(value, maximum) {
   const size = norm(value);
-  return size <= maximum ? value : value.map(x => x * maximum / size);
+  return size <= maximum ? value : value.map(x => x / size * maximum);
 }
 
 export const firstSpecimen = [[0,.76],[.49,.34],[-.54,-.12],[.13,-.65],[.68,-.24],[-.38,.38]];
 export const specimen = n => resample(firstSpecimen, n);
 export const transform = (entries, factor) => entries.map(({ id, value }) => ({ id, value: product(value, factor) }));
+
+// Pass a held index back while the same pointer is down. Release thresholds
+// exceed entry thresholds so a small oscillation does not flicker at a root.
+export function snapDirection(value, n, held, { root = false, bypass = false } = {}) {
+  const radius = norm(value);
+  if (bypass || n > 12 || radius < .14) return { value, index: null };
+  const phase = Math.atan2(value[1], value[0]);
+  const step = 2 * Math.PI / n;
+  const close = (k, angular, radial) =>
+    Math.abs(angleNear(k * step, phase) - phase) <= angular
+    && (!root || Math.abs(radius - 1) <= radial);
+  const nearest = Math.round(phase / step);
+  const index = held !== null && close(held, .16, .17) ? held
+    : close(nearest, .09, .10) ? nearest : null;
+  return { value: index === null ? value : polar(index * step, root ? 1 : radius), index };
+}
+
+// The horizontal distance of an end from the seam decreases monotonically as
+// a fixed-length segment closes. Invert it for direct endpoint dragging.
+export function bendForSpan(fraction) {
+  if (fraction <= 0) return 1;
+  if (fraction >= 1) return 0;
+  let low = 0, high = 1;
+  for (let i = 0; i < 26; i++) {
+    const middle = (low + high) / 2;
+    if (Math.sin(Math.PI * middle) / (Math.PI * middle) > fraction) low = middle;
+    else high = middle;
+  }
+  return (low + high) / 2;
+}
