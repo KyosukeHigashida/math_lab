@@ -1,5 +1,6 @@
 import { parse } from "../model.js";
 import { addNode, circuit, input, output, removeNode, solveCircuit, terminals } from './circuit.js';
+import { translatedPlace } from './circuit-scene.js';
 import { concrete, detachPin, placeExpression, signature, specifiedSlots, substitute, variable } from './connection.js';
 
 export function selectionRoots(board, ids) {
@@ -24,7 +25,7 @@ export function selectionContents(board, ids) {
   return result;
 }
 
-export function duplicateNodes(board, ids, positions, newPositions, offset={x:150,y:45}) {
+export function duplicateNodes(board, ids, positions, newPositions, offset={x:150,y:45}, world=false) {
   const originals=structuredClone(board);
   const chosen=selectionContents(originals,ids);
   const roots=new Set(selectionRoots(originals,ids));
@@ -53,10 +54,14 @@ export function duplicateNodes(board, ids, positions, newPositions, offset={x:15
       }
     });
     if(positions[node.id]) {
-      const {x,y}=positions[node.id];
-      const delta=roots.has(node.id)?offset:{x:0,y:0};
-      newPositions[id]={...positions[node.id],x:x+delta.x,y:y+delta.y};
+      const delta=world||roots.has(node.id)?offset:{x:0,y:0};
+      const copy=translatedPlace(positions[node.id],delta.x,delta.y);
+      if(copy.rooms) copy.rooms=Object.fromEntries(Object.entries(copy.rooms).map(([room,box])=>[scopes.get(room),box]));
+      newPositions[id]=copy;
     }
+  }
+  if(world) for(const [before,after] of ports) {
+    if(positions[before]) newPositions[after]=translatedPlace(positions[before],offset.x,offset.y);
   }
   for(const [target,source] of Object.entries(originals.edges)) {
     if(!ports.has(target)) continue;
@@ -106,7 +111,7 @@ function validType(type,metas=false,depth=0) {
 function check(ok) { if(!ok) throw new Error('保存データの形式が異なります。'); }
 
 export function restoreWorkspace(data) {
-  check(data?.version===1 && data.board && data.places);
+  check([1,2].includes(data?.version) && data.board && data.places);
   const {board,places}=data;
   check(typeof board.task==='string' && typeof board.classical==='boolean' &&
     ['intro','implication','compound','free',...Array.from({length:11},(_,i)=>String(i)),...Object.keys(lessons)].includes(board.task));
@@ -152,7 +157,30 @@ export function restoreWorkspace(data) {
   const bindings=solveCircuit(clean,available);
   const safePlaces={};
   for(const [id,point] of Object.entries(places)) {
-    check((Object.hasOwn(clean.blocks,id) || available.get(id)?.binder) && [point.x,point.y].every(n=>Number.isFinite(n) && Math.abs(n)<1e6));
+    if(data.version===2 && id.startsWith('gate|')) {
+      const [,target,room]=id.split('|');
+      check(clean.edges[target] && clean.scopes[room] && ['n','s','e','w'].includes(point.side) && point.t>=0 && point.t<=1);
+      safePlaces[id]={side:point.side,t:point.t};
+      continue;
+    }
+    const coordinate=n=>Number.isFinite(n) && Math.abs(n)<1e6;
+    check((Object.hasOwn(clean.blocks,id) || (data.version===1?available.get(id)?.binder:available.has(id)&&!id.includes('|'))) &&
+      [point.x,point.y].every(coordinate));
+    if(data.version===2) {
+      const {x,y,frame,rooms}=point;
+      const box=rect=>{
+        check(rect && [rect.x,rect.y,rect.width,rect.height].every(coordinate) && rect.width>0 && rect.height>0);
+        return {x:rect.x,y:rect.y,width:rect.width,height:rect.height};
+      };
+      const safeRooms={};
+      for(const [room,rect] of Object.entries(rooms??{})) {
+        check(frame && clean.scopes[room]?.owner===id);
+        safeRooms[room]=box(rect);
+      }
+      safePlaces[id]={x,y,...(frame?{frame:box(frame)}:{}),...(rooms?{rooms:safeRooms}:{})};
+      if(frame) check(clean.blocks[id]);
+      continue;
+    }
     const resize={};
     for(const [side,value] of Object.entries(point.resize??{})) {
       check(['n','e','s','w'].includes(side) && Number.isFinite(value) && Math.abs(value)<1e6 && clean.blocks[id]);
@@ -160,7 +188,7 @@ export function restoreWorkspace(data) {
     }
     safePlaces[id]={x:point.x,y:point.y,...(Object.keys(resize).length?{resize}:{})};
   }
-  return {board:clean,available,bindings,places:safePlaces};
+  return {board:clean,available,bindings,places:safePlaces,...(data.version===1?{legacyPlaces:true}:{})};
 }
 
 export const lessons={

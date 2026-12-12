@@ -2,7 +2,8 @@ const svgNS='http://www.w3.org/2000/svg';
 
 export function diagramImage(board,geometry,scale) {
   const result=document.createElementNS(svgNS,'svg');
-  result.setAttribute('viewBox',`0 0 ${geometry.width} ${geometry.height}`);
+  const {x,y}=geometry.bounds;
+  result.setAttribute('viewBox',`${x} ${y} ${geometry.width} ${geometry.height}`);
   result.setAttribute('width',geometry.width);
   result.setAttribute('height',geometry.height);
   const styles=document.createElementNS(svgNS,'style');
@@ -21,12 +22,15 @@ export function diagramImage(board,geometry,scale) {
   result.append(styles);
   const base=board.getBoundingClientRect();
   const background=document.createElementNS(svgNS,'rect');
+  background.setAttribute('x',x);
+  background.setAttribute('y',y);
   background.setAttribute('width',geometry.width);
   background.setAttribute('height',geometry.height);
   background.setAttribute('fill','#f5f4ee');
   result.append(background);
   for(const element of board.querySelector('.sd-ink').children) {
     const copy=element.cloneNode(true);
+    for(const grip of copy.querySelectorAll('.sd-crossing-grip')) grip.remove();
     for(const name of ['data-source','data-edge','data-wire','tabindex','role','aria-label','data-move-box','data-inspect','data-new','data-discard']) copy.removeAttribute(name);
     result.append(copy);
   }

@@ -285,3 +285,19 @@
 [data-example="logic-proof-studio"] .sd-viewport {overflow-anchor:none;}
 
 [data-example="logic-proof-studio"] .sd-measure {line-height:1;}
+
+/* A constant scroll plane keeps browser focus and explicit panning available.
+   Object bounds, including negative coordinates, never size the camera. */
+[data-example="logic-proof-studio"] .sd-viewport {overflow:hidden;touch-action:none;}
+[data-example="logic-proof-studio"] .sd-plane {position:absolute;width:6400000px;height:6400000px;pointer-events:none;}
+[data-example="logic-proof-studio"] .sd-board {position:absolute;inset:0 auto auto 0;margin:0;transform-origin:0 0;}
+[data-example="logic-proof-studio"] .sd-board .sd-type[data-port-label] {
+  position:absolute;z-index:4;min-width:24px;cursor:grab;white-space:nowrap;
+}
+[data-example="logic-proof-studio"] .sd-board:has([data-port-label]:active) [data-port-label]:active {cursor:grabbing;}
+[data-example="logic-proof-studio"] .sd-ink [data-owned-highlight="true"] {stroke:var(--sd-highlight);stroke-width:1.8;}
+[data-example="logic-proof-studio"] .sd-node[data-owned-highlight="true"],
+[data-example="logic-proof-studio"] .sd-type[data-owned-highlight="true"] {color:var(--sd-highlight);}
+[data-example="logic-proof-studio"] .sd-terminal[data-owned-highlight="true"] i {outline:1px solid var(--sd-highlight);outline-offset:3px;}
+[data-example="logic-proof-studio"] .sd-ink .sd-crossing-grip {fill:transparent;stroke:none;pointer-events:all;cursor:grab;}
+[data-example="logic-proof-studio"] .sd-ink .sd-crossing-grip:focus-visible {stroke:var(--sd-highlight);stroke-dasharray:2 3;}
