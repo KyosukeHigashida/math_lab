@@ -1,0 +1,40 @@
+{
+  "id": "scalar-curvature",
+  "title": "同じ半径、異なる体積",
+  "field": "微分幾何",
+  "description": "内側から同じ長さを測った球には、同じ量の空間が入る？",
+  "date": "2026-12-12",
+  "tone": "sage",
+  "introduction": "中心から同じ歩数だけ進んで、球の縁を描きます。縁が同じように見える二つの球を、なかの粒の濃淡で見比べてください。",
+  "interpretation": [
+    "ここでは球の外から見た大きさではなく、なかにどれだけの空間があるかを測ります。どの方向にも出ていく測地線の周りで、粒が担う体積が少しずつ変わります。小さな球の差を半径の二乗で測ると、全方向を合わせた曲率が現れます。",
+    "体積比が同じように見えるとき、どの向きが広がり、どの向きが縮んだかまで分かるでしょうか。"
+  ],
+  "mathematicalBackground": [
+    {
+      "heading": "モデルと測り方",
+      "paragraphs": [
+        "粒子は正規座標中の固定標本で、指数写像が押し出す体積密度を各点の重みとして示します。体積比は図の粒数ではなく解析密度の決定的求積から計算します。半径は1.40以下で、採用した単位曲率模型の切断・共役半径πより小さく取ります。別次元も同次元の平坦球で割った比で比べます。",
+        {
+          "tex": "\\frac{\\operatorname{Vol} B_r}{\\omega_n r^n}=1-\\frac{\\mathrm{Scal}}{6(n+2)}r^2+O(r^4)"
+        }
+      ]
+    }
+  ],
+  "exhibition": {
+    "id": "curvature-anatomy",
+    "order": 4
+  },
+  "specification": "production/ideas/curvature-anatomy/SPEC.md",
+  "validation": "REPORT.md",
+  "artDirection": {
+    "concept": "craft",
+    "rationale": "同じ測地半径の光粒子球を対にし、種を共有した粒の重みと全体積を見比べる。"
+  },
+  "tags": [
+    "曲率",
+    "density"
+  ],
+  "action": "粒の球の縁をつかむ。",
+  "status": "complete"
+}
