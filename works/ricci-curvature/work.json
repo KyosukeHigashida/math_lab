@@ -1,0 +1,40 @@
+{
+  "id": "ricci-curvature",
+  "title": "光の束が通る空間",
+  "field": "微分幾何",
+  "description": "一筋のまわりに集まった光は、どんな断面をつくる？",
+  "date": "2026-12-12",
+  "tone": "sage",
+  "introduction": "一筋の線のまわりから、細い繊維が一斉に伸びます。入口の向きを変えて、その束を切り取ったときの輪郭を見比べてみましょう。",
+  "interpretation": [
+    "同じ距離に届いた束でも、一方の向きに細く、別の向きに広くなることがあります。輪郭の変形と断面全体の大きさは別々に読めます。入口近くで収縮・膨張の寄与を合わせると、選んだ進行方向のリッチ曲率になります。",
+    "一方向の束を見終えたら、空間のあらゆる方向に同じ距離だけ進むと、何が合算されるでしょう。"
+  ],
+  "mathematicalBackground": [
+    {
+      "heading": "モデルと測り方",
+      "paragraphs": [
+        "測地線束を微小初期角で線形化した厳密なヤコビ写像です。共役点の手前で、平坦な断面との体積比は 1−Ric(v,v)t²/6+O(t³) です。四次元の第三横方向は軸に投影します。正負相殺例でも有限距離で比が厳密に1になるとは限りません。",
+        {
+          "tex": "B(t)=tI-\\tfrac16 t^3 A_v+O(t^4)"
+        }
+      ]
+    }
+  ],
+  "exhibition": {
+    "id": "curvature-anatomy",
+    "order": 3
+  },
+  "specification": "production/ideas/curvature-anatomy/SPEC.md",
+  "validation": "REPORT.md",
+  "artDirection": {
+    "concept": "craft",
+    "rationale": "繊維の束と終端の断面を同じ光学台に描き、変形する各方向と集約した量を別々に見る。"
+  },
+  "tags": [
+    "曲率",
+    "fiber"
+  ],
+  "action": "入口の向きを回す。",
+  "status": "complete"
+}
