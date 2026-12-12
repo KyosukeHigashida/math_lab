@@ -20,11 +20,12 @@ export function rotate(v, axis, angle) {
     scale(axis, dot(axis, v) * (1 - c)),
   );
 }
+const antipodalLimit=-1+1e-7;
 export function transport(p, q, v, fraction = 1) {
   const axis = cross(p, q),
     n = norm(axis),
     d = dot(p, q);
-  if (d < -0.98) throw Error("Near antipodal vertices");
+  if (d < antipodalLimit) throw Error("Near antipodal vertices");
   if (n < 1e-12) return [...v];
   return rotate(v, scale(axis, 1 / n), Math.atan2(n, d) * fraction);
 }
@@ -140,9 +141,10 @@ export function travel(mode,vertices,reverse,heading,time) {
 export function triangleProblem(mode,vertices) {
   for(let i=0;i<3;i++) {
     const p=vertices[i],q=vertices[(i+1)%3];
-    if(mode==='sphere' && dot(p,q)<-1+1e-7) return '向かい合う頂点では辺を一つに決められません。';
+    if(mode==='sphere' && dot(p,q)<antipodalLimit) return '向かい合う頂点では辺を一つに決められません。';
     if(norm(minus(p,q))<1e-5) return '重なった頂点を少し離してください。';
   }
-  if(Math.abs(signedArea(mode,vertices))<1e-10) return '三点が一直線に近づいています。';
+  const coplanar=mode==='sphere' && Math.abs(dot(vertices[0],cross(vertices[1],vertices[2])))<1e-12;
+  if(coplanar || Math.abs(signedArea(mode,vertices))<1e-10) return '三点が同じ測地線に近づいています。';
   return '';
 }

@@ -62,7 +62,7 @@ test('Sampled patches partition oriented spherical areas without changing their 
   }
 });
 
-import { lift, travel, angle as transportAngle, signedArea, lorentz, edgePoint, course } from './model.js';
+import { lift, travel, angle as transportAngle, signedArea, lorentz, edgePoint, course, triangleProblem } from './model.js';
 test('three exact geometries, inverse traversal, and loops of decreasing area',()=>{
   const points=[[-.48,-.29],[.52,-.15],[.16,.62]];
   for(const mode of ['plane','sphere','hyper']) {
@@ -90,4 +90,15 @@ test('three exact geometries, inverse traversal, and loops of decreasing area',(
       assert(Math.abs(signedArea(mode,small(.001)))<Math.abs(signedArea(mode,small(.01)))/80);
     }
   }
+});
+
+test('an almost antipodal but admissible edge can be followed without interrupting the work',()=>{
+  const vertices=[[1,0,0],[-Math.cos(.08),Math.sin(.08),0],[0,0,1]];
+  assert.equal(triangleProblem('sphere',vertices),'');
+  const carried=travel('sphere',vertices,false,.24,.5);
+  assert(Math.abs(dot(carried.p,carried.v))<1e-10);
+  assert(Math.abs(norm(carried.v)-1)<1e-10);
+  assert.match(triangleProblem('sphere',[[1,0,0],[-1,0,0],[0,0,1]]),/向かい合う/);
+  const equator=[0,1,2].map(i=>[Math.cos(i*2*Math.PI/3),Math.sin(i*2*Math.PI/3),0]);
+  assert.match(triangleProblem('sphere',equator),/同じ測地線/);
 });
