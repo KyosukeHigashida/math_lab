@@ -15,7 +15,7 @@ Chromiumの1360pxと390pxで通常速度の再生を操作し、代表組の移�
 
 [23粒の散在](review/23-scattered.png) · [最初の輪郭](review/23-3-first-outline.png) · [七束と余り](review/23-3-seven-bundles.png) · [整列前](review/23-3-before-shelf.png) · [212](review/23-3-shelf.png) · [解体途中](review/23-unfold.png) · [10111](review/23-2-shelf.png) · [123](review/123-10-shelf.png) · [1000と空列](review/1000-10-shelf.png) · [拡大](review/1000-10-zoom.png)
 
-[三進から二進へ・18.80秒](review/ternary-to-binary.mp4) · [十進123・6.92秒](review/decimal.mp4) · [狭幅の十進1000・9.88秒](review/thousand.mp4) · [録画時の観察値](review/observations.json)
+[三進から二進へ・18.88秒](review/ternary-to-binary.mp4) · [十進123・6.96秒](review/decimal.mp4) · [狭幅の十進1000・9.96秒](review/thousand.mp4) · [録画時の観察値](review/observations.json)
 
 ## 検証範囲と制約
 
@@ -27,3 +27,5 @@ Chromiumの1360pxと390pxで通常速度の再生を操作し、代表組の移�
 ## 320pxでの追検証
 
 1200粒の二進表記では複数桁の重みが隣り合い、下位の境界が密集した。各列の幅に重みの文字数を反映し、箱の密度と拡大率で発色・線幅を調整した。タッチ相当で1200粒を二・三・十進に切り替え、いずれも全粒を保持して表示範囲内に収まることを確認。二進では重みの表示間隔と下位境界線幅を自動検査に加えた。高密度の全体像と一粒ずつの観察には引き続き見え方の違いがある。 [調整前](review/1200-before.png) · [調整後](review/1200-refined.png)
+
+最初の追補CIではFirefoxで最小間隔が0.53 CSS pxだった。重みを等幅数字に改め、列幅も広げて同じ間隔条件で再試験した。

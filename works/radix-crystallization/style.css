@@ -136,7 +136,11 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 [data-example="radix-crystallization"] .radix-digit { font-size: 27px; fill: var(--radix-ink); }
-[data-example="radix-crystallization"] .radix-weight { font-size: 12px; fill: var(--radix-secondary); }
+[data-example="radix-crystallization"] .radix-weight {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  fill: var(--radix-secondary);
+}
 [data-example="radix-crystallization"] .radix-result {
   position: absolute;
   inset: auto 0 1.15% 0;

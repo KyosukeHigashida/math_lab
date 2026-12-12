@@ -123,7 +123,7 @@ export function layout(forest, size) {
       return grid(stage.remainder.length, across, s.width * scale, s.height * scale, Math.max(6, 8 * scale));
     });
     const widths = stacks.map((stack, i) => Math.max(
-      23, stack.width + 8, String(forest.columns[i].weight).length * 7.4 + 5
+      23, stack.width + 8, String(forest.columns[i].weight).length * 8.8 + 6
     ));
     const total = widths.reduce((sum, value) => sum + value, 0);
     const bandsHeight = bands.reduce((sum, band) => sum + (band.height ? band.height + 19 : 0), 0);
