@@ -38,6 +38,9 @@ export default async function ({page,work,width,browserName,assert}) {
   near(Number(await read('angle')),-Number(await read('area')));
   await compare().selectOption('plane');
   near(Number(await read('angle')),0);
+  const planeArea=await read('area');
+  await move('vertex2',13,10);
+  assert.notEqual(await read('area'),planeArea);
   await control('reset').click();
   const geometry=async()=>work.locator('.ca-instrument').evaluate(el=>{
     const boxes=[el,el.querySelector('.ca-figure'),el.querySelector('.ca-note'),el.querySelector('.ca-controls')];
