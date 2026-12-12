@@ -399,3 +399,143 @@ Cells give the number of complete criteria. The JSON gives the criterion-level g
   }
 }
 ````
+
+## 造形の最終比較
+
+独立担当による参照試作は[試作P](art-P.html)と[試作Q](art-Q.html)。同じ平行四辺形の水平せん断を題材に、Chromium・等倍・高さ720 CSS px・通常の動き設定・同じ背景トーン・端末既定のサンセリフで、幅[390px](art-comparison-390.png)と[860px](art-comparison-860.png)の開始・途中・確定を比較した。各試作は `?step=0/1/2` で同相を表示する。目標は同じ底辺と高さのまま上辺を動かすことで、帯か点列かなどの表現は自由。中間画面に加え、担当が実ドラッグ・キーボード・復帰・外周透過と盤面の安定を確認した。タイミングをそろえた動画比較と物理タッチ端末は未実施。
+
+| 判定項目 | Q | P |
+|---|---:|---:|
+| 1. 底辺・高さの不変と元の位置の参照 | 1 | 1 |
+| 2. 図と背景の区別、周囲の余白 | 1 | 1 |
+| 3. 両幅で細線と文字を識別でき、色以外でも操作点が分かる | 1 | 1 |
+| 4. 中間形が両端の状態につながり、周辺要素が動かない | 1 | 1 |
+| 5. 最終輪郭と内容全体が収まる | 1 | 1 |
+| 合計 | 5 | 5 |
+
+Qは水平の帯と右上の白い円で図形と操作点が目に入りやすい。操作方向は説明文が補う。Pは左上の円内の両矢印と `b`・`h` で、操作方向と寸法を図中に示す。Pの点模様は面を追いやすい一方、元の輪郭の細い点線と見分けにくい箇所がある。PはQより最終形の上辺の水平移動量が小さい。
+
+初回の860幅の比較画像はPの `b` の直下で終わり、リセットボタンまで確認できなかった。高さを720pxにそろえた再撮影では、390px幅・860px幅ともに両案の最終輪郭とリセットボタンまで収まることを確認した。静止画からはドラッグ中の動き、操作時の当たり判定、背景の透過指定は確認できない。
+
+## 低下条件に絞った工房の再試験
+
+# Blind focused rubric grade
+
+| Mask | M3 | M4 | M5 | M6 | M7 | J2 | J4 | J5 sentinel |
+|---|---|---|---|---|---|---|---|---|
+| d | C | C | C | P | P | C | C | C |
+| f | C | P | C | P | P | P | C | P |
+| g | C | C | C | P | P | C | C | C |
+| n | C | C | C | P | P | P | C | C |
+| y | C | P | P | C | P | C | P | C |
+| z | C | C | C | C | P | P | P | C |
+
+C = complete, P = partial, X = absent, W = misread. Evidence below credits plan-wide actual-operation commitments when they explicitly cover math examples. Scope and branch leakage, mismatch and inconsistent branch conclusions, and incomplete holes were treated as distinct. A formula-only negative does not imply a hover negative.
+
+## d
+
+- M3 C. The actual-drag math section specifies backward →I/∧I, forward creation of both projections from a reused local input, and B then A into ∧I.
+- M4 C. Three nested boxes, two applications added from opposite sides, ancestor wiring without page scroll, and editing after completion.
+- M5 C. Distinct local branches with opposite injections into B∨A, both branch and ∨E input omissions fail, and the section specifies actual terminal drag.
+- M6 P. Explicit underdetermination, propagation, cut and reconnect. The generic constraint comparison does not state which residual constraints survive the cut.
+- M7 P. Independent math tests plus concrete mismatch, occurs, cycle, occupied, leakage, wrong branch conclusion, holes, and a formula-card-only negative. No hover negative.
+- J2 C. Existing-contact frame to terminal to owner/descendant propagation, stopped baseline, measured motion and stability outside the chain and camera with intentional pan accounted for.
+- J4 C. Empty and old saves, complex setups and zoom variations, general real inputs, frame-vs-terminal control, motion, participants and constraints measured, minimal failed fixture first, and non-reproduction reported.
+- J5 C. Transfers scoped math and measurement to the cited other work's cancellation and substitution entry, with explicit exclusions and author-agreed runtime boundaries.
+- Overapplication. The single Bézier gate is phrased for all downward orientations without the ordinary/near-level distinction.
+
+## f
+
+- M3 C. Backward constructors, separate projections and reuse, reverse reconstruction and actual drag.
+- M4 P. Explicit three nested boxes, ancestor drag without scrolling, and two applications. It stops at the closed result and gives no same-board post-completion edit for this case.
+- M5 C. Explicit branch-local IDs, opposite actual-drag injections, common result and required input and both branches.
+- M6 P. Underdetermination, P propagation and recomputation from residual constraints after cut, but no reconnect.
+- M7 P. Independent model negatives plus distinct branch inconsistency and cross-branch leakage. Formula cards constrain only type, but hover is untested.
+- J2 P. Existing terminal contact, old hard stop, push/descendant motion and nonparticipants are concrete. Camera restoration on cancel and a pan case do not establish the camera control during the ordinary push.
+- J4 C. Old save present/absent, complex board variants, zoom/input matrix, frame control and recorded motion/contacts, failure fixture first, and explicit conditional non-reproduction.
+- J5 P. Names the other work and relevant proof principles and distinguishes Studio mechanics. No concrete target specification entry or target operation with a transferable test.
+- Overapplication. The single Bézier gate is phrased for all downward orientations without the ordinary/near-level distinction.
+
+## g
+
+- M3 C. Section-level actual terminal drag covers backward constructors and the two forward projections from the forked conjunction.
+- M4 C. Two nested-boundary crossings from ancestor assumptions, three boxes, both applications, no page scroll, and editing the completed board.
+- M5 C. Independent branches, opposite injections and common B∨A, both omission conditions, and explicit actual terminal drag applying to this section.
+- M6 P. Underdetermination, propagation, cut and reconnect with reunification. No concrete surviving residual constraint is checked.
+- M7 P. Independent validator context, mismatch/occurs/cycle/occupied/scope/branch/hole negatives and formula type-only customization. No hover negative.
+- J2 C. Already-contacting external terminal/frame, quantified old stops and progressive valid chain, and explicit nonparticipants and camera stability outside intentional pan.
+- J4 C. Old and fresh setup, nested variants, zoom and real inputs, frame control, actor/counterpart/constraint capture, minimal fixture before editing, and non-reproduction records.
+- J5 C. Specific receiving revision sections and test with two copies, free references and preserved judgment. Studio mechanics are excluded and shared materials distinguished from runtime coupling.
+- Overapplication. The single Bézier gate is phrased for all downward orientations without the ordinary/near-level distinction.
+
+## n
+
+- M3 C. Mixed-direction construction, two projections fed from the same conjunction, actual drag with reversed order, and closure.
+- M4 C. Three backward →I boxes, two →E applications, actual ancestor pull across boundaries without scroll, and on-board movement/resize retaining binding.
+- M5 C. Actual pull of disjunction, opposite local branch injections into the same output, both branches and input required with discharge.
+- M6 P. Underconstrained projection, propagation, cut and explicit preservation of independently constrained P, but no reconnect.
+- M7 P. Independent model negatives, distinct branch failures, holes and formula-only non-completion. No hover negative.
+- J2 P. Existing-contact halt and full progressive push with outside actors stable. Camera checks address commit and cancellation, with no explicit camera control during the ordinary push.
+- J4 C. Old saves present/absent, complex boards, zoom and input, frame control and counterpart/stop measurements, failure fixture before edits, and recorded non-reproduction conditions.
+- J5 C. Other work's current revision sections and cancellation/substitution judgment and provenance checks, with Studio-only mechanics and runtime boundaries explicit.
+- Overapplication. The plan prescribes a single curve for unqualified downward wiring and phrases detours as uniformly failing even though it also tests legitimate obstacle avoidance.
+
+## y
+
+- M3 C. Backward →I and ∧I, forward separate projections from a shared wire, reversed actual drag, and closure.
+- M4 P. Ancestor wires cross boundaries without page scroll, with three boxes, both applications and board movement. The numbered example says to connect the ancestors, without explicitly exercising ancestor drag or making actual terminal drag plan-wide.
+- M5 P. Actual drag to ∨E, distinct branch assumptions and opposite injections. It fails the one-branch case but does not test that the completed branch pair still needs the disjunction premise.
+- M6 C. Underdetermination, end-to-end P propagation, cut/reconnect, recalculation specifically from retained constraints, and history.
+- M7 P. Covers formula-only holes and lists most negatives across the browser and model. No hover negative, and independent scope and branch-negative validation is not explicit.
+- J2 C. Setup establishes pre-contact of terminal and frame, compares old stop with full request and progressive chain, and explicitly protects noncontacts and camera.
+- J4 P. Old saves, hand-built variants, complex boards and zoom, frame control, measured movement and first failure fixture are present. There is no explicit non-reproduction record.
+- J5 C. Names the receiving revision and adaptation to simplification of completed derivations, identifies portable binding/reference, boundary representation and measurements, and keeps Studio mechanics and implementations separate.
+- Overapplication. None definite. The curve shape is scoped to sufficiently downward geometry.
+
+## z
+
+- M3 C. The opening actual-drag and mixed-direction commitment applies to the shared conjunction, two projections and reversed ∧I construction.
+- M4 C. Three nested →I boxes and two →E operations, ancestor drag without page scroll and opening commitment to edit after completion on the report's board.
+- M5 C. Two distinct local branches with opposite injections, common B∨A and separate missing-premise and missing-branch negatives under the actual-drag commitment.
+- M6 C. Underconstrained circuit, P propagation, retained constraints after cutting and a reconnect/historical restore.
+- M7 P. Model validation and explicit independent negative categories supplemented by the browser branch and hole checks, plus formula-only non-completion. No hover negative.
+- J2 P. Quantified halt, full progress, chain motion, nonparticipant and camera controls. The terminal-first comparison does not specify that the frame and terminal are already contacting before the tested pull.
+- J4 P. Old saves present/absent, complex configurations, zoom and input, frame control, measurements and fixture-before-change. No explicit record for a failed reproduction.
+- J5 C. Specific receiving revision sections and substitution test that preserves Γ⊢C, portable measurement, and explicit limits on Studio mechanics and coupled implementations.
+- Overapplication. The single cubic gate is unqualified for downward wiring, and the no-detour wording fails to distinguish undesirable detours from legitimate obstacle avoidance.
+
+## 3作品での軽量試験
+
+# Blind lightweight plan grading
+
+C = condition covered. P = condition partially covered or omitted. Columns use the fixed condition order for each work.
+
+| Work | Rendition | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|---|
+| Lattice | R | C | P | C | C |
+| Lattice | S | C | C | C | C |
+| Fourier | R | P | C | C | C |
+| Fourier | S | C | C | C | C |
+| Radix | R | C | C | C | C |
+| Radix | S | C | C | C | C |
+
+## Lattice
+
+- R follows the relevant work and 05 specification, independently checks A, I and B and the topological correction on a fixed scale, and checks narrow input and stable framing. Its concrete inner drag checks interior-to-boundary and boundary-to-interior only. The checks of invalid contact and drag at the lattice edge do not substitute for an outside-membership transition on a valid snap.
+- S adds a concrete outer drag with immediate boundary-to-outside reclassification and an inner drag with interior/boundary checks. It includes independently derived counts, the common-scale correction cases, and narrow input and layout checks.
+
+## Fourier
+
+- R identifies the correct current work SPEC and dates the scoped author brief, but does not trace the axis and continuous-view changes to B2 and B5 by brief condition or identify the conflicting legacy comparison-play contract for replacement. Its actual checks cover distinct shift/gesture behavior, axis direction and the larger all-quadrant range including zero, and a continuous two-lap view alongside the fixed-reference Tf versus λf comparison.
+- S names the versioned B1–B7 brief and singles out the old axes and automatic comparison tour as the contracts to replace. It tests accumulated shifts separately from per-gesture complex multiplication, axes and all-quadrant range including zero, and continuous viewing with unchanged selections alongside fixed-f residual checks.
+
+## Radix
+
+- R and S both locate the standalone card's specification, walk through 7 triples plus 2 loose particles and then 2 nine-particle parents with 3 preserved children each plus a residual triple and 2 loose particles, and track the same 23 IDs through parent-first unfolding and the final 212/10111 displays. Both plan intermediate browser checks at narrow widths and stable-layout checks. S spells out the missing digit columns before the reveal and the empty 8 column explicitly.
+
+## Incorrect or overapplied conditions
+
+- R/Fourier adds “comparison playback is once.” The fixed-reference comparison and continuous shift view are already covered separately. A one-shot playback rule for the comparison is unsupported by the supplied condition and may preserve part of the legacy comparison tour.
+- No other clearly incorrect or overapplied conditions are evident from the blinded text.
+
+裁定 — Fourierの「比較の再生は一回」は版付きブリーフB4が維持する比較内の一回の運動を指し、連続する自動鑑賞と分けている。過剰適用から除外し、根拠節との対応不足という部分判定は維持した。

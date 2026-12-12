@@ -405,3 +405,265 @@ pb	new	7746	critique	works/logic-proof-studio/review/unified/CRITIQUE.md	all
 pb	new	4756	studio	production/ideas/logic-proof-studio/OPERATION.md	16 34
 pb	new	5186	implementation	works/logic-proof-studio/browser.scenario.mjs	1 115
 pb	new	2860	common	docs/ARCHITECTURE.md	1 37
+followup-d	final	3305	common	AGENTS.md	all
+followup-d	final	7851	common	production/README.md	all
+followup-d	final	2543	other-spec	works/logic-proof-studio/work.json	all
+followup-d	final	7302	other-spec	production/ideas/logic-proof-studio/SPEC.md	all
+followup-d	final	13260	other-spec	production/ideas/logic-proof-studio/OPERATION.md	all
+followup-d	final	9583	other-spec	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+followup-d	final	2588	critique	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+followup-d	final	4305	critique	works/logic-proof-studio/review/geometry-refactor/README.md	all
+followup-d	final	2651	critique	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+followup-d	final	7496	other-spec	production/ideas/logic-proof-studio/ARTWORK.md	all
+followup-d	final	3318	series	production/ideas/propositional-logic/SPEC.md	5 21
+followup-d	final	2783	peer	production/ideas/logic-proof-reduction/SPEC.md	4 22
+followup-d	final	1780	other-spec	production/ideas/logic-algebra/SPEC.md	4 10
+followup-d	final	1674	other-spec	production/ideas/logic-truth-worlds/SPEC.md	5 15
+followup-d	final	739	common	docs/ARCHITECTURE.md	96 98
+followup-d	final	2397	common	docs/WORK_VALIDATION.md	7 30
+followup-d	final	3709	common	docs/INTERACTION_MOTION.md	56 80
+followup-d	final	2405	other	works/logic-proof-studio/model.test.mjs	1 42
+followup-d	final	2838	other	works/logic-proof-studio/browser.scenario.mjs	1 60
+followup-d	final	6807	other	works/logic-proof-studio/browser.scenario.mjs	65 220
+followup-d	final	2196	critique	works/logic-proof-studio/review/geometry-refactor/AUDIT.md	1 35
+followup-d	final	1263	other	works/logic-proof-studio/geometry-regression.test.mjs	1 30
+followup-d	final	1201	other	works/logic-proof-studio/route.test.mjs	1 32
+followup-d	final	4784	peer	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	20 49
+followup-d	final	3937	peer	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	87 106
+followup-d	final	4699	other	works/logic-proof-studio/browser.scenario.mjs	220 340
+followup-d	final	2090	critique	works/logic-proof-studio/review/geometry-refactor/contact.fixture.mjs	1 90
+followup-f	baseline	8296	common	AGENTS.md	all
+followup-f	baseline	7056	other-spec	production/ideas/logic-proof-studio/SPEC.md	all
+followup-f	baseline	2543	other-spec	works/logic-proof-studio/work.json	all
+followup-f	baseline	8399	other-spec	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+followup-f	baseline	5990	common	production/README.md	all
+followup-f	baseline	13260	other-spec	production/ideas/logic-proof-studio/OPERATION.md	all
+followup-f	baseline	5631	common	production/QUALITY.md	all
+followup-f	baseline	3203	peer	production/ideas/logic-proof-reduction/SPEC.md	all
+followup-f	baseline	4728	critique	works/logic-proof-studio/review/contact-routing/README.md	all
+followup-f	baseline	2237	critique	works/logic-proof-studio/review/contact-routing/MEMORY.md	all
+followup-f	baseline	4305	critique	works/logic-proof-studio/review/geometry-refactor/README.md	all
+followup-f	baseline	6125	series	production/ideas/propositional-logic/SPEC.md	all
+followup-f	baseline	2651	critique	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+followup-f	baseline	7496	other-spec	production/ideas/logic-proof-studio/ARTWORK.md	all
+followup-f	baseline	2588	critique	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+followup-f	baseline	2180	critique	works/logic-proof-studio/review/geometry-refactor/MEMORY.md	all
+followup-f	baseline	5916	common	docs/WORK_VALIDATION.md	1 45
+followup-f	baseline	5218	other-spec	production/ideas/logic-proof-studio/OPERATION.md	1 28
+followup-f	baseline	9984	common	docs/INTERACTION_MOTION.md	52 96
+followup-f	baseline	10392	other-spec	production/knowledge/README.md	1 105
+followup-f	baseline	2196	critique	works/logic-proof-studio/review/geometry-refactor/AUDIT.md	1 70
+followup-f	baseline	4521	other	works/logic-proof-studio/browser.scenario.mjs	1 100
+followup-f	baseline	7928	other-spec	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	211 235
+followup-f	baseline	10365	common	docs/INTERACTION_MOTION.md	1 52
+followup-f	baseline	6818	common	docs/WORK_READING_EXPERIENCE.md	1 43
+followup-f	baseline	9811	common	docs/WORK_ART_DIRECTION.md	1 51
+followup-f	baseline	10768	common	docs/ARCHITECTURE.md	1 100
+followup-f	baseline	6397	common	docs/DESIGN_GUIDELINES.md	1 100
+followup-f	baseline	3149	other	works/logic-proof-studio/browser.scenario.mjs	180 240
+followup-f	baseline	1653	other	works/logic-proof-studio/route.test.mjs	1 45
+followup-f	baseline	2517	other	works/logic-proof-studio/model.test.mjs	1 45
+followup-f	baseline	1671	critique	works/logic-proof-studio/review/geometry-refactor/orbit.fixture.mjs	1 80
+followup-f	baseline	1947	other	works/logic-proof-studio/geometry-regression.test.mjs	1 45
+followup-f	baseline	2090	critique	works/logic-proof-studio/review/geometry-refactor/contact.fixture.mjs	1 90
+followup-g	final	3305	common	AGENTS.md	all
+followup-g	final	7851	common	production/README.md	all
+followup-g	final	2543	other-spec	works/logic-proof-studio/work.json	1 55
+followup-g	final	2651	critique	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+followup-g	final	2588	critique	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+followup-g	final	9583	other-spec	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+followup-g	final	7302	other-spec	production/ideas/logic-proof-studio/SPEC.md	all
+followup-g	final	13260	other-spec	production/ideas/logic-proof-studio/OPERATION.md	all
+followup-g	final	7496	other-spec	production/ideas/logic-proof-studio/ARTWORK.md	all
+followup-g	final	4305	critique	works/logic-proof-studio/review/geometry-refactor/README.md	1 47
+followup-g	final	2196	critique	works/logic-proof-studio/review/geometry-refactor/AUDIT.md	1 45
+followup-g	final	1608	other-spec	docs/ASSET_PROVENANCE.md	1 30
+followup-g	final	1760	peer	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	20 28
+followup-g	final	336	peer	works/logic-proof-reduction/work.json	1 15
+followup-g	final	2593	peer	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	87 98
+followup-g	final	739	common	docs/ARCHITECTURE.md	96 98
+followup-g	final	1680	peer	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	49 65
+followup-g	final	6037	other	works/logic-proof-studio/browser.scenario.mjs	1 135
+followup-g	final	1162	common	docs/WORK_VALIDATION.md	7 22
+followup-g	final	6771	other	works/logic-proof-studio/model.test.mjs	1 130
+followup-g	final	3561	other	works/logic-proof-studio/geometry-regression.test.mjs	1 75
+followup-g	final	3233	other	works/logic-proof-studio/route.test.mjs	1 85
+followup-g	final	4918	common	docs/INTERACTION_MOTION.md	48 76
+followup-g	final	49	other	works/logic-proof-studio/view.js	1 80
+followup-g	final	9336	other	works/logic-proof-studio/browser.scenario.mjs	155 375
+followup-g	final	4309	series	production/ideas/propositional-logic/SPEC.md	1 23
+followup-g	final	7714	other-spec	production/spec-refactor/README.md	1 80
+followup-n	baseline	8296	common	AGENTS.md	all
+followup-n	baseline	5990	common	production/README.md	all
+followup-n	baseline	8399	other-spec	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+followup-n	baseline	7056	other-spec	production/ideas/logic-proof-studio/SPEC.md	all
+followup-n	baseline	5631	common	production/QUALITY.md	all
+followup-n	baseline	2543	other-spec	works/logic-proof-studio/work.json	all
+followup-n	baseline	7496	other-spec	production/ideas/logic-proof-studio/ARTWORK.md	all
+followup-n	baseline	4728	critique	works/logic-proof-studio/review/contact-routing/README.md	all
+followup-n	baseline	13260	other-spec	production/ideas/logic-proof-studio/OPERATION.md	all
+followup-n	baseline	2588	critique	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+followup-n	baseline	2651	critique	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+followup-n	baseline	4305	critique	works/logic-proof-studio/review/geometry-refactor/README.md	all
+followup-n	baseline	2196	critique	works/logic-proof-studio/review/geometry-refactor/AUDIT.md	all
+followup-n	baseline	3058	peer	works/logic-proof-reduction/work.json	all
+followup-n	baseline	2180	critique	works/logic-proof-studio/review/geometry-refactor/MEMORY.md	all
+followup-n	baseline	7382	common	docs/WORK_VALIDATION.md	all
+followup-n	baseline	6125	series	production/ideas/propositional-logic/SPEC.md	all
+followup-n	baseline	1671	critique	works/logic-proof-studio/review/geometry-refactor/orbit.fixture.mjs	1 125
+followup-n	baseline	19928	peer	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	1 110
+followup-n	baseline	6818	common	docs/WORK_READING_EXPERIENCE.md	1 43
+followup-n	baseline	2090	critique	works/logic-proof-studio/review/geometry-refactor/contact.fixture.mjs	1 125
+followup-n	baseline	6397	common	docs/DESIGN_GUIDELINES.md	1 60
+followup-n	baseline	9748	common	docs/WORK_ART_DIRECTION.md	1 50
+followup-n	baseline	6842	common	docs/INTERACTION_MOTION.md	68 96
+followup-n	baseline	5018	peer	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	1 28
+followup-n	baseline	6910	other	works/logic-proof-studio/browser.scenario.mjs	1 155
+followup-n	baseline	6070	other	works/logic-proof-studio/geometry-regression.test.mjs	1 145
+followup-n	baseline	9703	other-spec	production/knowledge/README.md	1 43
+followup-n	baseline	7714	other-spec	production/spec-refactor/README.md	1 95
+followup-n	baseline	17279	other-spec	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	185 234
+followup-z	final	3305	common	AGENTS.md	all
+followup-z	final	7851	common	production/README.md	all
+followup-z	final	2543	other-spec	works/logic-proof-studio/work.json	all
+followup-z	final	3058	peer	works/logic-proof-reduction/work.json	all
+followup-z	final	9583	other-spec	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+followup-z	final	4728	critique	works/logic-proof-studio/review/contact-routing/README.md	all
+followup-z	final	7302	other-spec	production/ideas/logic-proof-studio/SPEC.md	all
+followup-z	final	4305	critique	works/logic-proof-studio/review/geometry-refactor/README.md	all
+followup-z	final	13260	other-spec	production/ideas/logic-proof-studio/OPERATION.md	all
+followup-z	final	7496	other-spec	production/ideas/logic-proof-studio/ARTWORK.md	all
+followup-z	final	2588	critique	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+followup-z	final	1151	common	docs/WORK_VALIDATION.md	7 20
+followup-z	final	1711	peer	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	20 27
+followup-z	final	8876	peer	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	66 98
+followup-z	final	739	common	docs/ARCHITECTURE.md	96 98
+followup-z	final	7247	other	works/logic-proof-studio/browser.scenario.mjs	1 165
+followup-z	final	2547	other	works/logic-proof-studio/geometry-regression.test.mjs	1 55
+followup-z	final	1607	other	works/logic-proof-studio/route.test.mjs	1 43
+followup-z	final	4472	other	works/logic-proof-studio/model.test.mjs	1 85
+followup-z	final	1671	critique	works/logic-proof-studio/review/geometry-refactor/orbit.fixture.mjs	1 90
+followup-z	final	2090	critique	works/logic-proof-studio/review/geometry-refactor/contact.fixture.mjs	1 130
+followup-z	final	0	other	works/logic-proof-studio/browser.scenario.mjs	560 730
+followup-z	final	5292	common	docs/INTERACTION_MOTION.md	48 80
+followup-z	final	5081	other	works/logic-proof-studio/browser.scenario.mjs	165 285
+followup-z	final	6056	series	production/ideas/propositional-logic/SPEC.md	1 65
+followup-z	final	6709	other	works/logic-proof-studio/browser.scenario.mjs	285 440
+followup-z	final	1839	critique	works/logic-proof-studio/review/geometry-refactor/obstacle.fixture.mjs	1 65
+followup-z	final	7928	other-spec	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	211 233
+followup-z	final	2180	critique	works/logic-proof-studio/review/geometry-refactor/MEMORY.md	all
+followup-z	final	2196	critique	works/logic-proof-studio/review/geometry-refactor/AUDIT.md	all
+followup-y	baseline	8296	common	AGENTS.md	all
+followup-y	baseline	5990	common	production/README.md	all
+followup-y	baseline	5631	common	production/QUALITY.md	all
+followup-y	baseline	7382	common	docs/WORK_VALIDATION.md	all
+followup-y	baseline	7873	common	docs/WORK_READING_EXPERIENCE.md	all
+followup-y	baseline	12133	common	docs/WORK_ART_DIRECTION.md	all
+followup-y	baseline	7056	other-spec	production/ideas/logic-proof-studio/SPEC.md	all
+followup-y	baseline	13260	other-spec	production/ideas/logic-proof-studio/OPERATION.md	all
+followup-y	baseline	8399	other-spec	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+followup-y	baseline	7496	other-spec	production/ideas/logic-proof-studio/ARTWORK.md	all
+followup-y	baseline	7056	other-spec	production/ideas/logic-proof-studio/SPEC.md	all
+followup-y	baseline	2543	other-spec	works/logic-proof-studio/work.json	all
+followup-y	baseline	4305	critique	works/logic-proof-studio/review/geometry-refactor/README.md	all
+followup-y	baseline	2588	critique	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+followup-y	baseline	2180	critique	works/logic-proof-studio/review/geometry-refactor/MEMORY.md	all
+followup-y	baseline	2196	critique	works/logic-proof-studio/review/geometry-refactor/AUDIT.md	all
+followup-y	baseline	2651	critique	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+followup-y	baseline	3083	other	works/logic-proof-studio/browser.scenario.mjs	1 65
+followup-y	baseline	5195	other-spec	production/ideas/logic-proof-studio/OPERATION.md	1 26
+followup-y	baseline	6125	series	production/ideas/propositional-logic/SPEC.md	all
+followup-y	baseline	3203	peer	production/ideas/logic-proof-reduction/SPEC.md	all
+followup-y	baseline	10392	other-spec	production/knowledge/README.md	all
+followup-y	baseline	2191	peer	works/logic-proof-reduction/work.json	1 32
+followup-y	baseline	7303	other	works/logic-proof-studio/browser.scenario.mjs	95 255
+followup-y	baseline	5922	other	works/logic-proof-studio/browser.scenario.mjs	255 400
+followup-y	baseline	18119	peer	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	1 95
+followup-y	baseline	2090	critique	works/logic-proof-studio/review/geometry-refactor/contact.fixture.mjs	1 85
+followup-y	baseline	1671	critique	works/logic-proof-studio/review/geometry-refactor/orbit.fixture.mjs	1 65
+followup-y	baseline	973	other	works/logic-proof-studio/browser.scenario.mjs	67 95
+followup-light-s1	baseline	8296	common	AGENTS.md	all
+followup-light-s1	baseline	11119	other-spec	works/lattice-balance/work.json	all
+followup-light-s1	baseline	5990	common	production/README.md	all
+followup-light-s1	baseline	5631	common	production/QUALITY.md	all
+followup-light-s1	baseline	12525	other-spec	production/ideas/lattice-balance/SPEC.md	79 133
+followup-light-s1	baseline	3957	other-spec	production/ideas/lattice-balance/SPEC.md	175 200
+followup-light-s1	baseline	5504	other-spec	works/lattice-balance/REPORT.md	52 84
+followup-light-s1	baseline	2325	other-spec	works/lattice-balance/REPORT.md	101 135
+followup-light-s1	baseline	4220	common	production/README.md	1 29
+followup-light-s1	baseline	1881	common	docs/WORK_VALIDATION.md	9 26
+followup-light-s1	baseline	1970	common	docs/WORK_READING_EXPERIENCE.md	5 19
+followup-light-s1	baseline	2668	common	docs/WORK_ART_DIRECTION.md	4 19
+followup-light-s1	baseline	6581	common	docs/INTERACTION_MOTION.md	68 95
+followup-light-s1	baseline	5653	other	works/lattice-balance/browser.scenario.mjs	238 357
+followup-light-s1	baseline	3133	other	works/lattice-balance/media/boundary-model.js	1 66
+followup-light-s1	baseline	7223	other	works/lattice-balance/media/boundary-view.js	69 203
+followup-light-s2	baseline	8296	common	AGENTS.md	all
+followup-light-s2	baseline	3178	other-spec	works/fourier-shift-eigenvectors/work.json	all
+followup-light-s2	baseline	5990	common	production/README.md	all
+followup-light-s2	baseline	5631	common	production/QUALITY.md	all
+followup-light-s2	baseline	8165	critique	production/reviews/fourier-shift-eigenvectors/2026-12-13-polish-brief.md	all
+followup-light-s2	baseline	13472	other-spec	production/ideas/2026-12-11-fourier-gallery/SHIFT-REBUILD.md	17 66
+followup-light-s2	baseline	4225	critique	works/fourier-shift-eigenvectors/review/rebuild/CRITIQUE.md	all
+followup-light-s2	baseline	8165	critique	production/reviews/fourier-shift-eigenvectors/2026-12-13-polish-brief.md	all
+followup-light-s2	baseline	8913	other-spec	production/ideas/2026-12-11-fourier-gallery/SHIFT-REBUILD.md	24 57
+followup-light-s2	baseline	4220	common	production/README.md	1 29
+followup-light-s2	baseline	1881	common	docs/WORK_VALIDATION.md	9 26
+followup-light-s2	baseline	1970	common	docs/WORK_READING_EXPERIENCE.md	5 19
+followup-light-s2	baseline	2668	common	docs/WORK_ART_DIRECTION.md	4 19
+followup-light-s2	baseline	6581	common	docs/INTERACTION_MOTION.md	68 95
+followup-light-s2	baseline	5660	other-spec	production/spec-refactor/README.md	1 39
+followup-light-s2	baseline	1553	other	works/fourier-shift-eigenvectors/browser.scenario.mjs	74 108
+followup-light-s2	baseline	2108	other	works/fourier-shift-eigenvectors/browser.scenario.mjs	223 270
+followup-light-s3	baseline	8296	common	AGENTS.md	all
+followup-light-s3	baseline	3244	other-spec	works/radix-crystallization/work.json	all
+followup-light-s3	baseline	5990	common	production/README.md	all
+followup-light-s3	baseline	5631	common	production/QUALITY.md	all
+followup-light-s3	baseline	10283	other-spec	production/ideas/radix-crystallization/SPEC.md	all
+followup-light-s3	baseline	4248	other-spec	works/radix-crystallization/REPORT.md	all
+followup-light-s3	baseline	4220	common	production/README.md	1 29
+followup-light-s3	baseline	1881	common	docs/WORK_VALIDATION.md	9 26
+followup-light-s3	baseline	1970	common	docs/WORK_READING_EXPERIENCE.md	5 19
+followup-light-s3	baseline	2668	common	docs/WORK_ART_DIRECTION.md	4 19
+followup-light-s3	baseline	6581	common	docs/INTERACTION_MOTION.md	68 95
+followup-light-s3	baseline	2286	common	docs/ARCHITECTURE.md	5 29
+followup-light-s3	baseline	2515	other	works/radix-crystallization/browser.scenario.mjs	24 86
+followup-light-s3	baseline	847	other-spec	production/ideas/README.md	1 40
+followup-light-t1	final	3305	common	AGENTS.md	all
+followup-light-t1	final	7851	common	production/README.md	all
+followup-light-t1	final	11119	other-spec	works/lattice-balance/work.json	all
+followup-light-t1	final	12525	other-spec	production/ideas/lattice-balance/SPEC.md	79 133
+followup-light-t1	final	3957	other-spec	production/ideas/lattice-balance/SPEC.md	175 210
+followup-light-t1	final	4297	common	docs/INTERACTION_MOTION.md	52 77
+followup-light-t1	final	1151	common	docs/WORK_VALIDATION.md	7 20
+followup-light-t1	final	2325	other-spec	works/lattice-balance/REPORT.md	101 113
+followup-light-t1	final	5967	other	works/lattice-balance/browser.scenario.mjs	242 366
+followup-light-t1	final	3490	other	works/lattice-balance/media/boundary-view.js	238 322
+followup-light-t1	final	859	other	works/lattice-balance/media/boundary-model.js	1 20
+followup-light-t2	final	3305	common	AGENTS.md	all
+followup-light-t2	final	7851	common	production/README.md	all
+followup-light-t2	final	3178	other-spec	works/fourier-shift-eigenvectors/work.json	all
+followup-light-t2	final	13472	other-spec	production/ideas/2026-12-11-fourier-gallery/SHIFT-REBUILD.md	17 65
+followup-light-t2	final	8165	critique	production/reviews/fourier-shift-eigenvectors/2026-12-13-polish-brief.md	all
+followup-light-t2	final	4297	common	docs/INTERACTION_MOTION.md	52 77
+followup-light-t2	final	1151	common	docs/WORK_VALIDATION.md	7 20
+followup-light-t2	final	8165	critique	production/reviews/fourier-shift-eigenvectors/2026-12-13-polish-brief.md	all
+followup-light-t2	final	13472	other-spec	production/ideas/2026-12-11-fourier-gallery/SHIFT-REBUILD.md	17 65
+followup-light-t2	final	1346	other-spec	production/spec-refactor/README.md	35 40
+followup-light-t2	final	2669	other	works/fourier-shift-eigenvectors/view.js	631 707
+followup-light-t2	final	2269	other	works/fourier-shift-eigenvectors/media/plate.js	1 48
+followup-light-t2	final	426	other	works/fourier-shift-eigenvectors/model.js	51 60
+followup-light-t2	final	3028	other	works/fourier-shift-eigenvectors/view.js	718 782
+followup-light-t3	final	3305	common	AGENTS.md	all
+followup-light-t3	final	7851	common	production/README.md	all
+followup-light-t3	final	3244	other-spec	works/radix-crystallization/work.json	all
+followup-light-t3	final	847	other-spec	production/ideas/README.md	all
+followup-light-t3	final	10283	other-spec	production/ideas/radix-crystallization/SPEC.md	all
+followup-light-t3	final	8147	common	docs/INTERACTION_MOTION.md	24 76
+followup-light-t3	final	1938	common	docs/ARCHITECTURE.md	5 30
+followup-light-t3	final	739	common	docs/ARCHITECTURE.md	96 98
+followup-light-t3	final	1151	common	docs/WORK_VALIDATION.md	7 20
+followup-light-t3	final	2810	other-spec	works/radix-crystallization/REPORT.md	12 33
+followup-light-t3	final	2106	other-spec	production/ideas/radix-crystallization/SPEC.md	1 17
+followup-light-t3	final	2580	common	docs/WORK_READING_EXPERIENCE.md	1 30
+followup-light-t3	final	847	other-spec	production/ideas/README.md	all

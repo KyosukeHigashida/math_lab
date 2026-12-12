@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>等しい面積</title>
+<style>
+  :root{color-scheme:light;--paper:#f5f2e9;--ink:#25272c;--guide:#71665c;--accent:#9e4738;--wash:#9e473815;--step:#25272cab;font:400 16px/1.55 system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+  *{box-sizing:border-box}
+  body{margin:0}
+  main{max-width:48rem;margin:auto;padding:clamp(2rem,7vw,4.25rem) clamp(1rem,5vw,2.5rem) 2rem}
+  h1{font-weight:500;font-size:clamp(1.65rem,4.6vw,2.5rem);letter-spacing:.06em;margin:0}
+  .intro{margin:.5rem 0 1.8rem;color:var(--guide);font-size:.93rem}
+  .board{position:relative}
+  .board svg{display:block;width:100%;height:auto;overflow:visible}
+  .stroke{vector-effect:non-scaling-stroke}
+  #shape{fill:var(--wash);stroke:var(--accent);stroke-width:1.45}
+  #origin{fill:none;stroke:var(--guide);stroke-width:1;stroke-dasharray:3 5;opacity:.55}
+  .ruler{fill:none;stroke:var(--guide);stroke-width:1;opacity:.65}
+  .base{stroke:var(--ink);stroke-width:1.4}
+  .band{stroke:var(--step);stroke-width:.65;stroke-dasharray:1 4}
+  .dot{fill:var(--accent);opacity:.84}
+  .measure{fill:var(--guide);font-size:18px;font-style:italic}
+  .grip{position:absolute;display:grid;place-items:center;width:48px;height:48px;padding:0;border:0;background:transparent;transform:translate(-50%,-50%);touch-action:pan-y;cursor:ew-resize}
+  .grip span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--accent);font-size:14px;line-height:1;color:var(--accent);background:var(--paper)}
+  .grip:is(:hover,:focus-visible,:active) span{border-width:2px;color:var(--paper);background:var(--accent)}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+  .control{display:flex;justify-content:flex-end;margin-top:.65rem}
+  .reset{min-width:44px;min-height:44px;border:0;border-bottom:1px solid var(--guide);padding:0 .55rem;color:var(--ink);background:transparent;font:inherit;font-size:.85rem;cursor:pointer}
+  @media (max-width:430px){.intro{margin-bottom:1rem}.control{margin-top:.15rem}}
+</style>
+<main>
+  <h1>等しい面積</h1>
+  <p class="intro">上の点を横へずらす。</p>
+  <div class="board">
+    <svg viewBox="0 0 640 320" aria-hidden="true">
+      <path class="ruler stroke" d="M64 70h190 M64 64v12 M254 64v12 M41 70v176 M35 70h12 M35 246h12 M158 277h292 M158 271v12 M450 271v12"/>
+      <text class="measure" x="22" y="163">h</text>
+      <text class="measure" x="299" y="304">b</text>
+      <path id="origin" class="stroke" d="M158 246V70H450V246"/>
+      <polygon id="shape" class="stroke"/>
+      <g id="bands"></g>
+      <line class="base stroke" x1="158" x2="450" y1="246" y2="246"/>
+    </svg>
+    <button id="grip" class="grip" aria-label="上の点。左右矢印キーで横へ移動"><span aria-hidden="true">↔</span></button>
+  </div>
+  <div class="control"><button class="reset" type="button">元に戻す</button></div>
+</main>
+<script>
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.querySelector('svg');
+  const shape = document.querySelector('#shape');
+  const bands = document.querySelector('#bands');
+  const grip = document.querySelector('#grip');
+  const originX = 158;
+  const topY = 70;
+  const height = 176;
+  const width = 292;
+  const range = 94;
+  const rowCount = 7;
+  const pointCount = 9;
+  const visualPointRadius = 2.35;
+  const startForCapture = [0, range / 2, range];
+  let shear = startForCapture[Number(new URLSearchParams(location.search).get('step'))] ?? 0;
+  let drag = null;
+
+  const rows = Array.from({length: rowCount}, (_, index) => {
+    const line = document.createElementNS(svgNS, 'line');
+    line.setAttribute('class', 'band stroke');
+    bands.append(line);
+    const points = Array.from({length: pointCount}, () => {
+      const dot = document.createElementNS(svgNS, 'circle');
+      dot.setAttribute('r', visualPointRadius);
+      dot.setAttribute('class', 'dot');
+      bands.append(dot);
+      return dot;
+    });
+    return {line, points, fraction: (index + 0.75) / (rowCount + 0.5)};
+  });
+
+  function setShear(offset) {
+    shear = Math.max(-range, Math.min(range, offset));
+    const topX = originX + shear;
+    shape.setAttribute('points', [
+      [originX, topY + height], [topX, topY], [topX + width, topY], [originX + width, topY + height]
+    ].map(point => point.join(',')).join(' '));
+    grip.style.left = (topX / 640 * 100) + '%';
+    grip.style.top = (topY / 320 * 100) + '%';
+    rows.forEach(({line, points, fraction}) => {
+      const x = originX + shear * (1 - fraction);
+      const y = topY + height * fraction;
+      line.setAttribute('x1', x + 12);
+      line.setAttribute('x2', x + width - 12);
+      line.setAttribute('y1', y);
+      line.setAttribute('y2', y);
+      points.forEach((dot, index) => {
+        dot.setAttribute('cx', x + width * (index + 1) / (pointCount + 1));
+        dot.setAttribute('cy', y);
+      });
+    });
+  }
+
+  function localX(event) {
+    return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse()).x;
+  }
+  grip.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    drag = {id: event.pointerId, x: localX(event), start: shear};
+    grip.setPointerCapture(event.pointerId);
+  });
+  grip.addEventListener('pointermove', event => {
+    if (drag?.id === event.pointerId) setShear(drag.start + localX(event) - drag.x);
+  });
+  grip.addEventListener('pointerup', event => {
+    if (drag?.id === event.pointerId) drag = null;
+  });
+  function cancelDrag(event) {
+    if (drag?.id !== event.pointerId) return;
+    setShear(drag.start);
+    drag = null;
+  }
+  grip.addEventListener('pointercancel', cancelDrag);
+  grip.addEventListener('lostpointercapture', cancelDrag);
+  grip.addEventListener('keydown', event => {
+    const delta = event.shiftKey ? 24 : 6;
+    const next = {ArrowLeft: shear - delta, ArrowRight: shear + delta, Home: 0};
+    if (!(event.key in next)) return;
+    event.preventDefault();
+    setShear(next[event.key]);
+  });
+  document.querySelector('.reset').addEventListener('click', () => setShear(0));
+  setShear(shear);
+</script>
+</html>
