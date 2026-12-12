@@ -68,7 +68,7 @@ function drawing(s,phase) {
     ${handle('heading',...direction,'平面内で進行方向を回す')}
     ${handle('base',...center,'接空間の基点を選ぶ')}
     <text x="31" y="58">接空間</text><text x="333" y="58">同じ距離で比べる</text>
-    <text x="327" y="91" class="small">${models[s.model].name} · 曲率半径 1</text>
+    <text x="327" y="91" class="small">${models[s.model].name} · ${s.model==='flat'?'長さの単位 1':'曲率半径 1'}</text>
     <line x1="334" x2="580" y1="202" y2="202" stroke="#718888" stroke-width="2"/>
     ${path(baseline,'fill="none" stroke="#526f73" stroke-dasharray="5 5" stroke-width="2"')}
     ${reached?path([[334,202],...modelled,[x(t),202]],`fill="url(#sc-measure)" stroke="none"`):''}
