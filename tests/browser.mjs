@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtemp, mkdir, readdir, rm, symlink } from "node:fs/promises";
+import { mkdtemp, mkdir, readdir, readFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
 import { chromium, firefox } from "playwright";
@@ -10,6 +10,7 @@ import { discoverScenarios, runScenario } from "../scripts/browser-scenarios.mjs
 import { checkPlayback, observePlayback } from "./playback-observation.mjs";
 import { checkWorkBackground } from "./work-background.mjs";
 import { workSlugs } from "../scripts/work-scope.mjs";
+import { exhibitions } from "../scripts/exhibitions.mjs";
 
 const args = process.argv.slice(2);
 const scoped = args.length > 0;
@@ -38,6 +39,11 @@ try {
   const base = `http://127.0.0.1:${port}/math_lab/`;
   const ids = scoped ? selected : (await readdir(join(dist, "works"), { withFileTypes: true }))
     .filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+  const memberships = new Map(await Promise.all(ids.map(async id => {
+    const work = JSON.parse(await readFile(join("works", id, "work.json"), "utf8"));
+    return [id, work.exhibition?.id];
+  })));
+  const galleryURL = id => memberships.get(id) ? base + `exhibitions/${memberships.get(id)}/` : base + "#works";
 
   const scenarios = await discoverScenarios(resolve("works"), ids);
   console.log(`Discovered ${scenarios.size} work scenarios for ${ids.length} works`);
@@ -138,6 +144,16 @@ try {
               assert.equal(await plain.locator(".work-card:visible").count(),
                 ids.length - await plain.locator("[data-exhibition-member]").count() + await plain.locator("[data-exhibition-card]").count());
               assert(await plain.locator(".catalog-controls").isHidden());
+              for (const id of [ids.find(id => memberships.get(id)), ids.find(id => !memberships.get(id))].filter(Boolean)) {
+                await plain.goto(base + `works/${id}/`);
+                await plain.reload();
+                await plain.locator("a.back").click();
+                await plain.waitForURL(galleryURL(id));
+                if (memberships.get(id)) {
+                  await plain.locator("a.back").click();
+                  await plain.waitForURL(base + "#works");
+                }
+              }
             } finally { await plain.close(); }
           }
           await page.goto(base + "exhibition-compare.html");
@@ -239,7 +255,9 @@ try {
             const exhibitLinks = await page.locator(".work-card").evaluateAll(nodes => nodes.map(node => node.href));
             assert.deepEqual(exhibitLinks.sort(), links.sort());
             assert(await fit(), "exhibition cards");
-            await page.goto(base);
+            assert.equal(await page.locator("[data-catalog-link]").evaluate(link => link.href), base + "#works");
+            await page.locator("a.back").click();
+            await page.waitForURL(base + "#works");
           }
           await page.locator('[data-tour-filter="fibonacci"]').click();
           await page.locator('[data-tour-filter="fibonacci"][aria-current="true"]').waitFor();
@@ -335,11 +353,14 @@ try {
             if (url.includes("/works/")) assert(url.startsWith(base + `works/${id}/`), `Other work dependency: ${url}`);
           }
           if (screenshots && width === 390) await page.screenshot({ path: join(screenshots, `${id}-${engine.name()}.png`), fullPage: true });
-          const back = page.getByRole("link", { name: "ギャラリーに戻る" });
-          if (scoped) {
-            assert.equal(new URL(await back.getAttribute("href"), workURL).href, base + "#works");
-          } else {
+          const back = page.locator("a.back");
+          const title = exhibitions.get(memberships.get(id))?.title ?? "ギャラリー";
+          assert.equal((await back.textContent()).trim(), `← ${title}に戻る`, `${id}: back link label`);
+          assert.equal(await back.evaluate(link => link.href), galleryURL(id), `${id}: back link`);
+          assert.equal(await page.locator("[data-catalog-link]").evaluate(link => link.href), galleryURL(id), `${id}: catalog link`);
+          if (!scoped) {
             await back.click();
+            await page.waitForURL(galleryURL(id));
             await page.locator("#works").waitFor();
           }
         }
