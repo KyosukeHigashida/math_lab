@@ -1,0 +1,39 @@
+{
+  "id": "sectional-curvature",
+  "title": "空間を切る方向",
+  "field": "微分幾何",
+  "description": "切る向きを変えたら、同じ点から離れる二本の道はどう開く？",
+  "date": "2026-12-12",
+  "tone": "sage",
+  "introduction": "薄いガラス板が一点で交わっています。板の向きを変えながら、同じ場所からわずかに違う向きへ伸びる線の間隔を眺めてください。",
+  "interpretation": [
+    "球面に沿う方向では二本が寄り、まっすぐな方向を含むと平坦な基準と重なります。負曲率では離れます。ガラス板は空間を置き換えた模型で、そこで測るのは選んだ二方向の曲がり方です。次の作品では一つの進行方向を決め、その周りにこの測り方を広げます。"
+  ],
+  "mathematicalBackground": [
+    {
+      "heading": "モデルと測り方",
+      "paragraphs": [
+        "正規直交方向 v,w の断面を選びます。積模型では因子ごとに測地線とヤコビ方程式を解きます。接空間の板は指数像が全測地的であることを仮定しません。線の端は同距離の点の内在的距離を規格化し、微小角で一致するヤコビ長と重ねます。",
+        {
+          "tex": "K(v,w)=\\langle R(w,v)v,w\\rangle"
+        }
+      ]
+    }
+  ],
+  "exhibition": {
+    "id": "curvature-anatomy",
+    "order": 2
+  },
+  "specification": "production/ideas/curvature-anatomy/SPEC.md",
+  "validation": "REPORT.md",
+  "artDirection": {
+    "concept": "craft",
+    "rationale": "交わる薄い二枚の板の縁から、内在的に測った二本の道の開きを読み取る。"
+  },
+  "tags": [
+    "曲率",
+    "section"
+  ],
+  "action": "板の縁を回し、離れ方を読む。",
+  "status": "complete"
+}
