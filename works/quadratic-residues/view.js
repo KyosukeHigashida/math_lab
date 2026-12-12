@@ -359,7 +359,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     syncControls();
   }
 
-  function stop() {
+  function orbitPositions() {
+    return new Map(field.nonzero.map((value, index) => [key(value),
+      ordering === 'powers' ? power(value) : index / field.n,
+    ]));
+  }
+
+  function stop({ keepArrangementFrame = false } = {}) {
+    if (root.dataset.motion === 'order' && !keepArrangementFrame) {
+      displayed = orbitPositions();
+      syncLabels();
+      syncOrbitTrail();
+    }
     cancelAnimationFrame(frame);
     animation = null;
     autorun = paused = false;
@@ -437,9 +448,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     ordering = next;
     generator = nextGenerator;
     table = exponentTable(field, generator);
-    const goals = new Map(field.nonzero.map((value, index) => [key(value),
-      ordering === 'powers' ? power(value) : index / field.n,
-    ]));
+    const goals = orbitPositions();
     visited.clear();
     showOrbit();
     guidePaths();
@@ -562,7 +571,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     trace = count = 0;
     reached = finished = false;
     ordering = 'listed';
-    displayed = new Map(field.nonzero.map((value, index) => [key(value), index / field.n]));
+    displayed = orbitPositions();
     nodes = Object.fromEntries(rings.map(ring => [ring, populate(nodeLayers.get(ring), field, ring)]));
     byKey = new Map(field.elements.map(value => [key(value), value]));
     visited = new Set();
@@ -698,11 +707,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       guidePaths();
       syncControls();
     } else if (t.dataset.order && t.dataset.order !== ordering) {
-      stop();
+      stop({ keepArrangementFrame: true });
       reorder(t.dataset.order);
-    } else if (t.hasAttribute('data-generator-use') && field.order(selected) === field.n) {
-      stop();
-      if (ordering !== 'powers' || generator !== selected) reorder('powers', selected);
+    } else if (t.hasAttribute('data-generator-use') && field.order(selected) === field.n
+      && (ordering !== 'powers' || generator !== selected)) {
+      stop({ keepArrangementFrame: true });
+      reorder('powers', selected);
     } else if (t.dataset.key) chooseNode(t, event);
   }, { signal });
 

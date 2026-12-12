@@ -1,6 +1,6 @@
 import { checkPlayback, observePlayback } from '../../tests/playback-observation.mjs';
 import { exponentTable, makeField, key } from './model.js';
-import { point } from './media/plate.js';
+import { point, translate } from './media/plate.js';
 
 export default async function ({ page, work, assert, width, browserName, settle, checkBackground }) {
   const attr = name => work.getAttribute('data-' + name);
@@ -241,6 +241,15 @@ export default async function ({ page, work, assert, width, browserName, settle,
   assert.equal(await q('[data-orbit-cursor]').getAttribute('transform'), geometry);
   await node('orbit', alternate).press('ArrowRight');
   assert(await node('orbit', id(6)).evaluate(n => n === document.activeElement));
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await button('order="listed"').press('Enter');
+  await page.waitForSelector('.qr-studio[data-motion="order"]');
+  await choose('orbit', id(2));
+  assert.equal(await attr('order'), 'listed');
+  const lexIndex = nine.nonzero.findIndex(value => key(value) === id(2));
+  assert.equal(await node('orbit', id(2)).getAttribute('transform'), translate(point('orbit', lexIndex / 8)));
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await button('reset').press('Enter');
   assert.equal(await attr('base'), '1,1');
   await button('scene="cover"').press('Enter');

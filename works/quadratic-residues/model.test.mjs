@@ -48,7 +48,7 @@ test('orders, totients, all generator coordinates and multiplication agree', () 
         const x = table.at(i);
         assert.equal(table.index(x), i);
         assert.equal(f.order(x), f.n / gcd(i, f.n));
-        assert.equal(f.orbit(x).at(-1) && f.multiply(f.orbit(x).at(-1), x), f.one);
+        assert.equal(f.multiply(f.orbit(x).at(-1), x), f.one);
         assert.equal(table.at(table.squareIndex(i)), f.square(x));
         for (let j = 0; j < f.n; j++) assert.equal(f.multiply(x, table.at(j)), table.at(i + j));
       }
