@@ -143,11 +143,18 @@ export default async function ({ page, work, width, browserName, checkBackground
   close(factor[0], -beforeScale[0][1]*1.17);
   close(factor[1], 0);
   await page.mouse.move(...pts[0]); await page.mouse.down();
-  await page.mouse.move(...pts[1]); await page.mouse.up();
+  await page.mouse.move(...pts[1]);
+  const [real, imag] = await multiplier();
+  // Firefox exposes integer mouse coordinates on some platforms. The
+  // narrow plane has ~23 CSS px per unit, so allow one input pixel here.
+  const inputPixel = 1 / (34 * await plane.evaluate(e => Math.abs(e.getScreenCTM().a)));
+  close(real, .85, inputPixel);
+  close(imag, .5, inputPixel);
+  await page.mouse.up();
   const second = (await values())[0];
   const [x,y] = factor;
-  close(second[0], x*.85-y*.5);
-  close(second[1], x*.5+y*.85);
+  close(second[0], x*real-y*imag, 1e-7);
+  close(second[1], x*imag+y*real, 1e-7);
   const screenAngles = await screen(plane, [0,.6,1.6,2.7,3.05,3.22,4.6,5.9,6.5].map(angle => point(polar(angle,.9),84)));
   await page.mouse.move(...screenAngles[0]); await page.mouse.down();
   for (const p of screenAngles.slice(1,5)) await page.mouse.move(...p);
