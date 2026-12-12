@@ -319,6 +319,68 @@ export default async function ({page,work,assert,perform,width}) {
   await board.locator('[data-node=n1]').dblclick();
   assert.match(await work.locator('.sd-expressions').textContent(),/仮定して.*導けば/);
 
+  if(width===1360) {
+    await choose('2');
+    await perform(()=>cmd('reset').click());
+    await extend('goal','arrowI');
+    const viewport=work.locator('.sd-viewport');
+    const box=board.locator('[data-move-box=n1]');
+    const goalLabel=board.locator('[data-port-label=goal]');
+    const read=()=>board.evaluate(el=>{
+      const frame=el.querySelector('[data-move-box=n1]'),camera=el.closest('.sd-viewport');
+      return {
+        box:['x','y','width','height'].map(name=>+frame.getAttribute(name)),
+        labels:[...el.querySelectorAll('[data-port-label]')].map(e=>[e.dataset.portLabel,parseFloat(e.style.left),parseFloat(e.style.top)]),
+        wires:[...el.querySelectorAll('[data-edge]')].map(e=>e.getAttribute('d')),
+        camera:[camera.scrollLeft,camera.scrollTop,el.getBoundingClientRect().x,el.getBoundingClientRect().y],
+      };
+    });
+    const point=async locator=>{
+      await locator.scrollIntoViewIfNeeded();
+      const r=await locator.boundingBox();
+      return {x:r.x+r.width/2,y:r.y+r.height/2};
+    };
+    const move=async(locator,dx,dy)=>{
+      const p=await point(locator);
+      await perform(async()=>{
+        await page.mouse.move(p.x,p.y);
+        await page.mouse.down();
+        await page.mouse.move(p.x+dx,p.y+dy,{steps:7});
+        await page.mouse.up();
+      });
+    };
+    await viewport.evaluate(el=>el.scrollIntoView({block:'center'}));
+    const frame=await box.boundingBox(), goal=await goalLabel.boundingBox();
+    await move(goalLabel,frame.x+frame.width+goal.width/2+120-(goal.x+goal.width/2),0);
+    const outside=await goalLabel.boundingBox();
+    await move(goalLabel,0,frame.y+frame.height*.57-(outside.y+outside.height/2));
+    await move(goalLabel,-78,0);
+    await box.scrollIntoViewIfNeeded();
+    const bounds=await box.boundingBox();
+    const start={x:bounds.x+1,y:bounds.y+bounds.height*.56};
+    const prior=await read();
+    const goalX=data=>data.labels.find(([id])=>id==='goal')[1];
+    await page.mouse.move(start.x,start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x+12,start.y);
+    assert.equal(goalX(await read()),goalX(prior));
+    await page.mouse.move(start.x+245,start.y);
+    const pushed=await read();
+    assert(pushed.box[0]>prior.box[0]+200);
+    assert(goalX(pushed)>goalX(prior)+80);
+    assert(goalX(pushed)>=pushed.box[0]+pushed.box[2]-.001);
+    assert.deepEqual(pushed.camera,prior.camera);
+    await page.mouse.move(start.x+20,start.y);
+    const held=await read();
+    assert.equal(goalX(held),goalX(pushed));
+    await perform(()=>page.mouse.up());
+    assert.deepEqual(await read(),held);
+    await perform(()=>cmd('undo').click());
+    assert.deepEqual(await read(),prior);
+    await perform(()=>cmd('redo').click());
+    assert.deepEqual(await read(),held);
+  }
+
   if(width===390) {
     const viewport=page.viewportSize();
     try {

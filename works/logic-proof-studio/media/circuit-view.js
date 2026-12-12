@@ -1,12 +1,13 @@
 import { tapSequence, wireAt } from './circuit-tap.js';
-import { boundaryPosition, routedWire, wireRoute } from './circuit-route.js';
+import { boundaryPosition, routedWire, savedRoute, wireRoute } from './circuit-route.js';
 import { format, parse, tasks } from '../model.js';
 import { concrete, detachPin, expressionPiece, placeExpression, signature, specifiedSlots, substitute } from './connection.js';
 import { escape, formula, names } from './pieces.js';
 import { addNode, editCircuit, goal, ground, input, output, proofResult, ruleChoices, wireAcross } from './circuit.js';
 import { layoutCircuit, placeCircuit } from './circuit-layout.js';
 import { discard, duplicateNodes, lessons, restoreWorkspace, selectionContents, selectionRoots, starterCircuit } from './circuit-editor.js';
-import { bottom, migrateScene, nodeBox, overlaps, placeScene, resizedPlace, terminalBox, translatedPlace } from './circuit-scene.js';
+import { bottom, migrateScene, placeScene } from './circuit-scene.js';
+import { resolveScene, rigidMembers, sweepScene } from './circuit-contact.js';
 import { diagramImage, downloadDiagram } from './circuit-image.js';
 import { visibleBounds } from './proximity.js';
 
@@ -60,8 +61,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const [kind,target,scope]=id.split('|');
     return kind==='gate' && Boolean(model.edges[target] && model.scopes[scope]);
   };
-  let routeFrame=0;
-  let routeSmoothing=false;
+  let naturalPlan;
+  let routeTimer=0;
+  let quietRouteFrames=0;
   let newConnection;
   let initialFocus;
   let blankLocation;
@@ -125,6 +127,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const first=editCircuit(starterCircuit(example,classical),draft=>{
       for(const rule of lessons[example]?.rules??(example==='intro'?['andI']:[])) addNode(draft,rule);
     });
+    routes.clear();
     history = [{ ...first, places: {} }];
     cursor = 0;
     fit = false;
@@ -153,21 +156,33 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function saveWorkspace() {
     try {
-      const {board,places}=state();
+      const {board,places,geometryRepair,wireGeometry}=state();
       const active=board.task+'/'+Number(board.classical);
-      workspaces[active]={version:2,board,places};
+      workspaces[active]={version:2,board,places,...(geometryRepair?.length?{geometryRepair}:{}),
+        ...(wireGeometry&&Object.keys(wireGeometry).length?{wireGeometry}:{})};
       localStorage.setItem(storageKey,JSON.stringify({version:2,active,workspaces}));
     } catch {
       // Local storage can be disabled or full; the live workspace remains usable.
     }
   }
 
+  function readWorkspace(data) {
+    const restored=restoreWorkspace(data);
+    restored.wireGeometry=Object.fromEntries(Object.keys(restored.board.edges).slice(0,300).flatMap(id=>{
+      const route=savedRoute(data.wireGeometry?.[id]);
+      return route?[[id,route]]:[];
+    }));
+    return restored;
+  }
+
   function openWorkspace(example,classical) {
     const recent=workspaces[example+'/'+Number(classical)];
     if(!recent) return reset(example,classical);
     try {
-      history=[restoreWorkspace(recent)];
+      const restored=readWorkspace(recent);
+      history=[restored];
       cursor=0;
+      restoreRoutes(restored);
       clearSelection();
       formulaOpen=false;
       fit=false;
@@ -184,10 +199,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return {...state().places};
   }
 
+  function restoreRoutes(snapshot) {
+    routes.clear();
+    for(const [id,route] of Object.entries(snapshot.wireGeometry??{})) routes.set(id,route);
+  }
+
+  function occupiedRoutes(model) {
+    return Object.fromEntries([...routes].filter(([id,route])=>model.edges[id]&&route.curves.length).slice(0,300));
+  }
+
   function commit(next, places = positionSnapshot(), keepNodes = []) {
     gestures.clear();
     places=Object.fromEntries(Object.entries(places).filter(([id])=>next.board.blocks[id] || (next.available.has(id) && !id.includes('|')) || validGate(id,next.board)));
-    history.splice(++cursor,history.length,{...next,places});
+    const geometryRepair=state().geometryRepair;
+    history.splice(++cursor,history.length,{...next,places,geometryRepair,wireGeometry:occupiedRoutes(next.board)});
     clearSelection();
     selectedNodes=new Set(keepNodes);
     selectedNode=selectedNodes.size===1?[...selectedNodes][0]:'';
@@ -312,12 +337,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return ancestry;
   }
 
-  function paint(types, proofs, connection, complete) {
+  function paint(types, proofs, connection, complete, advance=0) {
     const current = state();
     const { board:model, available, bindings } = current;
     const { width,height,bounds,coordinates,nodes,scopes,labels } = plan;
-    cancelAnimationFrame(routeFrame);
-    const paintMotion=Boolean(drag?.active || routeSmoothing || !matchMedia('(prefers-reduced-motion: reduce)').matches);
+    clearTimeout(routeTimer);
     let routeMoving=false;
     const tracks=[];
     const liveRoutes=new Set();
@@ -408,7 +432,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const keys=edge.passage.map(room=>'gate|'+edge.to+'|'+room);
       const placements=drag?.kind==='crossing'&&drag.active?drag.preview:current.places;
       const route=routedWire(p,end,edge.passage.map(room=>scopes.get(room)),keys.map(key=>placements[key]),[...obstacles,...labelObstacles,...symbols],{
-        previous:routes.get(edge.to),neighbors:tracks.filter(track=>track.source!==edge.from).map(track=>track.points),animate:paintMotion
+        previous:routes.get(edge.to),neighbors:tracks.filter(track=>track.source!==edge.from).map(track=>track.points),advance
       });
       routes.set(edge.to,route.memory);
       liveRoutes.add(edge.to);
@@ -475,16 +499,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     board.dataset.solved=String(complete);
     selectionMarks();
     for(const key of routes.keys()) if(!liveRoutes.has(key)) routes.delete(key);
-    routeSmoothing=routeMoving;
-    if(routeMoving) routeFrame=requestAnimationFrame(()=>{
-      if(!controller.signal.aborted) paint(types,proofs,connection,complete);
-    });
+    if(routeMoving&&drag?.active&&quietRouteFrames<48&&!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      routeTimer=setTimeout(()=>{
+        if(!drag?.active||controller.signal.aborted) return;
+        quietRouteFrames++;
+        paint(types,proofs,connection,complete,4);
+      },advance?16:110);
+    }
   }
 
   function makePlan(current,places=current.places) {
     const natural=layoutCircuit(current,port=>measured.get(notation(port,current.bindings))??{width:32,height:18},
       initialWidth,initialHeight,rule=>measured.get('rule:'+rule)??{width:28,height:18});
-    return current.legacyPlaces?migrateScene(current,natural,placeCircuit(current,natural,places)):placeScene(current,natural,places);
+    const raw=current.legacyPlaces?migrateScene(current,natural,placeCircuit(current,natural,places)):placeScene(current,natural,places);
+    return {natural,...resolveScene(current,natural,raw)};
   }
 
   async function render() {
@@ -495,7 +523,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const preceding=connection && history[cursor-1];
     await measure(current);
     if (ticket!==run || controller.signal.aborted) return;
-    plan=makePlan(current);
+    const resolved=makePlan(current);
+    if(resolved.unresolved) {
+      notice('配置を確定できませんでした。');
+      if(plan) return;
+    }
+    plan=resolved.scene;
+    naturalPlan=resolved.natural;
+    if(resolved.moved.length) current.geometryRepair=[...new Set([...(current.geometryRepair??[]),...resolved.moved])].slice(0,160);
+    if(current.geometryRepair?.length) board.dataset.repairedGeometry=current.geometryRepair.join(',');
+    else delete board.dataset.repairedGeometry;
     current.places={...Object.fromEntries(Object.entries(current.places).filter(([key])=>validGate(key,current.board))),...plan.positions};
     if(current.legacyPlaces) {
       current.places=plan.positions;
@@ -531,6 +568,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (ticket!==run) return;
     await phase(current,current,complete,'settled');
     if (ticket!==run) return;
+    current.wireGeometry=occupiedRoutes(current.board);
+    saveWorkspace();
     if (result.kind==='limit') notice('検証上限に達しました。');
     if (complete && !previousComplete) {
       if(current.board.task==='intro' && guide==='ready') {
@@ -716,7 +755,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if(!button || menu.hidden) { stencil.hidden=true; return; }
     try {
       const {next,places}=ruleDraft(button.dataset.add,Number(button.dataset.index),blankLocation);
-      const geometry=makePlan(next,places);
+      const geometry=makePlan(next,places).scene;
       const node=geometry.nodes.find(item=>item.id===next.value.id);
       const visible=viewport.getBoundingClientRect();
       const boardBox=board.getBoundingClientRect();
@@ -843,42 +882,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   const spatial=['node','label','resize','crossing'];
-  function candidateOverlap(candidate, before, movers) {
-    if([...candidate.branchConflicts].some(([id,gap])=>gap>(before.branchConflicts.get(id)??0)+.001)) return true;
-    const model=state().board;
-    const affected=new Set(movers);
-    for(const id of movers) {
-      const scope=model.blocks[id]?.scope??state().available.get(id)?.scope;
-      for(let room=model.scopes[scope];room?.owner;room=model.scopes[room.parent]) affected.add(room.owner);
-    }
-    const shapes=layout=>{
-      const list=layout.nodes.map(node=>({id:node.id,scope:node.scope,box:nodeBox(node)}));
-      for(const [id,p] of layout.coordinates) {
-        const port=state().available.get(id);
-        list.push({id,scope:port.scope,box:terminalBox(p,layout.labels.get(id),port)});
-      }
-      return list;
-    };
-    const prior=new Map(shapes(before).map(item=>[item.id,item.box]));
-    const next=shapes(candidate);
-    const area=(a,b)=>Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x))*
-      Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y));
-    return next.some(a=>affected.has(a.id)&&next.some(b=>
-      a.id!==b.id && a.scope===b.scope &&
-      overlaps(a.box,b.box,2) && area(a.box,b.box)>area(prior.get(a.id),prior.get(b.id))+1));
-  }
-
-  function movingPorts(nodes) {
-    const {board,available}=state();
-    const descendants=selectionContents(board,nodes);
-    const ids=new Set(descendants);
-    for(const [id,port] of available) {
-      if(id.includes('|')) continue;
-      if(descendants.has(port.node)||descendants.has(board.scopes[port.scope]?.owner)) ids.add(id);
-    }
-    return ids;
-  }
-
   function beginDrag(event) {
     gestures.clear();
     root.setPointerCapture(event.pointerId);
@@ -892,10 +895,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     if(spatial.includes(drag.kind)) {
       drag.nodes=drag.kind==='node'?selectionRoots(state().board,selectedNodes.has(drag.id)?selectedNodes:[drag.id]):[];
-      drag.movers=drag.kind==='node'?[...movingPorts(drag.nodes)]:[drag.id];
+      drag.movers=drag.kind==='node'?rigidMembers(state(),drag.nodes):[drag.id];
       drag.places=positionSnapshot();
       drag.preview=drag.places;
-      drag.startPlan=plan;
+      drag.routes=new Map(routes);
       drag.accepted={x:0,y:0};
       drag.camera={scale,origin:board.getBoundingClientRect()};
       if(drag.kind==='label') selectedLabel=drag.id;
@@ -908,18 +911,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     autoFrame=requestAnimationFrame(edgePan);
   }
 
-  function spatialDraft(current, original, accumulated, movers, resize, dx, dy) {
-    const places={...accumulated};
-    for(const id of movers) {
-      places[id]=resize?resizedPlace(original[id],resize.minimum,resize.side,dx,dy):
-        translatedPlace(original[id],dx,dy);
-    }
-    return {places,preview:makePlan(current,places)};
-  }
-
   function moveWorkspace(event) {
     const {clientX:x,clientY:y}=event;
     drag.last=event;
+    quietRouteFrames=0;
     const accept=!trash.hidden && inside(trash.getBoundingClientRect(),x,y);
     if(!trash.hidden) markDeletion(accept);
     if(accept && drag.kind!=='node') return true;
@@ -934,30 +929,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const fromCamera=drag.camera;
       const dx=current.x-(drag.x-fromCamera.origin.left)/fromCamera.scale;
       const dy=current.y-(drag.y-fromCamera.origin.top)/fromCamera.scale;
-      const resize=drag.kind==='resize'?{side:drag.side,minimum:drag.startPlan.nodes.find(node=>node.id===drag.id).minimum}:null;
-      const attempt=(x,y)=>spatialDraft(state(),drag.places,drag.preview,drag.movers,resize,x,y);
       const from=drag.accepted;
-      let fraction=1;
-      let draft=attempt(dx,dy);
-      const blocked=candidateOverlap(draft.preview,drag.startPlan,drag.movers);
-      if(blocked) {
-        let low=0,high=1;
-        draft=attempt(from.x,from.y);
-        for(let i=0;i<10;i++) {
-          const mid=(low+high)/2;
-          const next=attempt(from.x+(dx-from.x)*mid,from.y+(dy-from.y)*mid);
-          if(candidateOverlap(next.preview,drag.startPlan,drag.movers)) high=mid;
-          else {low=mid;draft=next;}
-        }
-        fraction=low;
-      }
-      drag.accepted={x:from.x+(dx-from.x)*fraction,y:from.y+(dy-from.y)*fraction};
-      drag.preview={...draft.places,...draft.preview.positions};
-      plan=draft.preview;
-      if(blocked&&!drag.blocked) {
-        notice('箱や式の境界で止まります。');
-        drag.blocked=true;
-      }
+      const moved=sweepScene(state(),naturalPlan,plan,drag.movers,dx-from.x,dy-from.y,drag.kind==='resize'?drag.side:null);
+      drag.accepted={x:from.x+moved.x,y:from.y+moved.y};
+      plan=moved.scene;
+      drag.preview={...drag.places,...plan.positions};
       paint(state(),state(),null,previousComplete);
       if(accept) markDeletion(true);
       return true;
@@ -986,6 +962,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       delete el.dataset.candidate;
       delete el.dataset.snap;
     }
+    clearTimeout(routeTimer);
     drag = undefined;
   }
 
@@ -1116,6 +1093,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const selection=range;
     range=null;
     const stationary=drag.places??positionSnapshot();
+    if(cancelled&&drag.routes) {
+      routes.clear();
+      for(const [key,value] of drag.routes) routes.set(key,value);
+    }
     clearDrag();
     if(!active) return;
     ignoreClick=true;
@@ -1354,6 +1335,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (['undo','redo'].includes(data.command)) {
       cursor=Math.max(0,Math.min(history.length-1,cursor+(data.command==='undo'?-1:1)));
       clearSelection();
+      restoreRoutes(state());
       notice('');
       saveWorkspace();
       viewport.focus({preventScroll:true});
@@ -1400,12 +1382,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         return;
       }
       const id=box??portLabel;
-      const resize=box?{side,minimum:plan.nodes.find(node=>node.id===box).minimum}:null;
-      const {places,preview}=spatialDraft(state(),positionSnapshot(),positionSnapshot(),[id],resize,...step);
-      if(!candidateOverlap(preview,plan,[id])) {
-        commit(state(),{...places,...preview.positions},box?[box]:[]);
+      const moved=sweepScene(state(),naturalPlan,plan,[id],...step,box?side:null);
+      if(moved.scene!==plan) {
+        commit(state(),{...positionSnapshot(),...moved.scene.positions},box?[box]:[]);
         if(portLabel) selectedLabel=portLabel;
-      } else notice('箱や式の境界で止まります。');
+      }
       return;
     }
     if(event.key===' ' && event.target.closest('.sd-viewport')) {
@@ -1416,6 +1397,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       gestures.clear();
       const wasDragging=Boolean(drag?.active);
       const restore=spatial.includes(drag?.kind);
+      if(restore&&drag.routes) {
+        routes.clear();
+        for(const [key,value] of drag.routes) routes.set(key,value);
+      }
       clearDrag();
       clearSelection();
       formulaOpen=false;
@@ -1472,14 +1457,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const storage=JSON.parse(text);
       if(storage.version===2 && storage.workspaces && Object.hasOwn(storage.workspaces,storage.active)) {
         workspaces=storage.workspaces;
-        saved=restoreWorkspace(workspaces[storage.active]);
-      } else saved=restoreWorkspace(storage);
+        saved=readWorkspace(workspaces[storage.active]);
+      } else saved=readWorkspace(storage);
     }
   } catch {
     notice('保存データを読み込めませんでした。');
   }
   if(saved) {
     history=[saved];
+    restoreRoutes(saved);
     select.value=saved.board.task;
     mode.checked=saved.board.classical;
     resetCamera();
@@ -1488,5 +1474,5 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   } else await reset('intro',false);
   resize.observe(viewport);
   root.dataset.ready = 'true';
-  return { destroy() { gestures.clear(); cancelAnimationFrame(routeFrame); clearDrag(); controller.abort(); resize.disconnect(); root.style.removeProperty("'min-height'"); root.replaceChildren(); } };
+  return { destroy() { gestures.clear(); clearDrag(); controller.abort(); resize.disconnect(); root.style.removeProperty("'min-height'"); root.replaceChildren(); } };
 }
