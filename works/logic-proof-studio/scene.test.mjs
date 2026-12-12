@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {addNode,circuit,editCircuit,goal,input,output,wireAcross} from './media/circuit.js';
+import {resolveScene,rigidMembers,sceneConflicts,sweepScene} from './media/circuit-contact.js';
 import {restoreWorkspace} from './media/circuit-editor.js';
 import {layoutCircuit,placeCircuit} from './media/circuit-layout.js';
 import {boundaryPoint,boundaryPosition,routedWire} from './media/circuit-route.js';
@@ -78,9 +79,11 @@ test('a manual crossing keeps its side and ratio during expansion and has a pair
   assert.equal(p.x,50+210*position.t);
   const route=routedWire({x:20,y:25},{x:185,y:140},[expanded],[position],[],{});
   assert.deepEqual(route.crossings[0],{...p,side:'n',index:0});
-  const earlier=route.points[29], later=route.points[31];
+  const index=route.curves.findIndex(curve=>curve[3].x===p.x&&curve[3].y===p.y);
+  const earlier=route.curves[index][2], later=route.curves[index+1][1];
   assert(earlier.y<p.y && later.y>p.y);
-  assert(Math.abs(earlier.x-p.x)<2 && Math.abs(later.x-p.x)<2);
+  assert.equal(earlier.x,p.x);
+  assert.equal(later.x,p.x);
 });
 
 test('migration resolves a pre-existing overlap between case branches once',()=>{
@@ -97,4 +100,75 @@ test('migration resolves a pre-existing overlap between case branches once',()=>
   assert.equal(migrated.positions.n2.x,world.n2.x);
   assert(migrated.positions.n3.x>world.n3.x);
   assert.deepEqual(scene(state,migrated.positions).positions,migrated.positions);
+});
+
+test('a swept drag pushes a chain and leaves it where contact ended',()=>{
+  const state=editCircuit(circuit('intro'),board=>{
+    addNode(board,'andI');addNode(board,'andI');addNode(board,'andI');
+  });
+  const layout=natural(state);
+  const seed=scene(state);
+  const places={...seed.positions};
+  places.goal={...places.goal,y:720};
+  for(const [i,id] of ['n1','n2','n3'].entries()) {
+    const {x,y}=places[id];
+    for(const member of rigidMembers(state,[id])) {
+      places[member]=translatedPlace(places[member],150+i*178-x,325-y);
+    }
+  }
+  const settled=resolveScene(state,layout,scene(state,places)).scene;
+  assert.deepEqual(sceneConflicts(state,settled),[]);
+  const movers=rigidMembers(state,['n1']);
+  const clear=sweepScene(state,layout,settled,movers,8,0).scene;
+  assert.deepEqual(clear.positions.n2,settled.positions.n2);
+  const pushed=sweepScene(state,layout,clear,movers,490,0).scene;
+  assert.deepEqual(sceneConflicts(state,pushed),[]);
+  assert(pushed.positions.n2.x>settled.positions.n2.x+30);
+  assert(pushed.positions.n3.x>settled.positions.n3.x+30);
+  assert.deepEqual(pushed.positions.goal,settled.positions.goal);
+  assert.equal(pushed.positions.n2.y,settled.positions.n2.y);
+  assert.equal(pushed.positions.n3.y,settled.positions.n3.y);
+  const back=sweepScene(state,layout,pushed,movers,-490,0).scene;
+  assert.deepEqual(back.positions.n2,pushed.positions.n2);
+  assert.deepEqual(back.positions.n3,pushed.positions.n3);
+});
+
+test('a growing case branch pushes the other branch as a rigid subtree',()=>{
+  const state=editCircuit(circuit('intro'),board=>{
+    const owner=addNode(board,'orE');
+    addNode(board,'andI',input(owner,1));
+    addNode(board,'andI',input(owner,2));
+  });
+  const layout=natural(state), initial=resolveScene(state,layout,scene(state)).scene;
+  const left='n1:1', other='n1:2';
+  const pushed=sweepScene(state,layout,initial,[left],290,0).scene;
+  assert.deepEqual(sceneConflicts(state,pushed),[]);
+  assert(right(pushed.scopes.get(left))+6<=pushed.scopes.get(other).x+.001);
+  const bx=pushed.scopes.get(other).x-initial.scopes.get(other).x;
+  assert(bx>30);
+  for(const id of [other,'h/'+other,'n3','n3>']) {
+    assert(Math.abs(pushed.positions[id].x-initial.positions[id].x-bx)<1e-7);
+    assert.equal(pushed.positions[id].y,initial.positions[id].y);
+  }
+  const back=sweepScene(state,layout,pushed,[left],-280,0).scene;
+  assert.deepEqual(back.scopes.get(other),pushed.scopes.get(other));
+  assert.deepEqual(back.positions.n1.frame,pushed.positions.n1.frame);
+});
+
+test('a pre-existing overlap repairs once and preserves the proof and scope assignments',()=>{
+  const original=editCircuit(circuit('0'),board=>{
+    const n=addNode(board,'arrowI');
+    wireAcross(board,'h/n1:0',input(n,0));
+    wireAcross(board,output(n),goal);
+  });
+  const layout=natural(original), base=scene(original);
+  const illegal={...base.positions,goal:{x:base.positions.n1.x,y:base.positions.n1.y}};
+  const restored=restoreWorkspace({version:2,board:original.board,places:illegal});
+  const raw=scene(restored,restored.places);
+  assert(sceneConflicts(restored,raw).length);
+  const fixed=resolveScene(restored,layout,raw);
+  assert(fixed.moved.length);
+  assert.deepEqual(sceneConflicts(restored,fixed.scene),[]);
+  assert.deepEqual(restored.board,original.board);
+  assert.deepEqual(resolveScene(restored,layout,scene(restored,fixed.scene.positions)).moved,[]);
 });

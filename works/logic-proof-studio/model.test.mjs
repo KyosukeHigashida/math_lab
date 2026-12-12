@@ -369,10 +369,14 @@ test('単一ベジェは左右の反転でも水平範囲を保ち、交点は�
     assert.equal((route.d.match(/ C/g)||[]).length,1);
     assert(route.points.every(p=>p.x>=Math.min(0,x)-1e-8 && p.x<=Math.max(0,x)+1e-8));
   }
-  const sample=y=>wireRoute({x:0,y:0},{x:60,y}).points;
+  const mid=y=>{
+    const {curves}=wireRoute({x:0,y:0},{x:60,y});
+    const c=curves[Math.floor(curves.length/2)];
+    const coordinate=axis=>(c[0][axis]+3*c[1][axis]+3*c[2][axis]+c[3][axis])/8;
+    return {x:coordinate('x'),y:coordinate('y')};
+  };
   for(const [a,b] of [[.1,0],[0,-.1],[-1,-2]]) {
-    const mid=points=>points[Math.floor(points.length/2)];
-    assert(Math.hypot(mid(sample(a)).x-mid(sample(b)).x,mid(sample(a)).y-mid(sample(b)).y)<2);
+    assert(Math.hypot(mid(a).x-mid(b).x,mid(a).y-mid(b).y)<2);
   }
   // A wide backward route can turn vertically between its endpoints.
   const backward=wireRoute({x:130,y:65},{x:0,y:0});

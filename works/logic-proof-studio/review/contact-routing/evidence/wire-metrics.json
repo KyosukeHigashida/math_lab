@@ -1,0 +1,80 @@
+{
+  "winding": {
+    "320": {
+      "frames": 117,
+      "maxCorrespondingArcDisplacement": 13.54238153381466,
+      "minRadius": 1.6585007439042367,
+      "minSpeed": 2.5288119083971563,
+      "maxJointAngleDegrees": 3.240074875066057e-12,
+      "polylineIntersectionFlags": 0
+    },
+    "390": {
+      "frames": 149,
+      "maxCorrespondingArcDisplacement": 14.34973482255793,
+      "minRadius": 1.1873131143925837,
+      "minSpeed": 3.0876075473285374,
+      "maxJointAngleDegrees": 3.296918293926865e-12,
+      "polylineIntersectionFlags": 0
+    },
+    "1360": {
+      "frames": 238,
+      "maxCorrespondingArcDisplacement": 15.150825904306876,
+      "minRadius": 0.828356626062541,
+      "minSpeed": 4.129087195164149,
+      "maxJointAngleDegrees": 9.777068044058979e-12,
+      "polylineIntersectionFlags": 0
+    }
+  },
+  "reverse": {
+    "320": {
+      "frames": 188,
+      "maxCorrespondingArcDisplacement": 10.553656032044936,
+      "minRadius": 0.5813494851289596,
+      "minSpeed": 2.078143243105385,
+      "maxJointAngleDegrees": 4.035882739117369e-12,
+      "polylineIntersectionFlags": 0
+    },
+    "390": {
+      "frames": 220,
+      "maxCorrespondingArcDisplacement": 14.349734822557929,
+      "minRadius": 1.8885599745533381,
+      "minSpeed": 3.0876075473285374,
+      "maxJointAngleDegrees": 3.439026841078885e-12,
+      "polylineIntersectionFlags": 0
+    },
+    "1360": {
+      "frames": 308,
+      "maxCorrespondingArcDisplacement": 7.952392578125,
+      "minRadius": 2.3760476384401463,
+      "minSpeed": 48.71680355804962,
+      "maxJointAngleDegrees": 0,
+      "polylineIntersectionFlags": 0
+    }
+  },
+  "mirror": {
+    "320": {
+      "frames": 118,
+      "maxCorrespondingArcDisplacement": 10.37930984554626,
+      "minRadius": 1.9216550335958962,
+      "minSpeed": 2.172042108483528,
+      "maxJointAngleDegrees": 3.353761712787673e-12,
+      "polylineIntersectionFlags": 0
+    },
+    "390": {
+      "frames": 166,
+      "maxCorrespondingArcDisplacement": 14.459825274172095,
+      "minRadius": 2.0908153991019236,
+      "minSpeed": 2.5899999999995202,
+      "maxJointAngleDegrees": 5.002220859751105e-12,
+      "polylineIntersectionFlags": 0
+    },
+    "1360": {
+      "frames": 300,
+      "maxCorrespondingArcDisplacement": 7.952392578125,
+      "minRadius": 2.199652342026781,
+      "minSpeed": 3.6629850229148055,
+      "maxJointAngleDegrees": 7.958078640513122e-12,
+      "polylineIntersectionFlags": 0
+    }
+  }
+}

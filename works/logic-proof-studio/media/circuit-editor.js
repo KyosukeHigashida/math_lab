@@ -188,7 +188,9 @@ export function restoreWorkspace(data) {
     }
     safePlaces[id]={x:point.x,y:point.y,...(Object.keys(resize).length?{resize}:{})};
   }
-  return {board:clean,available,bindings,places:safePlaces,...(data.version===1?{legacyPlaces:true}:{})};
+  const geometryRepair=Array.isArray(data.geometryRepair)?
+    data.geometryRepair.filter(id=>typeof id==='string'&&id.length<=40).slice(0,160):[];
+  return {board:clean,available,bindings,places:safePlaces,geometryRepair,...(data.version===1?{legacyPlaces:true}:{})};
 }
 
 export const lessons={
