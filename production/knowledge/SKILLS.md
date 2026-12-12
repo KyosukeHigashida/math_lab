@@ -11,6 +11,7 @@
 | [math-critique](../../.agents/skills/math-critique/SKILL.md) | `$math-critique で、traffic-pulse の初手と二つの軌跡の見分けを確認して` | すでに集めた記録から横断知識を抽出する |
 | [math-memory](../../.agents/skills/math-memory/SKILL.md) | `$math-memory で、添付の会話要約を既存レビューと照合して` | 未確認の現象をブラウザで新たに観察する |
 | [math-cycle](../../.agents/skills/math-cycle/SKILL.md) | `$math-cycle で、1作品を企画・制作・批評・改善・再検証まで進めて` | 1件の既存レビューだけが必要 |
+| [math-spec-refactor](../../.agents/skills/math-spec-refactor/SKILL.md) | `$math-spec-refactor で、証明の工房の現行仕様と移管台帳を照合して` | 受入仕様が確定済みで作品を実装する |
 
 ## 検証と制約
 

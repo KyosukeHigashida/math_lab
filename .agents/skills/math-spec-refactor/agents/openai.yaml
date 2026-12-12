@@ -1,0 +1,4 @@
+interface:
+  display_name: "Math Lab 仕様リファクタリング"
+  short_description: "Refactor Math Lab specifications with traceable requirements"
+  default_prompt: "$math-spec-refactor で、対象作品の現行契約を照合し、移管計画と台帳を作成してください。"
