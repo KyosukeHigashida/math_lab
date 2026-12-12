@@ -1,0 +1,238 @@
+experiment	session	bytes	path	lines
+preliminary	A1	8296	AGENTS.md	all
+preliminary	A1	5990	production/README.md	all
+preliminary	A1	2543	works/logic-proof-studio/work.json	all
+preliminary	A1	4163	production/ideas/logic-proof-studio/SPEC.md	1 80
+preliminary	A1	14614	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	1 62
+preliminary	A1	15478	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	63 120
+preliminary	A1	19212	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	120 180
+preliminary	A1	17280	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	181 245
+preliminary	A1	0	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	246 330
+preliminary	A1	5631	production/QUALITY.md	all
+preliminary	A1	6397	docs/DESIGN_GUIDELINES.md	all
+preliminary	A1	7873	docs/WORK_READING_EXPERIENCE.md	1 100
+preliminary	A1	12133	docs/WORK_ART_DIRECTION.md	1 110
+preliminary	A1	12890	docs/INTERACTION_MOTION.md	1 65
+preliminary	A1	7431	docs/INTERACTION_MOTION.md	66 135
+preliminary	A1	2588	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+preliminary	A1	4305	works/logic-proof-studio/review/geometry-refactor/README.md	all
+preliminary	A1	2651	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+preliminary	A1	6125	production/ideas/propositional-logic/SPEC.md	1 95
+preliminary	A1	1022	works/logic-proof-reduction/work.json	1 20
+preliminary	A1	16865	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	1 90
+preliminary	A1	6910	works/logic-proof-studio/browser.scenario.mjs	1 155
+preliminary	A1	5474	works/logic-proof-studio/geometry-regression.test.mjs	1 110
+preliminary	A1	7382	docs/WORK_VALIDATION.md	1 120
+preliminary	A1	3797	.github/workflows/pages.yml	1 100
+preliminary	A1	7013	works/logic-proof-studio/browser.scenario.mjs	230 402
+preliminary	A1	7785	works/logic-proof-studio/model.test.mjs	1 145
+preliminary	A1	6208	works/logic-proof-studio/media/circuit-editor.js	1 130
+preliminary	A1	1814	works/logic-proof-studio/media/circuit-tap.js	all
+preliminary	A2	8296	AGENTS.md	all
+preliminary	A2	5990	production/README.md	all
+preliminary	A2	5631	production/QUALITY.md	all
+preliminary	A2	2543	works/logic-proof-studio/work.json	all
+preliminary	A2	4163	production/ideas/logic-proof-studio/SPEC.md	1 100
+preliminary	A2	17185	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	1 77
+preliminary	A2	15011	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	78 125
+preliminary	A2	15342	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	126 176
+preliminary	A2	19005	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	177 227
+preliminary	A2	6125	production/ideas/propositional-logic/SPEC.md	all
+preliminary	A2	2588	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+preliminary	A2	4305	works/logic-proof-studio/review/geometry-refactor/README.md	all
+preliminary	A2	2651	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+preliminary	A2	5572	works/logic-proof-studio/review/persistent-scopes/CRITIQUE.md	all
+preliminary	A2	7746	works/logic-proof-studio/review/unified/CRITIQUE.md	all
+preliminary	A2	3190	works/logic-proof-studio/review/direct-edit/CRITIQUE.md	all
+preliminary	A2	6973	works/logic-proof-studio/browser.scenario.mjs	1 156
+preliminary	A2	6397	works/logic-proof-studio/browser.scenario.mjs	157 312
+preliminary	A2	5632	works/logic-proof-studio/browser.scenario.mjs	313 446
+preliminary	A2	6545	works/logic-proof-studio/model.test.mjs	1 125
+preliminary	A2	8632	docs/INTERACTION_MOTION.md	58 96
+preliminary	A2	6397	docs/DESIGN_GUIDELINES.md	all
+preliminary	A2	7873	docs/WORK_READING_EXPERIENCE.md	all
+preliminary	A2	12133	docs/WORK_ART_DIRECTION.md	all
+preliminary	A2	11689	docs/INTERACTION_MOTION.md	1 57
+preliminary	A2	3058	works/logic-proof-reduction/work.json	all
+preliminary	A2	19048	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	1 100
+preliminary	A2	1607	docs/LESSONS_LEARNED.md	all
+preliminary	A2	10403	production/knowledge/README.md	all
+preliminary	A2	7382	docs/WORK_VALIDATION.md	1 90
+preliminary	A2	1281	.github/workflows/pages.yml	1 45
+preliminary	A2	6208	works/logic-proof-studio/media/circuit-editor.js	1 130
+preliminary	A2	5578	works/logic-proof-studio/media/circuit-view.js	1 110
+preliminary	A3	8296	AGENTS.md	all
+preliminary	A3	5990	production/README.md	all
+preliminary	A3	5631	production/QUALITY.md	all
+preliminary	A3	2543	works/logic-proof-studio/work.json	all
+preliminary	A3	3058	works/logic-proof-reduction/work.json	all
+preliminary	A3	4163	production/ideas/logic-proof-studio/SPEC.md	all
+preliminary	A3	10320	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	1 45
+preliminary	A3	9026	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	46 82
+preliminary	A3	15803	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	83 135
+preliminary	A3	10488	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	136 169
+preliminary	A3	9029	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	169 198
+preliminary	A3	11918	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	199 240
+preliminary	A3	0	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	241 290
+preliminary	A3	2588	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+preliminary	A3	5572	works/logic-proof-studio/review/persistent-scopes/CRITIQUE.md	all
+preliminary	A3	19928	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	all
+preliminary	A3	4305	works/logic-proof-studio/review/geometry-refactor/README.md	all
+preliminary	A3	5186	works/logic-proof-studio/browser.scenario.mjs	1 115
+preliminary	A3	5215	works/logic-proof-studio/geometry-regression.test.mjs	1 105
+preliminary	A3	6125	production/ideas/propositional-logic/SPEC.md	1 58
+preliminary	A3	7382	docs/WORK_VALIDATION.md	1 95
+preliminary	A3	6026	docs/WORK_READING_EXPERIENCE.md	1 40
+preliminary	A3	3426	works/logic-proof-studio/model.test.mjs	1 63
+preliminary	A3	6775	docs/INTERACTION_MOTION.md	1 36
+preliminary	A3	0	docs/INTERACTION_MOTION.md	125 194
+preliminary	A3	7291	docs/WORK_ART_DIRECTION.md	1 42
+preliminary	A3	6397	docs/DESIGN_GUIDELINES.md	1 55
+preliminary	A3	6157	docs/INTERACTION_MOTION.md	72 124
+preliminary	B1	8296	AGENTS.md	all
+preliminary	B1	5990	production/README.md	all
+preliminary	B1	2543	works/logic-proof-studio/work.json	all
+preliminary	B1	6973	production/ideas/logic-proof-studio/SPEC.md	all
+preliminary	B1	12698	production/ideas/logic-proof-studio/OPERATION.md	all
+preliminary	B1	7496	production/ideas/logic-proof-studio/ARTWORK.md	all
+preliminary	B1	8117	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+preliminary	B1	5631	production/QUALITY.md	all
+preliminary	B1	7873	docs/WORK_READING_EXPERIENCE.md	1 105
+preliminary	B1	12133	docs/WORK_ART_DIRECTION.md	1 110
+preliminary	B1	12890	docs/INTERACTION_MOTION.md	1 65
+preliminary	B1	7431	docs/INTERACTION_MOTION.md	66 140
+preliminary	B1	6397	docs/DESIGN_GUIDELINES.md	1 85
+preliminary	B1	6125	production/ideas/propositional-logic/SPEC.md	all
+preliminary	B1	2651	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+preliminary	B1	2588	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+preliminary	B1	5572	works/logic-proof-studio/review/persistent-scopes/CRITIQUE.md	all
+preliminary	B1	3190	works/logic-proof-studio/review/direct-edit/CRITIQUE.md	all
+preliminary	B1	10392	production/knowledge/README.md	all
+preliminary	B1	3203	production/ideas/logic-proof-reduction/SPEC.md	all
+preliminary	B1	19928	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	all
+preliminary	B1	49	works/logic-proof-studio/view.js	1 135
+preliminary	B1	5839	works/logic-proof-studio/browser.scenario.mjs	1 130
+preliminary	B1	4705	works/logic-proof-studio/media/circuit-view.js	1 90
+preliminary	B1	7382	docs/WORK_VALIDATION.md	1 95
+preliminary	B1	4305	works/logic-proof-studio/review/geometry-refactor/README.md	1 100
+preliminary	B1	2224	production/knowledge/entries/leave-a-reference-during-view-changes.md	all
+preliminary	B2	8296	AGENTS.md	all
+preliminary	B2	5990	production/README.md	all
+preliminary	B2	2543	works/logic-proof-studio/work.json	all
+preliminary	B2	6973	production/ideas/logic-proof-studio/SPEC.md	all
+preliminary	B2	12698	production/ideas/logic-proof-studio/OPERATION.md	all
+preliminary	B2	7496	production/ideas/logic-proof-studio/ARTWORK.md	all
+preliminary	B2	8117	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+preliminary	B2	6125	production/ideas/propositional-logic/SPEC.md	all
+preliminary	B2	5631	production/QUALITY.md	all
+preliminary	B2	2588	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+preliminary	B2	4305	works/logic-proof-studio/review/geometry-refactor/README.md	all
+preliminary	B2	2180	works/logic-proof-studio/review/geometry-refactor/MEMORY.md	all
+preliminary	B2	3058	works/logic-proof-reduction/work.json	all
+preliminary	B2	19928	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	all
+preliminary	B2	0	docs/INTERACTION_MOTION.md	121 229
+preliminary	B2	7868	docs/INTERACTION_MOTION.md	63 119
+preliminary	B2	12453	docs/INTERACTION_MOTION.md	1 62
+preliminary	B2	7873	docs/WORK_READING_EXPERIENCE.md	1 53
+preliminary	B2	12133	docs/WORK_ART_DIRECTION.md	1 86
+preliminary	B2	7382	docs/WORK_VALIDATION.md	1 100
+preliminary	B2	3529	.github/workflows/pages.yml	1 90
+preliminary	B2	2651	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+preliminary	B2	6534	works/logic-proof-studio/browser.scenario.mjs	1 145
+preliminary	B2	49	works/logic-proof-studio/view.js	1 100
+preliminary	B2	6752	works/logic-proof-studio/media/circuit-view.js	1 150
+preliminary	B2	3069	works/logic-proof-studio/media/circuit-view.js	144 234
+preliminary	B2	6397	docs/DESIGN_GUIDELINES.md	1 90
+preliminary	B2	6354	works/logic-proof-studio/model.test.mjs	1 120
+preliminary	B2	3190	works/logic-proof-studio/review/direct-edit/CRITIQUE.md	all
+preliminary	B2	2090	works/logic-proof-studio/review/geometry-refactor/contact.fixture.mjs	1 100
+preliminary	B3	8296	AGENTS.md	all
+preliminary	B3	5990	production/README.md	all
+preliminary	B3	5631	production/QUALITY.md	all
+preliminary	B3	2543	works/logic-proof-studio/work.json	all
+preliminary	B3	6973	production/ideas/logic-proof-studio/SPEC.md	all
+preliminary	B3	12698	production/ideas/logic-proof-studio/OPERATION.md	all
+preliminary	B3	7496	production/ideas/logic-proof-studio/ARTWORK.md	all
+preliminary	B3	8117	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+preliminary	B3	6125	production/ideas/propositional-logic/SPEC.md	all
+preliminary	B3	2588	works/logic-proof-studio/review/geometry-refactor/CRITIQUE.md	all
+preliminary	B3	4305	works/logic-proof-studio/review/geometry-refactor/README.md	all
+preliminary	B3	2180	works/logic-proof-studio/review/geometry-refactor/MEMORY.md	all
+preliminary	B3	2651	works/logic-proof-studio/review/contact-routing/CRITIQUE.md	all
+preliminary	B3	5572	works/logic-proof-studio/review/persistent-scopes/CRITIQUE.md	all
+preliminary	B3	12890	docs/INTERACTION_MOTION.md	1 65
+preliminary	B3	7847	docs/INTERACTION_MOTION.md	65 165
+preliminary	B3	6397	docs/DESIGN_GUIDELINES.md	all
+preliminary	B3	7873	docs/WORK_READING_EXPERIENCE.md	1 55
+preliminary	B3	12133	docs/WORK_ART_DIRECTION.md	1 65
+preliminary	B3	7382	docs/WORK_VALIDATION.md	1 100
+preliminary	B3	49	works/logic-proof-studio/view.js	1 105
+preliminary	B3	6167	works/logic-proof-studio/media/circuit-view.js	1 126
+preliminary	B3	6534	works/logic-proof-studio/browser.scenario.mjs	1 145
+preliminary	B3	6908	works/logic-proof-studio/browser.scenario.mjs	190 355
+preliminary	B3	2543	works/logic-proof-studio/work.json	all
+preliminary	B3	2743	works/logic-proof-reduction/work.json	1 36
+preliminary	B3	18119	production/ideas/logic-proof-reduction/NATURAL_DEDUCTION_REVISION.md	1 95
+preliminary	B3	3750	works/logic-proof-studio/browser.scenario.mjs	355 560
+preliminary	B3	6354	works/logic-proof-studio/model.test.mjs	1 120
+preliminary	B3	3190	works/logic-proof-studio/review/direct-edit/CRITIQUE.md	all
+preliminary	B3	4267	works/logic-proof-studio/geometry-regression.test.mjs	1 90
+preliminary	B3	10392	production/knowledge/README.md	1 100
+operation	r1	2543	works/logic-proof-studio/work.json	all
+operation	r1	4163	production/ideas/logic-proof-studio/SPEC.md	all
+operation	r1	15215	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	1 65
+operation	r1	14083	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	66 116
+operation	r1	15055	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	117 165
+operation	r1	9853	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	165 195
+operation	r1	11437	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	196 226
+operation	r1	968	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	227 257
+operation	r2	2543	works/logic-proof-studio/work.json	all
+operation	r2	7056	production/ideas/logic-proof-studio/SPEC.md	all
+operation	r2	8399	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+operation	r2	13260	production/ideas/logic-proof-studio/OPERATION.md	all
+operation	r2	7496	production/ideas/logic-proof-studio/ARTWORK.md	all
+operation	r2	5990	production/README.md	all
+operation	r2	8296	AGENTS.md	all
+operation	r2	2902	docs/INTERACTION_MOTION.md	82 96
+operation	r2	6125	production/ideas/propositional-logic/SPEC.md	1 28
+operation	r2	5129	docs/INTERACTION_MOTION.md	63 82
+operation	r3	2543	works/logic-proof-studio/work.json	all
+operation	r3	7056	production/ideas/logic-proof-studio/SPEC.md	all
+operation	r3	13260	production/ideas/logic-proof-studio/OPERATION.md	all
+operation	r3	8399	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+operation	r3	7496	production/ideas/logic-proof-studio/ARTWORK.md	all
+operation	r3	5990	production/README.md	all
+operation	r3	8296	AGENTS.md	all
+operation	r3	6842	docs/INTERACTION_MOTION.md	68 96
+operation	r3	7382	docs/WORK_VALIDATION.md	all
+operation	r3	6125	production/ideas/propositional-logic/SPEC.md	all
+operation	r4	2543	works/logic-proof-studio/work.json	all
+operation	r4	4163	production/ideas/logic-proof-studio/SPEC.md	all
+operation	r4	13186	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	1 55
+operation	r4	13352	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	56 108
+operation	r4	12331	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	109 146
+operation	r4	10394	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	147 180
+operation	r4	16312	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	181 226
+operation	r4	968	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	227 265
+operation	r4	6125	production/ideas/propositional-logic/SPEC.md	all
+operation	r4	8296	AGENTS.md	all
+operation	r4	5990	production/README.md	all
+operation	r4	7382	docs/WORK_VALIDATION.md	all
+operation	r4	9296	docs/INTERACTION_MOTION.md	1 48
+operation	r4	11025	docs/INTERACTION_MOTION.md	49 120
+operation	r5	2543	works/logic-proof-studio/work.json	all
+operation	r5	4163	production/ideas/logic-proof-studio/SPEC.md	all
+operation	r5	5923	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	60 85
+operation	r5	17280	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	181 227
+operation	r5	14115	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	135 180
+operation	r5	15357	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	86 134
+operation	r5	11782	production/ideas/logic-proof-studio/STRING_DIAGRAM_REVISION.md	1 49
+operation	r6	2543	works/logic-proof-studio/work.json	all
+operation	r6	7056	production/ideas/logic-proof-studio/SPEC.md	all
+operation	r6	13260	production/ideas/logic-proof-studio/OPERATION.md	all
+operation	r6	8399	production/ideas/logic-proof-studio/ACCEPTANCE.md	all
+operation	r6	7496	production/ideas/logic-proof-studio/ARTWORK.md	all
+operation	r6	5990	production/README.md	all
+operation	r6	8296	AGENTS.md	all
+operation	r6	5353	docs/INTERACTION_MOTION.md	74 96
+operation	r6	6125	production/ideas/propositional-logic/SPEC.md	all
