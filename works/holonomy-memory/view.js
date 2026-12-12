@@ -1,620 +1,189 @@
-import { playbackControl } from "../../assets/playback-control.js";
-import {
-  dot,
-  cross,
-  add,
-  scale,
-  norm,
-  unit,
-  rotate,
-  transport,
-  arc,
-  area,
-  holonomy,
-  courseFrame,
-  sphericalPatch,
-  wrap,
-  validTriangle,
-} from "./model.js";
-export async function mount(root, { math = window.SiteMath } = {}) {
-  await math.ready;
-  const events = new AbortController();
-  let vertices = [
-      [1, 0, 0],
-      [0, 1, 0],
-      [0, 0, 1],
-    ],
-    plane = [
-      [-0.7, -0.5, 0],
-      [0.7, -0.5, 0],
-      [0, 0.7, 0],
-    ],
-    v0 = [0, 1, 0],
-    pv = [1, 0, 0],
-    mode = "plane",
-    yaw = Math.PI / 4,
-    pitch = 0.955,
-    step = 0,
-    v = [1, 0, 0],
-    fraction = 0,
-    running = false,
-    raf = 0,
-    last = 0,
-    reveal = false,
-    disposed = false,
-    queue = Promise.resolve(),
-    drag = null,
-    saved = null,
-    memories = new Map(),
-    automatic = false,
-    speed = 1;
-  root.classList.add("holo-studio");
-  const returns = new Map();
-  root.innerHTML = `
-    <div class="holo-pair">
-      <div class="holo-stage"><svg viewBox="48 15 544 420" tabindex="0" aria-label="翡翠色の矢印を閉路の線に沿って運ぶ。球面のとき、図にフォーカスして矢印キーで視点を回します。"></svg></div>
-      <figure class="holo-local" data-work-surface="局所接平面の比較">
-        <svg data-tangent data-work-surface="接平面" viewBox="0 0 180 150" role="img" aria-label="進行方向を基準に見た、現在の接平面"></svg>
-        <figcaption>現在の接平面<br><small>右がその辺を進む向き</small></figcaption>
-      </figure>
-    </div>
-    <p class="status" role="status"></p>
-    <div class="toolbar">
-      <label>台 <select data-mode><option value="plane">平面</option><option value="sphere">球面</option></select></label>
-      <label>再生速度 <select data-speed><option value="1">標準</option><option value="0.5">ゆっくり</option><option value="2">速い</option></select></label>
-      <button data-pause aria-disabled="true">一時停止</button><button data-reverse>逆向き</button>
-      <button data-save disabled>この閉路を比較に残す</button><button data-reset>初めに戻す</button>
-    </div>
-    <p class="legend">翡翠色の矢印の根元を線に沿ってドラッグ。金の矢先で初期方向を調整。球の余白は視点だけを回します。キーボードは図にフォーカスして矢印キーで視点を回せます。頂点では矢印キー、運ぶ矢印で Enter（次の辺）または Shift＋Enter（一周）。</p>
-    <details class="holo-results"><summary>一周後の向きと角度を比べる</summary>
-    <figure class="holo-return">
-      <figcaption>出発点は同じ。向きは？</figcaption>
-      <svg viewBox="0 0 360 122" role="img" aria-label="平面と球面でそれぞれ一周した後の矢印"></svg>
-      <p>各面で最後に一周した結果。金の破線は出発時、翡翠色の実線は一周後。</p>
-    </figure>
-    <div class="holo-comparison" hidden>
-      <svg data-area-guide viewBox="0 0 150 142" role="img" aria-label="球面積と帰還角の比較"></svg>
-      <p>緑の弧は単位球の面積を角度として巻いたもの。金の弧は矢印の帰還差。面積に対応する角が半周を超えると弧が進む向きは違いますが、終点の向きは重なります。</p>
-    </div>
-    <div class="formula"><p data-result-key>上：今回の閉路　下：保存した紫の閉路</p><div data-result></div></div>
-    </details>
-    `;
-  const svg = root.querySelector(".holo-stage svg");
-  const tangent = root.querySelector("[data-tangent]");
-  const comparison = root.querySelector(".holo-comparison"), guide=root.querySelector("[data-area-guide]");
-  const returnFigure = root.querySelector(".holo-return");
-  let patchCache={key:null, projection:""};
-  function projectedPatch(points) {
-    const key=`${points.flat()}:${yaw}:${pitch}`;
-    if(key===patchCache.key) return patchCache.projection;
-    const path=sphericalPatch(points).flatMap(tile=>{
-      const projection=tile.map(project);
-      if(projection.reduce((sum,p)=>sum+p[2],0)<0)return [];
-      return ["M"+projection.map(([x,y])=>`${x.toFixed(1)},${y.toFixed(1)}`).join("L")+"Z"];
-    }).join("");
-    patchCache={key,projection:path};
-    return path;
-  }
-  svg.style.touchAction = "none";
-  function camera(p) {
-    const x = p[0] * Math.cos(yaw) - p[1] * Math.sin(yaw),
-      y = p[0] * Math.sin(yaw) + p[1] * Math.cos(yaw);
-    return [
-      x,
-      y * Math.cos(pitch) - p[2] * Math.sin(pitch),
-      y * Math.sin(pitch) + p[2] * Math.cos(pitch),
-    ];
-  }
-  function inverse(p) {
-    const y = p[1] * Math.cos(pitch) + p[2] * Math.sin(pitch),
-      z = -p[1] * Math.sin(pitch) + p[2] * Math.cos(pitch);
-    return [
-      p[0] * Math.cos(yaw) + y * Math.sin(yaw),
-      -p[0] * Math.sin(yaw) + y * Math.cos(yaw),
-      z,
-    ];
-  }
-  function project(p) {
-    const q = mode === "sphere" ? camera(p) : p;
-    return [320 + 185 * q[0], 220 - 185 * q[1], q[2]];
-  }
-  let crossingTimer;
-  let crossing = false;
-  function resetWalk() {
-    clearTimeout(crossingTimer);
-    crossing = false;
-    running = false;
-    cancelAnimationFrame(raf);
-    step = 0;
-    fraction = 0;
-    reveal = false;
-    automatic = false;
-    v = [...(mode === "sphere" ? v0 : pv)];
-  }
-  function arrow(p, w, color, opacity = 1, handle = false) {
-    const a = project(p),
-      b = project(add(p, scale(w, 0.34))),
-      dx = b[0] - a[0],
-      dy = b[1] - a[1],
-      len = Math.hypot(dx, dy) || 1;
-    return `<g opacity="${opacity}"><path d="M${a[0]},${a[1]}L${b[0]},${b[1]}" stroke="${color}" stroke-width="4"/><path d="M${b[0] - (dx / len) * 12 - (dy / len) * 6},${b[1] - (dy / len) * 12 + (dx / len) * 6}L${b[0]},${b[1]}L${b[0] - (dx / len) * 12 + (dy / len) * 6},${b[1] - (dy / len) * 12 - (dx / len) * 6}" stroke="${color}" fill="none" stroke-width="3"/>${handle ? `<circle data-drag="heading" data-key="heading" role="button" tabindex="0" aria-label="初期方向を回す" cx="${b[0]}" cy="${b[1]}" r="15" fill="${color}" fill-opacity=".3"/>` : ""}</g>`;
-  }
-  function position(vs, i, t) {
-    const a = vs[i % 3], b = vs[(i + 1) % 3];
-    return mode === "sphere" ? arc(a, b, t) : add(scale(a, 1 - t), scale(b, t));
-  }
-  function outline(vs) {
-    const points = [];
-    for (let i = 0; i < 3; i++)
-      for (let j = 0; j <= 48; j++) points.push(project(position(vs, i, j / 48)));
-    return points.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join("") + "Z";
-  }
-  function drawTangent(vs, i, at, w) {
-    let forward, left;
-    if (mode === "sphere") {
-      ({ forward, left } = courseFrame(vs[i], vs[(i + 1) % 3], at));
-    } else {
-      const direction = add(vs[(i + 1) % 3], scale(vs[i], -1));
-      forward = norm(direction) < 1e-12 ? [1,0,0] : unit(direction);
-      left = [-forward[1], forward[0], 0];
-    }
-    const components = vector => [dot(vector,forward),dot(vector,left)];
-    const arrow2D = (vector, color, dashed = false) => {
-      const [x,y] = components(vector);
-      const line = `86,70  ${86+45*x},${70-45*y}`;
-      const arrowX = 86+45*x, arrowY = 70-45*y;
-      return `<polyline points="${line}" fill="none" stroke="${color}" stroke-width="3"
-        ${dashed ? 'stroke-dasharray="5 4"' : ''}/><path d="M${arrowX-10*x-5*y} ${arrowY+10*y-5*x}
-        L${arrowX} ${arrowY}L${arrowX-10*x+5*y} ${arrowY+10*y+5*x}" stroke="${color}" fill="none" stroke-width="2"/>`;
-    };
-    const original = mode === "sphere" ? v0 : pv;
-    const originalComponents = components(original);
-    const [x,y] = components(w);
-    const angle = Math.atan2(y,x);
-    const returning=step===3;
-    const originAngle=returning?Math.atan2(originalComponents[1],originalComponents[0]):0;
-    const difference=wrap(angle-originAngle);
-    const steps=Array.from({length:25},(_,k)=>{
-      const a=originAngle+difference*k/24;
-      return `${86+27*Math.cos(a)},${70-27*Math.sin(a)}`;
-    });
-    tangent.dataset.crossing = String(crossing);
-    tangent.dataset.heading=angle.toFixed(5);
-    tangent.dataset.arc=returning?'return':'course';
-    tangent.dataset.difference=difference.toFixed(5);
-    tangent.innerHTML = `<rect x="3" y="3" width="174" height="144" rx="7" fill="#f9f8ed" />
-      <path d="M20 70H157 M86 17V125" stroke="#97a99d" stroke-width="1.5"/>
-      <path d="M149 66L157 70L149 74" fill="none" stroke="#97a99d" stroke-width="1.5"/>
-      <text x="119" y="89" font-size="11" fill="#586f66">進む向き</text>
-      <polyline points="${steps.join(' ')}" fill="none" stroke="${returning?'#a86a27':'#57968c'}" stroke-width="2.5"/>
-      ${step===3 ? arrow2D(original,'#9f661e',true) : ''}
-      ${crossing ? '<circle cx="86" cy="70" r="10" fill="none" stroke="#b47729" stroke-width="2.5" stroke-dasharray="3 2"/>' : ''}
-      ${arrow2D(w,'#1b706c')}
-      <text x="20" y="118" font-size="11" fill="#435e51">${Math.round(difference * 180 / Math.PI)}°</text>
-      <circle cx="86" cy="70" r="3.5" fill="#1b706c"/>
-      <text x="90" y="122" font-size="11" fill="#3c6158">${step===3?'出発と帰還':`${i+1} 辺目`}</text>`;
-    const degrees=Math.round(difference*180/Math.PI);
-    tangent.setAttribute("aria-label", returning
-      ? `出発と帰還の接平面。金の矢印から翡翠色への角度差は ${degrees} 度`
-      : `現在の接平面。進行方向に対して矢印は ${degrees} 度`);
-  }
-  function draw() {
-    if (disposed) return;
-    const focus = document.activeElement?.dataset.key;
-    const vs = mode === "sphere" ? vertices : plane;
-    let content = "";
-    if (mode === "sphere") {
-      content =
-        '<circle cx="320" cy="220" r="185" fill="#e4ece4" stroke="#b6c8b8"/>';
-      for (let j = -2; j <= 2; j++) {
-        let path = "";
-        for (let i = 0; i <= 80; i++) {
-          const z = j / 3,
-            r = Math.sqrt(1 - z * z),
-            a = project([
-              r * Math.cos((i * Math.PI) / 40),
-              r * Math.sin((i * Math.PI) / 40),
-              z,
-            ]);
-          path += `${i ? "L" : "M"}${a[0]},${a[1]}`;
-        }
-        content += `<path d="${path}" fill="none" stroke="#c2d0c3" stroke-width=".8"/>`;
-      }
-    }
-    if (saved?.mode === mode)
-      content += `<path d="${outline(saved.points)}" fill="none" stroke="#8067a6" stroke-width="4" stroke-dasharray="8 8"/>`;
-    if (mode === "sphere") {
-      content += `<path d="${projectedPatch(vs)}" fill="#72a18a" fill-opacity=".35"/>`;
-    }
-    content += `<path d="${outline(vs)}" fill="${mode==="sphere"?"none":"#719b85"}" fill-opacity=".18" stroke="#759581" stroke-width="3"/>`;
-    const activeEdge = step < 3 ? Array.from({ length: 53 }, (_, j) => project(position(vs, step, j / 52))) : [];
-    if (activeEdge.length) {
-      content += `<path d="${activeEdge.map((p, i) => `${i ? "L" : "M"}${p[0]},${p[1]}`).join("")}" stroke="#278e8e" stroke-width="6" fill="none"/>`;
-      const [x, y] = activeEdge[35];
-      const [px, py] = activeEdge[29];
-      const length = Math.hypot(x - px, y - py);
-      if (length > 3) {
-        const dx = (x - px) / length, dy = (y - py) / length;
-        content += `<path d="M${x - dx * 11 - dy * 6},${y - dy * 11 + dx * 6}L${x},${y}L${x - dx * 11 + dy * 6},${y - dy * 11 - dx * 6}"
-          stroke="#278e8e" stroke-width="3" fill="none"/>`;
-      }
+import {instrument,handle,clamp,ease,signed} from './media/instrument.js';
+import {add,scale,minus,unit,dot,cross,norm,rotate,edgePoint,lift,disk,diskVector,coordinate,drawableVector,
+  travel,angle,signedArea,course,triangleProblem} from './model.js';
 
-    }
-    vs.forEach((p, i) => {
-      const a = project(p);
-      content += `<circle cx="${a[0]}" cy="${a[1]}" r="13" fill="${i ? "#3e756a" : "#af7b31"}" opacity="${mode === "sphere" && a[2] < 0 ? 0.4 : 1}" stroke="#fffefa" stroke-width="2"/><circle data-drag="${i}" data-key="vertex-${i}" role="button" tabindex="0" aria-label="頂点 ${i + 1} を動かす" cx="${a[0]}" cy="${a[1]}" r="40" fill="transparent"/><text pointer-events="none" x="${a[0] + 18}" y="${a[1] - 10}" font-size="14">${i === 0 ? "出発" : i === 1 ? "第二点" : "第三点"}</text>`;
-    });
-    const i = step % 3,
-      at = fraction
-        ? mode === "sphere"
-          ? arc(vs[i], vs[(i + 1) % 3], fraction)
-          : add(scale(vs[i], 1 - fraction), scale(vs[(i + 1) % 3], fraction))
-        : vs[i],
-      w =
-        fraction && mode === "sphere"
-          ? transport(vs[i], vs[(i + 1) % 3], v, fraction)
-          : v;
-    drawTangent(vs,i,at,w);
-    if (mode === "sphere") {
-      const side = cross(at, w),
-        corners = [
-          [-1, -1],
-          [1, -1],
-          [1, 1],
-          [-1, 1],
-        ].map(([a, b]) =>
-          project(add(at, add(scale(w, a * 0.2), scale(side, b * 0.2)))),
-        );
-      content += `<polygon points="${corners.map((p) => p.slice(0, 2).join(",")).join(" ")}" fill="#a8c7bd" fill-opacity=".35" stroke="#629383"/>`;
-    }
-    content +=
-      arrow(
-        vs[0],
-        mode === "sphere" ? v0 : pv,
-        "#af7b31",
-        0.5,
-        step === 0 && !running,
-      ) + arrow(at, w, "#1b706c");
-    const anchor = project(at);
-    if (crossing) {
-      content += `<circle data-crossing-ring cx="${anchor[0]}" cy="${anchor[1]}" r="23" fill="none" stroke="#b47729" stroke-width="3" stroke-dasharray="4 3" pointer-events="none"/>`;
-    }
-    if (saved?.mode === mode) content += `<g pointer-events="none">${arrow(saved.points[0], saved.result, "#8067a6", .65)}</g>`;
-    if (step < 3) {
-      const [x, y] = anchor;
-      content += `<g data-drag="carry" data-key="carry" role="button" tabindex="0"
-        aria-label="矢印の根元をつかむ。Enterで次の辺、Shift＋Enterで一周">
-        <circle cx="${x}" cy="${y}" r="32" fill="transparent"/>
-        <circle class="holo-grab-ring" cx="${x}" cy="${y}" r="18" pointer-events="none"/>
-      </g>`;
-      if (step === 0 && !fraction && !running && !drag) {
-        const left = x > 437;
-        content += `<text class="holo-grab-label" x="${x + (left ? -26 : 26)}" y="${y + 33}"
-          text-anchor="${left ? 'end' : 'start'}" pointer-events="none">ここをつかむ</text>`;
-      }
-    }
-    svg.innerHTML = content;
-    if (focus) svg.querySelector(`[data-key="${focus}"]`)?.focus({ preventScroll: true });
-    root.dataset.step = step;
-    root.dataset.mode = mode;
-    root.dataset.angle = mode === "sphere" ? holonomy(vertices, v0) : 0;
-    const statusText = step === 3 ? (Math.abs(Number(tangent.dataset.difference)) < 1e-5
-        ? "一周後も、矢印は同じ向きです。"
-        : "一周後の角度差は、小図の金色の弧です。")
-      : "翡翠色の輪を、太い辺に沿って運ぶ。";
-    const status = root.querySelector(".status");
-    if (!running && !drag && status.textContent !== statusText) status.textContent = statusText;
-    playbackControl(root.querySelector("[data-pause]"), running || fraction === 0 ? "一時停止" : "続きを運ぶ", running || fraction !== 0);
-    root.querySelector("[data-save]").disabled = step < 3;
-    root.querySelector("[data-save]").textContent = saved ? "比較をこの閉路に更新" : "この閉路を比較に残す";
-    root.dataset.fraction = fraction;
-    root.dataset.saved = String(saved?.mode === mode);
-  }
-  function returnAngle() {
-    return mode === "sphere"
-      ? Math.atan2(dot(vertices[0], cross(v0, v)), dot(v0, v))
-      : Math.atan2(cross(pv, v)[2], dot(pv, v));
-  }
-
-  function compareReturns() {
-    const sides = [['plane', '平面', 90], ['sphere', '球面', 270]];
-    // Align each starting arrow with the same reference direction.
-    const arrowAt = (x, angle, isStart) => {
-      const length = 42;
-      return `<path class="${isStart ? 'holo-before' : 'holo-after'}"
-        transform="translate(${x} 60) rotate(${-angle * 180 / Math.PI})"
-        d="M0 0 H${length} M${length - 10} -7 L${length} 0 L${length - 10} 7"/>`;
-    };
-    returnFigure.querySelector('svg').innerHTML = sides.map(([surface, label, x]) => {
-      const angle = returns.get(surface);
-      const recorded = angle !== undefined;
-      return `<g ${recorded ? `data-return="${surface}" data-angle="${angle}"` : ''}>
-        <circle cx="${x}" cy="60" r="43" fill="none" stroke="#d0dace"/>
-        ${arrowAt(x, 0, true)}${recorded ? arrowAt(x, angle, false) : ''}
-        <circle cx="${x}" cy="60" r="3" fill="#405c52"/>
-        <text x="${x}" y="115" text-anchor="middle">${label}</text>
-      </g>`;
-    }).join('');
-  }
-  const angleGuide = `<circle cx="75" cy="71" r="54" fill="none" stroke="#dce2d8" />
-      <circle cx="75" cy="71" r="39" fill="none" stroke="#dce2d8" />
-      <path d="M75 17v15" stroke="#999d91" />`;
-  function areaComparison(angle) {
-    comparison.hidden = mode !== "sphere";
-    if (comparison.hidden || !reveal) {
-      delete root.dataset.areaDifference;
-      guide.innerHTML = angleGuide;
-      return;
-    }
-    const signedArea=area(vertices);
-    const onCircle=(radius,argument)=>`${75+radius*Math.sin(argument)},${71-radius*Math.cos(argument)}`;
-    const curve=(radius,argument)=>Array.from({length:61},(_,i)=>onCircle(radius,argument*i/60)).join(" ");
-    const areaEnd=onCircle(54,signedArea), angleEnd=onCircle(39,angle);
-    const [x,y]=areaEnd.split(",");
-    const [u,v]=angleEnd.split(",");
-    const connector=Math.abs(wrap(signedArea-angle))<1e-7
-      ? `<path d="M${areaEnd}L${angleEnd}" stroke="#7a715d" stroke-dasharray="2 4"/>` : "";
-    guide.innerHTML = angleGuide + `
-      <polyline points="${curve(54,signedArea)}" fill="none" stroke="#32765d" stroke-width="5"/>
-      <polyline points="${curve(39,angle)}" fill="none" stroke="#a36828" stroke-width="5"/>
-      ${connector}<circle cx="${x}" cy="${y}" r="4" fill="#32765d"/><circle cx="${u}" cy="${v}" r="4" fill="#a36828"/>`;
-    root.dataset.areaDifference=wrap(signedArea-angle).toFixed(10);
-  }
-  function measure() {
-    const output = root.querySelector("[data-result]");
-    const angle = returnAngle();
-    areaComparison(angle);
-    const degrees = value => ((value * 180) / Math.PI).toFixed(2);
-    const signed = value => value.toFixed(3);
-    const measured = reveal ? (() => {
-      return mode === "sphere"
-        ? `\\text{今回}\\quad A=${signed(area(vertices))}\\;\\mathrm{sr},\\quad \\theta=${degrees(angle)}^\\circ`
-        : `\\text{今回}\\quad \\theta=${degrees(angle)}^\\circ`;
-    })() : "";
-    const previous = saved ? (mode === "sphere"
-      ? `\\text{保存}\\quad A=${signed(saved.area)}\\;\\mathrm{sr},\\quad \\theta=${degrees(saved.angle)}^\\circ`
-      : `\\text{保存}\\quad \\theta=${degrees(saved.angle)}^\\circ`) : "";
-    output.dataset.tex = `\\begin{array}{l}${[measured || "\\text{—}", previous || "\\text{—}"].join("\\\\")}\\end{array}`;
-    queue = queue.then(() => disposed || !output.dataset.tex ? undefined : math.render(output));
-  }
-  function arrive() {
-    if (mode === "sphere") v = transport(vertices[step % 3], vertices[(step + 1) % 3], v);
-    step++;
-    fraction = 0;
-    clearTimeout(crossingTimer);
-    crossing = true;
-    crossingTimer = setTimeout(() => {
-      crossing = false;
-      if (!disposed) draw();
-    }, 520);
-    if (step === 3) {
-      reveal = true;
-      running = false;
-      automatic = false;
-      returns.set(mode, returnAngle());
-      compareReturns();
-      measure();
-    }
-  }
-  function frame(time) {
-    if (!running || disposed) return;
-    const dt = last ? Math.min(100, time - last) : 0;
-    last = time;
-    fraction = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 1 : Math.min(1, fraction + (dt * speed) / 850);
-    if (fraction === 1) {
-      arrive();
-      if (!automatic) running = false;
-    }
-    draw();
-    if (running) raf = requestAnimationFrame(frame);
-  }
-  function start(wholeLoop) {
-    if (running || step >= 3) return;
-    automatic = wholeLoop;
-    running = true;
-    last = 0;
-    draw();
-    raf = requestAnimationFrame(frame);
-  }
-  function carryTo(screen) {
-    if (step >= 3) return;
-    const vs = mode === "sphere" ? vertices : plane;
-    let nearest = fraction, distance = Infinity;
-    for (let j = 0; j <= 80; j++) {
-      const t = j / 80;
-      const p = project(position(vs, step, t));
-      const d = Math.hypot(screen.x - p[0], screen.y - p[1]);
-      if (d < distance) { distance = d; nearest = t; }
-    }
-    if (distance > 45) return;
-    fraction = nearest;
-    if (fraction >= .985) arrive();
-  }
-  function editVertex(i, screen) {
-    const xx = (screen[0] - 320) / 185,
-      yy = (220 - screen[1]) / 185;
-    if (mode === "plane") {
-      plane[i] = [
-        Math.max(-1.25, Math.min(1.25, xx)),
-        Math.max(-0.9, Math.min(0.9, yy)),
-        0,
-      ];
-      resetWalk();
-      return;
-    }
-    let x = xx,
-      y = yy;
-    const len = Math.hypot(x, y);
-    if (len > 0.98) {
-      x *= 0.98 / len;
-      y *= 0.98 / len;
-    }
-    const sign = camera(vertices[i])[2] < 0 ? -1 : 1,
-      p = inverse([x, y, sign * Math.sqrt(1 - x * x - y * y)]),
-      next = vertices.map((v, j) => (j === i ? p : v));
-    if (validTriangle(next)) {
-      if (i === 0) {
-        const projected = add(v0, scale(p, -dot(p, v0)));
-        v0 =
-          norm(projected) > 1e-8
-            ? unit(projected)
-            : unit(cross(p, Math.abs(p[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]));
-      }
-      vertices = next;
-      resetWalk();
-    }
-  }
-  svg.addEventListener(
-    "pointerdown",
-    (e) => {
-      const target = e.target.closest('[data-drag]')?.dataset.drag;
-      if (!e.isPrimary || e.button !== 0 || drag || (running && target === "carry")) return;
-      drag = { target, id:e.pointerId, x: e.clientX, y: e.clientY };
-      if (target === "carry") svg.classList.add("holo-carrying");
-      svg.setPointerCapture(e.pointerId);
-    },
-    { signal: events.signal },
-  );
-  svg.addEventListener(
-    "pointermove",
-    (e) => {
-      if (drag?.id!==e.pointerId) return;
-      const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(
-        svg.getScreenCTM().inverse(),
-      );
-      if (drag.target === "carry") carryTo(pt);
-      else if (drag.target === "heading") {
-        const origin = project(mode === "sphere" ? vertices[0] : plane[0]);
-        let t = [(pt.x - origin[0]) / 185, (origin[1] - pt.y) / 185, 0];
-        if (mode === "sphere") {
-          t = inverse(t);
-          t = add(t, scale(vertices[0], -dot(t, vertices[0])));
-          if (norm(t) > 0.03) v0 = unit(t);
-        } else if (norm(t) > 0.03) pv = unit(t);
-        resetWalk();
-      } else if (drag.target !== undefined)
-        editVertex(+drag.target, [pt.x, pt.y]);
-      else if (mode === "sphere") {
-        drag.turning=true;
-        yaw += (e.clientX - drag.x) * 0.008;
-        pitch += (e.clientY - drag.y) * 0.008;
-        drag.x = e.clientX;
-        drag.y = e.clientY;
-      }
-      draw();
-      measure();
-    },
-    { signal: events.signal },
-  );
-  for (const t of ["pointerup", "pointercancel", "lostpointercapture"])
-    svg.addEventListener(
-      t,
-      e => {
-        if (drag?.id!==e.pointerId) return;
-        const turning=drag.turning;
-        drag = null;
-        svg.classList.remove("holo-carrying");
-        if (turning || (!step && !fraction && !running)) draw();
-      },
-      { signal: events.signal },
-    );
-  document.addEventListener(
-    "visibilitychange",
-    () => {
-      if (document.hidden && running) {
-        running = false;
-        last = 0;
-        cancelAnimationFrame(raf);
-        draw();
-      }
-    },
-    { signal: events.signal },
-  );
-  const on = (target, type, handler) => target.addEventListener(type, handler, { signal: events.signal });
-  on(root.querySelector("[data-mode]"), "change", e => { mode = e.target.value; saved = memories.get(mode) ?? null; resetWalk(); draw(); measure(); });
-  on(root.querySelector("[data-speed]"), "change", e => { speed = Number(e.target.value); });
-  on(svg, "keydown", e => {
-    const target = e.target.dataset.drag;
-    const direction = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key];
-    if (e.target===svg && direction && mode==="sphere") {
-      e.preventDefault();
-      yaw+=direction[0]*.01;
-      pitch+=direction[1]*.01;
-      draw();
-      return;
-    }
-    if (target === "carry" && ["Enter", " "].includes(e.key)) {
-      e.preventDefault();
-      start(e.shiftKey);
-      return;
-    }
-    if (direction && target !== undefined && target !== "carry" && target !== "heading") {
-      const i = Number(target);
-      const p = project(mode === "sphere" ? vertices[i] : plane[i]);
-      editVertex(i, [p[0] + direction[0], p[1] + direction[1]]);
-    } else if (target === "heading" && ["Enter", " "].includes(e.key)) {
-      if (mode === "sphere") v0 = rotate(v0, vertices[0], Math.PI / 12);
-      else pv = rotate(pv, [0, 0, 1], Math.PI / 12);
-      resetWalk();
-    } else return;
-    e.preventDefault();
-    draw();
-    measure();
-  });
-  on(root, "click", e => {
-    const button = e.target.closest("button");
-    if (!button) return;
-    if (button.hasAttribute("data-pause")) {
-      if (button.getAttribute("aria-disabled") === "true") return;
-      if (running) {
-        running = false;
-        cancelAnimationFrame(raf);
-      } else start(automatic);
-    } else if (button.hasAttribute("data-reverse")) {
-      [vertices[1], vertices[2]] = [vertices[2], vertices[1]];
-      [plane[1], plane[2]] = [plane[2], plane[1]];
-      resetWalk();
-    } else if (button.hasAttribute("data-save")) {
-      saved = {
-        mode, points: (mode === "sphere" ? vertices : plane).map(p => [...p]),
-        result: [...v], angle: mode === "sphere" ? holonomy(vertices, v0) : 0,
-        area: mode === "sphere" ? area(vertices) : null,
-      };
-      memories.set(mode,saved);
-      resetWalk();
-    } else if (button.hasAttribute("data-reset")) {
-      vertices = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-      plane = [[-0.7, -0.5, 0], [0.7, -0.5, 0], [0, 0.7, 0]];
-      v0 = [0, 1, 0];
-      pv = [1, 0, 0];
-      mode = "plane";
-      root.querySelector("[data-mode]").value = mode;
-      yaw = Math.PI / 4;
-      pitch = 0.955;
-      saved = null;
-      memories.clear();
-      returns.clear();
-      compareReturns();
-      resetWalk();
-    } else return;
-    draw();
-    measure();
-  });
-  compareReturns();
-  draw();
-  measure();
-  await math.render(root);
-  root.dataset.ready = "true";
-  return {
-    destroy() {
-      disposed = true;
-      clearTimeout(crossingTimer);
-      running = false;
-      cancelAnimationFrame(raf);
-      events.abort();
-      root.replaceChildren();
-      delete root.dataset.ready;
-    },
+const ink='#25353b', pale='#d4e3dd', jade='#176851', amber='#ad6e25', blue='#3c769a';
+const center=[228,218], radius=175;
+const flat=[[-.53,-.50],[.64,-.30],[-.11,.68]];
+const starts={
+  sphere:[[1,0,0],[0,1,0],[0,0,1]],
+  plane:flat,
+  hyper:flat.map(lift)
+};
+const initial=()=>({mode:'sphere',vertices:starts.sphere,time:0,heading:.17,reverse:false,yaw:0,pitch:0,saved:{},problem:''});
+const coord=([x,y])=>`${x.toFixed(2)} ${y.toFixed(2)}`;
+const line=(a,b,stroke,width=2,extra='')=>`<path d="M${coord(a)} L${coord(b)}" fill="none" stroke="${stroke}" stroke-width="${width}" ${extra}/>`;
+const path=(points,attrs)=>`<path d="M${points.map(coord).join(' L')}" ${attrs}/>`;
+function optics(s) {
+  const normal=rotate(rotate(unit([1.1,1,1.18]),[0,0,1],s.yaw),[1,0,0],s.pitch);
+  const east=cross([0,0,1],normal);
+  const x=norm(east)>1e-9?unit(east):[1,0,0];
+  const y=cross(normal,x);
+  const frame=p=>[dot(p,x),dot(p,y)];
+  const screen=p=>{const a=s.mode==='sphere'?frame(p):coordinate(s.mode,p);return [center[0]+a[0]*radius,center[1]-a[1]*radius];};
+  const inverse=(px,py)=>{
+    const a=[(px-center[0])/radius,(center[1]-py)/radius];
+    const r=norm(a);
+    if(s.mode==='plane') return a.map(value=>clamp(value,-.90,.90));
+    const clamped=scale(a,Math.min(1,(s.mode==='hyper'?.89:.997)/Math.max(1e-12,r)));
+    if(s.mode==='hyper') return lift(clamped);
+    return add(add(scale(x,clamped[0]),scale(y,clamped[1])),scale(normal,Math.sqrt(1-dot(clamped,clamped))));
   };
+  const tangent=(p,v)=>{
+    const d=drawableVector(s.mode,p,v);
+    const q=s.mode==='sphere'?frame(d):scale(d,s.mode==='hyper'?2/(1-dot(disk(p),disk(p))):1);
+    return [q[0],-q[1]];
+  };
+  return {normal,screen,inverse,tangent};
+}
+const degrees=x=>Math.round(180*x/Math.PI);
+const curve=(mode,a,b,limit=1)=>Array.from({length:41},(_,i)=>edgePoint(mode,a,b,course(mode,a,b),i/40*limit).p);
+
+function stateEdit(s,id,event) {
+  const {key,x,y,start}=event;
+  const reset={time:0,problem:''};
+  if(id==='mode') return {...s,...reset,mode:event.value,vertices:starts[event.value],heading:.17,reverse:false};
+  if(id==='step'||id==='carry'&&key) return {...s,time:Math.min(3,Math.floor(s.time+1))};
+  if(id==='reverse') return {...s,...reset,reverse:!s.reverse};
+  if(id==='save') return {...s,saved:{...s.saved,[s.mode]:{vertices:s.vertices,heading:s.heading,reverse:s.reverse}}};
+  if(id==='contract'){
+    const [p,...other]=s.vertices;
+    const vertices=[p,...other.map(q=>edgePoint(s.mode,p,q,course(s.mode,p,q),.70).p)];
+    const problem=triangleProblem(s.mode,vertices);
+    return problem?{...s,problem}:{...s,...reset,vertices};
+  }
+  if(id==='camera') {
+    if(s.mode!=='sphere') return s;
+    return {...s,yaw:s.yaw+(key?(key==='ArrowLeft'?-.13:key==='ArrowRight'?.13:0):(x-start.x)/150),
+      pitch:clamp(s.pitch+(key?(key==='ArrowUp'?.10:key==='ArrowDown'?-.10:0):(y-start.y)/170),-1.1,.9)};
+  }
+  const projection=optics(s);
+  if(id==='angle'){
+    if(key) return {...s,...reset,heading:s.heading+(key==='ArrowLeft'||key==='ArrowDown'?-.12:.12)};
+    const p=s.vertices[0], here=projection.screen(p);
+    if(Math.hypot(x-here[0],here[1]-y)<4) return s;
+    const exact=unit([x-here[0],here[1]-y]);
+    let v;
+    if(s.mode==='sphere') {
+      const origin=projection.inverse(here[0],here[1]);
+      v=minus(projection.inverse(here[0]+exact[0]*8,here[1]-exact[1]*8),origin);
+      v=minus(v,scale(p,dot(v,p)));
+    } else v=s.mode==='plane'?exact:diskVector(p,exact);
+    return {...s,...reset,heading:angle(s.mode,p,course(s.mode,p,s.vertices[1]),v)};
+  }
+  if(id==='carry') {
+    if(s.time>=3) return s;
+    const {sequence,leg}=travel(s.mode,s.vertices,s.reverse,s.heading,s.time);
+    const points=curve(s.mode,sequence[leg],sequence[leg+1]).map(projection.screen);
+    const nearest=points.reduce((best,p,i)=>Math.hypot(x-p[0],y-p[1])<best.d?{i,d:Math.hypot(x-p[0],y-p[1])}:best,{i:0,d:Infinity});
+    return {...s,time:leg+(nearest.i===40?1:nearest.i/40)};
+  }
+  const index=Number(id.slice(-1)), vertices=[...s.vertices], p=projection.screen(vertices[index]);
+  const dx=key==='ArrowLeft'?-9:key==='ArrowRight'?9:0, dy=key==='ArrowDown'?9:key==='ArrowUp'?-9:0;
+  if(key&&!dx&&!dy) return s;
+  vertices[index]=projection.inverse(key?p[0]+dx:p[0]+x-start.x,key?p[1]+dy:p[1]+y-start.y);
+  const problem=triangleProblem(s.mode,vertices);
+  return problem?{...s,problem}:{...s,...reset,vertices};
+}
+
+function audition(s,t,reduced) {
+  const move=reduced?0:1000, rest=reduced?430:520, beat=move+rest;
+  const step=Math.min(3,Math.floor(t/beat));
+  const time=step>=3?3:step+(move?ease((t-step*beat)/move):1);
+  return {state:{...s,time,problem:''},moving:step<3&&t%beat<move,
+    name:step<3?(t%beat<move?'transport':'corner'):t<3*beat+680?'return':'area',done:t>=3*beat+1450};
+}
+function gridLines(mode) {
+  const sample=fn=>Array.from({length:81},(_,i)=>fn(i/80));
+  if(mode==='sphere')return [
+    ...Array.from({length:11},(_,j)=>sample(t=>[Math.cos(t*2*Math.PI)*Math.cos((j-5)*.24),Math.sin(t*2*Math.PI)*Math.cos((j-5)*.24),Math.sin((j-5)*.24)])),
+    ...Array.from({length:10},(_,j)=>sample(t=>[Math.cos(t*2*Math.PI)*Math.cos(j*Math.PI/10),Math.cos(t*2*Math.PI)*Math.sin(j*Math.PI/10),Math.sin(t*2*Math.PI)]))
+  ];
+  if(mode==='hyper')return Array.from({length:12},(_,i)=>{
+    const a=i*Math.PI/6;
+    return curve('hyper',lift(scale([Math.cos(a),Math.sin(a)],.97)),
+      lift(scale([Math.cos(a+.85),Math.sin(a+.85)],.97)));
+  });
+  return [-.75,-.5,-.25,0,.25,.5,.75].flatMap(u=>[[[u,-.94],[u,.94]],[[-.94,u],[.94,u]]]);
+}
+function arrow(from,to,color,marker,opacity=1) {
+  return line(from,to,color,3.4,`marker-end="url(#${marker})" opacity="${opacity}"`);
+}
+function drawing(s,phase) {
+  const {screen,tangent,normal}=optics(s);
+  const a=travel(s.mode,s.vertices,s.reverse,s.heading,s.time);
+  const finished=s.time===3;
+  const result=angle(s.mode,a.start,a.initial,travel(s.mode,s.vertices,s.reverse,s.heading,3).v);
+  const k={sphere:1,plane:0,hyper:-1}[s.mode];
+  const surfaceColor=k>0?amber:k<0?blue:jade;
+  const surface=s.mode==='plane'
+    ?`<rect x="53" y="43" width="350" height="350" rx="12" fill="url(#hm-glass)" stroke="${ink}" stroke-width="2"/>`
+    :`<circle cx="228" cy="218" r="175" fill="url(#hm-glass)" stroke="${ink}" stroke-width="2"/>`;
+  const modelName={sphere:'単位球',plane:'ユークリッド平面',hyper:'ポアンカレ円板'}[s.mode];
+  const rose=[515,200];
+  const launch=screen(a.start), carry=screen(a.p);
+  const tip=(p,v,f=70)=>add(screen(p),scale(tangent(p,v),f));
+  const courseAngle=angle(s.mode,a.p,finished?a.initial:a.forward,a.v);
+  const saved=s.saved[s.mode];
+  const archive=saved?travel(s.mode,saved.vertices,saved.reverse,saved.heading,3):null;
+  const archiveAngle=archive?degrees(angle(s.mode,archive.start,archive.initial,archive.v)):null;
+  const polygon=s.vertices.flatMap((p,i)=>curve(s.mode,p,s.vertices[(i+1)%3]).map(screen));
+  const areaVisible=finished&&phase?.name!=='return';
+  const border=path(polygon,`fill="${areaVisible?surfaceColor:'none'}" fill-opacity=".22" stroke="${surfaceColor}" stroke-width="2.1"`);
+  const mathAngle=courseAngle>0?0:1;
+  const dest=add(rose,[59*Math.cos(courseAngle),-59*Math.sin(courseAngle)]);
+  const compass=`<circle cx="515" cy="200" r="74" fill="url(#hm-glass)" stroke="#728788"/>
+    <text x="515" y="89" text-anchor="middle">${finished?'帰還点の接平面':'矢印の接平面'}</text>
+    <text x="515" y="112" class="small" text-anchor="middle">${finished?'金：出発時の向き':'金：進む方向'}</text>
+    ${line([448,200],[582,200],pale)}${line([515,132],[515,268],pale)}
+    ${arrow(rose,[577,200],amber,'hm-a')}
+    ${Math.abs(courseAngle)>.01?`<path d="M549 200 A34 34 0 0 ${mathAngle} ${coord(add(rose,[34*Math.cos(courseAngle),-34*Math.sin(courseAngle)]))}" fill="none" stroke="#658381" stroke-width="1.5"/>`:''}
+    ${a.previous&&!finished?line(rose,add(rose,scale([Math.cos(angle(s.mode,a.p,a.forward,a.previous)),-Math.sin(angle(s.mode,a.p,a.forward,a.previous))],54)),'#748086',1.7,'stroke-dasharray="4 4"'):''}
+    ${arrow(rose,dest,jade,'hm-j')}
+    <text x="515" y="310" class="ca-mono" text-anchor="middle">${degrees(courseAngle)}°</text>
+    <text x="515" y="338" class="small" text-anchor="middle">${areaVisible?'回転 ＝ 曲率 × 面積':'翡翠：運んでいる矢印'}</text>
+    <text x="515" y="366" class="small" text-anchor="middle">保存した閉路 ${archive?archiveAngle+'°':'—'}</text>`;
+  const grid=gridLines(s.mode).map(points=>{
+    if(s.mode!=='sphere')return path(points.map(screen),'fill="none" stroke="#5c7c7b" opacity=".38"');
+    const pieces=[];let part=[];
+    for(const p of points) {
+      if(dot(p,normal)<0&&part.length) {pieces.push(part);part=[];}
+      if(dot(p,normal)>=0) part.push(screen(p));
+    }
+    pieces.push(part);
+    return pieces.filter(p=>p.length>1).map(p=>path(p,'fill="none" stroke="#496f70" opacity=".42"')).join('');
+  }).join('');
+  const traveled=a.sequence.slice(0,a.leg+1).map((p,i)=>path(curve(s.mode,p,a.sequence[i+1],i<a.leg?1:s.time-a.leg).map(screen),
+    `fill="none" stroke="${jade}" stroke-width="4.5" opacity=".84"`)).join('');
+  const handles=s.vertices.map((p,i)=>{
+    const xy=screen(p);
+    const h=i===0?add(xy,scale(unit(minus(xy,center)),37)):xy;
+    return (i===0?line(xy,h,surfaceColor,1.8):'')+handle('vertex'+i,...h,'頂点 '+String.fromCharCode(65+i),'diamond')+
+      `<text x="${h[0]+13}" y="${h[1]-10}" class="small">${String.fromCharCode(65+i)}</text>`;
+  }).join('');
+  const arrowTip=tip(a.start,a.initial,88);
+  const svg=`<defs>
+    <radialGradient id="hm-glass" cx="32%" cy="24%" r="84%">
+      <stop stop-color="#fffaf0"/><stop offset=".74" stop-color="#cadbd2"/><stop offset="1" stop-color="#829b98"/>
+    </radialGradient>
+    ${[['a',amber],['j',jade]].map(([id,color])=>`<marker id="hm-${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="${color}"/></marker>`).join('')}
+    </defs>${surface}${grid}
+    ${s.mode==='sphere'?`<circle cx="228" cy="218" r="175" fill="transparent" data-handle="camera" tabindex="0" role="button" aria-label="球の視点を回す"/>`:''}
+    <g pointer-events="none">${border}${traveled}
+    ${saved?saved.vertices.map((p,i)=>path(curve(s.mode,p,saved.vertices[(i+1)%3]).map(screen),'fill="none" stroke="#796778" stroke-width="2" stroke-dasharray="5 6"')).join(''):''}
+    ${arrow(launch,arrowTip,amber,'hm-a',.83)}${arrow(carry,tip(a.p,a.v),jade,'hm-j')}
+    </g>${handles}${handle('angle',...arrowTip,'出発時の矢印の向きを変える','diamond')}
+    ${handle('carry',...carry,'矢印を辺に沿って運ぶ')}
+    <text x="55" y="419">${modelName}</text>
+    <text x="398" y="419" text-anchor="end" class="small">曲率 ${k>0?'+1':k<0?'−1':'0'} · ${s.reverse?'A → C → B':'A → B → C'}</text>${compass}`;
+  return {svg,reading:s.problem||(areaVisible?`${signed(signedArea(s.mode,a.sequence.slice(0,3)))} 面積 · ${degrees(result)}°`:
+    finished?`帰還 · ${degrees(result)}°`:`辺 ${a.leg+1} / 3`),
+    data:{angle:result,time:s.time,model:s.mode,area:signedArea(s.mode,a.sequence.slice(0,3)),problem:s.problem}};
+}
+export async function mount(root) {
+  const extra='<button type="button" data-step>一辺</button><button type="button" data-reverse>逆回り</button><button type="button" data-save>閉路を残す</button><button type="button" data-contract>閉路を縮める</button>';
+  const api=instrument(root,{initial,title:'曲面と矢印の接平面',legend:'点で閉路を変え、翡翠の根元を辺に沿って運ぶ。',extra,
+    choices:[{key:'mode',label:'曲面',values:{sphere:'球面',plane:'平面',hyper:'双曲平面'}}],drawing,edit:stateEdit,audition});
+  for(const id of ['step','reverse','save','contract'])root.querySelector('button[data-'+id+']').onclick=()=>api.change(id);
+  return api;
 }

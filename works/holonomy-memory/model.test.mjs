@@ -61,3 +61,33 @@ test('Sampled patches partition oriented spherical areas without changing their 
     assert(Math.abs(patch.reduce((sum, tile)=>sum+area(tile),0)-area(triangle))<1e-10);
   }
 });
+
+import { lift, travel, angle as transportAngle, signedArea, lorentz, edgePoint, course } from './model.js';
+test('three exact geometries, inverse traversal, and loops of decreasing area',()=>{
+  const points=[[-.48,-.29],[.52,-.15],[.16,.62]];
+  for(const mode of ['plane','sphere','hyper']) {
+    const vertices=mode==='sphere'?[[1,0,0],[0,1,0],[0,0,1]]:points.map(p=>mode==='hyper'?lift(p):p);
+    const k={plane:0,sphere:1,hyper:-1}[mode];
+    for(const reverse of [false,true]) {
+      const at=travel(mode,vertices,reverse,.27,3);
+      const s=signedArea(mode,at.sequence.slice(0,3));
+      assert(Math.abs(transportAngle(mode,at.start,at.initial,at.v)-k*s)<2e-10);
+      for(const t of [.11,.8,1.1,2.8,3]) {
+        const now=travel(mode,vertices,reverse,.27,t);
+        const dotProduct=mode==='hyper'?lorentz:dot;
+        assert(Math.abs(dotProduct(now.v,now.v)-1)<1e-9);
+        if(mode!=='plane')assert(Math.abs(dotProduct(now.p,now.v))<1e-9);
+      }
+    }
+    const p=vertices[0],q=vertices[1],v=course(mode,p,q);
+    const there=edgePoint(mode,p,q,v,1);
+    const back=edgePoint(mode,q,p,there.v,1);
+    assert(back.v.every((x,i)=>Math.abs(x-v[i])<1e-10));
+    const small=f=>[p,...vertices.slice(1).map(q=>edgePoint(mode,p,q,course(mode,p,q),f).p)];
+    if(k) {
+      const a=travel(mode,small(.001),false,0,3);
+      assert(Math.abs(transportAngle(mode,p,a.initial,a.v)/signedArea(mode,small(.001))-k)<1e-7);
+      assert(Math.abs(signedArea(mode,small(.001)))<Math.abs(signedArea(mode,small(.01)))/80);
+    }
+  }
+});
