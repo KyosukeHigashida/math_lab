@@ -1,3 +1,4 @@
+import {artwork,captions,provenance} from './abstract-machine.js';
 import { tapSequence, wireAt } from './circuit-tap.js';
 import { boundaryPosition, routedWire, wireStroke } from './circuit-route.js';
 import { format, parse, tasks } from '../model.js';
@@ -74,8 +75,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <option value="compound">複合式の接続</option>${tasks.map((_,i)=>`<option value="${i}">課題 ${i+1}</option>`).join('')}
       <option value="free">自由制作</option><optgroup label="短い導入">${Object.entries(lessons).map(([id,lesson])=>
       `<option value="${id}">${lesson.label}</option>`).join('')}</optgroup></select>
+    <div class="sd-switch" role="group" aria-label="表示">
+      <button type="button" data-view="puzzle">パズル</button><button type="button" data-view="logic">論理</button>
+    </div>
+    <div class="sd-switch" role="group" aria-label="造形">
+      <button type="button" data-art="arc" title="Arc · 昼" aria-label="Arc 昼">☀</button><button type="button" data-art="orbit" title="Orbit · 夜" aria-label="Orbit 夜">☾</button>
+    </div>
     <label><input data-mode type="checkbox"> 古典</label>
-    ${glyphButton('元に戻す','↶','undo')}${glyphButton('やり直す','↷','redo')}${glyphButton('リセット','↺','reset')}${glyphButton('全画面編集','⤢','fullscreen')}${glyphButton('完成回路の画像','⇩','image')}
+    ${glyphButton('元に戻す','↶','undo')}${glyphButton('やり直す','↷','redo')}${glyphButton('リセット','↺','reset')}${glyphButton('配線を保って整列','整列','arrange')}${glyphButton('全画面編集','⤢','fullscreen')}${glyphButton('完成回路の画像','⇩','image')}
   </div>
   <div class="sd-viewport" tabindex="0" aria-label="証明回路">
     <div class="sd-plane" aria-hidden="true"></div><div class="sd-board" tabindex="0" aria-label="作業面。空白を選ぶと規則を追加できます。"></div>
@@ -116,6 +123,40 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const trash = find('.sd-trash');
   const marquee=find('.sd-range');
   const stencil=find('.sd-place-preview');
+
+  const viewKey='math-lab:proof-studio:view';
+  let puzzle=true, orbit=false, art;
+  try {
+    const saved=JSON.parse(localStorage.getItem(viewKey));
+    puzzle=saved?.view!=='logic';
+    orbit=saved?.art==='orbit';
+  } catch { /* Storage can be blocked in private browsing. */ }
+  const taskTitles={
+    intro:'ふたつをまとめる',implication:'機械を動かす',compound:'セットを渡す',
+    0:'そのまま返す',1:'左だけを返す',2:'ふたつを入れ替える',3:'最初の形を残す',
+    4:'機械をつなぐ',5:'左右どちらでも',6:'組み合わせを配る',7:'一つずつ受け取る',
+    8:'向きを反転する',9:'二重に包む',10:'二重の枠を外す'
+  };
+  function showView(){
+    art=artwork(orbit);
+    for(const option of select.options){
+      option.dataset.logic??=option.textContent;
+      option.textContent=puzzle?(taskTitles[option.value]??option.dataset.logic):option.dataset.logic;
+    }
+    editor.dataset.view=puzzle?'puzzle':'logic';
+    editor.dataset.art=orbit?'orbit':'arc';
+    for(const button of editor.querySelectorAll('.sd-switch button')){
+      const key=button.dataset.view?'view':'art';
+      button.setAttribute('aria-pressed',String(button.dataset[key]===editor.dataset[key]));
+    }
+    stencil.hidden=true;
+    delete stencil.dataset.rule;
+  }
+  showView();
+  const machine=(rule,id,bindings)=>art.rule(rule,...['X','Y','Z'].map(name=>{
+    const value=substitute({meta:id+'/'+name},bindings);
+    return value.meta?undefined:value;
+  }));
 
   function reset(example, classical) {
     const first=editCircuit(starterCircuit(example,classical),draft=>{
@@ -275,7 +316,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const content = element.dataset.content;
     for (const attr of element.getAttributeNames()) if (!replacement.hasAttribute(attr)) element.removeAttribute(attr);
     for (const attr of replacement.getAttributeNames()) element.setAttribute(attr,replacement.getAttribute(attr));
-    if (content !== replacement.dataset.content) {
+    if (content !== replacement.dataset.content ||
+        (replacement.matches('.sd-type,.sd-node') && (puzzle || element.querySelector('.sd-art')))) {
       element.replaceChildren(...replacement.childNodes);
     }
     old.markup = markup;
@@ -331,6 +373,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const current = state();
     const { board:model, available, bindings } = current;
     const { width,height,bounds,coordinates,nodes,scopes,labels } = plan;
+    ink.querySelectorAll("[data-playback]").forEach(el=>el.remove());
     wireHits.clear();
     const live = new Set(), strokes = new Set();
     const draw = (id,markup) => update(ink,lines,id,markup,strokes);
@@ -380,8 +423,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         }
       }
       const position=node.handle??{x,y};
+      const symbol=puzzle?machine(node.rule,id,types.bindings):mathLabel(names[node.rule][0]);
       place(id,`<button type="button" class="sd-node ${frame?'sd-box-handle':''}" data-node="${id}" data-rule="${node.rule}"
-        data-content="${node.rule}" data-owner="${id}" aria-label="${names[node.rule][1]}" style="left:${position.x}px;top:${position.y}px;${frame?'':'width:'+node.boxWidth+'px'}">${mathLabel(names[node.rule][0])}</button>`);
+        data-content="${node.rule}" title="${puzzle?captions[node.rule]:names[node.rule][1]}" data-owner="${id}" aria-label="${names[node.rule][1]}" style="left:${position.x}px;top:${position.y}px;${frame?'':'width:'+node.boxWidth+'px'}">${symbol}</button>`);
       const stem=(terminal,anchor)=>wireStroke(anchor,terminal);
       const out=coordinates.get(output(id));
       const outAnchor=frame?{x:Math.max(frame.x+10,Math.min(frame.x+frame.width-10,out.x)),y:bottom(frame)}:{x,y:y+20};
@@ -446,7 +490,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const typeBindings=types.available.has(id)?types.bindings:bindings;
       const name=label(type,typeBindings);
       const content=escape(notation(type,typeBindings)+(target?verified:''));
-      const glyph=measured.get(notation(type,typeBindings))?.markup??portNotation(type,typeBindings);
+      const glyph=puzzle?art.type(substitute(type.type,typeBindings),provenance(types,id)):
+        measured.get(notation(type,typeBindings))?.markup??portNotation(type,typeBindings);
       const text=labels.get(id);
       const refRole=reference?(port.scope===ground?'初期仮定':'箱の仮定'):target?'結論':'端子';
       place('assumption'+id,`<button type="button" class="sd-type sd-assumption" data-port-label="${escape(id)}"
@@ -486,11 +531,47 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function makeEntry(current,places,repaired=[],accepted,legacy=false) {
     const natural=accepted?naturalPlan:measureLayout(current,{
-      port:port=>measured.get(notation(port,current.bindings))??{width:32,height:18},
+      port:port=>{
+        const metric=measured.get(notation(port,current.bindings))??{width:32,height:18};
+        const composite=substitute(port.type,current.bindings).left;
+        return {width:Math.max(metric.width,composite?48:23),height:Math.max(metric.height,composite?29:23)};
+      },
       rule:rule=>measured.get('rule:'+rule)??{width:28,height:18},
     },initialWidth,initialHeight);
     const geometry=geometrySnapshot(current,natural,places,repaired,accepted,legacy);
     return geometry?{...current,geometry,natural}:null;
+  }
+
+  // Animate the actual routed paths in dependency order, including the two
+  // independent subproofs of a case split. No extra proof state is persisted.
+  function playProof(){
+    const {available,board:model,bindings}=state();
+    const ranks=new Map();
+    function rank(key){
+      if(ranks.has(key))return ranks.get(key);
+      const node=available.get(model.edges[key])?.node;
+      const level=node?1+Math.max(-1,...signature(node,model.blocks[node].rule).inputs.map((_,i)=>rank(input(node,i)))):0;
+      ranks.set(key,level);
+      return level;
+    }
+    rank(goal);
+    const step=Math.min(470,3400/(1+ranks.get(goal)));
+    for(const edge of ink.querySelectorAll('[data-edge][data-route=true]')){
+      const key=edge.dataset.edge;
+      const dot=document.createElementNS(ns,'g');
+      dot.dataset.playback='true';
+      dot.innerHTML=art.type(substitute(available.get(key).type,bindings),provenance(state(),key));
+      const icon=dot.firstElementChild;
+      for(const [key,value] of Object.entries({x:-10,y:-10,width:20,height:20}))icon.setAttribute(key,value);
+      dot.style.pointerEvents='none';
+      dot.style.offsetPath='path("'+edge.getAttribute('d')+'")';
+      dot.style.offsetRotate='0deg';
+      ink.append(dot);
+      const animation=dot.animate([{offsetDistance:'0%',opacity:0},{offsetDistance:'16%',opacity:1},
+        {offsetDistance:'80%',opacity:1},{offsetDistance:'100%',opacity:0}],
+        {duration:step,delay:step*(ranks.get(key)??0),fill:'both'});
+      animation.onfinish=()=>dot.remove();
+    }
   }
 
   async function render() {
@@ -538,6 +619,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         guide='dismiss';
         notice('証明が完成しました。空白を二度押すと選択を解除できます。');
       } else notice('証明が完成しました。');
+      if (staged && puzzle) playProof();
       if (staged) for (const edge of ink.querySelectorAll('[data-route=true]')) {
         edge.animate([{opacity:.48},{opacity:1}],{duration:480});
       }
@@ -627,10 +709,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (menu.hidden) { stencil.hidden=true; selectionMarks(); return; }
     const choices=selectedNodes.size || occupied ? [] : ruleChoices(state(),active?.scope,selected);
     const markup=choices.map(({rule,index,shape,bindings})=>`<button type="button" data-add="${rule}" data-index="${index??''}"
-       aria-label="${names[rule][1]}${index===1?'・右入力':''}" title="${names[rule][1]}">
+       aria-label="${names[rule][1]}${index===1?'・右入力':''}" title="${puzzle?captions[rule]:names[rule][1]}">
+       ${puzzle?`${machine(rule,'option',bindings)}<span>${captions[rule]}${index!=null&&shape.inputs.length===2?(index?'・右':'・左'):''}</span>`: `
        <span class="sd-preview-input">${shape.inputs.map((port,i)=>`<span data-feed="${index===i}">${formula(port.assumption??port.type,bindings)}${port.assumption?' ⊢':''}</span>`).join('')}</span>
        <span class="sd-preview-rule">${mathLabel(names[rule][0])}</span>
-       <span class="sd-preview-output">${formula(shape.output,bindings)}</span></button>`).join('')+
+       <span class="sd-preview-output">${formula(shape.output,bindings)}</span>`}</button>`).join('')+
        (occupied?glyphButton('紐を外す','↥','cut'):'')+
        (selectedNodes.size?glyphButton('複製','⧉','duplicate')+glyphButton('削除','×','remove'):'')+glyphButton('式の組立','式','type');
     if (markup!==menuMarkup) { menuMarkup=markup; menu.innerHTML=markup; }
@@ -639,12 +722,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     void math.render(menu).then(positionMenu);
   }
 
+  const piece=(type,bindings=new Map())=>puzzle?art.type(substitute(type,bindings)):formula(type,bindings);
+
   function mould(term, id, path = '') {
     const key = id + ':' + path;
     if (term.meta) return `<button class="sd-slot" type="button" data-form-target="${key}" aria-label="式の空欄">□</button>`;
     const negation = term.left && term.op === '→' && term.right.op === '⊥';
     const grip = symbol => `<span class="sd-connective" data-form-source="scrap:${key}" data-form-grip="${key}">${formula({ op:symbol })}</span>`;
-    const body = !term.left ? formula(term) : negation ? grip('¬') + mould(term.left,id,path+'l') :
+    const body = !term.left ? piece(term) : negation ? grip('¬') + mould(term.left,id,path+'l') :
       mould(term.left,id,path+'l') + grip(term.op) + mould(term.right,id,path+'r');
     return `<span class="sd-term" role="button" tabindex="0" data-form-source="scrap:${key}" data-form-target="${key}">${body}</span>`;
   }
@@ -666,11 +751,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const givenForm=editable?`<form class="sd-form"><input value="${escape(format(editable.type))}" name="expression"
       aria-label="仮定の式"><button name="target" value="${editTarget}">仮定を更新</button></form>`:'';
 
-    tray.innerHTML = `${negation}${assumption?.binder?formula(assumption.type,bindings):''}<div class="sd-stock">${stock.map(id => `<button type="button" data-form-source="${id}" aria-label="${id.startsWith('atom:')?escape(id.slice(5)):'式の結合子'}">${formula(expressionPiece(model,id))}</button>`).join('')}</div>
+    tray.innerHTML = `${negation}${assumption?.binder?piece(assumption.type,bindings):''}<div class="sd-stock">${stock.map(id => `<button type="button" data-form-source="${id}" aria-label="${id.startsWith('atom:')?escape(id.slice(5)):'式の結合子'}">${piece(expressionPiece(model,id))}</button>`).join('')}</div>
       <div class="sd-tray"><button type="button" data-form-target="tray" aria-label="式を置く">＋</button>
         ${model.task === 'free' ? '<button type="button" data-form-target="context">仮定に置く</button><button type="button" data-form-target="goal">目標に置く</button>' : ''}
         ${editable?`<button type="button" data-form-target="${editTarget}">仮定を更新</button>`:''}
-        ${slots.map(key=>`<button type="button" data-form-target="pin:${key}">${formula({meta:key}, bindings)}</button>
+        ${slots.map(key=>`<button type="button" data-form-target="pin:${key}">${piece({meta:key}, bindings)}</button>
           ${model.pins[key] ? `<button type="button" data-unpin="${key}" aria-label="型指定を外す">↥</button>` : ''}`).join('')}
         ${model.scraps.map(item => mould(item.type,item.id)).join('')}</div>
       ${givenForm || (model.task === 'free' ? '<form class="sd-form"><input name="expression" aria-label="命題式" placeholder="A→B"><button name="target" value="context">仮定</button><button name="target" value="goal">目標</button></form>' : '')}`;
@@ -732,7 +817,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if(stencil.dataset.rule!==rule) {
         stencil.dataset.rule=rule;
         stencil.innerHTML=`<span class="sd-placement-inputs" aria-hidden="true">${'○'.repeat(signature('preview',rule).inputs.filter(port=>!port.assumption).length)}</span>
-          ${mathLabel(names[rule][0])}<span class="sd-placement-output" aria-hidden="true">◇</span>`;
+          ${puzzle?art.rule(rule):mathLabel(names[rule][0])}<span class="sd-placement-output" aria-hidden="true">◇</span>`;
         void math.render(stencil);
       }
       Object.assign(stencil.style,{left:l+'px',top:t+'px',width:w+'px',height:h+'px'});
@@ -1191,6 +1276,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       (!initial||initial.dataset.terminal)?wireUnder(event):null;
     const el=initial?.dataset.terminal&&wirePriority(initial,route,event)?null:initial;
     const data=el?.dataset??{};
+    if(data.view||data.art){
+      if(!state())return;
+      if(data.view)puzzle=data.view==='puzzle';
+      if(data.art)orbit=data.art==='orbit';
+      showView();
+      try {localStorage.setItem(viewKey,JSON.stringify({view:editor.dataset.view,art:editor.dataset.art}));} catch {}
+      return render();
+    }
     if(data.terminal) {
       const id=data.terminal;
       gestures.tap('terminal:'+id,event,{single:()=>activateTerminal(id),double:dismiss});
@@ -1268,6 +1361,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if(data.command==='fullscreen') return fullscreen();
     if(data.command==='image' && previousComplete) return downloadDiagram(diagramImage(board,plan,camera.scale));
     if (data.command === 'reset') return reset(select.value, select.value==='10' || mode.checked);
+    if(data.command==='arrange'){
+      const gates=Object.fromEntries(Object.entries(positionSnapshot()).filter(([key])=>key.startsWith('gate|')));
+      fit=true;
+      return commit(state(),gates);
+    }
     if(data.command==='fit') {
       fit=true;
       void render();

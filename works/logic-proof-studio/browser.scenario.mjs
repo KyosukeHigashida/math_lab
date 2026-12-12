@@ -41,6 +41,16 @@ export default async function ({page,work,assert,perform,width}) {
   await perform(()=>dragWire(page,work,'n1:1','h/given1'));
   await link('n1>','goal');
   await done(true);
+  const positions=()=>board.locator('[data-terminal]').evaluateAll(items=>items.map(el=>[el.dataset.terminal,el.style.left,el.style.top]));
+  const fixed=await positions();
+  for(const [key,value] of [['art','orbit'],['view','logic'],['art','arc'],['view','puzzle']]){
+    const button=work.locator('button[data-'+key+'="'+value+'"]');
+    await perform(()=>button.click());
+    assert.equal(await button.getAttribute('aria-pressed'),'true');
+    assert.deepEqual(await positions(),fixed);
+    await done(true);
+    if(key==='view')assert.equal(await board.locator('.sd-node .sd-art').count(),value==='puzzle'?1:0);
+  }
   await perform(()=>cmd('undo').click());
   await done(false);
   await perform(()=>cmd('redo').click());
