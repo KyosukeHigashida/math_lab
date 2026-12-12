@@ -133,7 +133,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   } catch { /* Storage can be blocked in private browsing. */ }
   const taskTitles={
     intro:'ふたつをまとめる',implication:'機械を動かす',compound:'セットを渡す',
-    0:'そのまま返す',1:'左だけを返す',2:'ふたつを入れ替える',3:'最初の形を残す',
+    0:'そのまま返す',1:'左だけを返す',2:'順番を入れ替える',3:'最初の形を残す',
     4:'機械をつなぐ',5:'左右どちらでも',6:'組み合わせを配る',7:'一つずつ受け取る',
     8:'向きを反転する',9:'二重に包む',10:'二重の枠を外す'
   };
