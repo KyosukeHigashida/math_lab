@@ -90,7 +90,7 @@ export function wireRoute(start,end,regions=[],obstacles=[],{previous,neighbors=
   const offset=animate&&previous&&Math.abs(difference)>1?previous.offset+Math.sign(difference)*Math.min(3,Math.abs(difference)*.38):aim;
   const curves=geometry(offset);
   const crossings=[];
-  for(const region of regions) {
+  for(const [index,region] of regions.entries()) {
     for(const curve of curves) {
       let found;
       for(let i=1;i<=32;i++) {
@@ -105,8 +105,61 @@ export function wireRoute(start,end,regions=[],obstacles=[],{previous,neighbors=
         found=at(curve,(low+high)/2);
         break;
       }
-      if(found) {crossings.push(found);break;}
+      if(found) {crossings.push({...found,index});break;}
     }
   }
   return {d:path(curves),crossings,points:sample(curves),memory:{aim,offset,side},settling:offset!==aim};
+}
+
+const clampRatio=t=>Math.max(.025,Math.min(.975,t));
+
+export function boundaryPosition(region,p) {
+  const {x,y,width,height}=region;
+  const options=[
+    {side:'n',t:clampRatio((p.x-x)/width)},
+    {side:'s',t:clampRatio((p.x-x)/width)},
+    {side:'w',t:clampRatio((p.y-y)/height)},
+    {side:'e',t:clampRatio((p.y-y)/height)}
+  ];
+  return options.sort((a,b)=>distance(boundaryPoint(region,a),p)-distance(boundaryPoint(region,b),p))[0];
+}
+
+export function boundaryPoint({x,y,width,height},{side,t}) {
+  if(side==='n'||side==='s') return {x:x+t*width,y:y+(side==='s'?height:0)};
+  return {x:x+(side==='e'?width:0),y:y+t*height};
+}
+
+function routeThrough(start,end,regions,manual,obstacles,options) {
+  const auto=wireRoute(start,end,regions,obstacles,options);
+  const crossings=regions.map((region,i)=>{
+    const position=manual[i]??boundaryPosition(region,auto.crossings.find(c=>c.index===i)??start);
+    return {...boundaryPoint(region,position),side:position.side,index:i};
+  });
+  const knots=[start,...crossings,end];
+  const handles=knots.map((p,i)=>{
+    const a=knots[i-1], b=knots[i+1];
+    const len=Math.min(24,(a?distance(a,p):Infinity)/4,(b?distance(b,p):Infinity)/4);
+    switch(p.side) {
+      case 's': return {x:0,y:-len};
+      case 'w': return {x:len,y:0};
+      case 'e': return {x:-len,y:0};
+      default: return {x:0,y:len};
+    }
+  });
+  const curves=[];
+  for(let i=1;i<knots.length;i++) {
+    const a=knots[i-1],b=knots[i];
+    // Allow each leg to avoid labels while the paired handles at the
+    // boundary retain the same vector on both sides.
+    const base=thirds(piece(a,b,handles[i-1],handles[i]));
+    const options=[0,-32,32,-60,60].map(offset=>base.map((curve,k)=>curve.map((p,j)=>
+      (k===0&&j<2||k===2&&j>1)?p:{...p,x:p.x+offset})));
+    curves.push(...options.sort((a,b)=>score(a,obstacles,[])-score(b,obstacles,[]))[0]);
+  }
+  return {d:path(curves),crossings,points:sample(curves),memory:auto.memory,settling:false};
+}
+
+export function routedWire(start,end,regions,manual,obstacles,options) {
+  return manual.some(Boolean)?routeThrough(start,end,regions,manual,obstacles,options):
+    wireRoute(start,end,regions,obstacles,options);
 }

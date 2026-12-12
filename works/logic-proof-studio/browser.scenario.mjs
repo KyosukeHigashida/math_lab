@@ -84,19 +84,56 @@ export default async function ({page,work,assert,perform,width}) {
     const assumption=board.locator('[data-assumption="h/n1:0"]');
     await assumption.scrollIntoViewIfNeeded();
     const before=await assumption.boundingBox();
+    const frame=board.locator('[data-move-box=n1]');
+    const frameGeometry=()=>frame.evaluate(el=>['x','y','width','height'].map(key=>Number(el.getAttribute(key))));
+    const initialFrame=await frameGeometry();
+    const travel=Math.max(127,await assumption.evaluate(el=>parseFloat(el.style.left))-initialFrame[0]+53);
+    const fixedScreen=async()=>board.locator(terminal('n1:0')).boundingBox();
+    const fixed=await fixedScreen();
+    const samePoint=(a,b)=>assert(Math.abs(a.x-b.x)<=1 && Math.abs(a.y-b.y)<=1);
     assert.equal(await assumption.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
     await perform(async()=>{
       const x=before.x+before.width/2,y=before.y+before.height/2;
       await page.mouse.move(x,y);
       await page.mouse.down();
-      await page.mouse.move(x-127,y+12,{steps:7});
+      for(let i=1;i<=7;i++) {
+        await page.mouse.move(x-travel*i/7,y);
+        samePoint(await fixedScreen(),fixed);
+      }
+      const held=await frameGeometry();
+      const [left,top,w,h]=held;
+      assert(left<initialFrame[0]);
+      assert.equal(top,initialFrame[1]);
+      assert.equal(h,initialFrame[3]);
+      assert(Math.abs(left+w-initialFrame[0]-initialFrame[2])<.001);
       await page.mouse.up();
+      assert.deepEqual(await frameGeometry(),held);
     });
     assert((await assumption.boundingBox()).x-before.x < -100);
+    const expanded=await frameGeometry();
+    const current=await assumption.boundingBox();
+    await perform(async()=>{
+      const x=current.x+current.width/2,y=current.y+current.height/2;
+      await page.mouse.move(x,y);
+      await page.mouse.down();
+      await page.mouse.move(x+travel,y,{steps:7});
+      assert.deepEqual(await frameGeometry(),expanded);
+      await page.mouse.up();
+    });
+    assert.deepEqual(await frameGeometry(),expanded);
+    samePoint(await fixedScreen(),fixed);
+    const conclusion=board.locator('[data-port-label="n1:0"]');
+    await conclusion.focus();
+    const original=await fixedScreen();
+    await perform(()=>conclusion.press('ArrowRight'));
+    assert((await fixedScreen()).x>original.x+10);
+    assert.equal(await board.locator('[data-room="n1:0"]').getAttribute('data-owned-highlight'),'true');
+    await done(true);
+    await perform(()=>cmd('undo').click());
+    samePoint(await fixedScreen(),original);
     await done(true);
     await board.locator('[data-node=n1]').click();
     const edge=board.locator('[data-for=n1][data-resize=e]');
-    const frame=board.locator('[data-move-box=n1]');
     const base=Number(await frame.getAttribute('width'));
     await edge.scrollIntoViewIfNeeded();
     const grip=await edge.boundingBox();
@@ -135,6 +172,18 @@ export default async function ({page,work,assert,perform,width}) {
   assert.equal(await board.locator('[data-terminal=goal]').count(),1);
   if(width===1360) {
     await perform(()=>cmd('fit').click());
+    const passage=board.locator('[data-crossing-key="gate|n5:0|n2:0"]');
+    const passagePosition=()=>passage.evaluate(el=>({x:+el.getAttribute('cx'),y:+el.getAttribute('cy')}));
+    const beforePassage=await passagePosition();
+    const region=board.locator('.sd-region[data-room="n2:0"]');
+    const nearVertical=await region.evaluate((el,p)=>{
+      const x=+el.getAttribute('x'),w=+el.getAttribute('width');
+      return Math.min(Math.abs(p.x-x),Math.abs(p.x-(x+w)))<1;
+    },beforePassage);
+    await perform(()=>passage.press(nearVertical?'ArrowDown':'ArrowRight'));
+    assert.notDeepEqual(await passagePosition(),beforePassage);
+    await done(true);
+    await perform(()=>cmd('undo').click());
     const diagram=await board.evaluate(el=>{
       const limits=el.parentElement.getBoundingClientRect();
       const names=[...el.querySelectorAll('.sd-type')].map(n=>n.getBoundingClientRect());
@@ -263,6 +312,12 @@ export default async function ({page,work,assert,perform,width}) {
   const freeBox=(await board.locator('[data-rule=arrowI]').getAttribute('data-node'))+':0';
   await drag('h/'+freeBox,freeBox);
   await done(true);
+
+  await choose('8');
+  assert.match(await work.locator('.sd-status').textContent(),/否定は含意/);
+  await extend('goal','arrowI');
+  await board.locator('[data-node=n1]').dblclick();
+  assert.match(await work.locator('.sd-expressions').textContent(),/仮定して.*導けば/);
 
   if(width===390) {
     const viewport=page.viewportSize();

@@ -111,24 +111,7 @@ export function layoutCircuit(state, measure, minimumWidth, minimumHeight = 360,
   return { width:root.width,height:root.height,coordinates,nodes,scopes };
 }
 
-// Only topology-equivalent frames are interpolated. Resize the drawing to the
-// destination once, then carry boundary rectangles and wire endpoints together.
-export function interpolateCircuit(before, after, progress) {
-  const mix = (a,b) => a+(b-a)*progress;
-  const point = (a,b) => ({...b,x:mix(a.x,b.x),y:mix(a.y,b.y)});
-  const box = (a,b) => ({...point(a,b),width:mix(a.width,b.width),height:mix(a.height,b.height)});
-  const earlierNodes = new Map(before.nodes.map(node=>[node.id,node]));
-  return {
-    ...after,
-    coordinates:new Map([...after.coordinates].map(([id,p])=>[id,point(before.coordinates.get(id),p)])),
-    labels:new Map([...after.labels].map(([id,rect])=>[id,box(before.labels.get(id),rect)])),
-    scopes:new Map([...after.scopes].map(([id,rect])=>[id,box(before.scopes.get(id),rect)])),
-    nodes:after.nodes.map(node=>{
-      const earlier=earlierNodes.get(node.id);
-      return {...point(earlier,node),frame:node.frame ? box(earlier.frame,node.frame):null,handle:point(earlier.handle,node.handle)};
-    })
-  };
-}
+// The pre-sixth layout is retained solely to migrate version 1 saves.
 // A placement is the handle centre relative to the lexical region's origin.
 // Bounds may grow in any direction, but growing a boundary never moves its origin.
 export function placeCircuit(state, natural, placements, gutter = 28) {

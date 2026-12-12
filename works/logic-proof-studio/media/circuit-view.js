@@ -1,14 +1,16 @@
 import { tapSequence, wireAt } from './circuit-tap.js';
-import { wireRoute } from './circuit-route.js';
+import { boundaryPosition, routedWire, wireRoute } from './circuit-route.js';
 import { format, parse, tasks } from '../model.js';
 import { concrete, detachPin, expressionPiece, placeExpression, signature, specifiedSlots, substitute } from './connection.js';
 import { escape, formula, names } from './pieces.js';
 import { addNode, editCircuit, goal, ground, input, output, proofResult, ruleChoices, wireAcross } from './circuit.js';
-import { interpolateCircuit, layoutCircuit, placeCircuit } from './circuit-layout.js';
+import { layoutCircuit, placeCircuit } from './circuit-layout.js';
 import { discard, duplicateNodes, lessons, restoreWorkspace, selectionContents, selectionRoots, starterCircuit } from './circuit-editor.js';
+import { bottom, migrateScene, nodeBox, overlaps, placeScene, resizedPlace, terminalBox, translatedPlace } from './circuit-scene.js';
 import { diagramImage, downloadDiagram } from './circuit-image.js';
 import { visibleBounds } from './proximity.js';
 
+const cameraOrigin=3200000;
 const portSelector = '[data-terminal]';
 const mathLabel = tex => `<span data-tex="${escape(tex)}"></span>`;
 const point = element => {
@@ -51,7 +53,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let previousComplete = false;
   let inspected = '';
   let hovered = '';
+  let hoveredPort = '';
+  let selectedLabel = '';
   const routes=new Map(), wireHits=new Map();
+  const validGate=(id,model)=>{
+    const [kind,target,scope]=id.split('|');
+    return kind==='gate' && Boolean(model.edges[target] && model.scopes[scope]);
+  };
   let routeFrame=0;
   let routeSmoothing=false;
   let newConnection;
@@ -59,7 +67,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let blankLocation;
   let showRules = false;
   const state = () => history[cursor];
-  const notice = message => { if (message !== status.textContent) status.textContent = message; };
+  const notice = message => {
+    const text=message || (state()?.board.task==='8'?'否定は含意で作ります。⊥を目指してみましょう。':'');
+    if (text!==status.textContent) status.textContent=text;
+  };
 
   root.innerHTML = `<div class="sd-editor"><div class="sd-head" data-control-strip>
     <select aria-label="課題"><option value="intro">はじめての連言</option><option value="implication">含意の接続</option>
@@ -70,7 +81,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     ${glyphButton('元に戻す','↶','undo')}${glyphButton('やり直す','↷','redo')}${glyphButton('リセット','↺','reset')}${glyphButton('全画面編集','⤢','fullscreen')}${glyphButton('完成回路の画像','⇩','image')}
   </div>
   <div class="sd-viewport" tabindex="0" aria-label="証明回路">
-    <div class="sd-board" tabindex="0" aria-label="作業面。空白を選ぶと規則を追加できます。"></div>
+    <div class="sd-plane" aria-hidden="true"></div><div class="sd-board" tabindex="0" aria-label="作業面。空白を選ぶと規則を追加できます。"></div>
     <div class="sd-camera" data-control-strip>${glyphButton('縮小','−','minus')}${glyphButton('拡大','＋','plus')}${glyphButton('全体表示','□','fit')}${glyphButton('100%表示','1∶1','actual')}</div>
   </div>
   <div class="sd-tools">
@@ -92,6 +103,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const editor = find('.sd-editor');
   const board = find('.sd-board');
   const viewport = find('.sd-viewport');
+  let initialWidth=viewport.clientWidth-2, initialHeight=Math.max(360,viewport.clientHeight-2);
+  const resetCamera = ()=>{
+    initialWidth=viewport.clientWidth-2;
+    initialHeight=Math.max(360,viewport.clientHeight-2);
+    scale=1;
+    paintCamera();
+    viewport.scrollTo(cameraOrigin,cameraOrigin);
+  };
   const menu = find('.sd-menu');
   const tray = find('.sd-expressions');
   const status = find('.sd-status');
@@ -109,13 +128,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     history = [{ ...first, places: {} }];
     cursor = 0;
     fit = false;
-    scale = 1;
-    viewport.scrollTo(0,0);
+    resetCamera();
     previousComplete = false;
     formulaOpen = false;
     clearSelection();
     notice('');
-    saveWorkspace();
     return render();
   }
 
@@ -129,6 +146,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     blankLocation = undefined;
     showRules = false;
     inspected = '';
+    hoveredPort = '';
+    selectedLabel = '';
     for(const edge of ink.querySelectorAll('[data-ambiguous]')) delete edge.dataset.ambiguous;
   }
 
@@ -136,7 +155,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     try {
       const {board,places}=state();
       const active=board.task+'/'+Number(board.classical);
-      workspaces[active]={version:1,board,places};
+      workspaces[active]={version:2,board,places};
       localStorage.setItem(storageKey,JSON.stringify({version:2,active,workspaces}));
     } catch {
       // Local storage can be disabled or full; the live workspace remains usable.
@@ -152,11 +171,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       clearSelection();
       formulaOpen=false;
       fit=false;
-      scale=1;
+      resetCamera();
       previousComplete=false;
-      viewport.scrollTo(0,0);
       notice('');
-      saveWorkspace();
       return render();
     } catch {
       return reset(example,classical);
@@ -164,12 +181,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function positionSnapshot() {
-    return {...plan?.positions,...state().places};
+    return {...state().places};
   }
 
   function commit(next, places = positionSnapshot(), keepNodes = []) {
     gestures.clear();
-    places=Object.fromEntries(Object.entries(places).filter(([id])=>next.board.blocks[id] || next.available.get(id)?.binder));
+    places=Object.fromEntries(Object.entries(places).filter(([id])=>next.board.blocks[id] || (next.available.has(id) && !id.includes('|')) || validGate(id,next.board)));
     history.splice(++cursor,history.length,{...next,places});
     clearSelection();
     selectedNodes=new Set(keepNodes);
@@ -204,7 +221,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const extents=plan.nodes.filter(node=>ids.includes(node.id)).map(node=>node.frame??{x:node.x-node.boxWidth/2,width:node.boxWidth});
     const distance=Math.max(...extents.map(box=>box.x+box.width))-Math.min(...extents.map(box=>box.x))+44;
     try {
-      const next=editCircuit(state().board,board=>duplicateNodes(board,selectedNodes,places,places,{x:distance,y:26}));
+      const next=editCircuit(state().board,board=>duplicateNodes(board,selectedNodes,places,places,{x:distance,y:26},true));
       commit(next,places,next.value);
     } catch(error) { notice(error.message); }
   }
@@ -218,7 +235,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const ns = 'http://www.w3.org/2000/svg';
   const ink = board.appendChild(document.createElementNS(ns,'svg'));
   ink.classList.add('sd-ink');
-  ink.setAttribute('aria-hidden','true');
+  ink.setAttribute('role','group');
+  ink.setAttribute('aria-label','紐と境界');
+  const gateInk=ink.appendChild(document.createElementNS(ns,'g'));
   const parts = new Map(), lines = new Map();
   let plan;
   let run = 0;
@@ -234,7 +253,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const replacement = range.createContextualFragment(markup).firstElementChild;
     if (!old) {
       registry.set(key,{ element:replacement, markup });
-      parent.append(replacement);
+      parent.insertBefore(replacement,parent===ink?gateInk:null);
       return;
     }
     const element = old.element;
@@ -296,7 +315,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function paint(types, proofs, connection, complete) {
     const current = state();
     const { board:model, available, bindings } = current;
-    const { width,height,coordinates,nodes,scopes,labels } = plan;
+    const { width,height,bounds,coordinates,nodes,scopes,labels } = plan;
     cancelAnimationFrame(routeFrame);
     const paintMotion=Boolean(drag?.active || routeSmoothing || !matchMedia('(prefers-reduced-motion: reduce)').matches);
     let routeMoving=false;
@@ -305,6 +324,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     wireHits.clear();
     const live = new Set(), strokes = new Set();
     const draw = (id,markup) => update(ink,lines,id,markup,strokes);
+    const drawGate = (id,markup) => update(gateInk,lines,id,markup,strokes);
     const place = (id,markup) => update(board,parts,id,markup,live);
     const used = new Map();
 
@@ -331,7 +351,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     for (const node of nodes) {
       const {frame,x,y,id,rooms} = node;
       if (frame) {
-        draw(id+'frame',`<rect class="sd-enclosure" data-move-box="${id}" x="${frame.x}" y="${frame.y}" width="${frame.width}" height="${frame.height}"/>`);
+        draw(id+'frame',`<rect class="sd-enclosure" data-owner="${id}" data-move-box="${id}" x="${frame.x}" y="${frame.y}" width="${frame.width}" height="${frame.height}"/>`);
         const directions={n:[.5,0],ne:[1,0],e:[1,.5],se:[1,1],s:[.5,1],sw:[0,1],w:[0,.5],nw:[0,0]};
         for(const [side,[horizontal,vertical]] of Object.entries(directions)) {
           place(id+'resize'+side,`<button class="sd-resize" type="button" data-resize="${side}" data-for="${id}"
@@ -340,7 +360,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         }
         for (const room of rooms) {
           const box=scopes.get(room);
-          draw(room+'region',`<rect class="sd-region" x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}"/>`);
+          draw(room+'region',`<rect class="sd-region" data-room="${room}" x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}"/>`);
           const end=coordinates.get(room), out=coordinates.get(output(id));
           draw(room+'out',`<path class="sd-gate" d="${wireRoute({x:end.x,y:end.y+27},out).d}"/>`);
           if (rooms.length===2) {
@@ -351,15 +371,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       }
       const position=node.handle??{x,y};
       place(id,`<button type="button" class="sd-node ${frame?'sd-box-handle':''}" data-node="${id}" data-rule="${node.rule}"
-        data-content="${node.rule}" aria-label="${names[node.rule][1]}" style="left:${position.x}px;top:${position.y}px;${frame?'':'width:'+node.boxWidth+'px'}">${mathLabel(names[node.rule][0])}</button>`);
-      if (!frame) {
-        const out=coordinates.get(output(id));
-        draw(id+'stem',`<path class="sd-stem" d="M${x} ${y+20} V${out.y}"/>`);
-        signature(id,node.rule).inputs.forEach((_,i)=>{
-          const point=coordinates.get(input(id,i));
-          draw(id+'stem'+i,`<path class="sd-stem" d="M${point.x} ${point.y} V${y-20}"/>`);
-        });
-      }
+        data-content="${node.rule}" data-owner="${id}" aria-label="${names[node.rule][1]}" style="left:${position.x}px;top:${position.y}px;${frame?'':'width:'+node.boxWidth+'px'}">${mathLabel(names[node.rule][0])}</button>`);
+      const stem=(terminal,anchor)=>wireRoute(anchor,terminal).d;
+      const out=coordinates.get(output(id));
+      const outAnchor=frame?{x:Math.max(frame.x+10,Math.min(frame.x+frame.width-10,out.x)),y:bottom(frame)}:{x,y:y+20};
+      draw(id+'stem',`<path class="sd-stem" data-owner="${id}" d="${stem(out,outAnchor)}"/>`);
+      signature(id,node.rule).inputs.forEach((socket,i)=>{
+        if(socket.assumption) return;
+        const point=coordinates.get(input(id,i));
+        const anchor=frame?{x:Math.max(frame.x+10,Math.min(frame.x+frame.width-10,point.x)),y:frame.y}:{x,y:y-20};
+        draw(id+'stem'+i,`<path class="sd-stem" data-owner="${id}" d="${stem(anchor,point)}"/>`);
+      });
     }
     const branches=new Map();
     for (const [source,targets] of used) {
@@ -383,7 +405,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const obstacles=nodes.map(node=>node.frame??{x:node.x-node.boxWidth/2,y:node.y-19,width:node.boxWidth,height:38})
         .filter(rect=>![p,end].some(q=>q.x>=rect.x-18 && q.x<=rect.x+rect.width+18 && q.y>=rect.y-18 && q.y<=rect.y+rect.height+18));
       const symbols=nodes.filter(node=>node.frame).map(node=>({x:node.handle.x-23,y:node.handle.y-12,width:46,height:24}));
-      const route=wireRoute(p,end,edge.passage.map(room=>scopes.get(room)),[...obstacles,...labelObstacles,...symbols],{
+      const keys=edge.passage.map(room=>'gate|'+edge.to+'|'+room);
+      const placements=drag?.kind==='crossing'&&drag.active?drag.preview:current.places;
+      const route=routedWire(p,end,edge.passage.map(room=>scopes.get(room)),keys.map(key=>placements[key]),[...obstacles,...labelObstacles,...symbols],{
         previous:routes.get(edge.to),neighbors:tracks.filter(track=>track.source!==edge.from).map(track=>track.points),animate:paintMotion
       });
       routes.set(edge.to,route.memory);
@@ -391,9 +415,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       routeMoving ||= route.settling;
       tracks.push({source:edge.from,points:route.points});
       wireHits.set(edge.to,{key:edge.to,source:edge.from,targets:[edge.to],points:route.points});
-      route.crossings.forEach((crossing,i)=>{
-        draw('gate'+edge.to+':'+i,`<circle class="sd-crossing" data-source="${escape(edge.from)}"
-          cx="${crossing.x}" cy="${crossing.y}" r="2.7"/>`);
+      route.crossings.forEach(crossing=>{
+        const room=edge.passage[crossing.index];
+        const key=keys[crossing.index];
+        drawGate(key+'grip',`<circle class="sd-crossing-grip" data-crossing-key="${escape(key)}"
+          data-room="${room}" tabindex="0" role="button" aria-label="紐が境界を通る位置（矢印キーで移動）"
+          cx="${crossing.x}" cy="${crossing.y}" r="12"/>`);
+        drawGate(key,`<circle class="sd-crossing" data-source="${escape(edge.from)}"
+          cx="${crossing.x}" cy="${crossing.y}" r="4"/>`);
       });
       const proven=proofResult(proofs,edge.alias).kind==='proved';
       draw('wire'+edge.to,`<path class="sd-wire" data-edge="${escape(edge.to)}" data-wire="${escape(edge.to)}" tabindex="0" role="button" aria-label="接続された紐" data-source="${escape(edge.from)}"
@@ -411,15 +440,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const content=escape(notation(type,typeBindings)+(target?verified:''));
       const glyph=measured.get(notation(type,typeBindings))?.markup??portNotation(type,typeBindings);
       const text=labels.get(id);
-      const placement=`left:${text.x-p.x+24}px;top:${text.y-p.y+24}px;width:${text.width}px`;
-      if(reference) {
-        const peers=[...coordinates].filter(([key])=>available.get(key).binder && available.get(key).scope===port.scope)
-          .sort((a,b)=>a[1].x-b[1].x);
-        const position=peers.length>1?(peers[0][0]===id?' 左側':peers.at(-1)[0]===id?' 右側':' 中央'):'';
-        place('assumption'+id,`<button type="button" class="sd-type sd-assumption" data-assumption="${escape(id)}"
-          data-content="${content}" aria-label="${port.scope===ground?'初期仮定':'箱の仮定'}${position} ${escape(name)}を移動"
-          style="left:${text.x}px;top:${text.y}px;width:${text.width}px;height:${text.height}px">${glyph}</button>`);
-      }
+      const refRole=reference?(port.scope===ground?'初期仮定':'箱の仮定'):target?'結論':'端子';
+      place('assumption'+id,`<button type="button" class="sd-type sd-assumption" data-port-label="${escape(id)}"
+        ${reference?`data-assumption="${escape(id)}"`:''} data-content="${content}"
+        aria-label="${refRole} ${escape(name)}を移動（矢印キー）"
+        style="left:${text.x}px;top:${text.y}px;width:${text.width}px;height:${text.height}px">${glyph}
+        ${target&&verified==='proved'?'<strong>✓</strong>':''}
+        ${verified==='limit'?'<strong aria-label="検証上限">…</strong>':''}</button>`);
       const supplied=port.direction==='out'?verified==='proved':Boolean(model.edges[id]);
       if(reference && model.task==='free' && id.startsWith('h/given')) {
         place('grip'+id,`<button type="button" class="sd-given-grip" data-form-source="given:${id.slice(2)}"
@@ -432,23 +459,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         data-direction="${port.direction}" data-supplied="${supplied}" data-proven="${verified==='proved'}"
         data-reference="${reference}" data-index="${port.index??''}" data-goal="${target}" data-limit="${verified==='limit'}"
         aria-label="${port.direction==='in'?'入力':'出力'} ${escape(name)}${reference?(port.scope===ground?' 初期仮定':' 箱の仮定'):''}"
-        style="left:${p.x}px;top:${p.y}px"><i></i>${reference?'':`<span class="sd-type sd-positioned" style="${placement}">${glyph}
-        ${target&&verified==='proved'?'<strong>✓</strong>':''}
-        ${verified==='limit'?'<strong aria-label="検証上限">…</strong>':''}</span>`}</button>`);
+        style="left:${p.x}px;top:${p.y}px"><i></i></button>`);
     }
     sweep(parts,live);
     sweep(lines,strokes);
-    const priorOrigin=board.dataset.originX===undefined ? null :
-      {x:Number(board.dataset.originX),y:Number(board.dataset.originY)};
-    board.style.width=width+'px';
-    board.style.height=height+'px';
-    board.style.zoom=scale;
-    board.style.setProperty('--sd-zoom',scale);
-    board.dataset.originX=plan.origin.x;
-    board.dataset.originY=plan.origin.y;
-    if(priorOrigin && !fit && (priorOrigin.x!==plan.origin.x || priorOrigin.y!==plan.origin.y)) {
-      viewport.scrollBy((plan.origin.x-priorOrigin.x)*scale,(plan.origin.y-priorOrigin.y)*scale);
-    }
+    board.style.width=Math.max(width,viewport.clientWidth/scale)+'px';
+    board.style.height=Math.max(height,viewport.clientHeight/scale)+'px';
+    paintCamera();
+    board.dataset.originX='0';
+    board.dataset.originY='0';
+    Object.assign(ink.style,{left:bounds.x+'px',top:bounds.y+'px'});
+    ink.setAttribute('viewBox',`${bounds.x} ${bounds.y} ${width} ${height}`);
     ink.setAttribute('width',width);
     ink.setAttribute('height',height);
     board.dataset.solved=String(complete);
@@ -461,8 +482,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function makePlan(current,places=current.places) {
-    const natural=layoutCircuit(current,port=>measured.get(notation(port,current.bindings))??{width:32,height:18},viewport.clientWidth-2,Math.max(360,viewport.clientHeight-2),rule=>measured.get('rule:'+rule)??{width:28,height:18});
-    return placeCircuit(current,natural,places);
+    const natural=layoutCircuit(current,port=>measured.get(notation(port,current.bindings))??{width:32,height:18},
+      initialWidth,initialHeight,rule=>measured.get('rule:'+rule)??{width:28,height:18});
+    return current.legacyPlaces?migrateScene(current,natural,placeCircuit(current,natural,places)):placeScene(current,natural,places);
   }
 
   async function render() {
@@ -473,14 +495,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const preceding=connection && history[cursor-1];
     await measure(current);
     if (ticket!==run || controller.signal.aborted) return;
-    const finalPlan=makePlan(current);
-    const oldPlan=plan;
-    const canAlign=preceding && oldPlan && oldPlan.coordinates.size===finalPlan.coordinates.size &&
-      finalPlan.scopes.size===oldPlan.scopes.size &&
-      [...finalPlan.coordinates].every(([id])=>oldPlan.coordinates.has(id)) &&
-      finalPlan.nodes.some(node=>oldPlan.nodes.some(old=>old.id===node.id && Math.abs(old.y-node.y)>15));
-    plan=finalPlan;
-    if(fit) scale=Math.min(1,viewport.clientWidth/plan.width,viewport.clientHeight/plan.height);
+    plan=makePlan(current);
+    current.places={...Object.fromEntries(Object.entries(current.places).filter(([key])=>validGate(key,current.board))),...plan.positions};
+    if(current.legacyPlaces) {
+      current.places=plan.positions;
+      delete current.legacyPlaces;
+    }
+    if(fit) {
+      scale=Math.min(1,viewport.clientWidth/plan.width,viewport.clientHeight/plan.height);
+      viewport.scrollTo(cameraOrigin+plan.bounds.x*scale,cameraOrigin+plan.bounds.y*scale);
+      fit=false;
+    }
+    saveWorkspace();
     const result=proofResult(current,goal);
     const complete=result.kind==='proved';
     const staged=preceding && !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -491,7 +517,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       await math.render(board);
     };
     if (staged) {
-      if(canAlign) plan=interpolateCircuit(oldPlan,finalPlan,0);
       await phase(preceding,preceding,previousComplete,'attached');
       if (ticket!==run) return;
       await new Promise(resolve=>setTimeout(resolve,220));
@@ -504,27 +529,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       }
     }
     if (ticket!==run) return;
-    await phase(current,current,complete,staged && canAlign ? 'proved' : 'settled');
+    await phase(current,current,complete,'settled');
     if (ticket!==run) return;
-    if (staged && canAlign) {
-      await new Promise(resolve=>setTimeout(resolve,90));
-      if(ticket!==run || controller.signal.aborted) return;
-      board.dataset.phase='aligning';
-      const start=performance.now();
-      await new Promise(resolve=>{
-        function frame(now) {
-          if(ticket!==run || controller.signal.aborted) return resolve();
-          const t=Math.min(1,(now-start)/180);
-          plan=interpolateCircuit(oldPlan,finalPlan,t*t*(3-2*t));
-          paint(current,current,null,complete);
-          if(t<1) requestAnimationFrame(frame);
-          else resolve();
-        }
-        requestAnimationFrame(frame);
-      });
-      if (ticket!==run || controller.signal.aborted) return;
-      board.dataset.phase='settled';
-    }
     if (result.kind==='limit') notice('検証上限に達しました。');
     if (complete && !previousComplete) {
       if(current.board.task==='intro' && guide==='ready') {
@@ -557,6 +563,21 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       element.dataset.inspect=String(Boolean(hovered||inspected) && (hovered||inspected)===element.dataset.source && selectedBranch);
     }
     for(const el of board.querySelectorAll('[data-assumption]')) el.dataset.inspect=String(el.dataset.assumption===(hovered||inspected));
+    const active=drag?.kind==='label'?drag.id:hoveredPort||selectedLabel||selected||selectedNode;
+    const port=state().available.get(active);
+    const model=state().board;
+    const owner=port?(model.scopes[port.scope]?.owner??port.node):selectedNode;
+    const scope=port && model.scopes[port.scope]?.owner===owner && port.scope!==ground?port.scope:null;
+    for(const el of board.querySelectorAll('[data-owner],[data-room],[data-terminal],[data-port-label]')) {
+      const key=el.dataset.portLabel??el.dataset.terminal;
+      const terminal=state().available.get(key);
+      const room=el.dataset.room;
+      const exact=key && (key===active || (terminal && (scope ? terminal.scope===scope && (terminal.binder||key===scope) :
+        owner && (model.scopes[terminal.scope]?.owner===owner || terminal.node===owner))));
+      const related=Boolean(owner && el.dataset.owner===owner || room && (scope?room===scope:model.scopes[room]?.owner===owner) || exact);
+      el.dataset.ownedHighlight=String(related);
+    }
+
   }
 
   function positionMenu() {
@@ -632,6 +653,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (!formulaOpen) return;
     const { board: model, available, bindings } = state();
     const node = model.blocks[selectedNode || available.get(selected)?.node];
+    const negation = node?.rule==='arrowI'
+      ? `<p>${mathLabel('A')}を仮定して${mathLabel('\\bot')}を導けば、${mathLabel('A\\to\\bot')}、つまり${mathLabel('\\neg A')}になります。</p>`
+      : node?.rule==='arrowE'
+        ? `<p>${mathLabel('\\neg A')}は${mathLabel('A\\to\\bot')}なので、${mathLabel('A')}とつなぐと${mathLabel('\\bot')}が出ます。</p>`:'';
+
     const slots = node ? [...specifiedSlots(model, node)] : [];
     const assumption=available.get(selectedNode);
     const editable=model.task==='free' && model.context.find(item=>item.id===assumption?.binder);
@@ -639,7 +665,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const givenForm=editable?`<form class="sd-form"><input value="${escape(format(editable.type))}" name="expression"
       aria-label="仮定の式"><button name="target" value="${editTarget}">仮定を更新</button></form>`:'';
 
-    tray.innerHTML = `${assumption?.binder?formula(assumption.type,bindings):''}<div class="sd-stock">${stock.map(id => `<button type="button" data-form-source="${id}" aria-label="${id.startsWith('atom:')?escape(id.slice(5)):'式の結合子'}">${formula(expressionPiece(model,id))}</button>`).join('')}</div>
+    tray.innerHTML = `${negation}${assumption?.binder?formula(assumption.type,bindings):''}<div class="sd-stock">${stock.map(id => `<button type="button" data-form-source="${id}" aria-label="${id.startsWith('atom:')?escape(id.slice(5)):'式の結合子'}">${formula(expressionPiece(model,id))}</button>`).join('')}</div>
       <div class="sd-tray"><button type="button" data-form-target="tray" aria-label="式を置く">＋</button>
         ${model.task === 'free' ? '<button type="button" data-form-target="context">仮定に置く</button><button type="button" data-form-target="goal">目標に置く</button>' : ''}
         ${editable?`<button type="button" data-form-target="${editTarget}">仮定を更新</button>`:''}
@@ -666,12 +692,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         wireAcross(draft,selected,target);
         connection=active.direction==='in'?selected:target;
         if(active.id===scope && rule==='arrowE') {
-          const origin=plan.scopeOrigins.get(scope);
-          places[id]={x:plan.coordinates.get(active.id).x-origin.x-plan.origin.x,y:232};
+          const terminal=plan.coordinates.get(active.id);
+          places[id]={x:terminal.x,y:terminal.y-104,draft:true};
         }
       } else if(location) {
-        const origin=plan.scopeOrigins.get(scope);
-        places[id]={x:location.x-origin.x,y:location.y-origin.y};
+        places[id]={...location,draft:true};
       }
       return {id,connection};
     });
@@ -734,6 +759,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return x>=rect.left && x<=rect.right && y>=rect.top && y<=rect.bottom;
   }
 
+  function paintCamera() {
+    board.style.transform=`translate(${cameraOrigin}px,${cameraOrigin}px) scale(${scale})`;
+    board.style.setProperty('--sd-zoom',scale);
+  }
+
   function world(x,y) {
     const box=board.getBoundingClientRect();
     return {x:(x-box.left)/scale-plan.origin.x,y:(y-box.top)/scale-plan.origin.y};
@@ -744,8 +774,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const localX=(x-before.left)/scale,localY=(y-before.top)/scale;
     fit=false;
     scale=Math.max(.14,Math.min(3,next));
-    board.style.zoom=scale;
-    board.style.setProperty('--sd-zoom',scale);
+    paintCamera();
     const after=board.getBoundingClientRect();
     viewport.scrollBy(after.left+localX*scale-afterX,after.top+localY*scale-afterY);
     positionMenu();
@@ -799,7 +828,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function edgePan() {
     if(!drag?.active || !drag.last) return;
     const {clientX:x,clientY:y}=drag.last;
-    if(['node','port','assumption'].includes(drag.kind) && trash.dataset.accept!=='true') {
+    if(['node','port','label','resize','crossing'].includes(drag.kind) && trash.dataset.accept!=='true') {
       const area=viewport.getBoundingClientRect();
       const radius=30;
       const velocity=(value,low,high)=>value<low+radius?Math.max(-14,(value-low-radius)*.45):
@@ -813,25 +842,41 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     autoFrame=requestAnimationFrame(edgePan);
   }
 
-  function candidateOverlap(draft, moved) {
-    if(draft.branchCollision && !(drag?.startPlan??plan).branchCollision) return true;
-    const members=selectionContents(state().board,moved);
-    const affected=new Set(members);
-    for(const id of moved) {
-      const node=state().board.blocks[id];
-      for(let scope=state().board.scopes[node?.scope??state().available.get(id)?.scope];scope?.owner;scope=state().board.scopes[scope.parent]) affected.add(scope.owner);
+  const spatial=['node','label','resize','crossing'];
+  function candidateOverlap(candidate, before, movers) {
+    if([...candidate.branchConflicts].some(([id,gap])=>gap>(before.branchConflicts.get(id)??0)+.001)) return true;
+    const model=state().board;
+    const affected=new Set(movers);
+    for(const id of movers) {
+      const scope=model.blocks[id]?.scope??state().available.get(id)?.scope;
+      for(let room=model.scopes[scope];room?.owner;room=model.scopes[room.parent]) affected.add(room.owner);
     }
-    const shape=node=>node.frame??{x:node.x-node.boxWidth/2,y:node.y-22,width:node.boxWidth,height:44};
-    const collides=(a,b)=>Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x)>10 &&
-      Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y)>10;
-    for(const id of moved) {
-      const port=state().available.get(id);
-      if(!port?.binder) continue;
-      const token=draft.labels.get(id);
-      if(draft.nodes.some(node=>node.scope===port.scope && !members.has(node.id) && collides(token,shape(node)))) return true;
+    const shapes=layout=>{
+      const list=layout.nodes.map(node=>({id:node.id,scope:node.scope,box:nodeBox(node)}));
+      for(const [id,p] of layout.coordinates) {
+        const port=state().available.get(id);
+        list.push({id,scope:port.scope,box:terminalBox(p,layout.labels.get(id),port)});
+      }
+      return list;
+    };
+    const prior=new Map(shapes(before).map(item=>[item.id,item.box]));
+    const next=shapes(candidate);
+    const area=(a,b)=>Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x))*
+      Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y));
+    return next.some(a=>affected.has(a.id)&&next.some(b=>
+      a.id!==b.id && a.scope===b.scope &&
+      overlaps(a.box,b.box,2) && area(a.box,b.box)>area(prior.get(a.id),prior.get(b.id))+1));
+  }
+
+  function movingPorts(nodes) {
+    const {board,available}=state();
+    const descendants=selectionContents(board,nodes);
+    const ids=new Set(descendants);
+    for(const [id,port] of available) {
+      if(id.includes('|')) continue;
+      if(descendants.has(port.node)||descendants.has(board.scopes[port.scope]?.owner)) ids.add(id);
     }
-    return draft.nodes.some(a=>affected.has(a.id)&&draft.nodes.some(b=>
-      a.id!==b.id&&a.scope===b.scope&&!members.has(b.id)&&collides(shape(a),shape(b))));
+    return ids;
   }
 
   function beginDrag(event) {
@@ -845,19 +890,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       drag.targets=targets(drag.id);
       for(const entry of drag.targets) if(!entry.error) entry.el.dataset.candidate='yes';
     }
-    if(['node','assumption','resize'].includes(drag.kind)) {
-      const all=drag.kind!=='resize'&&selectedNodes.has(drag.id)?[...selectedNodes]:[drag.id];
-      drag.nodes=selectionRoots(state().board,all);
-      const contents=selectionContents(state().board,drag.nodes);
-      const refs=all.filter(id=>{
-        const port=state().available.get(id);
-        return port?.binder&&!contents.has(state().board.scopes[port.scope].owner);
-      });
-      drag.movers=[...drag.nodes,...refs];
+    if(spatial.includes(drag.kind)) {
+      drag.nodes=drag.kind==='node'?selectionRoots(state().board,selectedNodes.has(drag.id)?selectedNodes:[drag.id]):[];
+      drag.movers=drag.kind==='node'?[...movingPorts(drag.nodes)]:[drag.id];
       drag.places=positionSnapshot();
+      drag.preview=drag.places;
       drag.startPlan=plan;
+      drag.accepted={x:0,y:0};
+      drag.camera={scale,origin:board.getBoundingClientRect()};
+      if(drag.kind==='label') selectedLabel=drag.id;
       fit=false;
-      drag.start=world(drag.x,drag.y);
     }
     if(drag.kind==='node' || drag.kind==='formula' && /^(scrap:|pin:|given:)/.test(drag.id)) {
       trash.hidden=false;
@@ -866,40 +908,58 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     autoFrame=requestAnimationFrame(edgePan);
   }
 
+  function spatialDraft(current, original, accumulated, movers, resize, dx, dy) {
+    const places={...accumulated};
+    for(const id of movers) {
+      places[id]=resize?resizedPlace(original[id],resize.minimum,resize.side,dx,dy):
+        translatedPlace(original[id],dx,dy);
+    }
+    return {places,preview:makePlan(current,places)};
+  }
+
   function moveWorkspace(event) {
     const {clientX:x,clientY:y}=event;
     drag.last=event;
     const accept=!trash.hidden && inside(trash.getBoundingClientRect(),x,y);
     if(!trash.hidden) markDeletion(accept);
     if(accept && drag.kind!=='node') return true;
-    if(['node','assumption','resize'].includes(drag.kind)) {
+    if(drag.kind==='crossing') {
+      const position=boundaryPosition(plan.scopes.get(drag.room),world(x,y));
+      drag.preview={...drag.preview,[drag.id]:position};
+      paint(state(),state(),null,previousComplete);
+      return true;
+    }
+    if(spatial.includes(drag.kind)) {
       const current=world(x,y);
-      const resizing=drag.kind==='resize';
-      const dx=resizing?(x-drag.x)/scale:current.x-drag.start.x;
-      const dy=resizing?(y-drag.y)/scale:current.y-drag.start.y;
-      const places={...drag.places};
-      for(const id of drag.movers) {
-        const previous=drag.places[id];
-        if(drag.kind==='resize') {
-          const resize={...previous.resize};
-          for(const side of drag.side) {
-            const delta=side==='w'||side==='e'?dx:dy;
-            const clamp=side==='w'||side==='n'?Math.min:Math.max;
-            resize[side]=clamp(0,(previous.resize?.[side]??0)+delta);
-          }
-          places[id]={...previous,resize};
-        } else places[id]={...previous,x:previous.x+dx,y:previous.y+dy};
+      const fromCamera=drag.camera;
+      const dx=current.x-(drag.x-fromCamera.origin.left)/fromCamera.scale;
+      const dy=current.y-(drag.y-fromCamera.origin.top)/fromCamera.scale;
+      const resize=drag.kind==='resize'?{side:drag.side,minimum:drag.startPlan.nodes.find(node=>node.id===drag.id).minimum}:null;
+      const attempt=(x,y)=>spatialDraft(state(),drag.places,drag.preview,drag.movers,resize,x,y);
+      const from=drag.accepted;
+      let fraction=1;
+      let draft=attempt(dx,dy);
+      const blocked=candidateOverlap(draft.preview,drag.startPlan,drag.movers);
+      if(blocked) {
+        let low=0,high=1;
+        draft=attempt(from.x,from.y);
+        for(let i=0;i<10;i++) {
+          const mid=(low+high)/2;
+          const next=attempt(from.x+(dx-from.x)*mid,from.y+(dy-from.y)*mid);
+          if(candidateOverlap(next.preview,drag.startPlan,drag.movers)) high=mid;
+          else {low=mid;draft=next;}
+        }
+        fraction=low;
       }
-      const preview=makePlan(state(),places);
-      drag.invalid=candidateOverlap(preview,drag.movers);
-      drag.preview=places;
-      plan=preview;
+      drag.accepted={x:from.x+(dx-from.x)*fraction,y:from.y+(dy-from.y)*fraction};
+      drag.preview={...draft.places,...draft.preview.positions};
+      plan=draft.preview;
+      if(blocked&&!drag.blocked) {
+        notice('箱や式の境界で止まります。');
+        drag.blocked=true;
+      }
       paint(state(),state(),null,previousComplete);
       if(accept) markDeletion(true);
-      for(const id of drag.nodes) {
-        const element=parts.get(id)?.element;
-        if(element) element.dataset.overlap=String(drag.invalid);
-      }
       return true;
     }
     if(drag.kind==='range') {
@@ -932,7 +992,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function pickTerminal(event) {
     const direct=event.target.closest(portSelector);
     if(scale>=.9||!event.target.closest('.sd-board')||
-       event.target.closest('[data-assumption],[data-resize],[data-node]')) return direct;
+       event.target.closest('[data-port-label],[data-resize],[data-node],[data-crossing-key]')) return direct;
     const nearby=[...board.querySelectorAll(portSelector)].flatMap(el=>{
       if(!visibleBounds(el)) return [];
       const p=point(el),distance=Math.hypot(event.clientX-p.x,event.clientY-p.y);
@@ -993,7 +1053,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       fingers.set(event.pointerId,{x:event.clientX,y:event.clientY});
       if(fingers.size===2) {
         gestures.clear();
-        const restore=['node','assumption','resize'].includes(drag?.kind);
+        const restore=spatial.includes(drag?.kind);
         clearDrag();
         if(restore) void render();
         pinching=pinchValues();
@@ -1006,20 +1066,21 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     ignoreClick=false;
     pointerIsTouch=event.pointerType==='touch';
     const suggested=pickTerminal(event);
-    const underlying=!event.target.closest('[data-resize],[data-node],[data-assumption]')&&event.target.closest('.sd-board')?wireUnder(event):null;
+    const underlying=!event.target.closest('[data-resize],[data-node],[data-port-label],[data-crossing-key]')&&event.target.closest('.sd-board')?wireUnder(event):null;
     const terminal=suggested&&!wirePriority(suggested,underlying,event)?suggested:null;
-    const assumption=event.target.closest('[data-assumption]');
+    const label=event.target.closest('[data-port-label]');
+    const crossing=event.target.closest('[data-crossing-key]');
     const handle=event.target.closest('[data-resize]');
     const movement=event.target.closest('[data-node],[data-move-box]');
     const source=event.target.closest('[data-form-source],[data-unpin]');
-    const inCanvas=event.target.closest('.sd-board');
+    const inCanvas=event.target.closest('.sd-viewport');
     const holdingWire=!terminal&&(underlying||event.target.closest('[data-wire]'));
     const empty=inCanvas&&!event.target.closest('button')&&!movement;
-    const kind=spaceDown&&inCanvas?'pan':handle?'resize':holdingWire?'wirePress':assumption?'assumption':terminal?'port':movement?'node':source?'formula':
+    const kind=spaceDown&&inCanvas?'pan':handle?'resize':crossing?'crossing':label?'label':holdingWire?'wirePress':terminal?'port':movement?'node':source?'formula':
       empty?(event.shiftKey?'range':'pan'):null;
     if(!kind) return;
-    drag={kind,pointer:event.pointerId,x:event.clientX,y:event.clientY,element:handle??assumption??terminal??movement??source,side:handle?.dataset.resize,
-      id:handle?.dataset.for??assumption?.dataset.assumption??terminal?.dataset.terminal??movement?.dataset.node??movement?.dataset.moveBox??source?.dataset.formSource??
+    drag={kind,pointer:event.pointerId,x:event.clientX,y:event.clientY,element:handle??crossing??label??terminal??movement??source,side:handle?.dataset.resize,room:crossing?.dataset.room,
+      id:handle?.dataset.for??crossing?.dataset.crossingKey??label?.dataset.portLabel??terminal?.dataset.terminal??movement?.dataset.node??movement?.dataset.moveBox??source?.dataset.formSource??
         (source?.dataset.unpin?'pin:'+source.dataset.unpin:null),
       touch:event.pointerType==='touch',scrollX:viewport.scrollLeft,scrollY:viewport.scrollTop};
   },events);
@@ -1047,7 +1108,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       return;
     }
     if(drag?.pointer!==event.pointerId) return;
-    const {active,kind,id,hit,nodes,movers,preview,invalid}=drag;
+    const {active,kind,id,hit,nodes,preview}=drag;
     const dropping=!trash.hidden && inside(trash.getBoundingClientRect(),event.clientX,event.clientY);
     const within=kind==='resize'
       ? inside({left:0,top:0,right:innerWidth,bottom:innerHeight},event.clientX,event.clientY)
@@ -1058,7 +1119,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     clearDrag();
     if(!active) return;
     ignoreClick=true;
-    if(cancelled) { if(['node','assumption','resize'].includes(kind)) void render(); return; }
+    if(cancelled) {
+      if(spatial.includes(kind)) {notice('');void render();}
+      return;
+    }
     if(dropping) {
       apply(board=>discard(board,nodes??[],kind==='formula'?id:null),stationary);
       viewport.focus({preventScroll:true});
@@ -1070,11 +1134,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     } else if(kind==='port' && hit?.error) notice(hit.error.message);
     else if(kind==='port' && state().board.edges[id] && within) {
       apply(board=>{delete board.edges[id];});
-    } else if(['node','assumption','resize'].includes(kind)) {
-      if(within&&!invalid&&preview) commit(state(),preview,movers);
-      else {
-        if(invalid) notice('近くの箱と重なる位置です。');
-        void render();
+    } else if(spatial.includes(kind)) {
+      if(preview) {
+        commit(state(),preview,nodes);
+        if(kind==='label') selectedLabel=id;
       }
     } else if(kind==='range' && selection) {
       clearSelection();
@@ -1095,10 +1158,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   root.addEventListener('pointerover',event=>{
     const source=event.target.closest('[data-edge]')?.dataset.source;
-    if(source && !drag) {hovered=source; selectionMarks();}
+    const port=event.target.closest('[data-port-label],[data-terminal]');
+    if(!drag && (source || port)) {
+      hovered=source??'';
+      hoveredPort=port?.dataset.portLabel??port?.dataset.terminal??'';
+      selectionMarks();
+    }
   },events);
   root.addEventListener('pointerout',event=>{
-    if(hovered && !event.relatedTarget?.closest?.('[data-edge]')) {hovered='';selectionMarks();}
+    if(!drag && (hovered||hoveredPort)) {
+      hovered='';
+      hoveredPort='';
+      selectionMarks();
+    }
   },events);
 
   function dismiss() {
@@ -1199,7 +1271,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       gestures.tap('terminal:'+id,event,{single:()=>activateTerminal(id),double:dismiss});
       return;
     }
-    if(data.resize) return;
+    if(data.resize || event.target.closest('[data-crossing-key]')) return;
+    if(data.portLabel && !data.assumption) {
+      gestures.tap('terminal:'+data.portLabel,event,{single:()=>activateTerminal(data.portLabel),double:dismiss});
+      return;
+    }
     if(data.node||data.assumption) {
       const id=data.node??data.assumption;
       gestures.tap('part:'+id,event,{
@@ -1269,7 +1345,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (data.command === 'reset') return reset(select.value, select.value==='10' || mode.checked);
     if(data.command==='fit') {
       fit=true;
-      viewport.scrollTo(0,0);
+      viewport.scrollTo(cameraOrigin,cameraOrigin);
       void render();
       return;
     }
@@ -1311,18 +1387,25 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.addEventListener('keydown', event => {
     if (event.key==='ArrowDown' && event.target.matches(portSelector) && !menu.hidden) { event.preventDefault(); menu.querySelector('button')?.focus(); }
     if(event.target.matches('input,select,textarea,[contenteditable=true]')) return;
-    const handle=event.target.closest('[data-resize]');
-    const step={ArrowLeft:-12,ArrowRight:12,ArrowUp:-12,ArrowDown:12}[event.key];
-    if(handle&&step) {
-      const {resize:direction,for:id}=handle.dataset;
-      const side=[...direction].find(key=>event.key==='ArrowLeft'||event.key==='ArrowRight'?'we'.includes(key):'ns'.includes(key));
-      if(!side) return;
+    const movement=event.target.closest('[data-resize],[data-port-label],[data-crossing-key]');
+    const step={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[event.key];
+    if(movement&&step) {
+      const {resize:side,for:box,portLabel,crossingKey,room}=movement.dataset;
       event.preventDefault();
-      const places=positionSnapshot();
-      const previous=places[id], resize={...previous.resize};
-      resize[side]=(['n','w'].includes(side)?Math.min:Math.max)(0,(resize[side]??0)+step);
-      places[id]={...previous,resize};
-      if(!candidateOverlap(makePlan(state(),places),[id])) commit(state(),places,[id]);
+      if(crossingKey) {
+        const region=plan.scopes.get(room);
+        const saved=state().places[crossingKey]??boundaryPosition(region,{x:+movement.getAttribute('cx'),y:+movement.getAttribute('cy')});
+        const delta=saved.side==='n'||saved.side==='s'?step[0]/region.width:step[1]/region.height;
+        if(delta) commit(state(),{...positionSnapshot(),[crossingKey]:{...saved,t:Math.max(.025,Math.min(.975,saved.t+delta))}});
+        return;
+      }
+      const id=box??portLabel;
+      const resize=box?{side,minimum:plan.nodes.find(node=>node.id===box).minimum}:null;
+      const {places,preview}=spatialDraft(state(),positionSnapshot(),positionSnapshot(),[id],resize,...step);
+      if(!candidateOverlap(preview,plan,[id])) {
+        commit(state(),{...places,...preview.positions},box?[box]:[]);
+        if(portLabel) selectedLabel=portLabel;
+      } else notice('箱や式の境界で止まります。');
       return;
     }
     if(event.key===' ' && event.target.closest('.sd-viewport')) {
@@ -1332,7 +1415,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if(event.key==='Escape') {
       gestures.clear();
       const wasDragging=Boolean(drag?.active);
-      const restore=['node','assumption','resize'].includes(drag?.kind);
+      const restore=spatial.includes(drag?.kind);
       clearDrag();
       clearSelection();
       formulaOpen=false;
@@ -1399,6 +1482,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     history=[saved];
     select.value=saved.board.task;
     mode.checked=saved.board.classical;
+    resetCamera();
+    notice('');
     await render();
   } else await reset('intro',false);
   resize.observe(viewport);
