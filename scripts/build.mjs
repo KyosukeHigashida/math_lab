@@ -59,7 +59,8 @@ function loadWork({ name: id }, selected) {
   };
 }
 
-function page({ title, description, prefix = "", extraHead = "", content, exhibition = theme }) {
+function page({ title, description, prefix = "", extraHead = "", content, exhibition = theme,
+  catalogHref = `${prefix || "./"}#works`, catalogLabel = "作品一覧" }) {
   return `<!doctype html>
 <html lang="ja" data-theme="${exhibition}">
 <head>
@@ -75,12 +76,23 @@ function page({ title, description, prefix = "", extraHead = "", content, exhibi
 <body>
   <header class="site-header wrap">
     <a class="wordmark" href="${prefix || "./"}"><span aria-hidden="true"></span>math_lab</a>
-    <a href="${prefix || "./"}#works">作品一覧</a>
+    <a data-catalog-link href="${catalogHref}">${catalogLabel}</a>
   </header>
   ${content}
 </body>
 </html>
 `;
+}
+
+function workGallery(work, prefix) {
+  const id = work.exhibition?.id;
+  return id
+    ? { href: `${prefix}exhibitions/${id}/`, title: exhibitions.get(id).title, label: "展示作品一覧" }
+    : { href: `${prefix}#works`, title: "ギャラリー", label: "作品一覧" };
+}
+
+function backLink(href, title) {
+  return `<a class="back" href="${href}">← ${escape(title)}に戻る</a>`;
 }
 
 function card(work, prefix = "", grouped = false) {
@@ -122,6 +134,7 @@ function exhibitionPage(group) {
   return page({
     title: `${group.title} | math_lab`, description: group.description, prefix: "../../",
     content: `<main class="wrap gallery exhibition-page">
+      ${backLink("../../#works", "ギャラリー")}
       <section class="intro"><h1>${escape(group.title)}</h1><p>${escape(group.description)}</p></section>
       <section id="works" aria-label="展示作品"><ol class="work-grid">${group.members.map(work => card(work, "../../")).join("\n")}</ol></section>
     </main>`,
@@ -223,13 +236,15 @@ function mountWork(relative) {
 
 function artComparison(work) {
   const art = work.artDirection;
+  const gallery = workGallery(work, "../../../");
   const options = art.artworks.map(item =>
     `<option value="${item.id}" data-concept="${item.concept ?? art.concept}"${item.id === art.adopted ? " selected" : ""}>${escape(item.title)}</option>`);
   return page({
     title: `${work.title} · 表現比較 | math_lab`, description: work.description, prefix: "../../../",
+    catalogHref: gallery.href, catalogLabel: gallery.label,
     extraHead: workHead("../", "../../../") + '<script src="../../../assets/art-compare.js" defer></script>',
     content: `<main class="wrap ind">
-      <a class="back" href="../">← ${escape(work.title)}に戻る</a>
+      ${backLink("../", work.title)}
       <h1 class="compare-title">表現比較</h1>
       <section class="art-comparison" data-art-comparison="${art.adopted}" aria-label="アートワークの比較">
         <fieldset disabled>
@@ -257,11 +272,13 @@ function artComparison(work) {
 }
 
 function individual(work, works) {
+  const gallery = workGallery(work, "../../");
   return page({
     title: `${work.title} | math_lab`, description: work.description, prefix: "../../",
+    catalogHref: gallery.href, catalogLabel: gallery.label,
     extraHead: workHead("./", "../../"),
     content: `<main class="wrap ind">
-      <a class="back" href="../../#works">← ギャラリーに戻る</a>
+      ${backLink(gallery.href, gallery.title)}
       <div class="work-heading"><p class="field">${escape(work.field)}</p>
       <h1>${escape(work.title)}</h1>
       <p class="work-introduction">${escape(work.introduction)}</p></div>
