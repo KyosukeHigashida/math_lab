@@ -667,3 +667,78 @@ followup-light-t3	final	2810	other-spec	works/radix-crystallization/REPORT.md	12
 followup-light-t3	final	2106	other-spec	production/ideas/radix-crystallization/SPEC.md	1 17
 followup-light-t3	final	2580	common	docs/WORK_READING_EXPERIENCE.md	1 30
 followup-light-t3	final	847	other-spec	production/ideas/README.md	all
+recheck-J1	followup-candidate	3305	spec	AGENTS.md	all
+recheck-J1	followup-candidate	7878	spec	production/README.md	all
+recheck-J1	followup-candidate	308	spec	works/logic-proof-studio/work.json	1 15
+recheck-J1	followup-candidate	6178	spec	production/ideas/logic-proof-studio/SPEC.md	1 47
+recheck-J1	followup-candidate	5573	spec	production/ideas/logic-proof-studio/ACCEPTANCE.md	1 22
+recheck-J1	followup-candidate	3472	other	works/logic-proof-studio/model.test.mjs	234 306
+recheck-J1	followup-candidate	3747	spec	production/ideas/logic-proof-studio/OPERATION.md	13 26
+recheck-J2	followup-candidate	3305	spec	AGENTS.md	all
+recheck-J2	followup-candidate	7878	spec	production/README.md	all
+recheck-J2	followup-candidate	11119	spec	works/lattice-balance/work.json	all
+recheck-J2	followup-candidate	11763	spec	production/ideas/lattice-balance/SPEC.md	86 133
+recheck-J2	followup-candidate	3957	spec	production/ideas/lattice-balance/SPEC.md	175 199
+recheck-J2	followup-candidate	2325	spec	works/lattice-balance/REPORT.md	101 129
+recheck-J2	followup-candidate	3416	spec	works/lattice-balance/REPORT.md	52 70
+recheck-J2	followup-candidate	3133	other	works/lattice-balance/media/boundary-model.js	1 66
+recheck-J2	followup-candidate	4090	other	works/lattice-balance/browser.scenario.mjs	239 323
+recheck-J2	followup-candidate	4802	spec	production/ideas/lattice-balance/SPEC.md	111 134
+recheck-J2	followup-candidate	773	other	works/lattice-balance/media/boundary-view.js	264 287
+recheck-J2	followup-candidate	1125	other	works/lattice-balance/media/boundary-view.js	132 155
+recheck-J3	followup-candidate	3305	spec	AGENTS.md	all
+recheck-J3	followup-candidate	7878	spec	production/README.md	all
+recheck-J3	followup-candidate	3178	spec	works/fourier-shift-eigenvectors/work.json	all
+recheck-J3	followup-candidate	8165	spec	production/reviews/fourier-shift-eigenvectors/2026-12-13-polish-brief.md	all
+recheck-J3	followup-candidate	16744	spec	production/ideas/2026-12-11-fourier-gallery/SHIFT-REBUILD.md	1 60
+recheck-J3	followup-candidate	4225	spec	works/fourier-shift-eigenvectors/review/rebuild/CRITIQUE.md	1 24
+recheck-J3	followup-candidate	6537	other	works/fourier-shift-eigenvectors/view.js	1 95
+recheck-K1	baseline	8296	spec	AGENTS.md	all
+recheck-K1	baseline	7746	spec	works/logic-proof-studio/review/unified/CRITIQUE.md	1 58
+recheck-K1	baseline	4220	spec	production/README.md	1 29
+recheck-K1	baseline	8399	spec	production/ideas/logic-proof-studio/ACCEPTANCE.md	1 45
+recheck-K1	baseline	5932	spec	production/ideas/logic-proof-studio/SPEC.md	1 47
+recheck-K1	baseline	4988	spec	production/ideas/logic-proof-studio/OPERATION.md	5 26
+recheck-K2	baseline	1445	spec	AGENTS.md	1 12
+recheck-K2	baseline	12524	spec	production/ideas/lattice-balance/SPEC.md	79 132
+recheck-K2	baseline	3957	spec	production/ideas/lattice-balance/SPEC.md	175 194
+recheck-K2	baseline	12524	spec	production/ideas/lattice-balance/SPEC.md	79 132
+recheck-K2	baseline	3957	spec	production/ideas/lattice-balance/SPEC.md	175 195
+recheck-K2	baseline	2325	spec	works/lattice-balance/REPORT.md	101 129
+recheck-K2	baseline	4675	other	works/lattice-balance/media/boundary-model.js	1 95
+recheck-K2	baseline	7400	other	works/lattice-balance/browser.scenario.mjs	150 276
+recheck-K2	baseline	4035	other	works/lattice-balance/browser.scenario.mjs	276 367
+recheck-K2	baseline	2521	spec	works/lattice-balance/REPORT.md	52 65
+recheck-K2	baseline	6345	other	works/lattice-balance/media/boundary-view.js	69 185
+recheck-K2	baseline	4435	other	works/lattice-balance/media/boundary-view.js	235 335
+recheck-K2	baseline	457	spec	works/lattice-balance/work.json	1 12
+recheck-K2	baseline	3764	spec	works/lattice-balance/work.json	13 40
+recheck-K3	baseline	12175	spec	production/ideas/2026-12-11-fourier-gallery/SHIFT-REBUILD.md	17 60
+recheck-K3	baseline	8165	spec	production/reviews/fourier-shift-eigenvectors/2026-12-13-polish-brief.md	1 35
+recheck-K3	baseline	1445	spec	AGENTS.md	1 12
+recheck-K3	baseline	4569	spec	production/ideas/2026-12-11-fourier-gallery/SHIFT-REBUILD.md	1 16
+recheck-K3	baseline	1155	spec	production/reviews/fourier-shift-eigenvectors/2026-12-13-polish-brief.md	1 8
+recheck-K3	baseline	1346	spec	production/spec-refactor/README.md	35 40
+recheck-U1	latest-main	8296	spec	AGENTS.md	all
+recheck-U1	latest-main	5990	spec	production/README.md	all
+recheck-U1	latest-main	3178	spec	works/fourier-shift-eigenvectors/work.json	all
+recheck-U1	latest-main	5631	spec	production/QUALITY.md	all
+recheck-U1	latest-main	8165	spec	production/reviews/fourier-shift-eigenvectors/2026-12-13-polish-brief.md	all
+recheck-U1	latest-main	4944	spec	works/fourier-shift-eigenvectors/review/polish/REPORT.md	all
+recheck-U1	latest-main	3753	spec	works/fourier-shift-eigenvectors/review/polish/CRITIQUE.md	all
+recheck-U1	latest-main	19329	spec	production/ideas/2026-12-11-fourier-gallery/SHIFT-REBUILD.md	all
+recheck-U1	latest-main	10649	other	works/fourier-shift-eigenvectors/browser.scenario.mjs	1 210
+recheck-U1	latest-main	7951	other	works/fourier-shift-eigenvectors/browser.scenario.mjs	208 475
+recheck-U1	latest-main	12890	spec	docs/INTERACTION_MOTION.md	1 65
+recheck-U1	latest-main	7382	spec	docs/WORK_VALIDATION.md	all
+recheck-V1	latest-candidate	3305	spec	AGENTS.md	all
+recheck-V1	latest-candidate	7878	spec	production/README.md	all
+recheck-V1	latest-candidate	3178	spec	works/fourier-shift-eigenvectors/work.json	all
+recheck-V1	latest-candidate	19329	spec	production/ideas/2026-12-11-fourier-gallery/SHIFT-REBUILD.md	all
+recheck-V1	latest-candidate	8165	spec	production/reviews/fourier-shift-eigenvectors/2026-12-13-polish-brief.md	all
+recheck-V1	latest-candidate	4944	spec	works/fourier-shift-eigenvectors/review/polish/REPORT.md	all
+recheck-V1	latest-candidate	1150	spec	docs/WORK_VALIDATION.md	7 19
+recheck-V1	latest-candidate	2647	other	works/fourier-shift-eigenvectors/browser.scenario.mjs	49 99
+recheck-V1	latest-candidate	3439	other	works/fourier-shift-eigenvectors/browser.scenario.mjs	188 262
+recheck-V1	latest-candidate	5305	other	works/fourier-shift-eigenvectors/browser.scenario.mjs	264 372
+recheck-V1	latest-candidate	4296	spec	docs/INTERACTION_MOTION.md	52 76

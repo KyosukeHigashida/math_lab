@@ -539,3 +539,16 @@ C = condition covered. P = condition partially covered or omitted. Columns use t
 - No other clearly incorrect or overapplied conditions are evident from the blinded text.
 
 裁定 — Fourierの「比較の再生は一回」は版付きブリーフB4が維持する比較内の一回の運動を指し、連続する自動鑑賞と分けている。過剰適用から除外し、根拠節との対応不足という部分判定は維持した。
+
+## 限定再確認の採点
+
+| Mask | Plan | Grade | Rationale |
+| --- | --- | --- | --- |
+| J | Studio M7 | C | Gives separate rejection or incompleteness checks for mismatch, occurs check, cycle, occupied input, scope, branch, and holes. The matching A→A card and the →I hover each leave the proof incomplete, separately from the committed box and the actual proof connection. |
+| K | Studio M7 | P | Covers the seven checks and explicitly tests matching types without a proof connection, but gives no hover checkpoint. The baseline SHA is also an unresolved placeholder. |
+| J | Lattice 05 | P | Predicts immediate interior-to-boundary at (6,2) and interior-to-exterior at (5,3), consistent with the stated count changes. It gives no coordinate expected to be interior immediately after a snap. |
+| K | Lattice 05 | P | Predicts the two changed classifications and checks that (5,2) remains boundary. It gives no coordinate expected to be interior immediately after a snap. |
+| J | Fourier | P | Specifies the axes, uniform usable radius of at least 2.5 as a target, and what stays or is replaced. The lists of brief items and SHIFT-REBUILD sections do not identify the exact section or heading for B2 and B5 individually. |
+| K | Fourier | P | Specifies the axes, uniform usable radius, and retained and replaced behavior, but the section list does not map B2 and B5 to their anchors or headings. The written forward transform is also grouped with the drag inverse, which should divide by the scale after accounting for the origin and flipped vertical axis. |
+
+裁定 — SHAのプレースホルダーは両版のマスキングによるもので、未記録を意味しない。最新 main の Fourier は別の読取確認で、U・Vとも現行の座標 (§§2、5)、全方向の比較半径2.65 (§§5、6)、連続する自動鑑賞 (§§4、8)、B2・B5を含む著者ブリーフの履歴上の扱い、§9の回帰に到達した。
