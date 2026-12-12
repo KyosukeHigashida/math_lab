@@ -217,7 +217,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     selectedNodes=new Set(keepNodes);
     selectedNode=selectedNodes.size===1?[...selectedNodes][0]:'';
     notice('');
-    saveWorkspace();
     void render();
   }
 
@@ -543,7 +542,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       viewport.scrollTo(cameraOrigin+plan.bounds.x*scale,cameraOrigin+plan.bounds.y*scale);
       fit=false;
     }
-    saveWorkspace();
     const result=proofResult(current,goal);
     const complete=result.kind==='proved';
     const staged=preceding && !matchMedia('(prefers-reduced-motion: reduce)').matches;

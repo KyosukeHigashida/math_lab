@@ -247,11 +247,19 @@ function crossingsOf(flat,regions) {
   return result;
 }
 
+const routeCache=new WeakMap();
+const regionKey=regions=>regions.map(({x,y,width,height})=>[x,y,width,height].join(',')).join('|');
+
 function result(start,curves,regions,memory,crossings) {
+  const key=regionKey(regions);
+  const cached=!crossings&&routeCache.get(memory);
+  if(cached&&cached.key===key&&cached.route.curves===curves) return cached.route;
   const flat=flatten(curves);
-  return {d:svgPath(curves,start), curves,
+  const route={d:svgPath(curves,start), curves,
     crossings:crossings??crossingsOf(flat,regions),
     points:flat.length?flat.map(item=>item.p):[start], memory,settling:false};
+  if(!crossings) routeCache.set(memory,{key,route});
+  return route;
 }
 
 const rotate=(p,a)=>({x:p.x*Math.cos(a)-p.y*Math.sin(a),y:p.x*Math.sin(a)+p.y*Math.cos(a)});
@@ -490,9 +498,14 @@ function directedLegs(a,b,ta,tb,alternatives=false) {
   return choices;
 }
 
+const manualCache=new WeakMap();
+
 export function routedWire(start,end,regions,manual,obstacles,options) {
   const auto=wireRoute(start,end,regions,obstacles,options);
   if(!manual.some(Boolean)) return auto;
+  const key=regionKey(regions)+'/'+manual.map(p=>p?p.side+':'+p.t:'-').join(',');
+  const cached=manualCache.get(auto.memory);
+  if(cached?.key===key) return cached.route;
   const crossings=regions.map((region,i)=>{
     const position=manual[i]??boundaryPosition(region,auto.crossings.find(c=>c.index===i)??start);
     return {...boundaryPoint(region,position),side:position.side,index:i};
@@ -516,5 +529,7 @@ export function routedWire(start,end,regions,manual,obstacles,options) {
     }
     curves=candidates[0]??[];
   }
-  return result(start,curves,regions,auto.memory,curves.length?crossings:[]);
+  const route=result(start,curves,regions,auto.memory,curves.length?crossings:[]);
+  manualCache.set(auto.memory,{key,route});
+  return route;
 }

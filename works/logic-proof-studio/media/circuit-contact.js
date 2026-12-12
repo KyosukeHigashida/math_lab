@@ -112,13 +112,14 @@ function separation(source, target, axis, sign, gap=0) {
 }
 
 function propagate(state,natural,before,proposal,axis,sign,protectedIds) {
+  let pairs=collisions(contactShapes(state,proposal));
+  if(!pairs.length) return proposal;
   const baseline=contactShapes(state,before).byId;
   let current=proposal;
   const front=box=>sign>0?far(box,axis):-box[axis];
   const advanced=item=>front(item.box)-front(baseline.get(item.id).box)>epsilon;
   const limit=Math.min(224,baseline.size*4+8);
   for(let i=0;i<limit;i++) {
-    const pairs=collisions(contactShapes(state,current));
     if(!pairs.length) return current;
     let resolved=false;
     for(const {a,b,ordered} of pairs) {
@@ -137,6 +138,7 @@ function propagate(state,natural,before,proposal,axis,sign,protectedIds) {
         const places={...current.positions};
         if(!push(state,places,target,axis,separation(source,target,axis,sign,ordered?branchGap:0),protectedIds)) continue;
         current=placeScene(state,natural,places);
+        pairs=collisions(contactShapes(state,current));
         resolved=true;
         break;
       }
@@ -187,6 +189,7 @@ export function sweepScene(state,natural,initial,movers,dx,dy,resize) {
 // Branch order is a structural constraint, independently of collision depth.
 export function resolveScene(state,natural,initial) {
   const start=contactShapes(state,initial);
+  if(!collisions(start).length) return {scene:initial,moved:[]};
   const rank=new Map();
   const body=item=>item.point&&item.owner?item.owner:item.id;
   for(const group of start.groups.values()) {

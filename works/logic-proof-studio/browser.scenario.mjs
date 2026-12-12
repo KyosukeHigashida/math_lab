@@ -20,7 +20,11 @@ export async function dragWire(page, work, from, to, { offset = 0, onSnap, onLif
 export default async function ({page,work,assert,perform,width}) {
   const board=work.locator('.sd-board');
   const click=id=>work.locator(terminal(id)).click();
-  const choose=value=>perform(()=>work.locator('select').selectOption(value));
+  const started=Date.now();
+  const choose=value=>{
+    if(['4','6','free'].includes(value)) console.log(`logic-proof-studio ${width}px before ${value}: ${Date.now()-started}ms`);
+    return perform(()=>work.locator('select').selectOption(value));
+  };
   const rule=(name,index='')=>perform(()=>work.locator('[data-add="'+name+'"][data-index="'+index+'"]').click());
   const extend=async(id,name,index='')=>{await click(id);await rule(name,index);};
   const link=async(a,b)=>{await click(a);await perform(()=>work.locator(terminal(b)).press('Enter'));};
