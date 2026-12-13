@@ -5,6 +5,7 @@
   "engines": { "node": ">=22" },
   "scripts": {
     "build": "node scripts/build.mjs",
+    "atelier": "node scripts/build.mjs --atelier && python3 -m http.server 4174 --bind 127.0.0.1 --directory .atelier/dist",
     "test": "node --test",
     "test:browser": "node tests/browser.mjs",
     "check:work": "node scripts/check-work.mjs"

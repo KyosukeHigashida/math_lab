@@ -7,7 +7,7 @@ import { groupExhibitions } from "./exhibitions.mjs";
 const works = readdirSync("works", { withFileTypes: true })
   .filter(entry => entry.isDirectory()).map(entry => entry.name).sort();
 
-for (const gallery of ["index.html", "exhibition-compare.html"]) {
+for (const gallery of ["archive.html", "exhibition-compare.html"]) {
   const html = readFileSync(join("dist", gallery), "utf8");
   const cards = [...html.matchAll(/class="work-card" href="works\/([^/"]+)\/"/g)]
     .map(([, id]) => id).sort();
@@ -27,12 +27,12 @@ for (const group of groups) {
   const html = readFileSync(route, "utf8");
   const actual = [...html.matchAll(/class="work-card" href="\.\.\/\.\.\/works\/([^/"]+)\/"/g)].map(([, id]) => id);
   assert.deepEqual(actual, group.members.map(work => work.id), `Exhibition membership and order: ${group.id}`);
-  checkNavigation(html, route, "../../#works");
+  checkNavigation(html, route, "../../archive.html#works");
 }
 for (const { id, exhibition, artDirection } of metadata) {
   const route = join("dist", "works", id, "index.html");
   const html = readFileSync(route, "utf8");
-  const parent = exhibition ? `exhibitions/${exhibition.id}/` : "#works";
+  const parent = exhibition ? `exhibitions/${exhibition.id}/` : "archive.html#works";
   if (exhibition) assert(existsSync(join("dist", parent, "index.html")), `Missing exhibition: ${id} → ${parent}`);
   checkNavigation(html, route, `../../${parent}`);
   if (artDirection?.artworks) {
@@ -46,3 +46,13 @@ for (const { id, exhibition, artDirection } of metadata) {
   }
 }
 console.log(`PASS catalog: ${works.length} works, ${groups.length} exhibitions, and their navigation and related links`);
+
+const entrance = readFileSync("dist/index.html", "utf8");
+assert(entrance.includes('src="kyokusui.html"'));
+for (const route of ["permanent.html", "archive.html"]) assert(entrance.includes('href="' + route + '"'));
+assert(readFileSync("dist/kyokusui.html").equals(readFileSync("entrance/kyokusui.html")));
+assert(!existsSync("dist/atelier") && !existsSync("dist/.atelier"));
+const selection = readFileSync("dist/permanent.html", "utf8");
+const ids = [...selection.matchAll(/href="works\/([^/"]+)\/\?from=permanent"/g)].map(match => match[1]);
+assert(ids.length > 0 && ids.length === new Set(ids).size);
+for (const id of ids) assert(works.includes(id));
