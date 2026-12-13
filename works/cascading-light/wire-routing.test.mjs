@@ -34,10 +34,19 @@ test("the moving point and its cropped quadratic tail meet at the same coordinat
 });
 
 test("incident wires meet without an artificial gap and historical straight wires are unchanged", () => {
-  const [a, b] = filamentRoutes([[0, 1], [0, 2]], [[0, 0], [100, 20], [70, 5]], () => false);
+  const [a, b] = filamentRoutes([[0, 1], [0, 2]], [[0, 0], [100, 20], [45, 70]], () => false);
   assert.deepEqual(wirePoint(a, 0).point, wirePoint(b, 0).point);
   assert.equal(a[0].gaps.length + b[0].gaps.length, 0);
   const [straight] = wireRoutes([[0, 1]], [[1, 1], [4, 5]]);
   assert.equal(wirePath(straight), "M1 1L4 5");
   assert.equal(routeLength(straight), 5);
+});
+
+test("passing behind an unrelated node does not add a visible attachment", () => {
+  const [route] = filamentRoutes([[0, 1]], [[0, 0], [100, 0], [50, -23]], () => true);
+  const length = routeLength(route);
+  assert.equal(wirePoint(route, length / 2).visible, false);
+  assert.equal(wirePoint(route, 0).visible, true);
+  assert.equal(wirePoint(route, length).visible, true);
+  assert.match(wirePath(route), /^M[^M]+M[^M]+$/);
 });

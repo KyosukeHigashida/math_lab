@@ -55,6 +55,28 @@ function crossingDistances(under, over) {
   return crossings;
 }
 
+// A filament passing behind an unrelated diamond must read as a near pass.
+function markNodeClearance(segment, points, a, b) {
+  const radius = 10;
+  const samples = segment.curve.samples;
+  for (let i = 1; i < samples.length; i++) {
+    const begin = samples[i - 1];
+    const end = samples[i];
+    const [dx, dy] = difference(end.point, begin.point);
+    const length = end.distance - begin.distance;
+    for (const [id, point] of points.entries()) {
+      if (id === a || id === b) continue;
+      const [x, y] = difference(point, begin.point);
+      const normal = (dx * y - dy * x) / length;
+      if (Math.abs(normal) >= radius) continue;
+      const center = (x * dx + y * dy) / length;
+      const half = Math.sqrt(radius * radius - normal * normal);
+      const low = Math.max(0, center - half), high = Math.min(length, center + half);
+      if (low < high) segment.gaps.push([begin.distance + low, begin.distance + high]);
+    }
+  }
+}
+
 export function filamentRoutes(edges, points, isBridge) {
   const ranked = edges.map(([a, b], index) => {
     const bridge = isBridge(a, b);
@@ -65,6 +87,7 @@ export function filamentRoutes(edges, points, isBridge) {
   }).filter(({ segment }) => segment).sort((a, b) => Number(a.bridge) - Number(b.bridge) || a.index - b.index);
   for (let i = 0; i < ranked.length; i++) {
     const { a, b, segment } = ranked[i];
+    markNodeClearance(segment, points, a, b);
     for (let j = i + 1; j < ranked.length; j++) {
       const above = ranked[j];
       if (a === above.a || a === above.b || b === above.a || b === above.b) continue;
@@ -76,7 +99,13 @@ export function filamentRoutes(edges, points, isBridge) {
         segment.gaps.push([distance - 3.7, distance + 3.7]);
       }
     }
-    segment.gaps.sort(([a], [b]) => a - b);
+    const ordered = segment.gaps.sort(([a], [b]) => a - b);
+    segment.gaps = [];
+    for (const [start, end] of ordered) {
+      const previous = segment.gaps.at(-1);
+      if (previous && start <= previous[1] + EPSILON) previous[1] = Math.max(previous[1], end);
+      else segment.gaps.push([start, end]);
+    }
   }
   const routes = edges.map(() => []);
   for (const { segment, index } of ranked) routes[index] = [segment];
