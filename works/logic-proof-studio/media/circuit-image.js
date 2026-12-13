@@ -1,6 +1,7 @@
 const svgNS='http://www.w3.org/2000/svg';
 
 export function diagramImage(board,geometry,scale) {
+  const {view,art}=board.closest('.sd-editor').dataset;
   const result=document.createElementNS(svgNS,'svg');
   const {x,y}=geometry.bounds;
   result.setAttribute('viewBox',`${x} ${y} ${geometry.width} ${geometry.height}`);
@@ -8,7 +9,7 @@ export function diagramImage(board,geometry,scale) {
   result.setAttribute('height',geometry.height);
   const styles=document.createElementNS(svgNS,'style');
   styles.textContent=`
-    svg {color:#263d37} path {fill:none;stroke:#456b60;stroke-width:1.5}
+    svg {color:#263d37} svg > path:not(.sd-art > path) {fill:none;stroke:#456b60;stroke-width:1.5}
     .sd-wire[data-verified="false"],.sd-gate,.sd-region {stroke-dasharray:4 4}
     .sd-wire[data-route="true"] {stroke:#216a53;stroke-width:2}
     .sd-enclosure {fill:#ecf1e9;stroke:#78978b}.sd-region {fill:none;stroke:#91a59b}
@@ -19,6 +20,10 @@ export function diagramImage(board,geometry,scale) {
     .sd-math-image path {fill:currentColor;stroke:none}
     text {font:10px sans-serif;fill:#426e60}
   `;
+  if(art==='orbit') styles.textContent+=`
+    svg {color:#bbf1d5} .sd-wire,.sd-wire[data-route=true],.sd-stem,.sd-enclosure,.sd-region,.sd-gate,.sd-port-shape,.sd-symbol {stroke:#bbf1d5}
+    .sd-symbol,.sd-enclosure,.sd-port-shape {fill:#072e2a}
+    .sd-port-shape[data-proven=true],.sd-branch {fill:#bbf1d5}`;
   result.append(styles);
   const base=board.getBoundingClientRect();
   const background=document.createElementNS(svgNS,'rect');
@@ -26,10 +31,10 @@ export function diagramImage(board,geometry,scale) {
   background.setAttribute('y',y);
   background.setAttribute('width',geometry.width);
   background.setAttribute('height',geometry.height);
-  background.setAttribute('fill','#f5f4ee');
+  background.setAttribute('fill',art==='orbit'?'#072e2a':'#f5f4ee');
   result.append(background);
   for(const element of board.querySelector('.sd-ink').children) {
-    if(element.hasAttribute('data-route-trail')) continue;
+    if(element.matches('[data-route-trail],[data-playback]')) continue;
     const copy=element.cloneNode(true);
     for(const grip of copy.querySelectorAll('.sd-crossing-grip')) grip.remove();
     for(const name of ['data-source','data-edge','data-wire','tabindex','role','aria-label','data-move-box','data-inspect','data-new','data-discard']) copy.removeAttribute(name);
@@ -46,7 +51,7 @@ export function diagramImage(board,geometry,scale) {
     result.append(vector);
     return vector;
   }
-  for(const node of board.querySelectorAll('.sd-node:not(.sd-box-handle)')) shape('rect',area(node),'sd-symbol');
+  if(view!=='puzzle') for(const node of board.querySelectorAll('.sd-node:not(.sd-box-handle)')) shape('rect',area(node),'sd-symbol');
   for(const marker of board.querySelectorAll('.sd-terminal i')) {
     const a=area(marker);
     const terminal=marker.parentElement;
@@ -62,7 +67,7 @@ export function diagramImage(board,geometry,scale) {
     const image=glyph.cloneNode(true);
     for(const [key,value] of Object.entries(area(glyph))) image.setAttribute(key,value);
     image.removeAttribute('style');
-    image.classList.add('sd-math-image');
+    if(!glyph.classList.contains('sd-art'))image.classList.add('sd-math-image');
     result.append(image);
   }
   for(const mark of board.querySelectorAll('.sd-type strong')) {

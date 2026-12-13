@@ -51,7 +51,7 @@
 }
 [data-example="logic-proof-studio"] .sd-board { position:relative; margin-inline:auto; touch-action:none; isolation:isolate; color:var(--sd-ink); }
 [data-example="logic-proof-studio"] .sd-ink { position:absolute; inset:0; pointer-events:none; overflow:visible; }
-[data-example="logic-proof-studio"] .sd-ink path { fill:none; stroke:#48665e; stroke-width:1.25; }
+[data-example="logic-proof-studio"] .sd-ink > path { fill:none; stroke:#48665e; stroke-width:1.25; }
 [data-example="logic-proof-studio"] .sd-ink .sd-stem { stroke:#78948b; stroke-width:1; }
 [data-example="logic-proof-studio"] .sd-ink .sd-stop { stroke:#84998d; }
 [data-example="logic-proof-studio"] .sd-ink .sd-source[data-imported="true"] { stroke-width:2; stroke-dasharray:2 2; }
@@ -301,3 +301,74 @@
 [data-example="logic-proof-studio"] .sd-terminal[data-owned-highlight="true"] i {outline:1px solid var(--sd-highlight);outline-offset:3px;}
 [data-example="logic-proof-studio"] .sd-ink .sd-crossing-grip {fill:transparent;stroke:none;pointer-events:all;cursor:grab;}
 [data-example="logic-proof-studio"] .sd-ink .sd-crossing-grip:focus-visible {stroke:var(--sd-highlight);stroke-dasharray:2 3;}
+
+/* Both notations use the same scene, including its label and pointer bounds. */
+.sd-editor .sd-switch {display:flex;align-items:center;gap:2px;}
+.sd-editor .sd-switch button {
+  padding:0 .42rem;min-height:40px;color:inherit;opacity:.62;background:transparent;
+  font:inherit;font-size:.87rem;cursor:pointer;border:0;border-bottom:2px solid transparent;
+}
+.sd-editor .sd-switch button[data-art] {font:21px serif;min-width:36px}
+.sd-editor .sd-switch button[aria-pressed=true] {opacity:1;border-color:currentColor}
+.sd-editor .sd-art {display:block;width:100%;height:100%;pointer-events:none;overflow:visible}
+.sd-editor .sd-type:has(.sd-art) {grid-template-columns:minmax(0,1fr) auto;grid-template-rows:100%}
+.sd-editor .sd-type .sd-art {max-height:32px}
+[data-example="logic-proof-studio"] .sd-editor[data-view=puzzle] {
+  --sd-path:#242320; --sd-line:#26231e; --sd-highlight:#b23814;
+}
+[data-example="logic-proof-studio"] .sd-editor[data-view=puzzle] .sd-node {
+  background:transparent;color:inherit;border:none
+}
+.sd-editor[data-view=puzzle] .sd-ink .sd-enclosure {fill:none;stroke:var(--sd-line)}
+.sd-editor[data-art=orbit] .sd-enclosure {rx:25px;ry:25px}
+.sd-editor[data-art=orbit] .sd-region {rx:18px;ry:18px}
+[data-example="logic-proof-studio"] .sd-editor[data-view=puzzle] .sd-menu button[data-add] {
+  grid-template-rows:44px 17px;color:inherit;font-size:11px;padding:2px 4px;
+  border-color:transparent;height:66px;min-width:68px;
+}
+.sd-menu .sd-art {width:64px}
+.sd-editor .sd-place-preview .sd-art {width:50px;height:32px}
+.sd-editor .sd-assumption[data-inspect=true] .sd-art {outline:1px dotted var(--sd-highlight)}
+:root:has(.sd-editor[data-art=orbit]) {
+  color-scheme:dark;--paper:#072e2a;--ink:#e0f4e7;--muted:#b0cec4;--line:#477269;--accent:#f5ed28;
+  --salon-paper:var(--paper);--salon-ink:var(--ink);--salon-muted:var(--muted);
+  --salon-line:var(--line);--salon-accent:var(--accent);
+}
+[data-example="logic-proof-studio"] .sd-editor[data-art=orbit] {
+  color:#e0f4e7;--sd-paper:#072e2a;--sd-line:#9ccbb8;--sd-surface:#143e38;
+  --sd-path:#bbf1d5;--sd-highlight:#f5ed28;--sd-light:#072e2a;--ps-ink:#e0f4e7;
+}
+[data-example="logic-proof-studio"] .sd-editor[data-art=orbit] :is(button,.sd-status,.sd-place-preview) {color:inherit}
+.sd-editor[data-art=orbit] .sd-terminal i {border-color:var(--sd-path)}
+.sd-editor[data-art=orbit] .sd-terminal[data-proven=true] i {background:var(--sd-path)}
+.sd-editor[data-art=orbit] .sd-ink .sd-branch {fill:var(--sd-path)}
+.sd-editor[data-art=orbit] .sd-ink .sd-stem {stroke:var(--sd-line)}
+.sd-editor[data-art=orbit] .sd-viewport {--sd-ink:#e0f4e7;--sd-light:#072e2a;--sd-focus:#f5ed28}
+.sd-editor[data-view=puzzle] .sd-board .sd-terminal i {width:11px;height:11px;border-color:var(--sd-path)}
+.sd-editor[data-view=puzzle] .sd-board .sd-terminal[data-proven=true] i {background:var(--sd-path)}
+.sd-editor[data-view=puzzle] .sd-board .sd-node .sd-art {stroke-width:2.2}
+.sd-editor[data-view=puzzle] .sd-board .sd-type .sd-art {stroke-width:2}
+.sd-editor[data-view=puzzle] .sd-board .sd-assumption strong {position:absolute;left:100%;color:inherit}
+.sd-editor[data-view=puzzle] .sd-board .sd-ink .sd-wire[data-route=true] {stroke-width:1.45}
+.sd-editor .sd-head [data-command=arrange] {font-size:13px;width:44px}
+[data-example="logic-proof-studio"] .sd-editor .sd-head select {width:11.5rem;font-size:14px}
+.sd-editor .sd-head [data-command=arrange] {padding:0;white-space:nowrap}
+.sd-editor[data-art=orbit] .sd-viewport .sd-camera button {background:var(--sd-paper)}
+.sd-editor[data-art=orbit] .sd-board .sd-type strong {color:var(--sd-path)}
+.sd-editor .sd-expressions .sd-art {width:32px;height:26px}
+.sd-editor .sd-expressions [data-form-source^="frame:"] .sd-art {width:48px;height:32px}
+.sd-editor .sd-switch button:focus-visible {outline-offset:-2px}
+.sd-editor .sd-type[data-implication=true] .sd-art {max-height:54px}
+.sd-editor .sd-refusal {
+  position:absolute;z-index:40;pointer-events:none;max-width:min(18rem,90%);width:max-content;
+  padding:2px 6px;border-radius:3px;background:var(--sd-paper);
+  color:inherit;opacity:.64;font-size:13px;line-height:1.5;font-weight:400;
+}
+.sd-editor .sd-terminal[data-rejected=target] i {
+  outline:1px solid color-mix(in srgb,currentColor 38%,transparent);outline-offset:4px;
+}
+@media (prefers-reduced-motion:no-preference){
+  .sd-editor .sd-refusal {animation:sd-hint 1.9s ease-in-out both}
+  @keyframes sd-hint {0%,100% {opacity:0} 10%,78% {opacity:.64}}
+}
+[data-example="logic-proof-studio"] .sd-editor[data-view=logic] .sd-type[data-implication=true] {font-size:17px}

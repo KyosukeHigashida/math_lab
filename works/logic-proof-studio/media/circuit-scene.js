@@ -1,4 +1,4 @@
-import { ground, goal, input } from './circuit.js';
+import { ground, goal, input, output } from './circuit.js';
 import { terminalLabel } from './circuit-layout.js';
 
 const padding = 14;
@@ -80,6 +80,16 @@ export function placeScene({board,available}, natural, places) {
       const saved=places[seed.id];
       const portIDs=byNode.get(seed.id)??[];
       let x=saved?.x??seed.x+dx, y=saved?.y??seed.y+dy;
+      // Anchor a newly introduced implication above its destination. Saved
+      // coordinates (including manually dragged terminals) take precedence.
+      if(!saved && seed.rule==='arrowI'){
+        const dest=Object.keys(board.edges).find(key=>board.edges[key]===output(seed.id));
+        const target=places[dest];
+        if(target){
+          x=target.x;
+          y=Math.max(seed.y+dy,target.y-72-(natural.coordinates.get(output(seed.id)).y-seed.y));
+        }
+      }
       if (!saved || saved.draft) {
         const footprint=portIDs.reduce((box,[key,p])=>union(box,portFootprint(key,p)),nodeBox(seed));
         const preferred={x,y};

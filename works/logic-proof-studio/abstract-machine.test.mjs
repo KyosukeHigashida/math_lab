@@ -1,0 +1,28 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {parse} from './model.js';
+import {artwork,provenance,captions} from './media/abstract-machine.js';
+import {rules} from './media/connection.js';
+
+test('both visual alphabets cover the rule catalog and separate all stock atoms',()=>{
+  assert.deepEqual(Object.keys(captions).sort(),Object.keys(rules).sort());
+  for(const orbit of [false,true]){
+    const art=artwork(orbit);
+    const images=Object.keys(rules).map(id=>art.rule(id));
+    assert.equal(new Set(images).size,11);
+    assert.doesNotMatch(images.join(''),/undefined|NaN/);
+    assert.equal(new Set([...'ABCDPQR⊤⊥'].map(x=>art.type(parse(x)))).size,9);
+    const sum=parse('A∨A');
+    const cases=[undefined,{side:0},{side:1}].map(tag=>art.type(sum,tag));
+    assert.equal(new Set(cases).size,3);
+    assert.equal((cases[0].match(/fill="none"/g)??[]).length,3);
+  }
+});
+test('projection recovers the injection through a pair without guessing the other input',()=>{
+  const blocks={x:{rule:'orR'},p:{rule:'andI'},y:{rule:'andL'}};
+  const available=new Map(Object.keys(blocks).map(node=>[node+'>',{node,direction:'out'}]));
+  const board={blocks,edges:{'p:0':'x>','y:0':'p>',goal:'y>'}};
+  assert.equal(provenance({board,available},'goal').side,1);
+  blocks.y.rule='andR';
+  assert.equal(provenance({board,available},'goal'),undefined);
+});
