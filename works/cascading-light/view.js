@@ -6,6 +6,7 @@ const H = 540;
 const svgNS = "http://www.w3.org/2000/svg";
 const timing = { transmission: 380, judgment: 220, ignition: 115, pause: 135 };
 const formerTransmission = 215;
+const bridgeDelay = 120;
 const refinedArt = new Set(["mineral-filaments", "mineral-circuit"]);
 const wireId = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
 const tracer = {
@@ -86,6 +87,8 @@ export async function mount(root) {
       <g class="cl-lines" aria-hidden="true"></g>
       <g class="cl-signals" aria-hidden="true"></g>
       <g class="cl-nodes"></g>
+      <g class="cl-bridge-readings" aria-hidden="true"></g>
+      <g class="cl-onsets"></g>
     </svg>
     <div class="cl-caption">
       <span><i class="cl-source-key" aria-hidden="true"></i>発端 <output class="cl-origin-count"></output></span>
@@ -104,7 +107,7 @@ export async function mount(root) {
           <button type="button" class="cl-edge" aria-pressed="false">導線を編集</button>
         </div>
       </div>
-      <p class="cl-help">菱形を押して発端を置く。導線の編集では二点を選ぶ。ドラッグは点の位置だけを変える。</p>
+      <p class="cl-help">図のA・Bを押すと六点を選べます。菱形を押すと一つずつ発端を編集でき、引くと位置が変わります。</p>
       <p class="cl-live" role="status"></p>
     </div>
   </div>`;
@@ -114,6 +117,8 @@ export async function mount(root) {
   const lineLayer = find(".cl-lines");
   const signalLayer = find(".cl-signals");
   const nodeLayer = find(".cl-nodes");
+  const bridgeReadings = find(".cl-bridge-readings");
+  const onsetLayer = find(".cl-onsets");
   const readout = find(".cl-read");
   const live = find(".cl-live");
   const thresholdInput = find("input");
@@ -124,7 +129,7 @@ export async function mount(root) {
   const bridgesButton = find(".cl-bridges");
   const editButton = find(".cl-edge");
   const controller = new AbortController();
-  const listen = (element, event, handler) => element.addEventListener(event, handler, { signal: controller.signal });
+  const listen = (element, event, handler, options) => element.addEventListener(event, handler, { ...options, signal: controller.signal });
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   let kind = initialGraph;
@@ -140,6 +145,7 @@ export async function mount(root) {
   let phase = "idle";
   let threshold = DEFAULT_THRESHOLD;
   let playing = false;
+  let intro = false;
   let editing = false;
   let edgeStart = null;
   let timer;
@@ -150,6 +156,54 @@ export async function mount(root) {
   let routes = new Map();
   let signals = [];
   let progress = 0;
+  let durationOfWave = timing.transmission;
+  let arrivalTime = timing.transmission;
+  const onsetTags = ["spread", "small"].map((key, i) => {
+    const group = svg("g", { class: "cl-onset", "data-onset": key, role: "button", tabindex: 0,
+      "aria-label": `発端 ${i ? "B" : "A"} を選ぶ` }, onsetLayer);
+    svg("rect", { class: "cl-onset-hit", x: -42, y: -36, width: 84, height: 72 }, group);
+    svg("rect", { class: "cl-onset-tag", x: -25, y: -18, width: 50, height: 36, rx: 5 }, group);
+    const title = svg("text", { "text-anchor": "middle", y: 7 }, group);
+    title.textContent = i ? "B" : "A";
+    return group;
+  });
+  const hasBridge = (a, b) => kind === initialGraph && Math.floor(a / 16) !== Math.floor(b / 16);
+  const isIncoming = (a, b) => active.has(a) !== active.has(b);
+
+  function drawOnsets() {
+    onsetLayer.toggleAttribute("hidden", kind !== initialGraph || editing);
+    onsetTags.forEach((tag, index) => {
+      const key = tag.dataset.onset;
+      const original = positions(initialGraph, art);
+      const cluster = original.slice(index ? 48 : 0, index ? 64 : 16);
+      const x = cluster.reduce((sum, [x]) => sum + x, 0) / 16;
+      const y = Math.max(23, Math.min(...cluster.map(([, y]) => y)) - 42);
+      tag.setAttribute("transform", `translate(${x},${y})`);
+      tag.setAttribute("aria-pressed", String(exampleSelect.value === key));
+      tag.classList.toggle("is-alternate", phase === "stable" && exampleSelect.value !== key);
+    });
+  }
+
+  function drawBridgeReadings() {
+    bridgeReadings.replaceChildren();
+    if (phase !== "judgment" && phase !== "stable") return;
+    const plan = projection ?? planStep(neighbors, active, threshold);
+    const receivers = new Set();
+    for (const [a, b] of edges) {
+      if (hasBridge(a, b) && isIncoming(a, b)) receivers.add(active.has(a) ? b : a);
+    }
+    for (const id of receivers) {
+      const { lit, degree } = plan.samples[id];
+      const [x, y] = points[id];
+      const label = svg("text", { class: "cl-bridge-fraction",
+        x: x + (x > W - 80 ? -13 : 13),
+        y: Math.max(19, y - 13), "data-receiver": id,
+        "data-passes": plan.newlyActive.includes(id),
+        "text-anchor": x > W - 80 ? "end" : "start" }, bridgeReadings);
+      label.textContent = `${lit}/${degree}`;
+    }
+  }
+
 
   const glyphs = points.map((_, id) => {
     const glyph = svg("g", { class: "cl-node", "data-node": id, role: "button", tabindex: -1 }, nodeLayer);
@@ -176,6 +230,8 @@ export async function mount(root) {
       return [wireId(a, b), { route, length: routeLength(route), path }];
     }));
     drawPulseFrame();
+    drawOnsets();
+    drawBridgeReadings();
   }
 
   function drawNetwork() {
@@ -183,7 +239,7 @@ export async function mount(root) {
     if (kind === initialGraph && legacyArt.has(art)) legacyChambers(chambers);
     lineLayer.replaceChildren();
     lines = edges.map(([a, b]) => {
-      const bridge = kind === initialGraph && Math.floor(a / 16) !== Math.floor(b / 16);
+      const bridge = hasBridge(a, b);
       return { a, b, line: svg("path", { class: bridge ? "cl-wire cl-bridge-wire" : "cl-wire" }, lineLayer) };
     });
     drawGeometry();
@@ -196,10 +252,13 @@ export async function mount(root) {
 
   function drawState() {
     const candidate = projection?.newlyActive ?? [];
+    const alternate = kind === initialGraph && phase === "stable" && !editing
+      ? examples.communities[exampleSelect.value === "spread" ? "small" : "spread"] : [];
     for (const [id, glyph] of glyphs.entries()) {
       const onset = origins.has(id);
       glyph.classList.toggle("is-source", onset);
       glyph.classList.toggle("is-active", active.has(id));
+      glyph.classList.toggle("is-alternate-onset", !onset && alternate.includes(id));
       glyph.classList.toggle("is-focused", focused === id);
       glyph.classList.toggle("is-edge-start", edgeStart === id);
       glyph.classList.toggle("is-candidate", phase === "judgment" && candidate.includes(id));
@@ -214,15 +273,16 @@ export async function mount(root) {
     root.dataset.round = round;
     root.dataset.active = active.size;
     root.dataset.origins = origins.size;
+    root.dataset.intro = intro;
+    drawOnsets();
+    drawBridgeReadings();
     showText(playButton, playing ? "停止" : "再生");
     playButton.setAttribute("aria-pressed", String(playing));
     stepButton.disabled = phase === "stable";
     showText(find(".cl-origin-count"), origins.size);
     showText(find(".cl-active-count"), active.size);
     showText(find(".cl-round"), round);
-    showText(find(".cl-phase"), {
-      idle: "待機", transmission: "伝達", judgment: "割合判定", ignition: "点灯", stable: "安定",
-    }[phase]);
+    showText(find(".cl-phase"), phase === "stable" ? "安定" : playing || phase !== "idle" ? "進行中" : "待機");
   }
 
   function inspect() {
@@ -242,6 +302,7 @@ export async function mount(root) {
     clearTimeout(timer);
     cancelAnimationFrame(animation);
     playing = false;
+    intro = false;
     projection = undefined;
     clearSignals();
   }
@@ -258,7 +319,7 @@ export async function mount(root) {
 
   function finish() {
     phase = "stable";
-    playing = false;
+    playing = intro = false;
     clearSignals();
     projection = undefined;
     drawState();
@@ -276,7 +337,8 @@ export async function mount(root) {
         continue;
       }
       const { route, length, path } = geometry;
-      const along = 0.12 + 0.76 * progress;
+      const t = hasBridge(a, b) ? progress : Math.min(1, progress * durationOfWave / arrivalTime);
+      const along = 0.10 + 0.90 * t;
       const direction = a < b ? 1 : -1;
       const position = length * (direction > 0 ? along : 1 - along);
       const { point, angle, visible } = wirePoint(route, position);
@@ -292,6 +354,7 @@ export async function mount(root) {
 
   function drawSignals(start, duration) {
     progress = 0;
+    durationOfWave = duration;
     const incoming = new Set(projection.newlyActive);
     for (const [a, b] of edges) {
       if (active.has(a) === active.has(b)) continue;
@@ -345,7 +408,9 @@ export async function mount(root) {
     }
     phase = "transmission";
     drawState();
-    const duration = refinedArt.has(art) ? timing.transmission : formerTransmission;
+    arrivalTime = refinedArt.has(art) ? timing.transmission : formerTransmission;
+    const crossing = edges.some(([a, b]) => hasBridge(a, b) && isIncoming(a, b));
+    const duration = arrivalTime + (crossing ? bridgeDelay : 0);
     drawSignals(performance.now(), duration);
     timer = setTimeout(() => {
       cancelAnimationFrame(animation);
@@ -419,7 +484,7 @@ export async function mount(root) {
     if (glyph && Number(glyph.dataset.node) !== focused) focusNode(Number(glyph.dataset.node));
   });
   listen(board, "pointerdown", event => {
-    if (event.button !== 0 || drag) return;
+    if (event.button !== 0 || drag || event.target.closest(".cl-onset")) return;
     const start = boardPoint(event);
     let id;
     if (legacyArt.has(art)) {
@@ -459,6 +524,7 @@ export async function mount(root) {
 
   const direction = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
   listen(board, "keydown", event => {
+    if (event.target.closest(".cl-onset")) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       choose(focused);
@@ -488,7 +554,25 @@ export async function mount(root) {
     focusNode(target, true);
   });
 
+  function pickOnset(tag) {
+    exampleSelect.value = tag.dataset.onset;
+    loadExample();
+  }
+
+  listen(onsetLayer, "click", event => {
+    const tag = event.target.closest(".cl-onset");
+    if (tag) pickOnset(tag);
+  });
+  listen(onsetLayer, "keydown", event => {
+    if (!["Enter", " "].includes(event.key)) return;
+    const tag = event.target.closest(".cl-onset");
+    if (!tag) return;
+    event.preventDefault();
+    pickOnset(tag);
+  });
+
   listen(playButton, "click", () => {
+    intro = false;
     if (phase === "stable") rewind();
     playing = !playing;
     if (!playing && phase === "idle") clearTimeout(timer);
@@ -552,14 +636,54 @@ export async function mount(root) {
   drawNetwork();
   drawState();
   inspect();
+  const firstView = new IntersectionObserver(([entry]) => {
+    if (entry.intersectionRatio < .18 || document.hidden) return;
+    firstView.disconnect();
+    if (reduced.matches || location.pathname.endsWith("/compare/")) return;
+    intro = playing = true;
+    step();
+  }, { threshold: .18 });
+  const handOver = event => {
+    if (event.type === "keydown" && event.key === "Tab") return;
+    firstView.disconnect();
+    if (!intro || playButton.contains(event.target)) return;
+    intro = playing = false;
+    if (phase === "transmission" || phase === "judgment") {
+      clearTimeout(timer);
+      cancelAnimationFrame(animation);
+      projection = undefined;
+      clearSignals();
+      phase = "idle";
+    } else if (phase === "idle") clearTimeout(timer);
+    drawState();
+  };
+  listen(root, "pointerdown", handOver, { capture: true });
+  listen(root, "keydown", handOver, { capture: true });
+  listen(root, "click", handOver, { capture: true });
+  listen(root, "input", handOver, { capture: true });
+  listen(root, "change", handOver, { capture: true });
+  function stopForVisibility() {
+    if (!playing) return;
+    intro = false;
+    playing = false;
+    if (phase !== "stable") {
+      cancel();
+      phase = "idle";
+    }
+    drawState();
+  }
+  listen(document, "visibilitychange", () => { if (document.hidden) stopForVisibility(); });
+  listen(reduced, "change", () => { if (reduced.matches && intro) stopForVisibility(); });
+  firstView.observe(board);
   root.dataset.ready = "true";
   return {
     destroy() {
       controller.abort();
       artwork.disconnect();
+      firstView.disconnect();
       cancel();
       root.replaceChildren();
-      for (const name of ["ready", "phase", "round", "active", "origins"]) delete root.dataset[name];
+      for (const name of ["ready", "phase", "round", "active", "origins", "intro"]) delete root.dataset[name];
     },
   };
 }

@@ -3,12 +3,15 @@ import { EMPTY, initialTown, SIZE } from "./model.js";
 
 export default async function ({ page, work, assert }) {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await work.waitFor();
   const state = name => work.getAttribute("data-" + name);
   const board = work.locator(".eb-map");
   const button = name => work.getByRole("button", { name, exact: true });
   const range = work.getByRole("slider", { name: /満足の閾値/ });
   const layout = work.getByRole("combobox", { name: /初期配置/ });
-  const waitFor = (attribute, value) => page.waitForSelector('[data-example="emerging-boundaries"][data-' + attribute + '="' + value + '"]');
+  const waitFor = (attribute, value) => page.waitForFunction(([attr, expected]) =>
+    document.querySelector('[data-example="emerging-boundaries"]').getAttribute('data-' + attr) === expected, [attribute, value]);
   const initial = initialTown().board;
 
   assert(await work.locator(".eb-streets").isHidden());
@@ -75,6 +78,10 @@ export default async function ({ page, work, assert }) {
   await button("一手").scrollIntoViewIfNeeded();
   const before = await geometry();
   await button("一手").click();
+  await waitFor("phase", "origin");
+  assert.match(await work.locator(".eb-judgment").textContent(), /×/);
+  await waitFor("phase", "destination");
+  assert.match(await work.locator(".eb-judgment").textContent(), /✓/);
   await waitFor("phase", "moving");
   await page.waitForFunction(() => document.querySelector(".eb-transit").getAttribute("d")?.length > 0);
   assert.equal(await state("moves"), "0");
@@ -99,6 +106,16 @@ export default async function ({ page, work, assert }) {
   assert.equal(await state("status"), "satisfied");
   assert.equal(await work.locator(".eb-same").textContent(), "85.0%");
   assert.equal(await work.locator(".eb-satisfaction").textContent(), "100.0%");
+  const field = work.locator(".eb-city-now .eb-slit-narrow");
+  const terminal = await field.getAttribute("d");
+  await button("初期を見る").click();
+  assert.equal(await state("comparing"), "true");
+  assert.notEqual(await work.locator(".eb-city-initial .eb-slit-narrow").getAttribute("d"), terminal);
+  assert.equal(await field.getAttribute("d"), terminal);
+  await button("現在を見る").press("Enter");
+  assert.equal(await state("comparing"), "false");
+  assert.equal(await state("moves"), "174");
+  assert.equal(await field.getAttribute("d"), terminal);
   await checkWorkBackground(work);
   const originalURL = page.url();
   await page.goto(new URL("./compare/", originalURL).href);
@@ -106,7 +123,7 @@ export default async function ({ page, work, assert }) {
   await button("一手").click();
   const observed = await work.locator(".eb-same").textContent();
   const selector = page.locator("[data-art-comparison] select");
-  const originalField = await work.locator(".eb-slit-narrow").getAttribute("d");
+  const originalField = await work.locator(".eb-city-now .eb-slit-narrow").getAttribute("d");
   const samples = await selector.evaluate(async select => {
     const root = document.querySelector('[data-example="emerging-boundaries"]');
     const mark = root.querySelector(".eb-slit-narrow");
@@ -139,6 +156,15 @@ export default async function ({ page, work, assert }) {
   await page.getByRole("button", { name: "公開版に戻す" }).click();
   assert(await work.locator(".eb-streets").isHidden());
   assert.equal(await state("moves"), "1");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto(originalURL);
-  await work.locator(".eb-map").waitFor();
+  await board.scrollIntoViewIfNeeded();
+  await waitFor("phase", "origin");
+  assert.equal(await state("intro"), "true");
+  await range.press("ArrowRight");
+  assert.equal(await button("再生・停止").getAttribute("aria-pressed"), "false");
+  assert.equal(await state("intro"), "false");
+  assert.equal(await state("moves"), "0");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await button("初期配置へ").click();
 }

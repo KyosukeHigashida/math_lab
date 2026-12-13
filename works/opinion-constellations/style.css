@@ -78,7 +78,10 @@
   outline-offset: 3px;
 }
 
-.oc-seed-hit { fill: transparent; touch-action: none; cursor: ns-resize; }
+
+.oc-plot { position: relative; }
+/* An HTML hit strip owns vertical gestures. The rest of the diagram can scroll. */
+.oc-seed-hit { position: absolute; touch-action: none; cursor: ns-resize; }
 .oc-paper { fill: var(--oc-paper); }
 .oc-grid { fill: none; stroke: var(--oc-grid); stroke-width: .48; }
 .oc-grid-major { stroke-width: .75; }
@@ -186,3 +189,11 @@
 [data-example="opinion-constellations"]:is([data-artwork="optical-fibers"], [data-artwork="common-ease"]) .oc-selected-end {
   stroke:none;
 }
+
+.oc-future {
+  fill: none;
+  stroke: var(--oc-ink);
+  stroke-width: var(--oc-trajectory-width);
+  opacity: .12;
+}
+.oc-tail { opacity: .75; }

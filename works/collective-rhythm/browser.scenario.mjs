@@ -3,6 +3,8 @@ import { initialState } from './model.js';
 
 export default async function ({ page, work, workURL, assert, width, browserName, checkBackground }) {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await work.waitFor();
   const q = name => work.locator(`[data-${name}]`);
   const plate = q('plate');
   const read = name => work.getAttribute(`data-${name}`);
@@ -111,6 +113,11 @@ export default async function ({ page, work, workURL, assert, width, browserName
   await q('step').click();
   assert.notEqual((await paths()).at(-1), coherent.at(-1), 'a coherent group continues to rotate');
   assert(Number(await read('order')) > 0.97);
+  await q('spread').fill("0.25");
+  const beforeRelease = await paths();
+  await q('coupling').press('Home');
+  assert.equal(await q('speed-spread').textContent(), '0.25');
+  assert.deepEqual(await paths(), beforeRelease, 'releasing coupling changes speed before angles');
   await q('reset').click();
   assert.deepEqual(await paths(), first);
   assert.equal(await read('ticks'), '0');
@@ -158,4 +165,22 @@ export default async function ({ page, work, workURL, assert, width, browserName
     assert(buttonsFit, 'playback controls retain their labels at intermediate widths');
     await page.setViewportSize(viewport);
   }
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto(workURL);
+  await plate.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.querySelector('.cr').dataset.coupling === '0.7');
+  assert.equal(await q('coupling').inputValue(), '0.7');
+  assert.equal(await read('intro'), 'true');
+  await plate.press('ArrowUp');
+  assert.equal(await read('intro'), 'false');
+  assert.equal(await read('playing'), 'true');
+  await q('coupling').press('End');
+  await plate.press('ArrowLeft');
+  const intervention = Number(await read('ticks'));
+  await page.waitForFunction(t => Number(document.querySelector('.cr').dataset.ticks) > t + 24, intervention);
+  assert.equal(await read('coupling'), '3');
+  await q('play').click();
+  assert.equal(await read('playing'), 'false');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await q('reset').click();
 }

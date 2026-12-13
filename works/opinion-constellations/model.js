@@ -1,5 +1,7 @@
 export const POPULATION = 60;
-export const DEFAULT_EPSILON = 0.15;
+export const DEFAULT_EPSILON = 0.30;
+export const REFERENCE_EPSILON = 0.15;
+export const LIMIT = 120;
 export const CONVERGENCE = 1e-6;
 
 export function initialOpinions(preset, seed = 40721) {
@@ -42,4 +44,15 @@ export function collectOpinions(opinions, tolerance = CONVERGENCE) {
     else groups.push({ min: value, members: [index] });
   }
   return groups.map(({ min, members }) => ({ value: min, count: members.length, members }));
+}
+
+export function opinionHistory(initial, epsilon) {
+  const history = [initial.slice()];
+  let settled = false;
+  for (let step = 0; step < LIMIT && !settled; step++) {
+    const update = updateOpinions(history.at(-1), epsilon);
+    history.push(update.next);
+    settled = update.settled;
+  }
+  return { history, settled };
 }

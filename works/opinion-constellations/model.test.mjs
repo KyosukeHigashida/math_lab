@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  collectOpinions, CONVERGENCE, initialOpinions, neighborhood, POPULATION, updateOpinions,
+  collectOpinions, CONVERGENCE, initialOpinions, neighborhood, opinionHistory, POPULATION, updateOpinions,
 } from "./model.js";
 
 test("fixed initial conditions and all updates keep opinions in range and sorted", () => {
@@ -38,4 +38,21 @@ test("references include the boundary and use the old snapshot for every person"
 test("grouping counts close opinions without chaining past the tolerance", () => {
   assert.deepEqual(collectOpinions([CONVERGENCE / 2, 0, CONVERGENCE * 1.2, 0.9])
     .map(group => group.count), [2, 1, 1]);
+});
+
+test("the two fixed widths keep the seed and yield one or two terminal bundles", () => {
+  const seed = initialOpinions("uniform");
+  const original = seed.slice();
+  const sizes = ({ history }) => collectOpinions(history.at(-1)).map(group => group.count);
+  const broad = opinionHistory(seed, .30);
+  const narrow = opinionHistory(seed, .15);
+  assert(broad.settled && narrow.settled);
+  assert.equal(broad.history.length, 6);
+  assert.equal(narrow.history.length, 12);
+  assert.deepEqual(sizes(broad), [60]);
+  assert.deepEqual(sizes(narrow), [36, 24]);
+  assert.deepEqual(opinionHistory(seed, .30), broad);
+  assert.deepEqual(seed, original);
+  seed[19] += .08;
+  assert.deepEqual(opinionHistory(seed, .15).history[0], seed);
 });
