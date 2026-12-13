@@ -3,6 +3,8 @@ import { initialState } from './model.js';
 
 export default async function ({ page, work, workURL, assert, width, browserName, checkBackground }) {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await work.waitFor();
   const q = name => work.locator(`[data-${name}]`);
   const plate = q('plate');
   const read = name => work.getAttribute(`data-${name}`);

@@ -3,6 +3,8 @@ import { checkWorkBackground } from "../../tests/work-background.mjs";
 
 export default async function ({ page, work, assert, width, browserName }) {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await work.waitFor();
   const plate = work.locator(".oc-plate");
   const play = work.getByRole("button", { name: "再生／停止" });
   const advance = work.getByRole("button", { name: "一手" });

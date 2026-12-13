@@ -1,6 +1,9 @@
 import { checkWorkBackground } from "../../tests/work-background.mjs";
 
 export default async function ({ page, work, assert, width, browserName, baseURL }) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await work.waitFor();
   const board = work.locator(".cl-board");
   const step = work.getByRole("button", { name: "一手", exact: true });
   const phase = () => work.getAttribute("data-phase");

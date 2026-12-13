@@ -3,6 +3,8 @@ import { EMPTY, initialTown, SIZE } from "./model.js";
 
 export default async function ({ page, work, assert }) {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await work.waitFor();
   const state = name => work.getAttribute("data-" + name);
   const board = work.locator(".eb-map");
   const button = name => work.getByRole("button", { name, exact: true });
