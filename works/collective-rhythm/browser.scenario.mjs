@@ -171,6 +171,20 @@ export default async function ({ page, work, workURL, assert, width, browserName
   await page.waitForFunction(() => document.querySelector('.cr').dataset.coupling === '0.7');
   assert.equal(await q('coupling').inputValue(), '0.7');
   assert.equal(await read('intro'), 'true');
+  const layout = await work.locator(".cr-display").evaluate(display => {
+    const rect = selector => {
+      const { top, right, bottom, left } = display.querySelector(selector).getBoundingClientRect();
+      return { top, right, bottom, left };
+    };
+    return { disk: rect("[data-plate]"), coupling: rect("input[data-coupling]"), play: rect("[data-play]") };
+  });
+  if (width <= 720) {
+    assert(layout.play.bottom <= layout.disk.top && layout.coupling.bottom <= layout.disk.top);
+    assert(layout.disk.top - layout.coupling.bottom < 36, "coupling sits directly above the mobile disk");
+  } else {
+    assert(layout.coupling.left >= layout.disk.right && layout.play.left >= layout.disk.right);
+    assert(layout.coupling.top < layout.disk.bottom && layout.play.top < layout.disk.bottom);
+  }
   await plate.press('ArrowUp');
   assert.equal(await read('intro'), 'false');
   assert.equal(await read('playing'), 'true');

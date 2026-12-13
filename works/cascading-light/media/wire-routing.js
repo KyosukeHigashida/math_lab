@@ -1,98 +1,121 @@
 // Geometry only. A path's two IDs come from the graph, never from crossings.
-const PORT_X = 6;
-const PORT_Y = 5.5;
-const PORT_SPREAD = 2.8;
-const CROSSING_CLEARANCE = 7;
 const EPSILON = 1e-7;
 
-function wireSegments(points) {
-  const segments = [];
-  for (const [index, end] of points.slice(1).entries()) {
-    const start = points[index];
-    const [dx, dy] = end.map((value, axis) => value - start[axis]);
-    const length = Math.hypot(dx, dy);
-    if (length <= EPSILON) continue;
-    const prior = segments.at(-1);
-    const sameAxis = prior && (
-      (dx === 0 && prior.start[0] === start[0] && (start[1] - prior.start[1]) * dy > 0) ||
-      (dy === 0 && prior.start[1] === start[1] && (start[0] - prior.start[0]) * dx > 0)
-    );
-    if (sameAxis) {
-      prior.end = end;
-      prior.length += length;
-    } else segments.push({ start, end, length, gaps: [] });
+export function wireRoutes(edges, points) {
+  return edges.map(([a, b]) => {
+    const start = points[a], end = points[b];
+    const length = Math.hypot(...difference(end, start));
+    return length > EPSILON ? [{ start, end, length, gaps: [] }] : [];
+  });
+}
+
+const difference = (a, b) => [a[0] - b[0], a[1] - b[1]];
+const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
+const mix = (a, b, t) => a.map((value, axis) => value + (b[axis] - value) * t);
+
+function bowSegment(start, end, bend) {
+  const [dx, dy] = difference(end, start);
+  const chord = Math.hypot(dx, dy);
+  if (chord <= EPSILON) return null;
+  const control = [(start[0] + end[0]) / 2 - dy / chord * bend,
+    (start[1] + end[1]) / 2 + dx / chord * bend];
+  const at = t => mix(mix(start, control, t), mix(control, end, t), t);
+  const subdivisions = Math.max(8, Math.ceil(chord / 13));
+  const samples = [{ point: start, distance: 0 }];
+  for (let i = 1; i <= subdivisions; i++) {
+    const point = at(i / subdivisions);
+    const previous = samples.at(-1);
+    samples.push({ point, distance: previous.distance + Math.hypot(...difference(point, previous.point)) });
   }
-  return segments;
+  const bounds = [0, 1].map(axis => [Math.min(start[axis], end[axis], control[axis]), Math.max(start[axis], end[axis], control[axis])]);
+  return { start, end, length: samples.at(-1).distance, gaps: [], curve: { control, samples, at, bounds, subdivisions } };
 }
 
-function ports(point, side, ids) {
-  const horizontal = side === "east" || side === "west";
-  const sign = side === "east" || side === "south" ? 1 : -1;
-  return ids.map((_, i) => {
-    const offset = ids.length === 1 ? 0 : PORT_SPREAD * (2 * i / (ids.length - 1) - 1);
-    const outward = horizontal
-      ? PORT_X * (1 - Math.abs(offset) / PORT_Y)
-      : PORT_Y * (1 - Math.abs(offset) / PORT_X);
-    return [point[0] + (horizontal ? sign * outward : offset),
-      point[1] + (horizontal ? offset : sign * outward)];
-  });
-}
-
-function routesAtPorts(edges, points) {
-  const sides = points.map(() => ({ east: [], west: [], north: [], south: [] }));
-  const routes = edges.map(([a, b], index) => {
-    const dx = points[b][0] - points[a][0];
-    const dy = points[b][1] - points[a][1];
-    const horizontal = Math.abs(dx) >= Math.abs(dy);
-    const forward = horizontal ? dx >= 0 : dy >= 0;
-    const [first, second] = horizontal ? ["east", "west"] : ["south", "north"];
-    sides[a][forward ? first : second].push({ index, endpoint: "start" });
-    sides[b][forward ? second : first].push({ index, endpoint: "end" });
-    return { horizontal, a, b };
-  });
-  for (const [node, connections] of sides.entries()) {
-    for (const [side, ids] of Object.entries(connections)) {
-      const coordinates = ports(points[node], side, ids);
-      ids.forEach(({ index, endpoint }, port) => { routes[index][endpoint] = coordinates[port]; });
+function crossingDistances(under, over) {
+  const first = under.curve.samples;
+  const second = over.curve.samples;
+  const crossings = [];
+  for (let i = 1; i < first.length; i++) {
+    const a = first[i - 1].point;
+    const u = difference(first[i].point, a);
+    for (let j = 1; j < second.length; j++) {
+      const b = second[j - 1].point;
+      const v = difference(second[j].point, b);
+      const divisor = cross(u, v);
+      if (Math.abs(divisor) < EPSILON) continue;
+      const delta = difference(b, a);
+      const s = cross(delta, v) / divisor;
+      const t = cross(delta, u) / divisor;
+      if (s < 0 || s > 1 || t < 0 || t > 1) continue;
+      const distance = first[i - 1].distance + s * Math.hypot(...u);
+      const above = second[j - 1].distance + t * Math.hypot(...v);
+      if (distance > 10 && distance < under.length - 10 && above > 7 && above < over.length - 7) crossings.push(distance);
     }
   }
-  return routes.map(({ horizontal, start, end, a, b }) => {
-    const axis = horizontal ? 0 : 1;
-    const difference = end[axis] - start[axis];
-    const lane = start[axis] + difference * (0.5 + ((a * 13 + b * 7) % 9 - 4) * 0.021);
-    const bends = horizontal ? [[lane, start[1]], [lane, end[1]]] : [[start[0], lane], [end[0], lane]];
-    return wireSegments([start, ...bends, end]);
-  });
+  return crossings;
 }
 
-function includes(value, ends) {
-  return value >= Math.min(...ends) - EPSILON && value <= Math.max(...ends) + EPSILON;
-}
-
-function markUnderpasses(routes) {
-  const horizontal = [], vertical = [];
-  routes.forEach((route, id) => route.forEach(segment => {
-    (segment.start[1] === segment.end[1] ? horizontal : vertical).push({ segment, id });
-  }));
-  for (const { segment, id } of vertical) {
-    const [x, y] = segment.start;
-    for (const { segment: over, id: other } of horizontal) {
-      if (id === other || !includes(x, [over.start[0], over.end[0]])) continue;
-      const crossingY = over.start[1];
-      if (!includes(crossingY, [y, segment.end[1]])) continue;
-      const distance = Math.abs(crossingY - y);
-      segment.gaps.push([Math.max(0, distance - CROSSING_CLEARANCE), Math.min(segment.length, distance + CROSSING_CLEARANCE)]);
+// A filament passing behind an unrelated diamond must read as a near pass.
+function markNodeClearance(segment, points, a, b) {
+  const radius = 10;
+  const samples = segment.curve.samples;
+  for (let i = 1; i < samples.length; i++) {
+    const begin = samples[i - 1];
+    const end = samples[i];
+    const [dx, dy] = difference(end.point, begin.point);
+    const length = end.distance - begin.distance;
+    for (const [id, point] of points.entries()) {
+      if (id === a || id === b) continue;
+      const [x, y] = difference(point, begin.point);
+      const normal = (dx * y - dy * x) / length;
+      if (Math.abs(normal) >= radius) continue;
+      const center = (x * dx + y * dy) / length;
+      const half = Math.sqrt(radius * radius - normal * normal);
+      const low = Math.max(0, center - half), high = Math.min(length, center + half);
+      if (low < high) segment.gaps.push([begin.distance + low, begin.distance + high]);
     }
-    segment.gaps.sort(([a], [b]) => a - b);
   }
 }
 
-export function wireRoutes(edges, points, orthogonal) {
-  const routes = orthogonal
-    ? routesAtPorts(edges, points)
-    : edges.map(([a, b]) => wireSegments([points[a], points[b]]));
-  if (orthogonal) markUnderpasses(routes);
+export function filamentRoutes(edges, points, isBridge) {
+  const ranked = edges.map(([a, b], index) => {
+    const bridge = isBridge(a, b);
+    const chord = Math.hypot(...difference(points[b], points[a]));
+    const sign = (a * 7 + b * 11) % 5 < 2 ? -1 : 1;
+    const bend = sign * (bridge ? Math.min(154, chord * .46) : Math.min(28, chord * .26));
+    return { a, b, index, bridge, segment: bowSegment(points[a], points[b], bend) };
+  }).filter(({ segment }) => segment).sort((a, b) => Number(a.bridge) - Number(b.bridge) || a.index - b.index);
+  for (let i = 0; i < ranked.length; i++) {
+    const { a, b, segment } = ranked[i];
+    markNodeClearance(segment, points, a, b);
+    for (let j = i + 1; j < ranked.length; j++) {
+      const above = ranked[j];
+      if (a === above.a || a === above.b || b === above.a || b === above.b) continue;
+      if (!segment.curve.bounds.every(([low, high], axis) => {
+        const [start, end] = above.segment.curve.bounds[axis];
+        return low <= end && start <= high;
+      })) continue;
+      for (const distance of crossingDistances(segment, above.segment)) {
+        segment.gaps.push([distance - 3.7, distance + 3.7]);
+      }
+    }
+    const ordered = segment.gaps.sort(([a], [b]) => a - b);
+    segment.gaps = [];
+    for (const [start, end] of ordered) {
+      const previous = segment.gaps.at(-1);
+      if (previous && start <= previous[1] + EPSILON) previous[1] = Math.max(previous[1], end);
+      else segment.gaps.push([start, end]);
+    }
+  }
+  const routes = edges.map(() => []);
+  for (const { segment, index } of ranked) routes[index] = [segment];
   return routes;
+}
+
+function parameterAt({ samples, subdivisions }, distance) {
+  const index = Math.max(1, samples.findIndex(sample => sample.distance >= distance));
+  const start = samples[index - 1].distance;
+  return (index - 1 + (distance - start) / (samples[index].distance - start)) / subdivisions;
 }
 
 function pointAt(segment, distance) {
@@ -121,10 +144,21 @@ export function wirePath(route, from = 0, to = Infinity) {
     const start = Math.max(0, from - offset), end = Math.min(segment.length, to - offset);
     if (end > start) {
       for (const [a, b] of visibleIntervals(segment, start, end)) {
-        const fromPoint = pointAt(segment, a).join(" ");
-        const toPoint = pointAt(segment, b).join(" ");
+        let fromPoint, toPoint, control;
+        if (segment.curve) {
+          const { at, control: original } = segment.curve;
+          const p = parameterAt(segment.curve, a), q = parameterAt(segment.curve, b);
+          const from = at(p);
+          const tangent = difference(mix(original, segment.end, p), mix(segment.start, original, p));
+          control = from.map((value, axis) => value + (q - p) * tangent[axis]);
+          fromPoint = from.join(" ");
+          toPoint = at(q).join(" ");
+        } else {
+          fromPoint = pointAt(segment, a).join(" ");
+          toPoint = pointAt(segment, b).join(" ");
+        }
         if (fromPoint !== previousEnd) path += `M${fromPoint}`;
-        path += `L${toPoint}`;
+        path += control ? `Q${control.join(" ")} ${toPoint}` : `L${toPoint}`;
         previousEnd = toPoint;
       }
     }
@@ -137,8 +171,16 @@ export function wirePoint(route, distance) {
   for (const [index, segment] of route.entries()) {
     if (distance <= segment.length || index === route.length - 1) {
       const p = Math.max(0, Math.min(segment.length, distance));
-      const angle = Math.atan2(segment.end[1] - segment.start[1], segment.end[0] - segment.start[0]) * 180 / Math.PI;
-      return { point: pointAt(segment, p), angle, visible: !segment.gaps.some(([a, b]) => p > a && p < b) };
+      let vector = difference(segment.end, segment.start);
+      let point = pointAt(segment, p);
+      if (segment.curve) {
+        const t = parameterAt(segment.curve, p);
+        const { at, control } = segment.curve;
+        point = at(t);
+        vector = difference(mix(control, segment.end, t), mix(segment.start, control, t));
+      }
+      const angle = Math.atan2(vector[1], vector[0]) * 180 / Math.PI;
+      return { point, angle, visible: !segment.gaps.some(([a, b]) => p > a && p < b) };
     }
     distance -= segment.length;
   }

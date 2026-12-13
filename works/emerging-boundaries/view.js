@@ -62,7 +62,6 @@ export async function mount(root) {
           <path class="eb-ribs" d="${ribs}"/>
           <path class="eb-streets" d="${streets}"/>
           <path class="eb-vacancies"/>
-          <path class="eb-neighborhood"/>
           <g class="eb-city-now">
             <path class="eb-vertical"/><path class="eb-horizontal"/>
             <path class="eb-slit-narrow"/><path class="eb-slit-split"/>
@@ -72,12 +71,13 @@ export async function mount(root) {
             <path class="eb-slit-narrow"/><path class="eb-slit-split"/>
           </g>
           <path class="eb-unsatisfied"/>
-          <path class="eb-trace-bed"/>
           <path class="eb-trace"/>
-          <path class="eb-selection"/>
           <path class="eb-cursor"/>
           <path class="eb-transit"/><path class="eb-transit-slit"/>
-          <path class="eb-neighbor-marks"/>
+          <g class="eb-neighbor-lights">
+            <path class="eb-other-narrow"/><path class="eb-other-split"/>
+            <path class="eb-same-narrow"/><path class="eb-same-split"/>
+          </g>
           <path class="eb-proposed"/>
           <text class="eb-judgment"></text>
         </svg>
@@ -115,6 +115,7 @@ export async function mount(root) {
         <span class="eb-old-key"><i class="eb-vertical-key"></i>縦の窓</span><span class="eb-old-key"><i class="eb-horizontal-key"></i>横の窓</span>
         <span class="eb-new-key"><i class="eb-slit-key"></i>細い光</span><span class="eb-new-key"><i class="eb-split-key"></i>切れ目のある光</span>
         <span><i class="eb-empty-key"></i>空き地</span>
+        <button type="button" class="eb-numbers" aria-pressed="false">数値</button>
         <label class="eb-new-key"><input type="checkbox" class="eb-show-unhappy"> 不満足を表示</label>
         <span class="eb-old-key"><i class="eb-unsatisfied-key"></i>不満足</span>
       </div>
@@ -135,7 +136,7 @@ export async function mount(root) {
 
   let town = initialTown();
   let initialBoard = town.board;
-  let initialMean = measure(initialBoard, DEFAULT_THRESHOLD).meanSameRate;
+  let initialMetrics = measure(initialBoard, DEFAULT_THRESHOLD);
   let threshold = DEFAULT_THRESHOLD;
   let metrics = measure(town.board, threshold);
   let reason = stopReason(town.board, threshold, metrics);
@@ -145,7 +146,6 @@ export async function mount(root) {
   let selected = -1;
   let cursor = SIZE * 11 + 12;
   let showCursor = false;
-  let lastMove = null;
   let transition = null;
   let movingLight = null;
   let press = null;
@@ -190,8 +190,10 @@ export async function mount(root) {
     }).join(""));
   }
 
+  const lightPaths = ["other-narrow", "other-split", "same-narrow", "same-split"];
   function clearReading() {
-    drawPath("neighbor-marks", "");
+    map.dataset.reading = "false";
+    for (const path of lightPaths) drawPath(path, "");
     drawPath("proposed", "");
     updateText("judgment", "");
   }
@@ -200,11 +202,16 @@ export async function mount(root) {
     const removed = before ? -1 : from;
     const { occupied, same, ratio } = composition(town.board, at, group, removed);
     const [x, y] = position(at);
-    drawPath("neighborhood", neighbors[at].map(index => box(...position(index), 1)).join(""));
-    drawPath("neighbor-marks", neighbors[at]
-      .filter(index => index !== removed && town.board[index] === group)
-      .map(index => box(...position(index), 2)).join(""));
-    drawPath("selection", box(x, y, 1));
+    map.dataset.reading = "true";
+    const paths = Object.fromEntries(lightPaths.map(name => [name, ""]));
+    for (const index of [...neighbors[at], ...(before ? [at] : [])]) {
+      const resident = town.board[index];
+      if (index === removed || resident === EMPTY) continue;
+      const relation = resident === group ? "same" : "other";
+      const shape = resident === VERTICAL ? "narrow" : "split";
+      paths[`${relation}-${shape}`] += (isLegacy() ? mark(resident, ...position(index)) : slit(frontage(), resident, ...position(index)));
+    }
+    for (const path of lightPaths) drawPath(path, paths[path]);
     drawPath("proposed", before ? "" : slit(frontage(), group, x, y));
     const judgment = query("judgment");
     judgment.setAttribute("x", Math.min(BOARD - 82, Math.max(8, x + 15)));
@@ -214,14 +221,13 @@ export async function mount(root) {
   }
 
   function drawFocus() {
-    drawPath("selection", selected < 0 ? "" : box(...position(selected), 2));
-    drawPath("neighborhood", selected < 0 ? "" :
-      neighbors[selected].map(index => box(...position(index), 1)).join(""));
+    if (!press?.dragging && selected >= 0 && !comparing) drawReading(selected, selected, town.board[selected], true);
+    else clearReading();
     drawPath("cursor", showCursor ? box(...position(cursor), 3) : "");
     const marked = showCursor ? cursor : selected;
     let address = "—";
     let proportion = "—";
-    if (marked >= 0) {
+    if (marked >= 0 && !comparing) {
       address = cellName(marked);
       if (town.board[marked] !== EMPTY) {
         const { occupied, same } = composition(town.board, marked);
@@ -236,15 +242,13 @@ export async function mount(root) {
 
   function drawTrace(move) {
     if (!move) {
-      drawPath("trace-bed", "");
       drawPath("trace", "");
       return;
     }
     const [x1, y1] = position(move.from);
     const [x2, y2] = position(move.to);
-    const path = `M${x1} ${y1}L${x2} ${y2}${box(x1, y1, 3)}${box(x2, y2, 3)}`;
-    drawPath("trace-bed", path);
-    drawPath("trace", path);
+    const corners = (x, y) => `M${x - 8} ${y - 2}v-6h6M${x + 8} ${y + 2}v6h-6`;
+    drawPath("trace", `M${x1} ${y1}L${x2} ${y2}${corners(x1, y1)}${corners(x2, y2)}`);
   }
 
   function drawMovingLight(light) {
@@ -259,17 +263,18 @@ export async function mount(root) {
     drawBoard(town.board, metrics);
     clearReading();
     drawFocus();
-    drawTrace(reason === "ready" ? lastMove : null);
+    drawTrace(null);
     drawMovingLight(null);
     root.dataset.moves = String(town.moves);
     root.dataset.status = reason;
     root.dataset.intro = intro;
     root.dataset.phase = "settled";
-    updateText("same", perc(metrics.meanSameRate));
-    updateText("satisfaction", perc(metrics.satisfiedRate));
-    updateText("moves", String(town.moves));
-    query("scale-initial").style.left = perc(initialMean);
-    query("scale-now").style.left = perc(metrics.meanSameRate);
+    const observed = comparing ? initialMetrics : metrics;
+    updateText("same", perc(observed.meanSameRate));
+    updateText("satisfaction", perc(observed.satisfiedRate));
+    updateText("moves", String(comparing ? 0 : town.moves));
+    query("scale-initial").style.left = perc(initialMetrics.meanSameRate);
+    query("scale-now").style.left = perc(observed.meanSameRate);
     query("play").setAttribute("aria-pressed", String(playing));
     updateText("play-icon", playing ? "Ⅱ" : "▶");
     updateText("state", reason === "ready" && playing ? "再生中" : states[reason]);
@@ -297,7 +302,6 @@ export async function mount(root) {
     const { next, from, to } = transition;
     clearTransition();
     town = next;
-    lastMove = { from, to };
     if (selected === from) selected = to;
     readTown();
     render();
@@ -313,14 +317,12 @@ export async function mount(root) {
     const group = town.board[from];
     const [x1, y1] = position(from);
     const [x2, y2] = position(to);
-    const guided = automatic && town.moves < INTRO_MOVES;
+    const guided = automatic ? town.moves < INTRO_MOVES : town.moves === 0;
     const transit = guided ? GUIDED_TRANSIT_MS : automatic && playing ? QUICK_TRANSIT_MS : TRANSIT_MS;
     const lookBefore = guided ? ORIGIN_LOOK_MS : 0;
     const travelAt = lookBefore + (guided ? DESTINATION_LOOK_MS : 0);
     const startTime = performance.now();
     drawTrace(null);
-    drawPath("selection", "");
-    drawPath("neighborhood", "");
     drawPath("cursor", "");
     let phase;
     function animate(now) {
@@ -334,8 +336,6 @@ export async function mount(root) {
         } else {
           clearReading();
           drawBoard(town.board, metrics, from);
-          drawPath("selection", "");
-          drawPath("neighborhood", "");
           drawTrace(transition);
         }
       }
@@ -361,12 +361,14 @@ export async function mount(root) {
   }
 
   function setComparison(next) {
+    if (next === comparing) return;
     comparing = next;
     if (comparing) drawTown(initialBoard, query("city-initial"));
     map.dataset.comparing = String(comparing);
     root.dataset.comparing = String(comparing);
     query("compare").setAttribute("aria-pressed", String(comparing));
     updateText("compare", comparing ? "現在を見る" : "初期を見る");
+    render();
   }
 
   function cancelPress() {
@@ -383,8 +385,7 @@ export async function mount(root) {
     initialBoard = town.board;
     setComparison(false);
     selected = -1;
-    lastMove = null;
-    initialMean = measure(initialBoard, threshold).meanSameRate;
+    initialMetrics = measure(initialBoard, threshold);
     readTown();
     render();
   }
@@ -521,8 +522,13 @@ export async function mount(root) {
   listen(query("compare"), "click", () => {
     intro = false;
     stop();
-    finishMove();
+    clearTransition();
     setComparison(!comparing);
+  });
+  listen(query("numbers"), "click", () => {
+    const visible = root.dataset.numbers !== "true";
+    root.dataset.numbers = String(visible);
+    query("numbers").setAttribute("aria-pressed", String(visible));
   });
   listen(query("reset"), "click", reset);
   listen(query("layout"), "change", reset);
@@ -534,6 +540,7 @@ export async function mount(root) {
     finishMove();
     const value = query("threshold-range").value;
     threshold = Number(value) / 100;
+    initialMetrics = measure(initialBoard, threshold);
     updateText("threshold-value", `${value}%`);
     query("threshold-range").setAttribute("aria-valuetext", `${value}%`);
     readTown();
@@ -562,7 +569,7 @@ export async function mount(root) {
     startRunning();
   }, { threshold: .18 });
   const handOver = event => {
-    if (event.type === "keydown" && event.key === "Tab") return;
+    if (event.target.closest?.(".eb-numbers") || event.type === "keydown" && event.key === "Tab") return;
     firstView.disconnect();
     if (!intro || query("play").contains(event.target)) return;
     intro = false;
