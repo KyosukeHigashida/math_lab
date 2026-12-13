@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>等しい面積</title>
+<style>
+  :root {
+    color-scheme: light;
+    --shell: #f5f2e9;
+    --ink: #25272c;
+    --faint: #756c61;
+    --guide: #a19482;
+    --rule: #c9c0b2;
+    --outline: #852f23;
+    --plane: #dd8b71;
+    --handle-size: 13px;
+    --handle-target: 44px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--shell); color: var(--ink); font-family: sans-serif; }
+  main { width: min(100% - 40px, 700px); margin: clamp(28px, 8vw, 64px) auto 48px; }
+  header { border-bottom: 1px solid var(--rule); padding-bottom: 16px; }
+  h1 { font-size: clamp(28px, 4vw, 38px); font-weight: 500; letter-spacing: .055em; margin: 0; }
+  header p, .caption { color: var(--faint); margin: 9px 0 0; font-size: 14px; line-height: 1.55; }
+  figure { margin: 0; }
+  .art { position: relative; height: 260px; }
+  svg { display: block; width: 100%; height: 100%; overflow: hidden; }
+  .rail { stroke: var(--rule); }
+  .trace { fill: none; stroke: var(--guide); stroke-dasharray: 3 4; }
+  .plane { fill: var(--plane); fill-opacity: .22; stroke: var(--outline); stroke-width: 1.6; }
+  .threads { fill: none; stroke: var(--outline); stroke-opacity: .47; }
+  .measure { fill: none; stroke: var(--faint); }
+  .grip {
+    position: absolute; display: grid; place-content: center; width: var(--handle-target);
+    height: var(--handle-target); padding: 0; border: 0; background: transparent;
+    transform: translate(-50%, -50%); cursor: ew-resize; touch-action: pan-y;
+  }
+  .grip::after {
+    content: ''; width: var(--handle-size); height: var(--handle-size); border: 2px solid var(--outline);
+    border-radius: 50%; background: #faf7ef;
+  }
+  .grip:hover::after, .grip:focus-visible::after { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .grip[data-active]::after { background: var(--outline); outline: 2px solid var(--outline); outline-offset: 3px; }
+  .caption {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 8px 16px; border-top: 1px solid var(--rule); margin: 0; padding-top: 12px;
+  }
+  .reset { border: 0; background: transparent; color: var(--outline); text-decoration: underline; font: inherit; padding: 5px 1px; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+</style>
+<main>
+  <header>
+    <h1>等しい面積</h1>
+    <p>上の点を横に動かすと、何が残るでしょう。</p>
+  </header>
+  <figure>
+    <div class="art">
+      <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <path class="rail"/>
+        <path class="trace"/>
+        <polygon class="plane" data-work-surface="固定基線と平行移動する上辺を持つ平行四辺形"/>
+        <path class="threads"/>
+        <path class="measure"/>
+      </svg>
+      <button class="grip" type="button" role="slider" aria-label="上辺の横移動"
+        aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></button>
+    </div>
+    <figcaption class="caption"><span>下辺と平行な高さの間隔を見比べる。</span><button class="reset" type="button">元に戻す</button></figcaption>
+  </figure>
+</main>
+<script type="module">
+  const art = document.querySelector('.art');
+  const svg = art.querySelector('svg');
+  const rail = svg.querySelector('.rail');
+  const trace = svg.querySelector('.trace');
+  const plane = svg.querySelector('.plane');
+  const threads = svg.querySelector('.threads');
+  const measure = svg.querySelector('.measure');
+  const grip = art.querySelector('.grip');
+  const initialSteps = new Map([['0', 0], ['1', .5], ['2', 1]]);
+  let shear = initialSteps.get(new URLSearchParams(location.search).get('step')) ?? 0;
+  let viewport;
+  let drag;
+
+  function geometry(width, amount) {
+    const x = Math.round(width * .16);
+    const base = Math.round(width * .44);
+    const reach = Math.round(width * .26);
+    const top = 57;
+    const bottom = 195;
+    const shift = amount * reach;
+    return { x, base, reach, top, bottom, shift };
+  }
+
+  function render() {
+    const { width, height } = art.getBoundingClientRect();
+    const { x, base, reach, top, bottom, shift } = geometry(width, shear);
+    viewport = { x, base, reach };
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    rail.setAttribute('d', `M${x-18} ${top} H${x+base+reach+14} M${x-18} ${bottom} H${x+base+reach+14}`);
+    trace.setAttribute('d', `M${x} ${bottom} V${top} H${x+base} V${bottom}`);
+    plane.setAttribute('points', `${x},${bottom} ${x+base},${bottom} ${x+base+shift},${top} ${x+shift},${top}`);
+    threads.setAttribute('d', Array.from({ length: 5 }, (_, i) => {
+      const band = (i + 1) / 6;
+      const left = x + shift * band;
+      const y = bottom - (bottom - top) * band;
+      return `M${left} ${y} h${base}`;
+    }).join(' '));
+    measure.setAttribute('d', `M${x-15} ${top} v${bottom-top} m-3 0 h6 M${x-18} ${top} h6 M${x} ${bottom+15} h${base} m0 -3 v6 M${x} ${bottom+12} v6`);
+    grip.style.left = `${x+base+shift}px`;
+    grip.style.top = `${top}px`;
+    grip.setAttribute('aria-valuenow', String(Math.round(shear * 100)));
+  }
+
+  function update(amount) {
+    shear = Math.max(0, Math.min(1, amount));
+    render();
+  }
+
+  grip.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    drag = { id: event.pointerId, start: shear, origin: event.clientX };
+    grip.setPointerCapture(event.pointerId);
+    grip.dataset.active = '';
+  });
+  grip.addEventListener('pointermove', event => {
+    if (drag?.id === event.pointerId) update(drag.start + (event.clientX - drag.origin) / viewport.reach);
+  });
+  function finish(event, restore) {
+    if (drag?.id !== event.pointerId) return;
+    const start = drag.start;
+    drag = undefined;
+    delete grip.dataset.active;
+    if (restore) update(start);
+  }
+  grip.addEventListener('pointerup', event => finish(event, false));
+  grip.addEventListener('pointercancel', event => finish(event, true));
+  grip.addEventListener('lostpointercapture', event => finish(event, true));
+  grip.addEventListener('keydown', event => {
+    const next = {
+      ArrowRight: shear + .05, ArrowLeft: shear - .05, ArrowUp: shear + .05, ArrowDown: shear - .05,
+      Home: 0, End: 1
+    }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    update(next);
+  });
+  document.querySelector('.reset').addEventListener('click', () => update(0));
+  new ResizeObserver(render).observe(art);
+  render();
+</script>
