@@ -11,7 +11,7 @@ export default async function ({ page, work, assert, width, browserName }) {
   const reset = work.getByRole("button", { name: "リセット" });
   const slider = work.getByRole("slider", { name: "許容幅" });
   const preset = work.getByRole("combobox", { name: "初期配置" });
-  const compare = work.getByRole("checkbox", { name: /幅 0.15/ });
+  const compare = work.getByRole("checkbox", { name: "狭い幅と比較" });
   const stepIs = (number) => page.waitForFunction(t =>
     document.querySelector('[data-example="opinion-constellations"]').dataset.step === String(t), number);
   const stable = () => page.waitForFunction(() =>

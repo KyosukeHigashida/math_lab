@@ -59,7 +59,7 @@ export async function mount(root) {
       <label>初期配置
         <select data-oc-preset><option value="uniform">一様</option><option value="polar">二極</option><option value="skew">偏り</option></select>
       </label>
-      <label class="oc-compare"><input data-oc-compare type="checkbox"> 幅 0.15 と比較</label>
+      <label class="oc-compare"><input data-oc-compare type="checkbox"> 狭い幅と比較</label>
       <label class="oc-whole"><input data-oc-whole type="checkbox"> 全履歴</label>
       <button class="oc-print" type="button" data-oc-print >鑑賞を再生</button>
       <button type="button" data-oc-numbers aria-pressed="false">数値</button>
