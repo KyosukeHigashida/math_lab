@@ -1,0 +1,130 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>離散指数関数 | B · 制作参照</title>
+<style>
+*{box-sizing:border-box}body{height:100dvh;margin:0;display:flex;flex-direction:column;background:#fcf7eb;color:#211d18;font:14px Arial,sans-serif;user-select:none}
+header,section,nav,aside,#keys{display:flex;align-items:center;justify-content:space-between}
+header{padding:18px 6% 0;letter-spacing:.22em}footer{padding:0 6% 20px}
+button{background:none;border:0;color:inherit;padding:8px;cursor:pointer;font:18px Arial;touch-action:manipulation}
+button:hover,button.on{color:#ef3809}button:disabled{opacity:.2}
+i,#formula,#identity{font:italic 17px Georgia,serif;letter-spacing:0}
+#count{display:inline-block;text-align:center;min-width:58px}
+#formula,#identity{text-align:center}#formula{font-size:23px;height:41px;padding-top:8px}
+sup{font-size:.64em}main{flex:1;min-height:0}canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#identity{font-size:15px;color:#756957;height:23px}
+nav{gap:17px}nav button{font-size:12px;letter-spacing:.07em;color:#998e7e;padding:7px 0;border-bottom:1px solid transparent}
+nav button.on{color:#211d18;border-color:#e83c0e}aside button{width:33px;height:36px;padding:0}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linejoin:round;stroke-linecap:round;vertical-align:middle}
+.meta,#keys{margin-top:12px}small{font-size:9px;letter-spacing:.12em;color:#978b7a}#steps{color:#877c6d;font-size:15px}
+#keys{height:32px}#keys button{font-size:12px;padding:7px 0;width:100%;position:relative}
+#keys button.on:after{content:"";position:absolute;bottom:0;left:50%;width:3px;height:3px;background:#ef3809;border-radius:50%}
+input{width:100%;accent-color:#ec3c0c}
+@media(max-width:430px){header{padding:12px 5% 0;font-size:13px}footer{padding:0 5% 13px}nav{gap:12px}nav button{font-size:11px}aside button{width:29px}#formula{font-size:21px}#identity{font-size:14px}}
+@media(max-height:480px){header{padding-top:0}footer{padding-bottom:4px}#formula{height:26px;font-size:18px;padding:0}.meta,#keys{margin-top:2px}}
+</style>
+<header>離散指数関数<div><button id="minus">−</button><i id="count"></i><button id="plus">＋</button></div></header>
+<div id="formula"></div><main><canvas id="art" tabindex="0" aria-label="左右にドラッグして周波数を変更"></canvas></main>
+<div id="identity"></div>
+<footer><section><nav><button id="shift">シフト</button><button id="rotate">各点で回転</button></nav>
+<aside><button id="face" title="面" class="on">◩</button><button id="reset" title="初期配置"></button><button id="back" title="戻す"></button><button id="play" title="再生・停止"></button><button id="next" title="進める"></button></aside></section>
+<section class="meta"><i id="freq"></i><small>左右にドラッグ</small><i id="steps"></i></section>
+<div id="keys"></div></footer>
+<script>
+const $=id=>document.getElementById(id),art=$('art'),c=art.getContext('2d'),T=2*Math.PI;
+const mod=(x,n)=>(x%n+n)%n, ease=x=>x*x*(3-2*x);
+const icon=(id,d)=>$(id).innerHTML='<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>';
+icon('reset','M4 10a8 8 0 1 1 1 7M4 4v6h6');icon('back','M15 5L8 12L15 19');icon('next','M9 5L16 12L9 19');
+let N=12,k=3,m=0,rot=false,faces=true,alpha=1,run=false,move=null,wait=0,drag=null,focusIndex=-1,transition=null;
+let W,H,D,R,L,last=performance.now();
+function size(){
+ W=art.clientWidth;H=art.clientHeight;D=Math.min(devicePixelRatio,2.5);
+ art.width=Math.round(W*D);art.height=Math.round(H*D);
+ const s=Math.min(W,H),q=Math.min(1,Math.max(0,N-12)/30);
+ R=s*(.277+.038*q);L=s*(.166-.043*q);
+}
+new ResizeObserver(size).observe(art);size();
+const paper=document.createElement('canvas');paper.width=paper.height=180;
+const g=paper.getContext('2d'),img=g.createImageData(180,180);
+for(let i=0;i<img.data.length;i+=4){let v=Math.random()*100;img.data.set([v+35,v+24,v+12,Math.random()*6],i)}
+g.putImageData(img,0,0);const grain=c.createPattern(paper,'repeat');
+const base=j=>[W/2+R*Math.sin(T*j/N),H/2-R*Math.cos(T*j/N)];
+const angle=j=>T*mod(k*(j-m),N)/N;
+const each=f=>Array.from({length:N},(_,j)=>f(j));
+function scene(){
+ const u=move?move.dir*ease(move.t):0, delta=-T*(k>N/2?k-N:k)*u/N;
+ return each(j=>{
+  const p=base(j+(rot?0:u));let a=angle(j)+(rot?delta:0);
+  if(transition){let b=transition.from[j];a=b+ease(transition.t)*Math.atan2(Math.sin(a-b),Math.cos(a-b))}
+  return {p,a,delta,q:[p[0]+L*Math.cos(a),p[1]-L*Math.sin(a)]}
+ });
+}
+function tri(p,q,r,color,opacity=1){
+ c.globalAlpha=opacity;c.fillStyle=color;c.beginPath();c.moveTo(...p);c.lineTo(...q);c.lineTo(...r);c.closePath();c.fill();c.globalAlpha=1;
+}
+function dot(p,r,color){c.fillStyle=color;c.beginPath();c.arc(...p,r,0,T);c.fill()}
+function arrow({p,q,a},width){
+ c.beginPath();c.moveTo(...p);c.lineTo(...q);c.strokeStyle='#211d19';c.lineWidth=width;c.stroke();
+ const l=Math.min(N>32?6:10,L*.17),tip=b=>[q[0]-l*Math.cos(b),q[1]+l*Math.sin(b)];
+ tri(q,tip(a-.33),tip(a+.33),'#211d19')
+}
+function draw(){
+ c.setTransform(D,0,0,D,0,0);c.clearRect(0,0,W,H);c.fillStyle=grain;c.fillRect(0,0,W,H);
+ const s=scene(),strength=alpha*Math.min(1,(14/N)**.55),r=Math.max(1.5,Math.min(3.15,34/N));
+ c.globalCompositeOperation='multiply';
+ s.forEach(({p,q},j)=>{
+  const b=s[(j+1)%N];tri(p,q,b.q,'#ff3908',.95*strength);tri(p,b.p,b.q,'#77746e',.37*strength)
+ });
+ c.globalCompositeOperation='source-over';
+ s.forEach(({p,a,delta},j)=>{
+  if(move&&!rot)dot(base(j),r,'#211d1855');
+  if(move&&rot){c.beginPath();c.arc(...p,Math.min(L*.33,R*Math.PI/N*.68),-angle(j),-a,delta>0);c.lineWidth=.9;c.strokeStyle='#291c18a0';c.stroke()}
+  if(!move&&focusIndex===j){c.beginPath();c.arc(...p,L,0,T);c.moveTo(...p);c.lineTo(p[0]+L,p[1]);c.strokeStyle='#352c2560';c.lineWidth=.8;c.stroke()}
+ });
+ s.forEach(v=>{arrow(v,N>32?.8:1.1);dot(v.p,r,'#191613')});
+ const v=s[move?(rot?0:mod(m,N)):focusIndex];
+ if(v){arrow(v,1.85);dot(v.p,r+2,'#fcf7eb');dot(v.p,r+.3,'#191511');dot(v.q,5,'#fcf7eb');dot(v.q,3.25,'#ed390c')}
+}
+function update(){
+ $('count').textContent='N = '+N;$('minus').disabled=N<=2;$('plus').disabled=N>=64;
+ $('freq').textContent='k = '+k;$('steps').textContent='m = '+m;
+ $('formula').innerHTML='f<sub>'+k+'</sub>(n) = e<sup>2πi · '+k+'n / '+N+'</sup>';
+ const gcd=(a,b)=>b?gcd(b,a%b):a,d=gcd(k,N);
+ $('identity').innerHTML=rot?'Sf(n) = e<sup>'+(k?'−2πi · '+k/d+' / '+N/d:'0')+'</sup> f(n)':'Sf(n) = f(n − 1)';
+ $('shift').classList.toggle('on',!rot);$('rotate').classList.toggle('on',rot);
+ [...$('keys').children].forEach((b,j)=>b.tagName==='INPUT'?b.value=k:b.classList.toggle('on',j===k));
+}
+function play(v){run=v;wait=0;icon('play',v?'M8 5V19M16 5V19':'M7 4L20 12L7 20Z');$('play').classList.toggle('on',v)}
+function reset(){play(false);m=0;move=transition=null;focusIndex=-1;update()}
+function freq(v){
+ v=mod(v,N);if(v===k)return;
+ const from=scene().map(x=>x.a);k=v;reset();transition={from,t:0}
+}
+function count(v){
+ N=Math.max(2,Math.min(64,v));k%=N;size();$('keys').replaceChildren();
+ if(N<=18)each(j=>{let b=document.createElement('button');b.textContent=j;b.onclick=()=>freq(j);$('keys').append(b)});
+ else{let b=document.createElement('input');b.type='range';b.min=0;b.max=N-1;b.ariaLabel='周波数';b.oninput=()=>freq(+b.value);$('keys').append(b)}
+ reset()
+}
+function start(dir){focusIndex=-1;transition=null;move={dir,t:0}}
+function single(dir){play(false);if(!move)start(dir)}
+function mode(v){if(rot===v)return;move=null;rot=v;update()}
+$('shift').onclick=()=>mode(false);$('rotate').onclick=()=>mode(true);
+$('minus').onclick=()=>count(N-1);$('plus').onclick=()=>count(N+1);
+$('reset').onclick=reset;$('back').onclick=()=>single(-1);$('next').onclick=()=>single(1);
+$('play').onclick=()=>play(!run);$('face').onclick=()=>$('face').classList.toggle('on',faces=!faces);
+function hover(e){
+ let b=art.getBoundingClientRect(),best=Math.max(16,L*.25);focusIndex=-1;
+ scene().forEach(({p,q},j)=>{for(let [x,y] of [p,q]){let d=Math.hypot(e.clientX-b.left-x,e.clientY-b.top-y);if(d<best){best=d;focusIndex=j}}})
+}
+art.onpointerdown=e=>{play(false);drag={x:e.clientX,k};hover(e);art.setPointerCapture(e.pointerId)};
+art.onpointermove=e=>drag?freq(drag.k+Math.round((e.clientX-drag.x)/Math.max(12,W/Math.min(N,24)))):hover(e);
+art.onpointercancel=art.onpointerup=()=>drag=null;art.onpointerleave=()=>focusIndex=-1;
+art.onkeydown=e=>{if(e.key.startsWith('Arrow')||e.code==='Space')e.preventDefault();switch(e.key){case 'ArrowLeft':single(-1);break;case 'ArrowRight':single(1);break;case 'ArrowUp':count(N+1);break;case 'ArrowDown':count(N-1);break;case ' ':play(!run)}};
+function frame(now){
+ let dt=Math.min(.045,(now-last)/1000);last=now;alpha+=((faces?1:0)-alpha)*(1-Math.exp(-10*dt));
+ if(transition){transition.t+=dt/.48;if(transition.t>=1)transition=null}
+ else if(move){move.t+=dt/(rot?1.02:.88);if(move.t>=1){m+=move.dir;move=null;wait=.38;update()}}
+ else if(run&&(wait-=dt)<=0)start(1);
+ draw();requestAnimationFrame(frame)
+}
+count(12);requestAnimationFrame(frame);
+</script></html>
