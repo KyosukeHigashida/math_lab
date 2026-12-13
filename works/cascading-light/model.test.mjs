@@ -60,3 +60,18 @@ test("edge editing toggles the same unordered pair and rejects a self-loop", () 
   assert.deepEqual(edgeToggle(added, 1, 3), edges);
   assert.equal(edgeToggle(edges, 1, 1), edges);
 });
+
+test("the equal-shape onsets produce the documented rounds and bridge fractions", () => {
+  const { spread, small } = examples.communities;
+  assert.deepEqual(small.map(id => id - 48), spread);
+  const graph = adjacency(SIZE, makeGraph("communities"));
+  const a = cascade(graph, spread, .30);
+  const b = cascade(graph, small, .30);
+  assert.deepEqual(a.map(frame => frame.size), [6, 11, 15, 18, 22, 28, 36, 42, 47, 52, 56, 60, 63, 64]);
+  const local = [6, 12, 15, 16];
+  assert.deepEqual(b.map(frame => frame.size), local);
+  assert.deepEqual(planStep(graph, a[2], .30).samples[16], { lit: 1, degree: 3 });
+  assert.deepEqual(planStep(graph, b[0], .30).samples[29], { lit: 1, degree: 4 });
+  const separated = adjacency(SIZE, makeGraph("communities", { bridges: false }));
+  for (const seeds of [spread, small]) assert.deepEqual(cascade(separated, seeds, .30).map(frame => frame.size), local);
+});

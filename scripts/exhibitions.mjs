@@ -1,7 +1,7 @@
 export const exhibitions = new Map([
   ['social-dynamics', {
     title: '社会の力学',
-    description: '近くの声に耳を傾ける。居場所を移す。隣の変化に応じる。小さな局所ルールが、意見・街・連鎖・リズムのどこに現れるかを、四つの抽象実験で探ります。'
+    description: '近くの声に耳を傾ける。居場所を移す。誰かの変化に応じる。全体の形を決める人がいないとき、意見や街、光やリズムはどう動くだろう。'
   }],
   ['logic-worlds-and-statements', {
     title: '世界とことば',

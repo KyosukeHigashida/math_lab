@@ -2,14 +2,12 @@ import { checkWorkBackground } from "../../tests/work-background.mjs";
 
 export default async function ({ page, work, assert, width, browserName, baseURL }) {
   const board = work.locator(".cl-board");
-  const play = work.locator(".cl-play");
   const step = work.getByRole("button", { name: "一手", exact: true });
   const phase = () => work.getAttribute("data-phase");
   const active = () => work.getAttribute("data-active");
   const initial = () => work.getAttribute("data-origins");
   const round = () => work.getAttribute("data-round");
   const node = id => work.locator(`[data-node="${id}"]`);
-  const awaitPhase = value => page.waitForSelector(`[data-example="cascading-light"][data-phase="${value}"]`);
   const box = () => board.evaluate(element => {
     const { x, y, width, height } = element.getBoundingClientRect();
     return [x, y, width, height, scrollY];
@@ -59,13 +57,20 @@ export default async function ({ page, work, assert, width, browserName, baseURL
   assert.equal(await active(), "11", "position only");
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await play.click();
-  await awaitPhase("stable");
-  assert.equal(await active(), "64");
+  const countsA = [6, 11];
+  for (let i = 1; i < 13; i++) {
+    await step.click();
+    countsA.push(Number(await active()));
+  }
+  assert.deepEqual(countsA, [6, 11, 15, 18, 22, 28, 36, 42, 47, 52, 56, 60, 63, 64]);
+  assert.equal(await phase(), "stable");
   assert(await step.isDisabled());
 
   const seeds = work.getByLabel("発端の例");
-  await seeds.selectOption("small");
+  const onward = work.getByRole("button", { name: "発端 B を選ぶ" });
+  assert.equal(await onward.getAttribute("aria-pressed"), "false");
+  assert.equal(await work.locator(".is-alternate-onset").count(), 6);
+  await onward.press("Enter");
   assert.equal(await phase(), "idle");
   assert.equal(await active(), "6");
   const advanceToStable = async expected => {
@@ -73,8 +78,15 @@ export default async function ({ page, work, assert, width, browserName, baseURL
     assert.equal(await phase(), "stable");
     assert.equal(await active(), expected);
   };
-  await advanceToStable("16");
-  await seeds.selectOption("spread");
+  const countsB = [6];
+  for (let i = 0; i < 3; i++) {
+    await step.click();
+    countsB.push(Number(await active()));
+  }
+  assert.deepEqual(countsB, [6,12,15,16]);
+  assert.equal(await phase(), "stable");
+  assert.match(await work.locator(".cl-bridge-readings").textContent(), /1\/4/);
+  await work.getByRole("button", { name: "発端 A を選ぶ" }).click();
   await work.getByRole("button", { name: "群を結ぶ橋" }).click();
   await advanceToStable("16");
 

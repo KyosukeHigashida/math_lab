@@ -20,6 +20,12 @@ const HISTORY_DURATION = 30;
 const SAMPLE_EVERY = 12;
 const SUSPENSION_GAP = 1000;
 const KEY_TURN = Math.PI / 36;
+const viewingScore = [
+  { tick: 2 / STEP, coupling: .7 },
+  { tick: 7 / STEP, coupling: 3 },
+  { tick: 16 / STEP, coupling: 0 },
+];
+const viewingEnd = 21 / STEP;
 const NUMBER = new Intl.NumberFormat('ja-JP', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function point(radius, phase) {
@@ -129,9 +135,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     </div>`;
 
   const scope = new AbortController();
-  const listen = (target, type, callback) => target.addEventListener(type, callback, { signal: scope.signal });
+  const listen = (target, type, callback, options) => target.addEventListener(type, callback, { ...options, signal: scope.signal });
   const find = name => root.querySelector(`[data-${name}]`);
   const plate = find('plate');
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const arcNodes = [...root.querySelectorAll('.cr-arc')];
   const playButton = find('play');
   const playLabel = playButton.querySelector('span');
@@ -166,6 +173,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let selected = -1;
   let drag = null;
   let running = false;
+  let intro = false;
   let frameId = 0;
   let lastFrame;
   let timeline = clock();
@@ -215,6 +223,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     setText(orderOutput, NUMBER.format(current.r));
     setText(speedSpreadOutput, NUMBER.format(speedSpread(angularSpeeds(phases, omega, coupling))));
     root.dataset.ticks = ticks;
+    root.dataset.coupling = coupling;
+    root.dataset.intro = intro;
     root.dataset.order = current.r.toFixed(6);
     root.dataset.selected = selected;
     if (selected >= 0) root.dataset.phase = phases[selected].toFixed(6);
@@ -224,6 +234,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function integrate() {
     phases = step(phases, omega, coupling);
     ticks += 1;
+    if (intro) {
+      const change = viewingScore.find(cue => cue.tick === ticks);
+      if (change) {
+        coupling = change.coupling;
+        couplingInput.value = String(coupling);
+        setText(couplingValue, NUMBER.format(coupling));
+      }
+      if (ticks === viewingEnd) {
+        intro = false;
+        setRunning(false);
+      }
+    }
     if (ticks % SAMPLE_EVERY === 0) {
       const time = ticks * STEP;
       history.push({ time, r: order(phases).r });
@@ -234,10 +256,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function frame(timestamp) {
     if (!running) return;
     const elapsed = timestamp - (lastFrame ?? timestamp);
-    if (elapsed <= SUSPENSION_GAP) timeline.advance(elapsed, integrate);
+    if (!drag && elapsed <= SUSPENSION_GAP) timeline.advance(elapsed, () => {
+      if (running) integrate();
+    });
     lastFrame = timestamp;
     draw();
-    frameId = requestAnimationFrame(frame);
+    if (running) frameId = requestAnimationFrame(frame);
   }
 
   function setRunning(next) {
@@ -295,7 +319,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (index < 0) return;
     event.preventDefault();
     plate.focus({ preventScroll: true });
-    setRunning(false);
     select(index);
     const phase = phaseOf(position.x, position.y);
     drag = { id: event.pointerId, offset: phases[index] - phase };
@@ -325,20 +348,36 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       select(selected < 0 ? 0 : selected + (event.key === 'ArrowUp' ? 1 : -1));
       return;
     }
-    setRunning(false);
     if (selected < 0) select(0);
     phases[selected] = wrap(phases[selected] + (event.key === 'ArrowRight' ? -KEY_TURN : KEY_TURN));
     recordIntervention();
     draw();
   });
 
-  listen(playButton, 'click', () => setRunning(!running));
-  listen(find('step'), 'click', () => {
+  const firstView = new IntersectionObserver(([entry]) => {
+    if (entry.intersectionRatio < .18 || document.hidden) return;
+    firstView.disconnect();
+    if (reduced.matches || location.pathname.endsWith('/compare/')) return;
+    intro = true;
+    setRunning(true);
+  }, { threshold: .18 });
+  const handOver = event => {
+    if (event.type === 'keydown' && event.key === 'Tab') return;
+    firstView.disconnect();
+    intro = false;
+    root.dataset.intro = 'false';
+  };
+  listen(root, 'pointerdown', handOver, { capture: true });
+  listen(root, 'keydown', handOver, { capture: true });
+  listen(playButton, 'click', event => { handOver(event); setRunning(!running); });
+  listen(find('step'), 'click', event => {
+    handOver(event);
     setRunning(false);
     for (let i = 0; i < SAMPLE_EVERY; i += 1) integrate();
     draw();
   });
-  listen(find('reset'), 'click', () => {
+  listen(find('reset'), 'click', event => {
+    handOver(event);
     setRunning(false);
     ({ phases, deviations } = initialState());
     omega = frequencies(deviations);
@@ -357,7 +396,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     setText(announcement, '最初の配置に戻しました');
     draw();
   });
-  function changeParameters() {
+  function changeParameters(event) {
+    handOver(event);
     coupling = Number(couplingInput.value);
     const spread = Number(spreadInput.value);
     omega = frequencies(deviations, spread);
@@ -368,7 +408,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   listen(couplingInput, 'input', changeParameters);
   listen(spreadInput, 'input', changeParameters);
   listen(document, 'visibilitychange', () => {
-    if (document.hidden) setRunning(false);
+    if (document.hidden) {
+      intro = false;
+      root.dataset.intro = 'false';
+      setRunning(false);
+    }
+  });
+
+  listen(reduced, "change", () => {
+    if (!reduced.matches || !intro) return;
+    intro = false;
+    root.dataset.intro = 'false';
+    setRunning(false);
   });
 
   function presentArtwork() {
@@ -398,11 +449,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.dataset.playing = 'false';
   presentArtwork();
   root.dataset.ready = 'true';
+  firstView.observe(plate);
   return {
     destroy() {
       setRunning(false);
       scope.abort();
       artwork.disconnect();
+      firstView.disconnect();
       root.replaceChildren();
       delete root.dataset.ready;
     },

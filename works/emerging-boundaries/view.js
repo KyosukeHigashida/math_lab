@@ -10,7 +10,11 @@ const SLIT_EDGE = 26;
 const legacyArt = new Set(["chromatic-tension", "pearl-study"]);
 const HIT_DISTANCE = 5;
 const TRANSIT_MS = 260;
-const INTERVAL_MS = 340;
+const INTRO_MOVES = 3;
+const ORIGIN_LOOK_MS = 540;
+const DESTINATION_LOOK_MS = 620;
+const GUIDED_TRANSIT_MS = 480;
+const QUICK_TRANSIT_MS = 55;
 const position = index => [index % SIZE * CELL + CELL / 2, Math.floor(index / SIZE) * CELL + CELL / 2];
 const box = (x, y, inset = 0) => `M${x - CELL / 2 + inset} ${y - CELL / 2 + inset}h${CELL - 2 * inset}v${CELL - 2 * inset}h-${CELL - 2 * inset}Z`;
 const mark = (group, x, y) => group === VERTICAL
@@ -59,15 +63,23 @@ export async function mount(root) {
           <path class="eb-streets" d="${streets}"/>
           <path class="eb-vacancies"/>
           <path class="eb-neighborhood"/>
-          <path class="eb-vertical"/>
-          <path class="eb-horizontal"/>
-          <path class="eb-slit-narrow"/><path class="eb-slit-split"/>
+          <g class="eb-city-now">
+            <path class="eb-vertical"/><path class="eb-horizontal"/>
+            <path class="eb-slit-narrow"/><path class="eb-slit-split"/>
+          </g>
+          <g class="eb-city-initial">
+            <path class="eb-vertical"/><path class="eb-horizontal"/>
+            <path class="eb-slit-narrow"/><path class="eb-slit-split"/>
+          </g>
           <path class="eb-unsatisfied"/>
           <path class="eb-trace-bed"/>
           <path class="eb-trace"/>
           <path class="eb-selection"/>
           <path class="eb-cursor"/>
           <path class="eb-transit"/><path class="eb-transit-slit"/>
+          <path class="eb-neighbor-marks"/>
+          <path class="eb-proposed"/>
+          <text class="eb-judgment"></text>
         </svg>
       </div>
       <section class="eb-observation" aria-label="街の観測">
@@ -76,11 +88,11 @@ export async function mount(root) {
           <p class="eb-grid-caption">24 × 24<span>空き地 約15%</span></p>
         </div>
         <dl class="eb-readings">
-          <div><dt>平均同属性率</dt><dd class="eb-same"></dd></div>
+          <div><dt>近所に同じ印がいる割合の平均</dt><dd class="eb-same"></dd></div>
           <div><dt>満足率</dt><dd class="eb-satisfaction"></dd></div>
           <div><dt>移動回数</dt><dd class="eb-moves"></dd></div>
         </dl>
-        <div class="eb-scale" aria-label="初期と現在の平均同属性率">
+        <div class="eb-scale" aria-label="近所に同じ印がいる割合の平均を比較">
           <span class="eb-scale-initial"></span><span class="eb-scale-now"></span>
         </div>
         <div class="eb-scale-key"><span>◇ 初期</span><span>◆ 現在</span></div>
@@ -94,6 +106,7 @@ export async function mount(root) {
           <button type="button" class="eb-play" aria-pressed="false" aria-label="再生・停止"><span class="eb-play-icon" aria-hidden="true">▶</span> 再生・停止</button>
           <button type="button" class="eb-step">一手</button>
           <button type="button" class="eb-reset">初期配置へ</button>
+          <button type="button" class="eb-compare" aria-pressed="false">初期を見る</button>
         </div>
         <label class="eb-threshold">満足の閾値 <span class="eb-threshold-value" aria-hidden="true">40%</span><input class="eb-threshold-range" type="range" min="0" max="100" value="40" aria-valuetext="40%"></label>
         <label class="eb-layout-label">初期配置 <select class="eb-layout"><option value="mixed">混在</option><option value="divided">左右に分離</option></select></label>
@@ -113,7 +126,7 @@ export async function mount(root) {
   const query = name => get(`.eb-${name}`);
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const events = new AbortController();
-  const listen = (target, type, listener) => target.addEventListener(type, listener, { signal: events.signal });
+  const listen = (target, type, listener, options) => target.addEventListener(type, listener, { ...options, signal: events.signal });
   const drawPath = (name, path) => query(name).setAttribute("d", path);
   const updateText = (name, value) => {
     const node = query(name);
@@ -121,11 +134,14 @@ export async function mount(root) {
   };
 
   let town = initialTown();
-  let initialMean = measure(town.board, DEFAULT_THRESHOLD).meanSameRate;
+  let initialBoard = town.board;
+  let initialMean = measure(initialBoard, DEFAULT_THRESHOLD).meanSameRate;
   let threshold = DEFAULT_THRESHOLD;
   let metrics = measure(town.board, threshold);
   let reason = stopReason(town.board, threshold, metrics);
   let playing = false;
+  let intro = false;
+  let comparing = false;
   let selected = -1;
   let cursor = SIZE * 11 + 12;
   let showCursor = false;
@@ -139,21 +155,19 @@ export async function mount(root) {
   function readTown() {
     metrics = measure(town.board, threshold);
     reason = stopReason(town.board, threshold, metrics);
-    if (reason !== "ready") stop();
+    if (reason !== "ready") {
+      intro = false;
+      stop();
+    }
   }
 
-  function drawBoard(board, measured, hidden = -1) {
+  function drawTown(board, layer, hidden = -1) {
     const form = frontage();
-    let vertical = "";
-    let horizontal = "";
-    let vacancies = "";
-    let narrow = "";
-    let split = "";
-    let unsatisfied = "";
+    let vertical = "", horizontal = "", narrow = "", split = "";
     for (let index = 0; index < board.length; index++) {
+      if (index === hidden || board[index] === EMPTY) continue;
       const [x, y] = position(index);
-      if (board[index] === EMPTY || index === hidden) vacancies += box(x, y, 7);
-      else if (board[index] === VERTICAL) {
+      if (board[index] === VERTICAL) {
         vertical += mark(VERTICAL, x, y);
         narrow += slit(form, VERTICAL, x, y);
       } else {
@@ -161,18 +175,42 @@ export async function mount(root) {
         split += slit(form, HORIZONTAL, x, y);
       }
     }
-    for (const index of measured.unhappy) {
-      if (index !== hidden) {
-        const [x, y] = position(index);
-        unsatisfied += `M${x - 6} ${y - 8}l-3 3`;
-      }
+    for (const [selector, path] of [["vertical", vertical], ["horizontal", horizontal],
+      ["slit-narrow", narrow], ["slit-split", split]]) {
+      layer.querySelector(`.eb-${selector}`).setAttribute("d", path);
     }
-    drawPath("vertical", vertical);
-    drawPath("horizontal", horizontal);
-    drawPath("slit-narrow", narrow);
-    drawPath("slit-split", split);
-    drawPath("vacancies", vacancies);
-    drawPath("unsatisfied", unsatisfied);
+  }
+
+  function drawBoard(board, measured, hidden = -1) {
+    drawTown(board, query("city-now"), hidden);
+    drawPath("vacancies", measured.vacancies.map(index => box(...position(index), 7)).join(""));
+    drawPath("unsatisfied", measured.unhappy.filter(index => index !== hidden).map(index => {
+      const [x, y] = position(index);
+      return `M${x - 6} ${y - 8}l-3 3`;
+    }).join(""));
+  }
+
+  function clearReading() {
+    drawPath("neighbor-marks", "");
+    drawPath("proposed", "");
+    updateText("judgment", "");
+  }
+
+  function drawReading(at, from, group, before) {
+    const removed = before ? -1 : from;
+    const { occupied, same, ratio } = composition(town.board, at, group, removed);
+    const [x, y] = position(at);
+    drawPath("neighborhood", neighbors[at].map(index => box(...position(index), 1)).join(""));
+    drawPath("neighbor-marks", neighbors[at]
+      .filter(index => index !== removed && town.board[index] === group)
+      .map(index => box(...position(index), 2)).join(""));
+    drawPath("selection", box(x, y, 1));
+    drawPath("proposed", before ? "" : slit(frontage(), group, x, y));
+    const judgment = query("judgment");
+    judgment.setAttribute("x", Math.min(BOARD - 82, Math.max(8, x + 15)));
+    judgment.setAttribute("y", y < 38 ? y + 44 : y - 18);
+    judgment.dataset.satisfied = String(ratio >= threshold);
+    updateText("judgment", `${occupied ? `${same}/${occupied}` : "隣人なし"} ${ratio >= threshold ? "✓" : "×"}`);
   }
 
   function drawFocus() {
@@ -219,11 +257,13 @@ export async function mount(root) {
 
   function render() {
     drawBoard(town.board, metrics);
+    clearReading();
     drawFocus();
-    drawTrace(lastMove);
+    drawTrace(reason === "ready" ? lastMove : null);
     drawMovingLight(null);
     root.dataset.moves = String(town.moves);
     root.dataset.status = reason;
+    root.dataset.intro = intro;
     root.dataset.phase = "settled";
     updateText("same", perc(metrics.meanSameRate));
     updateText("satisfaction", perc(metrics.satisfiedRate));
@@ -261,9 +301,10 @@ export async function mount(root) {
     if (selected === from) selected = to;
     readTown();
     render();
+    if (playing) timer = setTimeout(run, reduceMotion.matches ? 110 : 30);
   }
 
-  function showMove(next, from, to) {
+  function showMove(next, from, to, { automatic = false } = {}) {
     transition = { next, from, to };
     if (reduceMotion.matches) {
       finishMove();
@@ -272,36 +313,60 @@ export async function mount(root) {
     const group = town.board[from];
     const [x1, y1] = position(from);
     const [x2, y2] = position(to);
+    const guided = automatic && town.moves < INTRO_MOVES;
+    const transit = guided ? GUIDED_TRANSIT_MS : automatic && playing ? QUICK_TRANSIT_MS : TRANSIT_MS;
+    const lookBefore = guided ? ORIGIN_LOOK_MS : 0;
+    const travelAt = lookBefore + (guided ? DESTINATION_LOOK_MS : 0);
     const startTime = performance.now();
-    root.dataset.phase = "moving";
-    drawMovingLight({ group, x: x1, y: y1 });
-    drawBoard(town.board, metrics, from);
-    drawTrace(transition);
+    drawTrace(null);
     drawPath("selection", "");
     drawPath("neighborhood", "");
+    drawPath("cursor", "");
+    let phase;
     function animate(now) {
-      const t = Math.min(1, (now - startTime) / TRANSIT_MS);
-      if (t >= 1) finishMove();
-      else {
-        const x = x1 + (x2 - x1) * t, y = y1 + (y2 - y1) * t;
-        drawMovingLight({ group, x, y });
-        frame = requestAnimationFrame(animate);
+      const elapsed = now - startTime;
+      const nextPhase = elapsed < lookBefore ? "origin" : elapsed < travelAt ? "destination" : "moving";
+      if (phase !== nextPhase) {
+        phase = nextPhase;
+        root.dataset.phase = phase;
+        if (phase === "origin" || phase === "destination") {
+          drawReading(phase === "origin" ? from : to, from, group, phase === "origin");
+        } else {
+          clearReading();
+          drawBoard(town.board, metrics, from);
+          drawPath("selection", "");
+          drawPath("neighborhood", "");
+          drawTrace(transition);
+        }
       }
+      if (phase === "moving") {
+        const t = Math.min(1, (elapsed - travelAt) / transit);
+        if (t === 1) { finishMove(); return; }
+        drawMovingLight({ group, x: x1 + (x2 - x1) * t, y: y1 + (y2 - y1) * t });
+      }
+      frame = requestAnimationFrame(animate);
     }
-    frame = requestAnimationFrame(animate);
+    animate(startTime);
   }
 
   function step() {
     finishMove();
     if (reason !== "ready") return;
     const result = advance(town, threshold);
-    if (result.status === "moved") showMove(result.state, result.from, result.to);
+    if (result.status === "moved") showMove(result.state, result.from, result.to, { automatic: true });
   }
 
   function run() {
-    if (!playing) return;
-    step();
-    if (playing) timer = window.setTimeout(run, INTERVAL_MS);
+    if (playing) step();
+  }
+
+  function setComparison(next) {
+    comparing = next;
+    if (comparing) drawTown(initialBoard, query("city-initial"));
+    map.dataset.comparing = String(comparing);
+    root.dataset.comparing = String(comparing);
+    query("compare").setAttribute("aria-pressed", String(comparing));
+    updateText("compare", comparing ? "現在を見る" : "初期を見る");
   }
 
   function cancelPress() {
@@ -310,13 +375,16 @@ export async function mount(root) {
   }
 
   function reset() {
+    intro = false;
     stop();
     clearTransition();
     cancelPress();
     town = initialTown(EXAMPLE_SEED, query("layout").value);
+    initialBoard = town.board;
+    setComparison(false);
     selected = -1;
     lastMove = null;
-    initialMean = measure(town.board, threshold).meanSameRate;
+    initialMean = measure(initialBoard, threshold).meanSameRate;
     readTown();
     render();
   }
@@ -352,6 +420,7 @@ export async function mount(root) {
     drawBoard(town.board, metrics, transition?.from ?? (press?.dragging ? press.index : -1));
     drawMovingLight(movingLight);
     if (!transition) drawFocus();
+    if (comparing) drawTown(initialBoard, query("city-initial"));
   }
   listen(query("show-unhappy"), "change", event => {
     map.dataset.unhappy = String(event.target.checked);
@@ -368,6 +437,7 @@ export async function mount(root) {
     if (index < 0) return;
     stop();
     finishMove();
+    setComparison(false);
     showCursor = false;
     drawFocus();
     press = { pointer: event.pointerId, index, matrix, x: event.clientX, y: event.clientY, dragging: false };
@@ -416,6 +486,7 @@ export async function mount(root) {
     event.preventDefault();
     stop();
     finishMove();
+    setComparison(false);
     showCursor = true;
     if (destination) {
       const bounded = coord => Math.min(SIZE - 1, Math.max(0, coord));
@@ -425,24 +496,41 @@ export async function mount(root) {
     if (!transition) drawFocus();
   });
 
-  listen(query("play"), "click", () => {
-    if (playing) {
-      finishMove();
-      stop();
-      return;
-    }
+  function startRunning() {
     if (reason !== "ready") return;
+    setComparison(false);
     playing = true;
     updateText("play-icon", "Ⅱ");
     updateText("state", "再生中");
     query("play").setAttribute("aria-pressed", "true");
     run();
+  }
+  listen(query("play"), "click", () => {
+    intro = false;
+    if (playing) {
+      stop();
+      finishMove();
+    } else startRunning();
   });
-  listen(query("step"), "click", () => { stop(); step(); });
+  listen(query("step"), "click", () => {
+    intro = false;
+    stop();
+    setComparison(false);
+    step();
+  });
+  listen(query("compare"), "click", () => {
+    intro = false;
+    stop();
+    finishMove();
+    setComparison(!comparing);
+  });
   listen(query("reset"), "click", reset);
   listen(query("layout"), "change", reset);
   listen(query("threshold-range"), "input", () => {
+    firstView.disconnect();
+    intro = false;
     stop();
+    setComparison(false);
     finishMove();
     const value = query("threshold-range").value;
     threshold = Number(value) / 100;
@@ -453,17 +541,47 @@ export async function mount(root) {
   });
   listen(document, "visibilitychange", () => {
     if (document.hidden) {
+      intro = false;
       stop();
       finishMove();
     }
   });
-  listen(reduceMotion, "change", () => { if (reduceMotion.matches) finishMove(); });
+  listen(reduceMotion, "change", () => {
+    if (!reduceMotion.matches) return;
+    if (intro) stop();
+    intro = false;
+    finishMove();
+  });
 
+  const firstView = new IntersectionObserver(([entry]) => {
+    if (entry.intersectionRatio < .18 || document.hidden) return;
+    firstView.disconnect();
+    if (reduceMotion.matches || location.pathname.endsWith("/compare/")) return;
+    intro = true;
+    root.dataset.intro = "true";
+    startRunning();
+  }, { threshold: .18 });
+  const handOver = event => {
+    if (event.type === "keydown" && event.key === "Tab") return;
+    firstView.disconnect();
+    if (!intro || query("play").contains(event.target)) return;
+    intro = false;
+    stop();
+    clearTransition();
+    render();
+  };
+  listen(root, "pointerdown", handOver, { capture: true });
+  listen(root, "keydown", handOver, { capture: true });
+  listen(root, "click", handOver, { capture: true });
+  listen(root, "input", handOver, { capture: true });
+  listen(root, "change", handOver, { capture: true });
+  firstView.observe(svg);
   render();
   root.dataset.ready = "true";
   return { destroy() {
     events.abort();
     artwork.disconnect();
+    firstView.disconnect();
     stop();
     clearTransition();
     cancelPress();

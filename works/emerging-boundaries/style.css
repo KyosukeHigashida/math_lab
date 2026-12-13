@@ -226,3 +226,28 @@
 [data-example="emerging-boundaries"]:is([data-artwork="thread-facade"], [data-artwork="louver-facade"], [data-artwork="color-field-facade"]) .eb-transit-slit[data-continuous="true"] {
   fill: var(--eb-vertical);
 }
+
+.eb-city-now, .eb-city-initial, .eb-vacancies, .eb-unsatisfied, .eb-trace, .eb-trace-bed,
+.eb-selection, .eb-neighborhood, .eb-cursor {
+  transition: opacity 340ms ease-in-out;
+}
+.eb-city-initial { opacity: 0; pointer-events: none; }
+.eb-map[data-comparing="true"] .eb-city-initial { opacity: 1; }
+.eb-map[data-comparing="true"] :is(.eb-city-now, .eb-vacancies, .eb-unsatisfied, .eb-trace, .eb-trace-bed,
+.eb-selection, .eb-neighborhood, .eb-cursor) { opacity: 0; }
+.eb-neighbor-marks, .eb-proposed { fill: none; stroke: var(--eb-trace); vector-effect: non-scaling-stroke; }
+.eb-neighbor-marks { stroke-width: 1; }
+.eb-proposed { stroke-width: 1.7; stroke-dasharray: 3 2; }
+.eb-judgment {
+  fill: var(--eb-trace);
+  stroke: var(--eb-plate);
+  stroke-width: 6;
+  paint-order: stroke;
+  font: 21px ui-monospace, monospace;
+}
+.eb-compare[aria-pressed="true"] { background: color-mix(in srgb, var(--eb-structure) 15%, transparent); }
+.eb-readings dd { flex-shrink: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .eb-city-now, .eb-city-initial, .eb-vacancies, .eb-unsatisfied, .eb-trace, .eb-trace-bed,
+  .eb-selection, .eb-neighborhood, .eb-cursor { transition: none; }
+}

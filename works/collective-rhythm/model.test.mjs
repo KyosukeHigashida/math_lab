@@ -75,3 +75,17 @@ test('fixed integration time does not depend on the partition into rendered fram
   }
   assert.deepEqual(simulate(60), simulate(288));
 });
+
+test("releasing strong coupling changes velocities immediately and phases disperse with time", () => {
+  const { phases, deviations } = initialState();
+  const w = frequencies(deviations);
+  let current = phases;
+  for (let i = 0; i < 8 / STEP; i++) current = step(current, w, 3);
+  const before = current.slice();
+  assert(order(current).r > .99 && order(current).r < 1);
+  assert(speedSpread(angularSpeeds(current, w, 3)) < .002);
+  assert(Math.abs(speedSpread(angularSpeeds(current, w, 0)) - .25) < 1e-12);
+  assert.deepEqual(current, before);
+  for (let i = 0; i < 4 / STEP; i++) current = step(current, w, 0);
+  assert(order(current).r < .65);
+});

@@ -67,3 +67,15 @@ test("a fixed weak preference produces a large measured increase in clustering",
   assert(initialSame > .50 && initialSame < .52);
   assert(measure(state.board, DEFAULT_THRESHOLD).meanSameRate > .84);
 });
+
+test("manual moves will not consume the random draw or insist on autonomous preferences", () => {
+  const start = initialTown();
+  const from = start.board.findIndex(value => value === VERTICAL);
+  const to = start.board.findIndex((value, index) => value === EMPTY
+    && !acceptableDestination(start.board, from, index, 1));
+  const town = moveResident(start, from, to);
+  assert.notEqual(town, start);
+  assert.equal(town.moves, 1);
+  assert.equal(town.seed, start.seed);
+  assert.deepEqual(counts(start.board), counts(town.board));
+});
