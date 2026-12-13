@@ -95,3 +95,17 @@ export function bendForSpan(fraction) {
   }
   return (low + high) / 2;
 }
+
+// The display follows identities during a step and integer sites at rest.
+export const phaseAt = (n, k, steps, site) => 2 * Math.PI * wrap(k * (site - steps), n) / n;
+export const smoothStep = t => t * t * (3 - 2 * t);
+export function stepSample(n, k, steps, site, mode, direction, progress) {
+  const u = direction * smoothStep(progress);
+  const signedFrequency = k > n / 2 ? k - n : k;
+  const turn = mode === 'rotate' ? -2 * Math.PI * signedFrequency * u / n : 0;
+  return { site: site + (mode === 'shift' ? u : 0), angle: phaseAt(n, k, steps, site) + turn, turn };
+}
+export function gcd(a, b) {
+  while (b) [a, b] = [b, a % b];
+  return a;
+}

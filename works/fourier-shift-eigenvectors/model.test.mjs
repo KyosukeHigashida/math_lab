@@ -111,3 +111,32 @@ test('an endpoint drag inverts the chord span without changing the arc length', 
   assert.equal(bendForSpan(-.1), 1);
   assert.equal(bendForSpan(1.1), 0);
 });
+
+import { gcd, phaseAt, stepSample, wrap } from './model.js';
+
+test('both motion paths arrive at the same values for every allowed count and frequency', () => {
+  for (let n=2; n<=64; n++) for (let k=0; k<n; k++) {
+    for (const direction of [-1, 1]) for (const steps of [-5, 0, 4]) {
+      for (let j=0; j<n; j++) {
+        const shifted=stepSample(n,k,steps,j,'shift',direction,1);
+        const turned=stepSample(n,k,steps,wrap(shifted.site,n),'rotate',direction,1);
+        close(polar(shifted.angle),polar(turned.angle));
+        close(polar(shifted.angle),polar(phaseAt(n,k,steps+direction,wrap(shifted.site,n))));
+      }
+    }
+    const period=n/gcd(k,n);
+    close(polar(phaseAt(n,k,period,0)),[1,0]);
+    for (let m=1;m<period;m++) assert.notEqual(wrap(k*m,n),0);
+  }
+});
+
+test('midstep transport keeps direction; rotation fixes roots and chooses the short arc', () => {
+  const shift=stepSample(12,3,0,0,'shift',1,.5);
+  const turn=stepSample(12,3,0,0,'rotate',1,.5);
+  assert.deepEqual(shift,{site:.5,angle:0,turn:0});
+  assert.equal(turn.site,0);
+  assert.equal(turn.angle,-Math.PI/4);
+  assert.equal(stepSample(12,6,0,0,'rotate',1,1).angle,-Math.PI);
+  assert.equal(stepSample(12,9,0,0,'rotate',1,1).angle,Math.PI/2);
+  assert.equal(Math.abs(stepSample(12,0,0,0,'rotate',1,1).turn),0);
+});
