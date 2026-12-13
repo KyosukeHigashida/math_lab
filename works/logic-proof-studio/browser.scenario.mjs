@@ -40,7 +40,7 @@ export default async function ({page,work,assert,perform,width}) {
   await click('h/given0');
   assert.equal(await cmd('type').textContent(),'ピース');
   await work.locator(terminal('goal')).press('Enter');
-  assert.match(await work.locator('.sd-refusal').textContent(),/形が合いません/);
+  assert.equal(await work.locator('.sd-refusal').textContent(),'形が合いません');
   assert.equal(await work.locator(terminal('h/given0')).getAttribute('data-selected'),'true');
   await page.keyboard.press('Escape');
   await perform(()=>dragWire(page,work,'h/given0','n1:0',{offset:13,onSnap:async port=>assert.equal(await port.getAttribute('data-snap'),'yes')}));
@@ -97,6 +97,13 @@ export default async function ({page,work,assert,perform,width}) {
   await done(true);
 
   await choose('2');
+  const offset=await board.evaluate(el=>{
+    const view=el.closest('.sd-viewport').getBoundingClientRect();
+    const goal=el.querySelector('[data-terminal="goal"] i').getBoundingClientRect();
+    const label=el.querySelector('[data-port-label="goal"]').getBoundingClientRect();
+    return Math.abs(goal.top+label.bottom-view.top-view.bottom)/2;
+  });
+  assert.ok(offset<6,'The initial goal and its label should be centered');
   await extend('goal','arrowI');
   await extend('n1:0','andI');
   await extend('h/n1:0','andR','0');

@@ -6,7 +6,7 @@ import { concrete, detachPin, expressionPiece, placeExpression, signature, speci
 import { escape, formula, names } from './pieces.js';
 import { addNode, editCircuit, goal, ground, input, output, proofResult, ruleChoices, wireAcross } from './circuit.js';
 import { discard, duplicateNodes, lessons, restoreWorkspace, selectionContents, selectionRoots, starterCircuit } from './circuit-editor.js';
-import { bottom } from './circuit-scene.js';
+import { bottom, inflate, nodeBox, terminalBox, union } from './circuit-scene.js';
 import { rigidMembers, sweepScene } from './circuit-contact.js';
 import { diagramImage, downloadDiagram } from './circuit-image.js';
 import { visibleBounds } from './proximity.js';
@@ -94,7 +94,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <div class="sd-expressions" data-work-surface="組み立て用の編集面" hidden></div>
   </div>
   <p class="sd-status" role="status"></p>
-  <div class="sd-refusal" hidden aria-hidden="true"></div>
+  <div class="sd-refusal" hidden role="status"></div>
   <svg class="sd-overlay" aria-hidden="true"><path/></svg>
   <div class="sd-range" hidden aria-hidden="true"></div>
   <div class="sd-place-preview" hidden aria-hidden="true"></div>
@@ -173,7 +173,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     formulaOpen = false;
     clearSelection();
     notice('');
-    return openEntry(first,{});
+    // Keep the first row and its destination within one short wiring gesture.
+    const places=first.board.context.length && first.board.goal
+      ? {[goal]:{x:initialWidth/2,y:260}} : {};
+    return openEntry(first,places);
   }
 
   function clearSelection() {
@@ -224,6 +227,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return {...state().geometry.places};
   }
 
+  // The design surface includes empty workspace. Frame the pieces themselves.
+  function centerDiagram(entry) {
+    const scene=entry.geometry.scene;
+    let bounds=null;
+    for(const [key,p] of scene.coordinates){
+      bounds=union(bounds,terminalBox(p,scene.labels.get(key),entry.available.get(key)));
+    }
+    for(const node of scene.nodes)bounds=union(bounds,nodeBox(node));
+    if(bounds)camera.center(inflate(bounds,24));
+  }
+
   async function openEntry(model,places,repaired=[],legacy=false) {
     const request=++editRequest;
     await measure(model);
@@ -231,6 +245,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const entry=makeEntry(model,places,repaired,undefined,legacy);
     if(!entry) { notice('保存した配置を確定できませんでした。');return; }
     history.reset(entry);
+    centerDiagram(entry);
     notice('');
     saveWorkspace();
     return render();
@@ -248,6 +263,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       void render();
       return;
     }
+    // The first machine grows upward from a lone goal. Give it room before
+    // the next move, without following subsequent edits or a manual pan.
+    if(previous.available.size===1 && previous.available.has(goal) &&
+       entry.geometry.scene.nodes.length && camera.untouched)centerDiagram(entry);
     history.append(entry);
     clearSelection();
     selectedNodes=new Set(keepNodes);
@@ -564,7 +583,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       return level;
     }
     rank(goal);
-    const step=Math.min(470,3400/(1+ranks.get(goal)));
+    const step=Math.min(760,5500/(1+ranks.get(goal)));
     for(const edge of ink.querySelectorAll('[data-edge][data-route=true]')){
       const key=edge.dataset.edge;
       const dot=document.createElementNS(ns,'g');
@@ -849,7 +868,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if(refusal.hidden)return;
     refusal.hidden=true;
     board.querySelectorAll('[data-rejected]').forEach(el=>delete el.dataset.rejected);
-    if(status.textContent===refusal.textContent) notice('');
+    refusal.textContent='';
   }
   function rejectWire(from,to,reason){
     clearRefusal();
@@ -864,9 +883,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if(origin)origin.dataset.rejected='source';
     if(target)target.dataset.rejected='target';
     const p=point(target??origin), frame=viewport.getBoundingClientRect();
-    refusal.textContent='×  '+message;
-    notice(refusal.textContent);
     refusal.hidden=false;
+    refusal.textContent=message;
     const {offsetWidth:w,offsetHeight:h}=refusal;
     const editorRect=editor.getBoundingClientRect();
     const left=Math.max(frame.left+6,Math.min(frame.right-w-6,p.x-w/2));
@@ -937,7 +955,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function edgePan() {
     if(!drag?.active || !drag.last) return;
     const {clientX:x,clientY:y}=drag.last;
-    if(!drag.touch && ['node','port','label','resize','crossing'].includes(drag.kind) && trash.dataset.accept!=='true') {
+    // A port near the edge should stay put while the wire is being picked up.
+    const lifting=drag.kind==='port' && Math.hypot(x-drag.x,y-drag.y)<22;
+    if(!drag.touch && !lifting && ['node','port','label','resize','crossing'].includes(drag.kind) && trash.dataset.accept!=='true') {
       const area=viewport.getBoundingClientRect();
       const radius=30;
       const velocity=(value,low,high)=>value<low+radius?Math.max(-14,(value-low-radius)*.45):

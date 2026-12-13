@@ -361,14 +361,14 @@
 .sd-editor .sd-type[data-implication=true] .sd-art {max-height:54px}
 .sd-editor .sd-refusal {
   position:absolute;z-index:40;pointer-events:none;max-width:min(18rem,90%);width:max-content;
-  padding:5px 12px;border-radius:5px;background:#842e22;color:#fff;
-  font-size:14px;line-height:1.5;
+  padding:2px 6px;border-radius:3px;background:var(--sd-paper);
+  color:inherit;opacity:.64;font-size:13px;line-height:1.5;font-weight:400;
 }
-.sd-editor[data-art=orbit] .sd-refusal {background:#ffab95;color:#30201b}
-.sd-editor .sd-terminal[data-rejected] i {outline:2px solid #ee6036;outline-offset:4px}
-.sd-editor .sd-terminal[data-rejected=target] i {outline-width:3px}
+.sd-editor .sd-terminal[data-rejected=target] i {
+  outline:1px solid color-mix(in srgb,currentColor 38%,transparent);outline-offset:4px;
+}
 @media (prefers-reduced-motion:no-preference){
-  .sd-editor .sd-terminal[data-rejected=target] i {animation:sd-recoil .32s ease-out}
-  @keyframes sd-recoil {25% {translate:-4px 0} 60% {translate:3px 0} 85% {translate:-1px 0}}
+  .sd-editor .sd-refusal {animation:sd-hint 1.9s ease-in-out both}
+  @keyframes sd-hint {0%,100% {opacity:0} 10%,78% {opacity:.64}}
 }
 [data-example="logic-proof-studio"] .sd-editor[data-view=logic] .sd-type[data-implication=true] {font-size:17px}
