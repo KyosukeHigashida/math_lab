@@ -25,7 +25,9 @@
     a:hover,a:focus-visible {color:#ae361d}
     nav::before {content:"";height:14px;border-left:1px solid #3334;order:1}
     a:last-child {order:2}
-    @media(max-width:540px){nav{bottom:calc(4% + 56px)}}
+    /* Leave the lower third clear for the artwork's explanation panel. */
+    @media(max-width:540px){nav{top:calc(4% + 58px);bottom:auto}}
+    @media(max-height:540px) and (min-width:480px){nav{top:4%;bottom:auto}}
   </style>
 </head>
 <body>

@@ -373,6 +373,6 @@ try {
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
-console.log(`Built ${selected.length} works (${theme})${scoped ? `: ${ids.join(", ")}` : " in dist/"}`);
+console.log(`Built ${selected.length} works (${theme})${scoped ? `: ${ids.join(", ")}` : atelier ? " in .atelier/dist/" : " in dist/"}`);
 const legacyWorks = selected.filter(work => !work.artDirection);
 if (legacyWorks.length) console.log(`Art direction pending (${legacyWorks.length}): ${legacyWorks.map(work => work.id).join(", ")}`);

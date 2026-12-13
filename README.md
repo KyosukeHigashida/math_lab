@@ -13,6 +13,10 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory dist
 
 [http://localhost:3000/](http://localhost:3000/) を開いて作品を選びます。ビルドと通常の閲覧にはnpmでの依存インストールが不要です。
 
+## 展示と制作中の作品
+
+トップは「曲水」。[常設展の選定リスト](scripts/permanent.mjs)と、公開作品を集める収蔵庫を分けています。公開前の下書きは `.atelier/works/<slug>/` に置き、`npm run atelier` で [アトリエ](http://127.0.0.1:4174/) を開きます。下書きは Git に保存されません。[展示範囲とアトリエの使い方](docs/ARCHITECTURE.md#入口と展示範囲)も参照してください。
+
 ## 作品を追加する
 
 [AGENTS.md](AGENTS.md) を読み、`works/<slug>/` に作品を置いてビルドします。共通一覧の登録作業は不要です。複数タグ、制作状況、前提知識、AI検証、著者評価は任意のメタデータで記録できます。旧作品のメタデータは変更不要です。
