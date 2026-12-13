@@ -29,10 +29,19 @@ export default async function ({ page, work, width, browserName, assert }) {
     viewport: page.viewportSize(),
     deviceScaleFactor: await page.evaluate(() => devicePixelRatio),
   });
-  await reference.setViewportSize(page.viewportSize());
   const source = new URL('../../production/ideas/2026-12-11-fourier-gallery/SHIFT-B.html', import.meta.url);
   try {
     await reference.setContent(await readFile(source, 'utf8'));
+    const readyCanvas = async (tab, selector) => {
+      await tab.evaluate(() => document.fonts.ready.then(() => {}));
+      await tab.waitForFunction(selector => {
+        const image = document.querySelector(selector);
+        const density = Math.min(devicePixelRatio, 2.5);
+        return image.width === Math.round(image.clientWidth * density) &&
+          image.height === Math.round(image.clientHeight * density);
+      }, selector);
+    };
+    await Promise.all([readyCanvas(page, '.fs-b canvas'), readyCanvas(reference, 'canvas')]);
     const referenceCanvas = reference.locator('canvas');
     const coverage = target => target.evaluate(surface => {
       const {width, height} = surface;

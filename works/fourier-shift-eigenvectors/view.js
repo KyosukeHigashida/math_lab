@@ -185,10 +185,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     frame = requestAnimationFrame(tick);
   }
 
-  function resize() {
-    root.style.setProperty('--fs-width', `${document.documentElement.clientWidth}px`);
+  function resizePlate() {
     plate.resize(state.n);
     paint();
+  }
+
+  function resize() {
+    root.style.setProperty('--fs-width', `${document.documentElement.clientWidth}px`);
+    resizePlate();
   }
 
   for (const button of root.querySelectorAll('[data-mode]')) on(button, 'click', () => {
@@ -243,10 +247,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }[event.key];
     if (action) { event.preventDefault(); action(); }
   });
+  const canvasSize = new ResizeObserver(resizePlate);
+  canvasSize.observe(canvas);
   on(window, 'resize', resize);
   on(reduced, 'change', requestPaint);
   resize();
   count(12);
   root.dataset.ready = 'true';
-  return { destroy() { events.abort(); cancelAnimationFrame(frame); root.replaceChildren(); delete root.dataset.ready; } };
+  return { destroy() { events.abort(); canvasSize.disconnect(); cancelAnimationFrame(frame); root.replaceChildren(); delete root.dataset.ready; } };
 }
