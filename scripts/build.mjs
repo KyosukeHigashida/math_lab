@@ -3,15 +3,21 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const worksDir = join(root, "works");
+import { permanent } from "./permanent.mjs";
+const atelier = process.argv.length === 3 && process.argv[2] === "--atelier";
+const workspace = atelier ? join(root, ".atelier") : root;
+const worksDir = join(workspace, "works");
+if (atelier) mkdirSync(worksDir, { recursive: true });
+const catalog = atelier ? "index.html" : "archive.html";
+const catalogTitle = atelier ? "アトリエ" : "収蔵庫";
 import { exhibitions, groupExhibitions } from "./exhibitions.mjs";
 import { slugPattern, workSlugs } from "./work-scope.mjs";
 
 const args = process.argv.slice(2);
-const scoped = args.length > 0;
+const scoped = !atelier && args.length > 0;
 if (scoped && args[0] !== "--works") throw new Error("Expected --works followed by work slugs.");
 const ids = scoped ? workSlugs(args.slice(1)) : [];
-const output = scoped ? process.env.MATH_LAB_SCOPED_DIST : join(root, "dist");
+const output = scoped ? process.env.MATH_LAB_SCOPED_DIST : join(workspace, "dist");
 if (!output) throw new Error("Run a scoped build through npm run check:work.");
 import { normalizeWorkMetadata, validateWorkReading, STATUS, AI, AUTHOR } from "./work-metadata.mjs";
 
@@ -60,7 +66,7 @@ function loadWork({ name: id }, selected) {
 }
 
 function page({ title, description, prefix = "", extraHead = "", content, exhibition = theme,
-  catalogHref = `${prefix || "./"}#works`, catalogLabel = "作品一覧" }) {
+  catalogHref = `${prefix}${catalog}#works`, catalogLabel = catalogTitle }) {
   return `<!doctype html>
 <html lang="ja" data-theme="${exhibition}">
 <head>
@@ -88,7 +94,7 @@ function workGallery(work, prefix) {
   const id = work.exhibition?.id;
   return id
     ? { href: `${prefix}exhibitions/${id}/`, title: exhibitions.get(id).title, label: "展示作品一覧" }
-    : { href: `${prefix}#works`, title: "ギャラリー", label: "作品一覧" };
+    : { href: `${prefix}${catalog}#works`, title: catalogTitle, label: catalogTitle };
 }
 
 function backLink(href, title) {
@@ -134,7 +140,7 @@ function exhibitionPage(group) {
   return page({
     title: `${group.title} | math_lab`, description: group.description, prefix: "../../",
     content: `<main class="wrap gallery exhibition-page">
-      ${backLink("../../#works", "ギャラリー")}
+      ${backLink("../../" + catalog + "#works", catalogTitle)}
       <section class="intro"><h1>${escape(group.title)}</h1><p>${escape(group.description)}</p></section>
       <section id="works" aria-label="展示作品"><ol class="work-grid">${group.members.map(work => card(work, "../../")).join("\n")}</ol></section>
     </main>`,
@@ -142,22 +148,23 @@ function exhibitionPage(group) {
 }
 
 function gallery(works, exhibition = theme) {
-  const overview = "図を動かしながら、数学の構造を眺める。ひとつずつ触って試せる、インタラクティブの作品集です。";
+  const overview = atelier ? "制作中の作品を、この端末で試すための場所です。" : `全${works.length}作品。分野やキーワードから、気になる問いを探せます。`;
   const fields = [...new Set(works.map(({ field }) => field))].sort(byText);
   const tags = [...new Set(works.flatMap(work => work.tags))].sort(byText);
   const filters = fields.map((field) =>
     `<a href="?field=${encodeURIComponent(field)}#works" data-filter="${escape(field)}">${escape(field)}</a>`);
   return page({
-    title: "数学実験室 | math_lab", description: overview, exhibition,
+    title: catalogTitle + " | math_lab", description: overview, exhibition,
+    catalogHref: atelier ? "#works" : "permanent.html", catalogLabel: atelier ? "ローカル限定" : "常設展",
     extraHead: '<script src="assets/gallery.js" defer></script>',
     content: `<main class="wrap gallery">
-  <section class="intro" aria-labelledby="title"><h1 id="title">数学実験室</h1><p>${overview}</p></section>
+  <section class="intro" aria-labelledby="title"><h1 id="title">${catalogTitle}</h1><p>${overview}</p></section>
   <section id="works" aria-labelledby="works-title">
     <div class="section-header">
       <h2 id="works-title">作品一覧</h2>
       <details class="catalog-filters">
         <summary>作品を検索・絞り込む</summary>
-        <nav class="filters" aria-label="数学分野"><a href="./#works" data-filter="" aria-current="true">すべて</a>${filters.join("")}</nav>
+        <nav class="filters" aria-label="数学分野"><a href="${catalog}#works" data-filter="" aria-current="true">すべて</a>${filters.join("")}</nav>
         <form class="catalog-controls" role="search" hidden>
           <label>作品を検索<input type="search" name="q" placeholder="題名・概念・前提知識" autocomplete="off"></label>
           <label>タグ<select name="tag"><option value="">すべてのタグ</option>${tags.map(tag => `<option value="${escape(tag)}">${escape(tag)}</option>`).join("")}</select></label>
@@ -168,14 +175,32 @@ function gallery(works, exhibition = theme) {
       </details>
     </div>
     <nav class="gallery-tours" aria-label="問いから作品をたどる">
-      ${tours.map(tour => `<a data-tour-filter="${tour.id}" href="?series=${tour.id}#works">${tour.title}</a>`).join("")}
-      <a data-tour-filter="" href="./#works" hidden>問いの絞り込みを外す</a>
+      ${tours.filter(tour => !atelier || works.some(work => Object.hasOwn(tour.works, work.id))).map(tour => `<a data-tour-filter="${tour.id}" href="?series=${tour.id}#works">${tour.title}</a>`).join("")}
+      <a data-tour-filter="" href="${catalog}#works" hidden>問いの絞り込みを外す</a>
     </nav>
     <p data-empty hidden>条件に合う作品はありません。絞り込みを変えてください。</p>
     <ul class="work-grid">${groupExhibitions(works).map(exhibitionCard).join("\n")}${works.map(work => card(work, "", Boolean(work.exhibition))).join("\n")}</ul>
     ${works.length ? "" : "<p>作品の準備中です。</p>"}
   </section></main>`,
   });
+}
+
+function permanentGallery(works) {
+  const cards = permanent.map(([id, question], i) => {
+    const work = works.find(item => item.id === id);
+    if (!work) throw Error("常設作品が見つかりません: " + id);
+    return `<li><a href="works/${id}/?from=permanent">
+      <span class="folio">0${i+1} <span aria-hidden="true">↗</span></span>
+      ${cardPreview(work, "")}
+      <h2>${escape(work.title)}</h2><p>${escape(question)}</p>
+    </a></li>`;
+  });
+  return page({ title: "常設展 | math_lab", description: "三つの問いから数学に触れる。",
+    extraHead: '<link rel="stylesheet" href="assets/permanent.css">',
+    content: `<main class="wrap gallery selection">
+      <div class="intro"><h1>常設展</h1><small lang="en">PERMANENT</small></div>
+      <ol>${cards.join("")}</ol>
+    </main>` });
 }
 
 function assessmentDetail(record) {
@@ -276,7 +301,8 @@ function individual(work, works) {
   return page({
     title: `${work.title} | math_lab`, description: work.description, prefix: "../../",
     catalogHref: gallery.href, catalogLabel: gallery.label,
-    extraHead: workHead("./", "../../"),
+    extraHead: workHead("./", "../../") + (!atelier && permanent.some(([id]) => work.id === id)
+      ? '<script defer src="../../assets/permanent-return.js"></script>' : ""),
     content: `<main class="wrap ind">
       ${backLink(gallery.href, gallery.title)}
       <div class="work-heading"><p class="field">${escape(work.field)}</p>
@@ -333,8 +359,13 @@ try {
       mkdirSync(destination, { recursive: true });
       writeFileSync(join(destination, "index.html"), exhibitionPage(group));
     }
-    writeFileSync(join(temp, "index.html"), gallery(works));
-    writeFileSync(join(temp, "exhibition-compare.html"), gallery(works, referenceTheme));
+    writeFileSync(join(temp, catalog), gallery(works));
+    if (!atelier) {
+      for (const name of ["index.html", "kyokusui.html"])
+        copyFileSync(join(root, "entrance", name), join(temp, name));
+      writeFileSync(join(temp, "permanent.html"), permanentGallery(works));
+    }
+    if (!atelier) writeFileSync(join(temp, "exhibition-compare.html"), gallery(works, referenceTheme));
   }
   writeFileSync(join(temp, ".nojekyll"), "");
   if (!scoped) rmSync(output, { recursive: true, force: true });
@@ -342,6 +373,6 @@ try {
 } finally {
   rmSync(temp, { recursive: true, force: true });
 }
-console.log(`Built ${selected.length} works (${theme})${scoped ? `: ${ids.join(", ")}` : " in dist/"}`);
+console.log(`Built ${selected.length} works (${theme})${scoped ? `: ${ids.join(", ")}` : atelier ? " in .atelier/dist/" : " in dist/"}`);
 const legacyWorks = selected.filter(work => !work.artDirection);
 if (legacyWorks.length) console.log(`Art direction pending (${legacyWorks.length}): ${legacyWorks.map(work => work.id).join(", ")}`);

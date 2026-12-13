@@ -11,6 +11,7 @@ import { checkPlayback, observePlayback } from "./playback-observation.mjs";
 import { checkWorkBackground } from "./work-background.mjs";
 import { workSlugs } from "../scripts/work-scope.mjs";
 import { exhibitions } from "../scripts/exhibitions.mjs";
+import { permanent } from "../scripts/permanent.mjs";
 
 const args = process.argv.slice(2);
 const scoped = args.length > 0;
@@ -43,7 +44,7 @@ try {
     const work = JSON.parse(await readFile(join("works", id, "work.json"), "utf8"));
     return [id, work.exhibition?.id];
   })));
-  const galleryURL = id => memberships.get(id) ? base + `exhibitions/${memberships.get(id)}/` : base + "#works";
+  const galleryURL = id => memberships.get(id) ? base + `exhibitions/${memberships.get(id)}/` : base + "archive.html#works";
 
   const scenarios = await discoverScenarios(resolve("works"), ids);
   console.log(`Discovered ${scenarios.size} work scenarios for ${ids.length} works`);
@@ -140,7 +141,7 @@ try {
           if (width === 1360) {
             const plain = await browser.newPage({ javaScriptEnabled: false });
             try {
-              await plain.goto(base);
+              await plain.goto(base + "archive.html");
               assert.equal(await plain.locator(".work-card:visible").count(),
                 ids.length - await plain.locator("[data-exhibition-member]").count() + await plain.locator("[data-exhibition-card]").count());
               assert(await plain.locator(".catalog-controls").isHidden());
@@ -151,11 +152,21 @@ try {
                 await plain.waitForURL(galleryURL(id));
                 if (memberships.get(id)) {
                   await plain.locator("a.back").click();
-                  await plain.waitForURL(base + "#works");
+                  await plain.waitForURL(base + "archive.html#works");
                 }
               }
             } finally { await plain.close(); }
           }
+          await page.goto(base);
+          await page.frameLocator("iframe").locator("canvas").waitFor();
+          await page.getByRole("link", {name: /常設展/}).click();
+          assert.equal(await page.locator(".selection li").count(), permanent.length);
+          assert(await fit());
+          await page.locator(".selection li a").first().click();
+          await page.locator("a.back").click();
+          await page.waitForURL(base + "permanent.html");
+          await page.locator("[data-catalog-link]").click();
+          await page.waitForURL(base + "archive.html#works");
           await page.goto(base + "exhibition-compare.html");
           const reference = await page.locator("html").getAttribute("data-theme");
           assert.equal(await page.locator(".work-card").count(), ids.length + await page.locator("[data-exhibition-card]").count());
@@ -163,7 +174,7 @@ try {
           await page.getByRole("searchbox").fill("長方形");
           assert.equal(await page.locator(".work-card:visible").count(), 1);
           assert.equal(new URL(page.url()).searchParams.get("q"), "長方形");
-          await page.goto(base);
+          await page.goto(base + "archive.html");
           const publishedTheme = await page.locator("html").getAttribute("data-theme");
           assert.notEqual(publishedTheme, reference);
           if (publishedTheme === "salon") {
@@ -255,9 +266,9 @@ try {
             const exhibitLinks = await page.locator(".work-card").evaluateAll(nodes => nodes.map(node => node.href));
             assert.deepEqual(exhibitLinks.sort(), links.sort());
             assert(await fit(), "exhibition cards");
-            assert.equal(await page.locator("[data-catalog-link]").evaluate(link => link.href), base + "#works");
+            assert.equal(await page.locator("[data-catalog-link]").evaluate(link => link.href), base + "archive.html#works");
             await page.locator("a.back").click();
-            await page.waitForURL(base + "#works");
+            await page.waitForURL(base + "archive.html#works");
           }
           await page.locator('[data-tour-filter="fibonacci"]').click();
           await page.locator('[data-tour-filter="fibonacci"][aria-current="true"]').waitFor();
@@ -276,7 +287,7 @@ try {
           await page.locator('[data-example="fibonacci-recurrence"][data-ready="true"]').waitFor();
           assert(await page.locator('.related-works a[href="../fibonacci-square-sum/"]').isVisible());
           assert(await page.locator('.related-works a[href="../fibonacci-tilings/"]').isVisible());
-          await page.goto(base);
+          await page.goto(base + "archive.html");
           await page.locator('[data-tour-filter="moves"]').click();
           await page.locator('[data-tour-filter="moves"][aria-current="true"]').waitFor();
           assert.equal(await page.locator(".work-card:visible").count(), 3);
@@ -293,7 +304,7 @@ try {
             requests.length = 0;
             await page.goto(workURL);
           } else {
-            await page.goto(base);
+            await page.goto(base + "archive.html");
             requests.length = 0;
             const card = page.locator(`.work-card[href="works/${id}/"]`);
             if (await card.isHidden()) {
@@ -354,7 +365,7 @@ try {
           }
           if (screenshots && width === 390) await page.screenshot({ path: join(screenshots, `${id}-${engine.name()}.png`), fullPage: true });
           const back = page.locator("a.back");
-          const title = exhibitions.get(memberships.get(id))?.title ?? "ギャラリー";
+          const title = exhibitions.get(memberships.get(id))?.title ?? "収蔵庫";
           assert.equal((await back.textContent()).trim(), `← ${title}に戻る`, `${id}: back link label`);
           assert.equal(await back.evaluate(link => link.href), galleryURL(id), `${id}: back link`);
           assert.equal(await page.locator("[data-catalog-link]").evaluate(link => link.href), galleryURL(id), `${id}: catalog link`);

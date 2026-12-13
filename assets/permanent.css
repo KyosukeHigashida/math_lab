@@ -1,0 +1,13 @@
+.selection {padding-bottom:4rem}
+.selection .intro {display:flex;align-items:baseline;justify-content:space-between;gap:1rem}
+.selection small,.selection .folio {font:500 12px/1.5 system-ui;letter-spacing:.18em;color:#a23a24}
+.selection ol {list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,52px);margin:0;padding:0}
+.selection li {border-top:1px solid currentColor}
+.selection li a {display:block;text-decoration:none;color:inherit}
+.selection .folio {padding-block:15px;display:flex;justify-content:space-between}
+.selection .preview {aspect-ratio:8/5;height:auto;overflow:hidden}
+.selection img {width:100%;height:100%;object-fit:contain}
+.selection h2 {font-size:clamp(18px,1.7vw,26px);margin:20px 0 8px}
+.selection li p {font-size:.95rem;line-height:1.85;margin:0;color:var(--muted)}
+.selection li a:hover h2,.selection li a:focus-visible h2 {color:#a23a24}
+@media(max-width:760px){.selection ol{grid-template-columns:1fr;gap:36px}.selection .intro small{font-size:10px}}
