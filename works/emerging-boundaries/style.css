@@ -42,7 +42,7 @@
 }
 .eb-map:focus-visible { outline: 2px solid var(--eb-structure); outline-offset: 1px; }
 .eb-plate { fill: var(--eb-plate); }
-.eb-streets, .eb-ribs, .eb-vacancies, .eb-unsatisfied, .eb-trace, .eb-trace-bed, .eb-selection, .eb-cursor { fill: none; }
+.eb-streets, .eb-ribs, .eb-vacancies, .eb-unsatisfied, .eb-trace, .eb-cursor { fill: none; }
 .eb-streets, .eb-ribs, .eb-vacancies { stroke: var(--eb-structure); stroke-width: var(--eb-plate-line); }
 .eb-streets { opacity: .73; }
 .eb-ribs { stroke-width: var(--eb-structure-line); opacity: .7; }
@@ -50,11 +50,9 @@
 .eb-vertical { fill: var(--eb-vertical); }
 .eb-horizontal { fill: var(--eb-horizontal); }
 .eb-unsatisfied { stroke: var(--eb-trace); stroke-width: 1.35; }
-.eb-neighborhood { fill: var(--eb-trace); opacity: .16; }
-.eb-selection, .eb-cursor { stroke: var(--eb-trace); stroke-width: var(--eb-focus-line); }
+.eb-cursor { stroke: var(--eb-trace); stroke-width: var(--eb-focus-line); }
 .eb-cursor { stroke-dasharray: 3 2; }
-.eb-trace-bed, .eb-trace { vector-effect: non-scaling-stroke; stroke-linejoin: bevel; }
-.eb-trace-bed { stroke: var(--eb-plate); stroke-width: var(--eb-trail-edge-width); }
+.eb-trace { vector-effect: non-scaling-stroke; stroke-linejoin: bevel; }
 .eb-trace { stroke: var(--eb-trace); stroke-width: var(--eb-trail-core-width); opacity: var(--eb-trail-opacity); }
 .eb-transit { fill: var(--eb-trace); stroke: var(--eb-plate); stroke-width: 1; }
 .eb-observation {
@@ -199,23 +197,12 @@
 [data-example="emerging-boundaries"][data-phase="settled"]:not([data-artwork="chromatic-tension"], [data-artwork="pearl-study"]) .eb-trace {
   opacity:.32;
 }
-[data-example="emerging-boundaries"][data-phase="settled"]:not([data-artwork="chromatic-tension"], [data-artwork="pearl-study"]) .eb-trace-bed {
-  display:none;
-}
 [data-example="emerging-boundaries"]:not([data-artwork="chromatic-tension"], [data-artwork="pearl-study"]) .eb-empty-key {
   background:var(--eb-plate);border:0;
 }
 
 [data-example="emerging-boundaries"]:is([data-artwork="thread-facade"], [data-artwork="louver-facade"], [data-artwork="color-field-facade"]) {
-  --eb-moving-outline: 1.15px;
-  --eb-neighbor-outline: .65px;
-}
-[data-example="emerging-boundaries"]:is([data-artwork="thread-facade"], [data-artwork="louver-facade"], [data-artwork="color-field-facade"]) .eb-neighborhood {
-  fill-opacity: .08;
-  stroke: var(--eb-trace);
-  stroke-opacity: .44;
-  stroke-width: var(--eb-neighbor-outline);
-  opacity: 1;
+  --eb-moving-outline: .75px;
 }
 [data-example="emerging-boundaries"]:is([data-artwork="thread-facade"], [data-artwork="louver-facade"], [data-artwork="color-field-facade"]) .eb-transit-slit {
   fill: var(--eb-horizontal);
@@ -227,16 +214,15 @@
   fill: var(--eb-vertical);
 }
 
-.eb-city-now, .eb-city-initial, .eb-vacancies, .eb-unsatisfied, .eb-trace, .eb-trace-bed,
-.eb-selection, .eb-neighborhood, .eb-cursor {
+.eb-city-now, .eb-city-initial, .eb-vacancies, .eb-unsatisfied, .eb-trace,
+.eb-cursor {
   transition: opacity 340ms ease-in-out;
 }
 .eb-city-initial { opacity: 0; pointer-events: none; }
 .eb-map[data-comparing="true"] .eb-city-initial { opacity: 1; }
-.eb-map[data-comparing="true"] :is(.eb-city-now, .eb-vacancies, .eb-unsatisfied, .eb-trace, .eb-trace-bed,
-.eb-selection, .eb-neighborhood, .eb-cursor) { opacity: 0; }
-.eb-neighbor-marks, .eb-proposed { fill: none; stroke: var(--eb-trace); vector-effect: non-scaling-stroke; }
-.eb-neighbor-marks { stroke-width: 1; }
+.eb-map[data-comparing="true"] :is(.eb-city-now, .eb-vacancies, .eb-unsatisfied, .eb-trace,
+.eb-cursor) { opacity: 0; }
+.eb-proposed { fill: none; stroke: var(--eb-trace); vector-effect: non-scaling-stroke; }
 .eb-proposed { stroke-width: 1.7; stroke-dasharray: 3 2; }
 .eb-judgment {
   fill: var(--eb-trace);
@@ -248,6 +234,40 @@
 .eb-compare[aria-pressed="true"] { background: color-mix(in srgb, var(--eb-structure) 15%, transparent); }
 .eb-readings dd { flex-shrink: 0; }
 @media (prefers-reduced-motion: reduce) {
-  .eb-city-now, .eb-city-initial, .eb-vacancies, .eb-unsatisfied, .eb-trace, .eb-trace-bed,
-  .eb-selection, .eb-neighborhood, .eb-cursor { transition: none; }
+  .eb-city-now, .eb-city-initial, .eb-vacancies, .eb-unsatisfied, .eb-trace,
+  .eb-cursor { transition: none; }
 }
+
+@media (min-width: 721px) {
+  [data-example="emerging-boundaries"]:not([data-artwork="chromatic-tension"], [data-artwork="pearl-study"]) .eb-installation {
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, .34fr);
+    grid-template-areas: "map tools" "map observation" "key observation";
+    grid-template-rows: auto 1fr auto;
+  }
+  .eb-toolbar { align-self: start; padding-inline: 0; }
+}
+.eb-other-narrow, .eb-same-narrow { fill: var(--eb-vertical); }
+.eb-other-split, .eb-same-split { fill: var(--eb-horizontal); }
+.eb-other-narrow, .eb-other-split { opacity: .64; }
+.eb-same-narrow, .eb-same-split { fill: color-mix(in srgb, #fff4e4 27%, var(--eb-vertical)); }
+.eb-same-split { fill: color-mix(in srgb, #fff4e4 27%, var(--eb-horizontal)); }
+.eb-map[data-reading="true"]:not([data-comparing="true"]) .eb-city-now { opacity: .34; }
+.eb-proposed { stroke-width: .8; stroke-dasharray: none; }
+.eb-trace { stroke-width: .85px; opacity: .88; }
+.eb-numbers {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: .2rem .35rem;
+}
+.eb-numbers[aria-pressed="true"] { text-decoration: underline; }
+[data-example="emerging-boundaries"]:not([data-numbers="true"])
+:is(.eb-readings, .eb-grid-caption, .eb-selection-readout, .eb-threshold-value, .eb-judgment) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.eb-observation .eb-state { grid-row: 1; min-block-size: 1.6em; }
+.eb-observation .eb-readings { grid-row: 5; }

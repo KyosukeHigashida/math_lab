@@ -323,30 +323,12 @@
 [data-example="cascading-light"]:is([data-artwork="mineral-filaments"], [data-artwork="mineral-circuit"])[data-phase="judgment"]
 .cl-pulse-track { stroke-opacity: .42; }
 
-.cl-onsets[hidden] { display: none; }
-.cl-onset { cursor: pointer; outline: none; opacity: .72; }
-.cl-onset-hit { fill: transparent; }
-.cl-onset-tag { fill: var(--cl-stone); stroke: var(--cl-chalk); stroke-width: 1; }
-.cl-onset text { fill: var(--cl-chalk); font: 22px system-ui, sans-serif; }
-.cl-onset[aria-pressed="true"] { opacity: 1; }
-.cl-onset[aria-pressed="true"] .cl-onset-tag { stroke: var(--cl-lit); }
-.cl-onset.is-alternate .cl-onset-tag { stroke-dasharray: 3 3; }
-.cl-onset:is(:hover, :focus-visible) { opacity: 1; }
-.cl-onset:focus-visible .cl-onset-tag { stroke-width: 2.5; }
-.cl-node.is-alternate-onset .cl-small-halo {
-  stroke: var(--cl-chalk);
-  stroke-opacity: .55;
-  stroke-dasharray: 2 3;
-}
-.cl-bridge-fraction {
-  fill: var(--cl-judgment);
-  stroke: var(--cl-stone);
-  stroke-width: 5;
-  paint-order: stroke;
-  font: 20px ui-monospace, monospace;
-  pointer-events: none;
-}
-.cl-bridge-fraction[data-passes="true"] { fill: var(--cl-lit); }
+/* Arrival counts are seen as a rim of filled and unfilled marks at the receiving node. */
+.cl-bridge-reading { pointer-events: none; }
+.cl-tally-lit { fill: var(--cl-lit); }
+.cl-tally-unlit { fill: var(--cl-stone); stroke: var(--cl-chalk); stroke-width: .7; }
+.cl-bridge-reading[data-passes="false"] { opacity: .66; }
+
 [data-example="cascading-light"][data-phase="judgment"] .cl-pulse-track[data-candidate="false"] {
   animation: cl-fade-arrival 160ms ease-out both;
 }
@@ -357,3 +339,11 @@
   .cl-node.is-new :is(.cl-halo, .cl-small-halo),
   [data-example="cascading-light"] .cl-pulse-track { animation: none !important; }
 }
+
+[data-example="cascading-light"][data-artwork="mineral-circuit"] {
+  --cl-wire-width: .73px;
+  --cl-unlit-wire: .42;
+  --cl-bridge-light: .76;
+}
+[data-example="cascading-light"][data-artwork="mineral-circuit"] .cl-caption { opacity: .68; }
+[data-example="cascading-light"][data-artwork="mineral-circuit"]:not(:focus-within) .cl-inspection { opacity: 0; }

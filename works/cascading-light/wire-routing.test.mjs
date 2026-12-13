@@ -1,40 +1,43 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { routeLength, wirePath, wirePoint, wireRoutes } from "./media/wire-routing.js";
+import { filamentRoutes, routeLength, wirePath, wirePoint, wireRoutes } from "./media/wire-routing.js";
 
-test("a crossing is a break in the underpass only, with no change to either route", () => {
+test("a bridge passes above an unrelated wire without changing either attachment", () => {
   const points = [[0, 50], [100, 50], [50, 0], [50, 100]];
   const edges = [[0, 1], [2, 3]];
-  const [over, under] = wireRoutes(edges, points, true);
-  assert(over.every(segment => segment.gaps.length === 0));
-  assert(under.some(segment => segment.gaps.length > 0));
-  assert.equal(routeLength(under), 89);
-  const crossing = wirePoint(under, 44.5);
-  assert.deepEqual(crossing.point, [50, 50]);
-  assert.equal(crossing.visible, false);
-  assert.equal(wirePoint(under, 55).visible, true);
-  assert.equal(wirePath(under, 40, 48), "");
+  const [under, over] = filamentRoutes(edges, points, a => a === 2);
+  assert.equal(over[0].gaps.length, 0);
+  assert.equal(under[0].gaps.length, 1);
+  const [a, b] = under[0].gaps[0];
+  assert.equal(wirePoint(under, (a + b) / 2).visible, false);
+  assert.equal(wirePath(under, a, b), "");
   assert.match(wirePath(under), /^M[^M]+M[^M]+$/);
+  assert.deepEqual(wirePoint(under, 0).point, points[0]);
+  assert.deepEqual(wirePoint(under, routeLength(under)).point, points[1]);
   assert.deepEqual(edges, [[0, 1], [2, 3]]);
-  assert.deepEqual(points, [[0, 50], [100, 50], [50, 0], [50, 100]]);
 });
 
-test("a pulse at constant distance follows every bend of an orthogonal route", () => {
-  const [route] = wireRoutes([[0, 1]], [[10, 20], [90, 50]], true);
-  assert.equal(route.length, 3);
-  const [start, bend, end] = route;
-  assert.deepEqual(wirePoint(route, 0).point, [16, 20]);
-  const down = wirePoint(route, start.length + bend.length * 0.5);
-  assert.equal(down.angle, 90);
-  assert.equal(down.point[1], 35);
-  assert.deepEqual(wirePoint(route, routeLength(route)).point, end.end);
-  assert.match(wirePath(route, start.length - 1, start.length + 1), /^M[^ML]+L[^ML]+L[^ML]+$/);
+test("the moving point and its cropped quadratic tail meet at the same coordinate", () => {
+  const [route] = filamentRoutes([[0, 1]], [[10, 20], [90, 50]], () => false);
+  const length = routeLength(route);
+  assert(length > Math.hypot(80, 30));
+  assert.match(wirePath(route), /^M[^Q]+Q[^M]+$/);
+  for (const progress of [.01, .15, .34, .8, .98]) {
+    const distance = progress * length;
+    const { point, angle } = wirePoint(route, distance);
+    const tail = wirePath(route, Math.max(0, distance - 9), distance);
+    assert.deepEqual(tail.split(" ").slice(-2).map(Number), point);
+    const ahead = wirePoint(route, distance + .01).point;
+    const nextAngle = Math.atan2(ahead[1] - point[1], ahead[0] - point[0]) * 180 / Math.PI;
+    assert(Math.abs(nextAngle - angle) < .1);
+  }
 });
 
-test("independent edges leaving the same side take distinct ports", () => {
-  const [a, b] = wireRoutes([[0, 1], [0, 2]], [[0, 0], [100, 20], [70, 5]], true);
-  assert.notDeepEqual(a[0].start, b[0].start);
-  const [straight] = wireRoutes([[0, 1]], [[1, 1], [4, 5]], false);
+test("incident wires meet without an artificial gap and historical straight wires are unchanged", () => {
+  const [a, b] = filamentRoutes([[0, 1], [0, 2]], [[0, 0], [100, 20], [70, 5]], () => false);
+  assert.deepEqual(wirePoint(a, 0).point, wirePoint(b, 0).point);
+  assert.equal(a[0].gaps.length + b[0].gaps.length, 0);
+  const [straight] = wireRoutes([[0, 1]], [[1, 1], [4, 5]]);
   assert.equal(wirePath(straight), "M1 1L4 5");
   assert.equal(routeLength(straight), 5);
 });

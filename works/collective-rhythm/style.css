@@ -226,7 +226,7 @@
   }
 }
 
-/* The plate is the exhibition object. Controls and observation stay on its lower edge. */
+/* The engraved plate keeps the same optics across layouts. */
 .cr.cr-engraving:not([data-artwork="negative"], [data-artwork="soft-silver"]) .cr-display {
   grid-template-columns: minmax(0, 1fr);
   gap: .65rem;
@@ -281,3 +281,26 @@
   }
   .cr.cr-engraving .cr-settings input { min-height: 44px; }
 }
+
+.cr.cr-engraving:not([data-artwork="negative"], [data-artwork="soft-silver"]) .cr-console { display: contents; }
+.cr.cr-engraving .cr-disc { grid-area: disc; }
+@media (min-width: 721px) {
+  .cr.cr-engraving:not([data-artwork="negative"], [data-artwork="soft-silver"]) .cr-display {
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, .38fr);
+    grid-template-areas: "disc transport" "disc settings" "disc readings" "disc record";
+    grid-template-rows: auto auto auto 1fr;
+    align-items: start;
+    gap: .7rem clamp(.8rem, 3vw, 2.4rem);
+  }
+}
+@media (max-width: 720px) {
+  .cr.cr-engraving:not([data-artwork="negative"], [data-artwork="soft-silver"]) .cr-display {
+    grid-template-areas: "transport" "settings" "disc" "readings" "record";
+  }
+  .cr.cr-engraving:not([data-artwork="negative"], [data-artwork="soft-silver"]) .cr-settings {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: end;
+    column-gap: .9rem;
+  }
+}
+.cr.cr-engraving:is([data-artwork="negative"], [data-artwork="soft-silver"]) .cr-disc { grid-area: auto; }

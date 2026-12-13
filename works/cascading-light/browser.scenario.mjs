@@ -38,7 +38,7 @@ export default async function ({ page, work, assert, width, browserName, baseURL
     return [tail.getPointAtLength(0), tail.getPointAtLength(length)]
       .some(point => Math.hypot(point.x - head.e, point.y - head.f) < 0.1);
   });
-  assert(pulseOnWire, "the visible pulse and its trace share the orthogonal route");
+  assert(pulseOnWire, "the visible pulse and its trace share the same curved route");
   assert.deepEqual(await box(), before);
   await page.clock.runFor(280);
   assert.equal(await phase(), "judgment");
@@ -70,26 +70,26 @@ export default async function ({ page, work, assert, width, browserName, baseURL
   assert(await step.isDisabled());
 
   const seeds = work.getByLabel("発端の例");
-  const onward = work.getByRole("button", { name: "発端 B を選ぶ" });
-  assert.equal(await onward.getAttribute("aria-pressed"), "false");
-  assert.equal(await work.locator(".is-alternate-onset").count(), 6);
-  await onward.press("Enter");
+  const transport = work.getByRole("button", { name: "再生", exact: true });
+  assert.equal(await board.locator('[data-onset]').count(), 0);
+  assert.match(await work.locator(".cl-bridge-wire").first().getAttribute("d"), /Q/);
+  await seeds.selectOption("small");
   assert.equal(await phase(), "idle");
   assert.equal(await active(), "6");
+  await page.waitForFunction(() => document.querySelector('.cl-play').getAttribute("aria-pressed") === "true");
+  await page.waitForFunction(() => document.querySelector('[data-example="cascading-light"]').dataset.round === "1");
+  assert.equal(await active(), "12");
+  await page.waitForFunction(() => document.querySelector('[data-example="cascading-light"]').dataset.phase === "stable");
+  assert.equal(await active(), "16");
+  assert(await work.locator('.cl-bridge-reading[data-count="1/4"] circle').count());
   const advanceToStable = async expected => {
     for (let i = 0; i < 20 && await phase() !== "stable"; i++) await step.click();
     assert.equal(await phase(), "stable");
     assert.equal(await active(), expected);
   };
-  const countsB = [6];
-  for (let i = 0; i < 3; i++) {
-    await step.click();
-    countsB.push(Number(await active()));
-  }
-  assert.deepEqual(countsB, [6,12,15,16]);
-  assert.equal(await phase(), "stable");
-  assert.match(await work.locator(".cl-bridge-readings").textContent(), /1\/4/);
-  await work.getByRole("button", { name: "発端 A を選ぶ" }).click();
+  await work.getByRole("button", { name: "最初に戻す" }).click();
+  await seeds.selectOption("spread");
+  assert.equal(await transport.getAttribute("aria-pressed"), "false");
   await work.getByRole("button", { name: "群を結ぶ橋" }).click();
   await advanceToStable("16");
 
@@ -180,13 +180,14 @@ export default async function ({ page, work, assert, width, browserName, baseURL
     const conductors = await wires.count();
     assert.equal(artBefore, "mineral-circuit");
     await select.selectOption("mineral-filaments");
-    assert.deepEqual(await positions(), positionsBefore);
+    assert.notDeepEqual(await positions(), positionsBefore);
     assert.equal(await wires.count(), conductors);
     assert.equal(await root.locator(".cl-wire[data-underpass]").count(), 0);
     assert.equal(await root.getAttribute("data-round"), "1");
     assert.equal(await root.getAttribute("data-active"), countBefore);
+    const filaments = await positions();
     await select.selectOption("mineral-asymmetry");
-    assert.deepEqual(await positions(), positionsBefore);
+    assert.deepEqual(await positions(), filaments);
     await select.selectOption("mineral-inversion");
     assert.equal(await root.getAttribute("data-artwork"), "mineral-inversion");
     assert.notEqual(await color(".cl-face"), colorBefore);

@@ -30,6 +30,15 @@ export default async function ({ page, work, assert, width, browserName }) {
   assert.equal(await work.locator(".oc-trace").count(), 60);
   assert.equal(await play.getAttribute("aria-pressed"), "false");
   await checkWorkBackground(work);
+  const numbers = work.getByRole("button", { name: "数値" });
+  const numericOpacity = () => work.locator(".oc-axis").first().evaluate(element => getComputedStyle(element).opacity);
+  await numbers.scrollIntoViewIfNeeded();
+  const bounds = await plate.boundingBox();
+  assert.equal(await numericOpacity(), "0");
+  await numbers.press("Enter");
+  assert.equal(await numericOpacity(), "1");
+  assert.deepEqual(await plate.boundingBox(), bounds);
+  await numbers.press("Enter");
 
   await plate.press("ArrowUp");
   assert(Math.abs(Number(await attr("initial-opinion")) - Number(initial) - .01) < 1e-8);
@@ -106,7 +115,7 @@ export default async function ({ page, work, assert, width, browserName }) {
   await compare.check();
   await slider.press("End");
   assert.equal(await attr("step"), "3");
-  assert.equal(await work.locator(".oc-other").count(), 61);
+  assert.equal(await work.locator(".oc-other:not(.oc-other-tail)").count(), 61);
   await advance.click();
   await stepIs(1);
   assert.equal(await attr("baseline-step"), "1");
@@ -125,10 +134,9 @@ export default async function ({ page, work, assert, width, browserName }) {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await observePlayback(work, [".oc-transport button", ".oc-epsilon input"], [".oc-plate", ".oc-meter", ".oc-foot"], ["[data-oc-status]"]);
   await play.click();
-  await page.waitForFunction(() => document.querySelector("[data-oc-play]").closest("[data-example]").dataset.phase === "reference");
   await page.waitForFunction(() => document.querySelector("[data-oc-play]").closest("[data-example]").dataset.phase === "movement");
   assert.equal(await attr("step"), "0", "drawn interpolation does not mutate the synchronized model");
-  assert.equal(await work.locator(".oc-average").count(), 1);
+  assert.equal(await work.locator(".oc-average,.oc-neighbor").count(), 0);
   const endpointError = await plate.evaluate(svg => {
     const path = svg.querySelector(".oc-selected-path");
     const marker = svg.querySelector("circle.oc-selected-end");
@@ -188,7 +196,14 @@ export default async function ({ page, work, assert, width, browserName }) {
   await page.waitForFunction(() => document.querySelector("[data-oc-play]").getAttribute("aria-pressed") === "true");
   assert.equal(await attr("epsilon"), "0.3");
   await stepIs(5);
-  assert.equal(await attr("state"), "近似停止");
+  assert.equal(await play.getAttribute("aria-pressed"), "true");
+  await work.locator(".oc-tail").waitFor({ state: "attached" });
+  const length = () => work.locator(".oc-tail").first().evaluate(path => path.getTotalLength());
+  const tip = await length();
+  await stable();
+  assert.equal(await attr("step"), "5");
+  assert((await length()) > tip * 1.2, "the tail keeps extending without more updates");
+  assert((await length()) > (await plate.boundingBox()).width * .60);
   assert.deepEqual(await work.locator(".oc-cluster").allTextContents(), ["60人"]);
   await advance.click();
   assert(await work.locator(".oc-future").count() > 0);

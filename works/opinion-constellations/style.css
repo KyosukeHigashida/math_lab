@@ -197,3 +197,17 @@
   opacity: .12;
 }
 .oc-tail { opacity: .75; }
+
+[data-example="opinion-constellations"]:not([data-numbers="true"]) :is(.oc-axis, .oc-cluster, .oc-reading, [data-oc-width]) {
+  opacity: 0;
+  pointer-events: none;
+}
+.oc-foot [data-oc-numbers] {
+  padding: .15rem .35rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.oc-foot [data-oc-numbers][aria-pressed="true"] { text-decoration: underline; }

@@ -16,7 +16,7 @@ export default async function ({ page, work, assert }) {
 
   assert(await work.locator(".eb-streets").isHidden());
   assert(await work.locator(".eb-vacancies").isHidden());
-  assert.equal(await work.locator(".eb-neighborhood").getAttribute("d"), "");
+  assert.equal(await work.locator(".eb-map").getAttribute("data-reading"), "false");
   assert(await work.locator(".eb-unsatisfied").isHidden());
   const unhappy = work.getByRole("checkbox", { name: "不満足を表示" });
   await unhappy.check();
@@ -47,7 +47,8 @@ export default async function ({ page, work, assert }) {
   const from = initial.findIndex((value, index) => value && index > SIZE * 7);
   const to = initial.findIndex((value, index) => value === EMPTY && index > SIZE * 10);
   await page.mouse.click(...await point(from));
-  assert((await work.locator(".eb-neighborhood").getAttribute("d")).length > 0);
+  assert.equal(await work.locator(".eb-map").getAttribute("data-reading"), "true");
+  assert((await work.locator(".eb-neighbor-lights path[d]:not([d=''])").count()) >= 2);
   await page.mouse.move(...await point(from));
   await page.mouse.down();
   await page.mouse.move(...await point(to), { steps: 7 });
@@ -80,6 +81,9 @@ export default async function ({ page, work, assert }) {
   await button("一手").click();
   await waitFor("phase", "origin");
   assert.match(await work.locator(".eb-judgment").textContent(), /×/);
+  assert.equal(await work.locator(".eb-map").getAttribute("data-reading"), "true");
+  assert(await work.locator(".eb-same-narrow").getAttribute("d"));
+  assert.equal(await work.locator(".eb-judgment").evaluate(el => getComputedStyle(el).opacity), "0");
   await waitFor("phase", "destination");
   assert.match(await work.locator(".eb-judgment").textContent(), /✓/);
   await waitFor("phase", "moving");
@@ -88,7 +92,12 @@ export default async function ({ page, work, assert }) {
   assert.deepEqual(await geometry(), before);
   await waitFor("moves", "1");
   assert.equal(await state("phase"), "settled");
+  assert.equal(await work.locator(".eb-trace").getAttribute("d"), "");
   assert.deepEqual(await geometry(), before);
+  await button("数値").press("Enter");
+  assert.equal(await work.locator(".eb-readings").evaluate(el => getComputedStyle(el).opacity), "1");
+  assert.deepEqual(await geometry(), before);
+  await button("数値").press("Enter");
   await checkWorkBackground(work);
 
   await button("再生・停止").click();
@@ -112,7 +121,10 @@ export default async function ({ page, work, assert }) {
   assert.equal(await state("comparing"), "true");
   assert.notEqual(await work.locator(".eb-city-initial .eb-slit-narrow").getAttribute("d"), terminal);
   assert.equal(await field.getAttribute("d"), terminal);
+  assert.equal(await work.locator(".eb-moves").textContent(), "0");
+  assert.notEqual(await work.locator(".eb-same").textContent(), "85.0%");
   await button("現在を見る").press("Enter");
+  assert.equal(await work.locator(".eb-same").textContent(), "85.0%");
   assert.equal(await state("comparing"), "false");
   assert.equal(await state("moves"), "174");
   assert.equal(await field.getAttribute("d"), terminal);
