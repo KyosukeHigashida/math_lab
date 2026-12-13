@@ -358,3 +358,17 @@
 .sd-editor .sd-expressions .sd-art {width:32px;height:26px}
 .sd-editor .sd-expressions [data-form-source^="frame:"] .sd-art {width:48px;height:32px}
 .sd-editor .sd-switch button:focus-visible {outline-offset:-2px}
+.sd-editor .sd-type[data-implication=true] .sd-art {max-height:54px}
+.sd-editor .sd-refusal {
+  position:absolute;z-index:40;pointer-events:none;max-width:min(18rem,90%);width:max-content;
+  padding:5px 12px;border-radius:5px;background:#842e22;color:#fff;
+  font-size:14px;line-height:1.5;
+}
+.sd-editor[data-art=orbit] .sd-refusal {background:#ffab95;color:#30201b}
+.sd-editor .sd-terminal[data-rejected] i {outline:2px solid #ee6036;outline-offset:4px}
+.sd-editor .sd-terminal[data-rejected=target] i {outline-width:3px}
+@media (prefers-reduced-motion:no-preference){
+  .sd-editor .sd-terminal[data-rejected=target] i {animation:sd-recoil .32s ease-out}
+  @keyframes sd-recoil {25% {translate:-4px 0} 60% {translate:3px 0} 85% {translate:-1px 0}}
+}
+[data-example="logic-proof-studio"] .sd-editor[data-view=logic] .sd-type[data-implication=true] {font-size:17px}

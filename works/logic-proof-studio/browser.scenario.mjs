@@ -37,6 +37,11 @@ export default async function ({page,work,assert,perform,width}) {
   const done=async expected=>assert.equal(await board.getAttribute('data-solved'),String(expected));
   const cmd=name=>work.locator('[data-command="'+name+'"]');
 
+  await click('h/given0');
+  await work.locator(terminal('goal')).press('Enter');
+  assert.match(await work.locator('.sd-refusal').textContent(),/形が合いません/);
+  assert.equal(await work.locator(terminal('h/given0')).getAttribute('data-selected'),'true');
+  await page.keyboard.press('Escape');
   await perform(()=>dragWire(page,work,'h/given0','n1:0',{offset:13,onSnap:async port=>assert.equal(await port.getAttribute('data-snap'),'yes')}));
   await perform(()=>dragWire(page,work,'n1:1','h/given1'));
   await link('n1>','goal');

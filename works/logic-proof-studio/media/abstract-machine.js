@@ -47,7 +47,7 @@ export function artwork(orbit){
     const either=t.op==='∨',fn=t.op==='→';
     const left=draw(t.left,tag?.left,hollow||(either&&tag?.side!==0));
     const right=draw(t.right,tag?.right,hollow||(either&&tag?.side!==1));
-    const part=(g,x,y)=>move(x,y,Math.min(1,(fn?22:25)/g.w,22/g.h),g.body);
+    const part=(g,x,y)=>move(x,y,Math.min(1,(fn?36:25)/g.w,22/g.h),g.body);
     const inside=fn?part(left,0,-12)+part(right,0,12):part(left,-15,0)+part(right,15,0);
     const branch=either&&tag?.side!=null&&[t.left,t.right][tag.side].left? `<circle cx="${tag.side?15:-15}" r="13" fill="currentColor" opacity=".16"/>` : '';
     const unknown=either&&tag?.side==null&&!hollow?'<circle r="2.4" fill="currentColor"/>':'';
@@ -83,7 +83,7 @@ export function artwork(orbit){
       case 'bottom':body=path(orbit?'M-32 -5Q0 9 32 -5M-25 3Q0 13 25 3':'M-30 -3H30M-20 3H20')+token({op:'⊥'},0,-16)+token(x,0,17,true);break;
       case 'dne':body=path(frame)+move(0,-9,.55,path(frame))+token(x,0,-15,false,12)+token({op:'⊥'},0,-3,false,12)+token({op:'⊥'},0,14);break;
     }
-    return svg(96,60,body);
+    return svg(id==='arrowI'?64:96,60,body);
   }
   return {type,rule};
 }
