@@ -39,37 +39,38 @@ export default async function ({ page, work, assert, width, browserName }) {
   const point = work.locator(".oc-seed-selected");
   await point.scrollIntoViewIfNeeded();
   const old = Number(await attr("initial-opinion"));
-  async function selectedPoint() {
-    await point.scrollIntoViewIfNeeded();
-    const box = await point.boundingBox();
+  const selectedPoint = async locator => {
+    await locator.scrollIntoViewIfNeeded();
+    const box = await locator.boundingBox();
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  }
+  };
+  const location = await selectedPoint(point);
+  await page.mouse.move(location.x, location.y);
+  await page.mouse.down();
+  await page.mouse.move(location.x, location.y - 22, { steps: 4 });
+  await page.mouse.up();
+  assert(Number(await attr("initial-opinion")) > old + .03);
+
   if (width === 390 && browserName === "chromium") {
-    const mobile = await page.context().newCDPSession(page);
+    const touchPage = await page.context().browser().newPage({
+      viewport: page.viewportSize(), hasTouch: true, isMobile: true, reducedMotion: "reduce",
+    });
     try {
-      const { width, height } = page.viewportSize();
-      await mobile.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
-      await mobile.send("Emulation.setTouchEmulationEnabled", { enabled: true });
-      const { x, y } = await selectedPoint();
-      const touch = (type, yy) => mobile.send("Input.dispatchTouchEvent", {
+      await touchPage.goto(page.url());
+      const touchWork = touchPage.locator('[data-example="opinion-constellations"][data-ready="true"]');
+      const { x, y } = await selectedPoint(touchWork.locator(".oc-seed-selected"));
+      const cdp = await touchPage.context().newCDPSession(touchPage);
+      const touch = (type, yy) => cdp.send("Input.dispatchTouchEvent", {
         type, touchPoints: yy === undefined ? [] : [{ x, y: yy, id: 1 }],
       });
       await touch("touchStart", y);
       for (const shift of [9, 18, 27, 36]) await touch("touchMove", y - shift);
       await touch("touchEnd");
+      assert(Number(await touchWork.getAttribute("data-initial-opinion")) > Number(initial) + .08,
+        "the full vertical touch gesture reaches the seed");
     } finally {
-      await mobile.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-      await mobile.send("Emulation.clearDeviceMetricsOverride");
-      await mobile.detach();
+      await touchPage.close();
     }
-    assert(Number(await attr("initial-opinion")) > old + .08, "the full vertical touch gesture reaches the seed");
-  } else {
-    const { x, y } = await selectedPoint();
-    await page.mouse.move(x, y);
-    await page.mouse.down();
-    await page.mouse.move(x, y - 22, { steps: 4 });
-    await page.mouse.up();
-    assert(Number(await attr("initial-opinion")) > old + .03);
   }
   assert.equal(await attr("step"), "0");
   const adjusted = await attr("initial-opinion");
