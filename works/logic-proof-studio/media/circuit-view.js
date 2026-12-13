@@ -66,7 +66,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let showRules = false;
   const state=history.current;
   const notice = message => {
-    const text=message || (state()?.board.task==='8'?'否定は含意で作ります。⊥を目指してみましょう。':'');
+    const text=(puzzle && message ? message.replace(/(?<!形)式/g,'ピース') : message) || (state()?.board.task==='8'?'否定は含意で作ります。⊥を目指してみましょう。':'');
     if (text!==status.textContent) status.textContent=text;
   };
 
@@ -89,9 +89,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <div class="sd-camera" data-control-strip>${glyphButton('縮小','−','minus')}${glyphButton('拡大','＋','plus')}${glyphButton('全体表示','□','fit')}${glyphButton('100%表示','1∶1','actual')}</div>
   </div>
   <div class="sd-tools">
-    <div class="sd-actions" data-control-strip>${glyphButton('式の組立','式','formula')}</div>
+    <div class="sd-actions" data-control-strip></div>
     <div class="sd-menu" aria-label="回路の操作" hidden></div>
-    <div class="sd-expressions" data-work-surface="式だけを組み立てる局所編集面" hidden aria-label="式の組立"></div>
+    <div class="sd-expressions" data-work-surface="組み立て用の編集面" hidden></div>
   </div>
   <p class="sd-status" role="status"></p>
   <div class="sd-refusal" hidden aria-hidden="true"></div>
@@ -138,7 +138,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     4:'機械をつなぐ',5:'左右どちらでも',6:'組み合わせを配る',7:'一つずつ受け取る',
     8:'向きを反転する',9:'二重に包む',10:'二重の枠を外す'
   };
+  const pieceName=()=>puzzle?'ピース':'式';
+  const pieceButton=command=>glyphButton(pieceName()+'の組立',pieceName(),command);
   function showView(){
+    find('.sd-actions').innerHTML=pieceButton('formula');
+    tray.setAttribute('aria-label',pieceName()+'の組立');
     art=artwork(orbit);
     for(const option of select.options){
       option.dataset.logic??=option.textContent;
@@ -720,7 +724,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
        <span class="sd-preview-rule">${mathLabel(names[rule][0])}</span>
        <span class="sd-preview-output">${formula(shape.output,bindings)}</span>`}</button>`).join('')+
        (occupied?glyphButton('紐を外す','↥','cut'):'')+
-       (selectedNodes.size?glyphButton('複製','⧉','duplicate')+glyphButton('削除','×','remove'):'')+glyphButton('式の組立','式','type');
+       (selectedNodes.size?glyphButton('複製','⧉','duplicate')+glyphButton('削除','×','remove'):'')+pieceButton('type');
     if (markup!==menuMarkup) { menuMarkup=markup; menu.innerHTML=markup; }
     selectionMarks();
     positionMenu();
@@ -731,7 +735,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function mould(term, id, path = '') {
     const key = id + ':' + path;
-    if (term.meta) return `<button class="sd-slot" type="button" data-form-target="${key}" aria-label="式の空欄">□</button>`;
+    if (term.meta) return `<button class="sd-slot" type="button" data-form-target="${key}" aria-label="${pieceName()}の空欄">□</button>`;
     const negation = term.left && term.op === '→' && term.right.op === '⊥';
     const grip = symbol => `<span class="sd-connective" data-form-source="scrap:${key}" data-form-grip="${key}">${formula({ op:symbol })}</span>`;
     const body = !term.left ? piece(term) : negation ? grip('¬') + mould(term.left,id,path+'l') :
@@ -754,16 +758,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const editable=model.task==='free' && model.context.find(item=>item.id===assumption?.binder);
     const editTarget=editable?'edit:'+editable.id:'';
     const givenForm=editable?`<form class="sd-form"><input value="${escape(format(editable.type))}" name="expression"
-      aria-label="仮定の式"><button name="target" value="${editTarget}">仮定を更新</button></form>`:'';
+      aria-label="仮定の${pieceName()}"><button name="target" value="${editTarget}">仮定を更新</button></form>`:'';
 
-    tray.innerHTML = `${negation}${assumption?.binder?piece(assumption.type,bindings):''}<div class="sd-stock">${stock.map(id => `<button type="button" data-form-source="${id}" aria-label="${id.startsWith('atom:')?escape(id.slice(5)):'式の結合子'}">${piece(expressionPiece(model,id))}</button>`).join('')}</div>
-      <div class="sd-tray"><button type="button" data-form-target="tray" aria-label="式を置く">＋</button>
+    tray.innerHTML = `${negation}${assumption?.binder?piece(assumption.type,bindings):''}<div class="sd-stock">${stock.map(id => `<button type="button" data-form-source="${id}" aria-label="${id.startsWith('atom:')?escape(id.slice(5)):puzzle?'ピースの組み合わせ方':'式の結合子'}">${piece(expressionPiece(model,id))}</button>`).join('')}</div>
+      <div class="sd-tray"><button type="button" data-form-target="tray" aria-label="${pieceName()}を置く">＋</button>
         ${model.task === 'free' ? '<button type="button" data-form-target="context">仮定に置く</button><button type="button" data-form-target="goal">目標に置く</button>' : ''}
         ${editable?`<button type="button" data-form-target="${editTarget}">仮定を更新</button>`:''}
         ${slots.map(key=>`<button type="button" data-form-target="pin:${key}">${piece({meta:key}, bindings)}</button>
           ${model.pins[key] ? `<button type="button" data-unpin="${key}" aria-label="型指定を外す">↥</button>` : ''}`).join('')}
         ${model.scraps.map(item => mould(item.type,item.id)).join('')}</div>
-      ${givenForm || (model.task === 'free' ? '<form class="sd-form"><input name="expression" aria-label="命題式" placeholder="A→B"><button name="target" value="context">仮定</button><button name="target" value="goal">目標</button></form>' : '')}`;
+      ${givenForm || (model.task === 'free' ? `<form class="sd-form"><input name="expression" aria-label="${puzzle?'ピースの入力':'命題式'}" placeholder="A→B"><button name="target" value="context">仮定</button><button name="target" value="goal">目標</button></form>` : '')}`;
     void math.render(tray);
   }
 

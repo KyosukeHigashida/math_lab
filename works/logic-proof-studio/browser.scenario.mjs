@@ -38,6 +38,7 @@ export default async function ({page,work,assert,perform,width}) {
   const cmd=name=>work.locator('[data-command="'+name+'"]');
 
   await click('h/given0');
+  assert.equal(await cmd('type').textContent(),'ピース');
   await work.locator(terminal('goal')).press('Enter');
   assert.match(await work.locator('.sd-refusal').textContent(),/形が合いません/);
   assert.equal(await work.locator(terminal('h/given0')).getAttribute('data-selected'),'true');
@@ -52,6 +53,7 @@ export default async function ({page,work,assert,perform,width}) {
     const button=work.locator('button[data-'+key+'="'+value+'"]');
     await perform(()=>button.click());
     assert.equal(await button.getAttribute('aria-pressed'),'true');
+    if(key==='view')assert.equal(await cmd('formula').textContent(),value==='puzzle'?'ピース':'式');
     assert.deepEqual(await positions(),fixed);
     await done(true);
     if(key==='view')assert.equal(await board.locator('.sd-node .sd-art').count(),value==='puzzle'?1:0);
