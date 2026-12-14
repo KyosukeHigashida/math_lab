@@ -51,9 +51,31 @@ const entrance = readFileSync("dist/index.html", "utf8");
 assert(entrance.includes("<canvas") && entrance.includes("ボイドモデル"));
 assert(!/流れを変える|一時停止|<title>曲水/.test(entrance));
 for (const route of ["permanent.html", "archive.html"]) assert(entrance.includes('href="' + route + '"'));
-assert(readFileSync("dist/kyokusui.html").equals(readFileSync("entrance/kyokusui.html")));
+const source = readFileSync("entrance/kyokusui.html", "utf8");
+assert(readFileSync("dist/kyokusui.html", "utf8").endsWith(source.slice(source.indexOf("<style>"))));
 assert(!existsSync("dist/atelier") && !existsSync("dist/.atelier"));
 const selection = readFileSync("dist/permanent.html", "utf8");
 const ids = [...selection.matchAll(/href="works\/([^/"]+)\/\?from=permanent"/g)].map(match => match[1]);
 assert(ids.length > 0 && ids.length === new Set(ids).size);
 for (const id of ids) assert(works.includes(id));
+
+const pages = readdirSync("dist", { recursive: true }).filter(path => path.endsWith(".html"));
+const base = "https://kyosukehigashida.github.io/math_lab/";
+for (const path of pages) {
+  const html = readFileSync(join("dist", path), "utf8");
+  const url = base + path.replace(/(^|\/)index\.html$/, "$1");
+  const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
+  assert(title?.endsWith("Quivarium"), path);
+  for (const tag of [
+    'property="og:site_name" content="Quivarium"',
+    `property="og:url" content="${url}"`,
+    `property="og:title" content="${title}"`,
+    `name="twitter:title" content="${title}"`,
+    `property="og:image" content="${base}assets/quivarium-share.png"`,
+    `name="twitter:image" content="${base}assets/quivarium-share.png"`,
+  ]) assert(html.includes(tag), path + " missing " + tag);
+}
+assert(existsSync("dist/assets/quivarium-icon.png"));
+const png = readFileSync("dist/assets/quivarium-share.png");
+assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+console.log(`PASS Quivarium link previews: ${pages.length} pages`);

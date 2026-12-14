@@ -1,5 +1,5 @@
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -339,6 +339,41 @@ const works = scoped ? [...selected, ...entries.filter(entry =>
   related.has(entry.name) && !ids.includes(entry.name),
 ).map(entry => loadWork(entry, false))] : selected;
 const temp = mkdtempSync(join(dirname(output), ".build-"));
+const publicRoot = "https://kyosukehigashida.github.io/math_lab/";
+function writePage(file, html) {
+  if (!atelier) {
+    const route = relative(temp, file).split(sep).join("/").replace(/(^|\/)index\.html$/, "$1");
+    const url = new URL(route, publicRoot);
+    // Reuse the HTML-escaped values so cards and browser titles stay in sync.
+    const [, title] = html.match(/<title>([^<]+)<\/title>/);
+    const [, description] = html.match(/<meta name="description" content="([^"]+)">/);
+    const image = publicRoot + "assets/quivarium-share.png";
+    const icon = relative(dirname(file), join(temp, "assets", "quivarium-icon.png")).split(sep).join("/");
+    const metadata = `<meta name="application-name" content="Quivarium">
+  <meta name="apple-mobile-web-app-title" content="Quivarium">
+  <link rel="icon" type="image/png" href="${icon}">
+  <link rel="apple-touch-icon" href="${icon}">
+  <meta property="og:site_name" content="Quivarium">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="${url}">
+  <meta property="og:title" content="${title}">
+  <meta property="og:description" content="${description}">
+  <meta property="og:image" content="${image}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Quivarium（クイバリウム）">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="${title}">
+  <meta name="twitter:description" content="${description}">
+  <meta name="twitter:image" content="${image}">
+  <meta name="twitter:image:alt" content="Quivarium（クイバリウム）">`;
+    html = html.replace('<link rel="icon" href="data:,">', () => metadata);
+  }
+  writeFileSync(file, html);
+}
+
 try {
   cpSync(join(root, "assets"), join(temp, "assets"), { recursive: true });
   for (const work of selected) {
@@ -348,27 +383,27 @@ try {
       copyFileSync(join(work.dir, file), join(dest, file));
     const extra = join(work.dir, "media");
     if (existsSync(extra)) cpSync(extra, join(dest, "media"), { recursive: true });
-    writeFileSync(join(dest, "index.html"), individual(work, works));
+    writePage(join(dest, "index.html"), individual(work, works));
     if (work.artDirection?.artworks) {
       mkdirSync(join(dest, "compare"));
-      writeFileSync(join(dest, "compare", "index.html"), artComparison(work));
+      writePage(join(dest, "compare", "index.html"), artComparison(work));
     }
   }
   if (!scoped) {
     for (const group of groupExhibitions(works)) {
       const destination = join(temp, "exhibitions", group.id);
       mkdirSync(destination, { recursive: true });
-      writeFileSync(join(destination, "index.html"), exhibitionPage(group));
+      writePage(join(destination, "index.html"), exhibitionPage(group));
     }
-    writeFileSync(join(temp, catalog), gallery(works));
+    writePage(join(temp, catalog), gallery(works));
     if (!atelier) {
       const entrance = readFileSync(join(root, "entrance", "index.html"), "utf8");
       const logo = readFileSync(join(root, "assets", "quivarium.svg"), "utf8");
-      writeFileSync(join(temp, "index.html"), entrance.replace("<!-- quivarium -->", logo));
-      copyFileSync(join(root, "entrance", "kyokusui.html"), join(temp, "kyokusui.html"));
-      writeFileSync(join(temp, "permanent.html"), permanentGallery(works));
+      writePage(join(temp, "index.html"), entrance.replace("<!-- quivarium -->", logo));
+      writePage(join(temp, "kyokusui.html"), readFileSync(join(root, "entrance", "kyokusui.html"), "utf8"));
+      writePage(join(temp, "permanent.html"), permanentGallery(works));
     }
-    if (!atelier) writeFileSync(join(temp, "exhibition-compare.html"), gallery(works, referenceTheme));
+    if (!atelier) writePage(join(temp, "exhibition-compare.html"), gallery(works, referenceTheme));
   }
   writeFileSync(join(temp, ".nojekyll"), "");
   if (!scoped) rmSync(output, { recursive: true, force: true });
