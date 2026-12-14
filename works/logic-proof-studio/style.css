@@ -349,7 +349,7 @@
 .sd-editor[data-view=puzzle] .sd-board .sd-node .sd-art {stroke-width:2.2}
 .sd-editor[data-view=puzzle] .sd-board .sd-type .sd-art {stroke-width:2}
 .sd-editor[data-view=puzzle] .sd-board .sd-assumption strong {position:absolute;left:100%;color:inherit}
-.sd-editor[data-view=puzzle] .sd-board .sd-ink .sd-wire[data-route=true] {stroke-width:1.45}
+.sd-editor[data-view=puzzle] .sd-board .sd-ink .sd-wire[data-route=true] {stroke-width:1.75}
 .sd-editor .sd-head [data-command=arrange] {font-size:13px;width:44px}
 [data-example="logic-proof-studio"] .sd-editor .sd-head select {width:11.5rem;font-size:14px}
 .sd-editor .sd-head [data-command=arrange] {padding:0;white-space:nowrap}

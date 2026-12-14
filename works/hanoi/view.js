@@ -6,15 +6,15 @@ const base = 430;
 const corners = [[40, base], [260, base - side * Math.sqrt(3) / 2], [480, base]];
 const names = ["左", "中央", "右"];
 const labels = ["L", "M", "R"];
-const palette = ["#6589a4", "#ae8b5b", "#73917f", "#9483a4", "#bc796f"];
-const pegs = [84, 240, 396];
+const palette = ["#182829", "#008579", "#d39118", "#6050aa", "#bf4260"];
+const pegs = [80, 240, 400];
 const timing = { travel: 570, rest: 135, reducedRest: 180 };
 const mix = (a, b, t) => a + (b - a) * t;
 const ease = t => t * t * (3 - 2 * t);
 const changed = (a, b) => a.findIndex((peg, disk) => peg !== b[disk]);
-const widthOf = disk => 46 + 19 * disk;
+const widthOf = disk => 66 + 19 * disk;
 const level = (state, disk) => state.slice(disk + 1).filter(peg => peg === state[disk]).length;
-const boardPoint = (state, disk) => [pegs[state[disk]], 130 - 21 * level(state, disk)];
+const boardPoint = (state, disk) => [pegs[state[disk]], 181 - 30 * level(state, disk)];
 
 export function position(state) {
   const total = 2 ** state.length - 1;
@@ -51,23 +51,29 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <div class="hanoi-field">
       <figure class="hanoi-atlas">
         <svg class="hanoi-graph" viewBox="0 0 520 467" role="group" aria-label="配置空間。矢印キーで点を選び、Enterで操作">
+          <defs>
+            <pattern id="hanoi-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
+              <path d="M0 0V4" stroke="${palette[0]}" stroke-width="1.4"/>
+            </pattern>
+          </defs>
+          <g data-cells fill="url(#hanoi-hatch)" pointer-events="none"></g>
           <g data-edges></g>
           <polyline data-trail/>
           <g data-nodes></g>
           <g data-miniatures aria-hidden="true"></g>
           <path data-goal-mark d="M0 -7L7 0L0 7L-7 0Z"/>
-          <circle data-marker r="6.5"/>
+          <circle data-marker r="8"/>
         </svg>
         <figcaption class="hanoi-edge-key" aria-label="小さい円盤から順に、移動を表す辺の色">
           ${palette.map((color, disk) => `<span data-color-key="${disk}" style="--disk-color:${color}"><i></i>円盤 ${disk + 1}</span>`).join("")}
         </figcaption>
       </figure>
       <div class="hanoi-side">
-        <svg class="hanoi-board" data-work-surface="円盤を動かす盤" viewBox="0 0 480 180" role="group" aria-label="ハノイの塔の操作盤">
+        <svg class="hanoi-board" data-work-surface="円盤を動かす盤" viewBox="0 0 480 246" role="group" aria-label="ハノイの塔の操作盤">
           ${pegs.map((x, peg) => `<g data-peg="${peg}" tabindex="0" role="button" aria-label="${names[peg]}の棒">
-            <rect class="hanoi-peg-hit" x="${x - 76}" y="4" width="152" height="171"/>
-            <path d="M${x - 67} 150h134 M${x} 39v110"/>
-            <text x="${x}" y="172">${labels[peg]}</text>
+            <rect class="hanoi-peg-hit" x="${x - 80}" y="0" width="160" height="246"/>
+            <path d="M${x - 74} 211h148 M${x} 48v163"/>
+            <text x="${x}" y="237">${labels[peg]}</text>
           </g>`).join("")}
           <g data-disks></g>
         </svg>
@@ -85,6 +91,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <details><summary>表示と操作</summary>
           <label><input type="checkbox" data-mini-toggle> 頂点に塔の配置を表示</label>
           <label><input type="checkbox" data-target-mode> 点を選んで目標を指定</label>
+          <p>棒の周りから一番上の円盤をドラッグできます。移動元と移動先を順にタップしても動かせます。</p>
           <p>4〜5枚では、現在地と、指すかキーで選んだ点に塔を表示します。</p>
           <p>輪が付いた隣の点は一手で移動できます。離れた点は目標になり、ひし形で示します。Shift を押しながら選ぶと、隣の点も目標にできます。</p>
         </details>
@@ -117,14 +124,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const full = subgraph(count);
     states = full.states.map(key);
     points = new Map(full.states.map(state => [key(state), position(state)]));
-    const edgeWidth = [1.8, 1.6, 1.35, 1.2, 1.05][count - 1];
+    // The three positions of the smallest disk form one elementary triangle.
+    find("[data-cells]").innerHTML = states.filter(id => id[0] === "0").map(id => {
+      const triangle = pegs.map((_, i) => points.get(i + id.slice(1)));
+      return `<polygon points="${triangle.join(" ")}"/>`;
+    }).join("");
+    const edgeWidth = [4, 3.6, 3.1, 2.6, 1.7][count - 1];
     find("[data-edges]").innerHTML = full.arcs.map(({ start, end, disk }) =>
       `<line data-edge="${key(start)}:${key(end)}" data-edge-disk="${disk}" x1="${points.get(key(start))[0]}" y1="${points.get(key(start))[1]}"
         x2="${points.get(key(end))[0]}" y2="${points.get(key(end))[1]}" stroke="${palette[disk]}" stroke-width="${edgeWidth}"/>`).join("");
     find("[data-nodes]").innerHTML = states.map(id =>
       `<g data-node="${id}" role="button" tabindex="-1" transform="translate(${points.get(id).join(" ")})">
-        <circle class="hanoi-dot" r="${[3.1, 2.8, 2.35, 1.8, 1.4][count - 1]}"/>
-        <circle class="hanoi-node-ring" r="${count === 5 ? 4 : 6}"/>
+        <circle class="hanoi-dot" r="${[5, 4.8, 4.1, 3.5, 2.4][count - 1]}"/>
+        <circle class="hanoi-node-ring" r="${count === 5 ? 5 : 8}"/>
       </g>`).join("") + corners.map(([x, y], peg) =>
       `<text class="hanoi-corner" x="${x}" y="${y + (peg === 1 ? -33 : 28)}">${names[peg]} ${labels[peg]}</text>`).join("");
     nodes = new Map([...graph.querySelectorAll("[data-node]")].map(node => [node.dataset.node, node]));
@@ -132,14 +144,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function buildBoard() {
-    find("[data-disks]").innerHTML = current.map((_, disk) =>
-      `<rect data-disk="${disk}" width="${widthOf(disk)}" height="19" rx="5" fill="${palette[disk]}" role="button"/>`).reverse().join("");
+    find("[data-disks]").innerHTML = current.map((_, disk) => {
+      const r = widthOf(disk) / 2;
+      return `<g data-disk="${disk}" fill="${palette[disk]}" role="button">
+        <path d="M${-r} 6a${r} 6 0 0 1 ${2*r} 0v16a${r} 6 0 0 1 ${-2*r} 0Z"/>
+        <ellipse cy="6" rx="${r}" ry="6"/>
+        <ellipse cy="6" rx="${r*.62}" ry="3" fill="none"/>
+      </g>`;
+    }).reverse().join("");
     disks = current.map((_, disk) => find(`[data-disk="${disk}"]`));
   }
 
   function placeDisk(disk, [x, y]) {
-    disks[disk].setAttribute("x", x - widthOf(disk) / 2);
-    disks[disk].setAttribute("y", y);
+    disks[disk].setAttribute("transform", `translate(${x} ${y})`);
   }
 
   function renderPosition(progress = 0) {
@@ -151,7 +168,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       point = from.map((value, axis) => mix(value, to[axis], t));
       const [x0, y0] = step.boardStart;
       const [x1, y1] = boardPoint(step.next, step.disk);
-      const lift = 18;
+      const lift = 9;
       const horizontal = ease(Math.max(0, Math.min(1, (progress - .22) / .56)));
       const y = progress < .22 ? mix(y0, lift, ease(progress / .22))
         : progress > .78 ? mix(lift, y1, ease((progress - .78) / .22)) : lift;
@@ -186,7 +203,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         destinations.has(id) ? "一手で移動" : "", "円盤の大きい順に " + configurationLabel([...id].map(Number)),
       ].filter(Boolean).join("。"));
     }
-    const placementPegs = selected === null ? [] : available.map(next => next[selected]);
+    const placementPegs = selected === null ? [] : available
+      .filter(next => next[selected] !== current[selected]).map(next => next[selected]);
+    for (const edge of graph.querySelectorAll("[data-edge]")) {
+      const [a, b] = edge.dataset.edge.split(":");
+      edge.classList.toggle("candidate", selected !== null && +edge.dataset.edgeDisk === selected
+        && (a === currentId || b === currentId));
+    }
     for (const peg of board.querySelectorAll("[data-peg]")) peg.dataset.legal = String(placementPegs.includes(+peg.dataset.peg));
     current.forEach((peg, disk) => {
       const top = current.indexOf(peg) === disk;
@@ -396,11 +419,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   const boardLocal = event => new DOMPoint(event.clientX, event.clientY).matrixTransform(board.getScreenCTM().inverse());
   board.addEventListener("pointerdown", event => {
-    const disk = event.target.dataset.disk;
-    if (disk === undefined || event.button !== 0 || drag || !selectDisk(+disk)) return;
+    if (event.button !== 0 || drag) return;
     const { x, y } = boardLocal(event);
-    const [cx, cy] = boardPoint(current, +disk);
-    drag = { id: event.pointerId, disk: +disk, offset: [cx - x, cy - y], start: [event.clientX, event.clientY], moved: false };
+    const peg = Math.floor(x / 160);
+    const disk = current.indexOf(peg);
+    // Once held, the entire next column (including its disks) is a destination.
+    if (selected !== null && disk !== selected) {
+      place(peg);
+      return;
+    }
+    const reselected = selected === disk;
+    if (disk < 0 || !selectDisk(disk)) return;
+    const [cx, cy] = boardPoint(current, disk);
+    drag = { id: event.pointerId, disk, reselected, offset: [cx - x, cy - y], start: [event.clientX, event.clientY], moved: false };
     board.setPointerCapture(event.pointerId);
     disks[disk].parentNode.append(disks[disk]);
     event.preventDefault();
@@ -408,8 +439,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function dragPoint(event) {
     const { x, y } = boardLocal(event);
     return [
-      Math.max(15, Math.min(465, x + drag.offset[0])),
-      Math.max(4, Math.min(154, y + drag.offset[1])),
+      Math.max(widthOf(drag.disk)/2, Math.min(480 - widthOf(drag.disk)/2, x + drag.offset[0])),
+      Math.max(4, Math.min(211, y + drag.offset[1])),
     ];
   }
   board.addEventListener("pointermove", event => {
@@ -419,9 +450,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }, { signal });
   board.addEventListener("pointerup", event => {
     if (drag?.id !== event.pointerId) return;
-    const moved = drag.moved, origin = dragPoint(event), { x, y } = boardLocal(event);
+    const { moved, reselected } = drag;
+    const origin = dragPoint(event), { x, y } = boardLocal(event);
     cancelDrag();
-    if (moved) place(y < 0 || y > 180 ? -1 : pegs.findIndex(p => Math.abs(x - p) <= 76), origin);
+    const peg = Math.max(0, Math.min(2, Math.floor(x / 160)));
+    if (moved) place(y < -12 || y > 258 || x < -12 || x > 492 ? -1 : peg, origin);
+    else if (reselected) place(current[selected]);
   }, { signal });
   function dismissDrag() {
     if (!drag) return;
@@ -432,6 +466,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   board.addEventListener("pointercancel", dismissDrag, { signal });
   board.addEventListener("lostpointercapture", dismissDrag, { signal });
   board.addEventListener("click", event => {
+    if (event.detail !== 0) return;
     const peg = event.target.closest("[data-peg]");
     if (peg && !drag) place(+peg.dataset.peg);
   }, { signal });
