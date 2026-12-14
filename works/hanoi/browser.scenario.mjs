@@ -45,6 +45,15 @@ export default async function ({ page, work, width, browserName, assert }) {
   await work.locator("details summary").click();
 
   await select.selectOption("3");
+  // Pick up from empty space well outside the disk, then land on an occupied peg.
+  await peg(0).click({ position: { x: 8, y: 12 } });
+  assert.equal(await work.locator(".candidate").count(), 2);
+  await peg(2).click();
+  assert.equal(await state(), "200");
+  await peg(2).click({ position: { x: 8, y: 12 } });
+  await disk(1).click();
+  assert.equal(await state(), "000");
+  await reset.click();
   await disk(0).scrollIntoViewIfNeeded();
   const a = await disk(0).boundingBox(), b = await peg(1).boundingBox();
   const start = {x: a.x + a.width / 2, y: a.y + a.height / 2};
