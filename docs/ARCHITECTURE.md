@@ -124,7 +124,7 @@ export default async function ({ page, work, assert }) {
 
 ## 入口と展示範囲
 
-- 入口は `entrance/index.html`。全画面の「曲水」v13 は配信元のコミット `849a79eb4e1445e6729aa2006e2f47d6f286e49e` の `dist/kyokusui.html` と同一。SHA-256 は `1a6aa4a1f2dc3955b18e09f7663848785aeece2cabf9ef6ecf121897f095f569`。ナビゲーションは親ページに置く。旧トップの検索URLと #works は収蔵庫へ転送する。
+- 入口は `entrance/index.html`。縦書き版は試作 v15（コミット `c414a6e1a0e812677e74d708643bc5d9170fb03e` の `dist/tate.html`）から、展示リンクを相対化し、既存の検索転送とメタ情報を継承。魚群と波紋は試作のまま。独立した保存版 `entrance/kyokusui.html`（v13）は配信元のコミット `849a79eb4e1445e6729aa2006e2f47d6f286e49e` の `dist/kyokusui.html` と同一。SHA-256 は `1a6aa4a1f2dc3955b18e09f7663848785aeece2cabf9ef6ecf121897f095f569`。旧トップの検索URLと #works は収蔵庫へ転送する。
 - 常設展 `permanent.html` の作品・順番・問いは `scripts/permanent.mjs` で選ぶ。作品本体は収蔵庫と共有し、常設展のリンクから開いた場合は戻り先を常設展にする。
 - 収蔵庫 `archive.html` は `works/` 全作品を扱う。制作状況や著者レビューは公開範囲を決めない。
 

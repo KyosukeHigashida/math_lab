@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>曲水 ｜ math_lab</title>
+  <title>math_lab</title>
   <meta name="description" content="指先で魚群と波紋に触れる。数学のインタラクティブ作品を集めた math_lab の入口。">
   <link rel="icon" href="data:,">
   <script>
@@ -16,22 +16,321 @@
     followCatalogLink();
     addEventListener('hashchange', followCatalogLink);
   </script>
-  <style>
-    body {margin:0;background:#f1eee4;color:#232820}
-    iframe {position:fixed;inset:0;width:100%;height:100%;border:0}
-    nav {position:fixed;left:50%;bottom:4%;transform:translateX(-50%);display:flex;align-items:center;white-space:nowrap;background:#f6f3ebf5;border:1px solid #3334;border-radius:50px;padding:0 8px}
-    a {display:block;padding:0 17px;font:500 14px/44px system-ui;color:inherit;letter-spacing:.1em;text-decoration:none}
-    a:first-child::after {content:" ↗";color:#bc4024}
-    a:hover,a:focus-visible {color:#ae361d}
-    nav::before {content:"";height:14px;border-left:1px solid #3334;order:1}
-    a:last-child {order:2}
-    /* Leave the lower third clear for the artwork's explanation panel. */
-    @media(max-width:540px){nav{top:calc(4% + 58px);bottom:auto}}
-    @media(max-height:540px) and (min-width:480px){nav{top:4%;bottom:auto}}
-  </style>
+<style>
+:root{--ink:#20241f;--red:#be391d;--paper:#f1eee4;--serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif}
+body{margin:0;background:var(--paper);color:var(--ink);overflow:hidden}
+canvas{position:fixed;inset:0;touch-action:none;cursor:crosshair}
+nav,footer{position:fixed;display:flex;align-items:center}
+nav{top:6%;left:5%;flex-direction:row-reverse;align-items:start;gap:3px}
+nav:before,footer:before{content:"";position:absolute;inset:-22px;z-index:-1;background:radial-gradient(ellipse closest-side,#f1eee4e0 38%,transparent 100%);pointer-events:none}
+a,button{color:inherit;cursor:pointer;text-decoration:none;background:none;border:0;padding:0;display:flex;align-items:center;justify-content:center;text-shadow:0 0 4px var(--paper),0 0 7px var(--paper),0 0 12px var(--paper);transition:color .22s}
+a{writing-mode:vertical-rl;font:500 clamp(19px,2.1vw,32px)/1.2 var(--serif);letter-spacing:.32em;min-width:46px;gap:16px;padding:6px 0}
+a:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--red)}
+a:last-child{font-size:clamp(16px,1.6vw,23px);margin-top:24px}
+a:last-child:before{background:none;box-shadow:inset 0 0 0 1px}
+a:after{content:"";height:32px;width:1px;background:currentColor;transition:transform .35s;transform-origin:top}
+a:last-child:after{height:16px}
+a:hover:after,a:focus-visible:after{transform:scaleY(1.5)}
+a:hover,button:hover,:focus-visible{color:var(--red)}
+:focus-visible{outline:1px solid;outline-offset:2px}
+footer{right:4%;bottom:max(4%,env(safe-area-inset-bottom));gap:12px}
+button{min-height:48px;min-width:48px;font:500 15px/1 var(--serif);letter-spacing:.18em;gap:10px}
+svg{fill:none;stroke:currentColor;stroke-width:1.1;filter:drop-shadow(0 0 2px var(--paper))}
+#info[aria-expanded=true]{color:var(--red)}
+#info[aria-expanded=true] svg{transform:rotate(45deg)}
+article{box-sizing:border-box;position:fixed;bottom:calc(max(4%,env(safe-area-inset-bottom)) + 60px);right:5%;width:min(340px,90vw);max-height:58dvh;overflow:auto;background:#f7f4ebf7;border-top:1px solid;box-shadow:0 8px 38px #362b1512;padding:24px;font:14px/1.95 system-ui}
+strong{font:500 19px var(--serif);letter-spacing:.1em}
+dl{display:grid;grid-template-columns:auto 1fr;gap:5px 13px;border-block:1px solid #302c232b;padding:12px 0}
+dt{color:#a6371c;letter-spacing:.12em}dd{margin:0}
+.wave{margin:0;color:#524f46;font-size:13px;border-top:1px solid #302c232b;padding-top:12px}
+.horizontal nav{flex-direction:row;gap:clamp(22px,4vw,50px)}
+.horizontal a{writing-mode:horizontal-tb;letter-spacing:.19em;min-height:44px;font-size:clamp(17px,1.65vw,24px);gap:10px;margin:0;position:relative}
+.horizontal a:after{position:absolute;bottom:0;left:0;width:100%;height:1px;transform-origin:left}
+.horizontal a:hover:after,.horizontal a:focus-visible:after{transform:scaleX(.55)}
+@media(max-width:540px){nav{left:4%;gap:0}.horizontal nav{left:7%}footer{gap:4px}}
+@media(max-height:400px){nav{top:3%}a{gap:8px}article{width:min(60vw,340px)}}
+</style>
 </head>
-<body>
-  <iframe title="曲水　魚群と波紋" src="kyokusui.html"></iframe>
-  <nav aria-label="math_lab"><a href="permanent.html">常設展</a><a href="archive.html">収蔵庫</a></nav>
-</body>
-</html>
+<body ><canvas></canvas>
+<nav aria-label="展示"><a href="permanent.html">常設展</a><a href="archive.html">収蔵庫</a></nav>
+<footer><button id="info" aria-controls="note" aria-expanded="false"><svg aria-hidden="true" width="27" height="27" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12"/><circle cx="14" cy="14" r="8"/><circle cx="14" cy="14" r="2" fill="#c43d21" stroke="none"/></svg><span>解説</span></button></footer>
+<article id="note" hidden>
+<strong>魚はどう群れる？</strong>
+<p>一匹の魚に注目してみてください。近くの仲間を見て、三つのルールで泳ぎ方を調整しています。</p>
+<dl>
+<dt>分離</dt><dd>近づきすぎた仲間から離れる。</dd>
+<dt>整列</dt><dd>仲間の動きに合わせる。</dd>
+<dt>結合</dt><dd>近くの仲間の中心へ寄る。</dd>
+</dl>
+<p>これがボイドモデルの基本です。ここでは、大きな蛇行はあらかじめ描いた流れで決め、整列と結合は流れを横切る方向に働かせています。</p>
+<p>群れを指で横切ってみてください。二手に分かれた魚が、少しずつ間隔を整えながら合流します。</p>
+<p class="wave">波紋の二本の線は、減衰波動方程式で求めた波の傾きが最も急なところです。</p>
+</article>
+<script>
+(()=>{
+const canvas=document.querySelector('canvas'),g=canvas.getContext('2d'),paper=document.createElement('canvas'),c=paper.getContext('2d'),$=id=>document.getElementById(id),panel=document.querySelector('article')
+const {cos,sin,hypot,PI,atan2,min,max,exp}=Math,T=2*PI
+let W,H,L,B=480,K,portrait,A,paths,seed,p=null,held=false,t=0,expiry=0,last=0,lag=0
+const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+const fish=new Path2D('M .08 0 C .013 -.132 -.21 -.177 -.40 -.135 Q -.7 -.086 -1 0 Q -.7 .086 -.40 .135 C -.21 .177 .013 .132 .08 0Z')
+let route=[],S,phase,sw,sh
+const mix=(a,b,u)=>a+(b-a)*u
+function hash(i){let v=sin(i*78.233+phase)*43758.545;return 2*(v-Math.floor(v))-1}
+function noise(u){let i=Math.floor(u),a=u-i;return mix(hash(i),hash(i+1),a*a*(3-2*a))}
+function lane(x,b){
+ let u=x/L
+ return b+17*sin(11*u+b/100)+10*sin(19*u-b/64)+6*noise(x/97+b/166)+2*noise(x/42+b/93)
+}
+function build(){
+ sw=portrait?B:L;sh=portrait?L:B
+ phase=Math.random()*300
+ const pts=portrait?[[.98,-.12],[.87,.045],[.48,.135],[.88,.225],[.46,.31],[.84,.403],[.66,.476],[.235,.54],[.112,.663],[.79,.805],[.66,.92],[.08,1.08]]:
+ [[1.08,-.14],[.89,.085],[.48,.14],[.86,.31],[.38,.265],[.59,.51],[.145,.425],[.275,.604],[.88,.71],[.67,.883],[.19,.943],[-.1,1.12]]
+ let raw=pts.map(([x,y])=>[x*sw+17*(rand()-.5),y*sh+12*(rand()-.5)])
+ // Rounded spline, sampled by arc length
+ for(let r=0;r<4;r++){
+ let b=[raw[0]]
+ for(let i=1;i<raw.length;i++)for(let a of [.25,.75])b.push(raw[i].map((v,k)=>mix(raw[i-1][k],v,a)))
+ raw=[...b,raw.at(-1)]
+ }
+ route=[];let carry=0
+ for(let i=1;i<raw.length;i++){
+ let [x,y]=raw[i-1],dx=raw[i][0]-x,dy=raw[i][1]-y,len=hypot(dx,dy)
+ for(;carry<len;carry+=1){
+ let j=route.length
+ route.push([x+dx*carry/len+8*noise(j/85)+2*noise(j/37),y+dy*carry/len+7*noise(47+j/71)+2*noise(7+j/32)])
+ }
+ carry-=len
+ }
+ S=route.length-2
+ for(let j=0;j<=S;j++){
+ let a=route[max(0,j-22)],b=route[min(S,j+22)],d=atan2(b[1]-a[1],b[0]-a[0])
+ route[j].push(cos(d),sin(d))
+ }
+}
+function locate(f){
+ const i=f.s|0,u=f.s-i,a=route[i],b=route[i+1],q=f.s
+ const nx=-mix(a[3],b[3],u),ny=mix(a[2],b[2],u)
+ let v=mix(a[1],b[1],u)/sh
+ let scale=(portrait?.68+.52*v:.83+.32*v)
+ let width=scale*(27+12*noise(q/119+t*.08)+7*noise(q/38-t*.21))
+ let z=f.z*width+f.offset+11*noise(q/64-t*.32)+5*noise(q/29+t*.33)+4*sin(f.h+t*1.63)
+ const pre=route[max(0,i-24)],post=route[min(S,i+24)]
+ let turn=pre[2]*post[3]-pre[3]*post[2]
+ if(turn*z>0)z-=.67*turn*Math.abs(z)
+ z-=turn*8
+ let x=mix(a[0],b[0],u)+nx*z,y=mix(a[1],b[1],u)+ny*z
+ let X=portrait?y:x,Y=portrait?x:y
+ f.nx=portrait?ny:nx;f.ny=portrait?nx:ny
+ let d=atan2(-f.nx,f.ny)+(portrait?PI:0)
+ if(f.x!==undefined&&hypot(X-f.x,Y-f.y)<12){
+ let dir=atan2(Y-f.y,X-f.x)
+ d+=.43*sin(dir-d)
+ f.d+=.54*atan2(sin(d-f.d),cos(d-f.d))
+ }else f.d=d
+ f.x=X;f.y=Y;f.len=f.base*scale*(1+.1*noise(q/60))
+}
+function shoal(){
+ build()
+ let n=Math.round(S/4.15)
+ A=Array.from({length:n},(_,i)=>{
+ let red=i===Math.floor(n*.764)
+ let f={s:S*(i+rand())/n,z:(rand()+rand()-1)*(rand()<.095?2.8:1.45),offset:0,h:T*rand(),red,base:red?33:15+rand()*8,speed:43+rand()*13,vel:0}
+ // Independent smooth lateral drift. Edge fish have more room to stray.
+ f.bias=1200+i*31
+ f.rate=.44+.24*(.5+.5*sin(f.h))
+ f.range=16+10*min(1,Math.abs(f.z))
+ f.offset=f.range*noise(f.bias)
+ locate(f);return f
+ })
+}
+function swim(){
+ const bins=new Map()
+ for(let f of A){let k=Math.floor(f.x/28)+4096*Math.floor(f.y/28);f.key=k;if(!bins.has(k))bins.set(k,[]);bins.get(k).push(f)}
+ for(let f of A){
+ let push=0,align=0,cohere=0,n=0,slow=0
+ for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
+ let group=bins.get(f.key+i+j*4096);if(!group)continue
+ for(let b of group){
+ if(b===f)continue
+ let dx=f.x-b.x,dy=f.y-b.y,q=dx*dx+dy*dy
+ if(q>784)continue
+ let side=dx*f.nx+dy*f.ny,front=(f.s-b.s)
+ if(q<225){let force=(15-Math.sqrt(q))/(q+3);push+=side*force*6;slow+=front*force*2}
+ align+=b.vel;cohere-=side;n++
+ }}
+ if(p){
+ let dx=f.x-p.x,dy=f.y-p.y,r=hypot(dx,dy)
+ if(r<93)push+=155*(1-r/93)*Math.tanh((dx*f.nx+dy*f.ny)/9)
+ }
+ const wander=f.range*noise(f.bias+t*f.rate)
+ let target=push+1.62*(wander-f.offset)+(n?(.26*align+.32*cohere)/n:0)
+ f.newVel=mix(f.vel,max(-98,min(98,target)),.18)
+ f.forward=f.speed+max(-17,min(17,slow))+12*noise(f.s/95-t*.24)
+ }
+ for(let f of A){f.vel=f.newVel;f.offset+=f.vel/40;f.s=(f.s+f.forward/40)%S;locate(f)}
+}
+function background(){
+ seed=321;paths=[];c.fillStyle='#f1eee4';c.fillRect(0,0,L,B)
+ for(let i=0;i<L*B*.18;i++){c.fillStyle=i%2?'#58472918':'#ffffff77';c.fillRect(rand()*L,rand()*B,rand()*.95+.2,.72)}
+ grain.width=paper.width;grain.height=paper.height
+ grain.getContext('2d').drawImage(paper,0,0)
+ for(let b=-95;b<B+95;b+=7.5){
+ let path=new Path2D(),points=[]
+ for(let x=-2;x<L+3;x+=2){let y=lane(x,b);points.push(y);path.lineTo(x,y)}
+ paths.push(points);c.lineWidth=1.65;c.strokeStyle='#aa9f821f';c.stroke(path);c.lineWidth=.65;c.strokeStyle='#91846768';c.stroke(path)
+ c.save();c.translate(0,1.2);c.strokeStyle='#fffdf2';c.lineWidth=1;c.stroke(path);c.restore()
+ }
+ }
+const grain=document.createElement('canvas')
+let drops=[],next=0
+function drop(x,y){
+ drops.push({x,y,start:t,life:2.9,size:76})
+ if(drops.length>5)drops.shift()
+}
+const table=[],M=196
+function solve(){
+ let h=new Float64Array(M),old=new Float64Array(M)
+ for(let j=0;j<M;j++)old[j]=h[j]=exp(-j*j/30)
+ for(let n=0;n<=320;n++){
+  let row=new Float32Array(M)
+  for(let j=1;j<M-1;j++)row[j]=(h[j+1]-h[j-1])*145
+  table.push(row)
+  for(let j=0;j<M-1;j++){
+   const lap=j?h[j+1]+h[j-1]-2*h[j]+(h[j+1]-h[j-1])/(2*j):4*(h[1]-h[0])
+   old[j]=(2*h[j]-.9952*old[j]+.1936*lap)/1.0048
+  }
+  ;[h,old]=[old,h]
+ }
+}
+solve()
+function waves(){
+ if(!drops.length)return
+ const fields=[]
+ g.save();g.beginPath()
+ let lo=L,hi=0
+ for(const d of drops){
+  const a=(t-d.start)/d.life,u=a*300,i=u|0,f=u-i,fade=min(1,a*5,(1-a)*5)
+  const slope=d.slope||(d.slope=new Float32Array(165))
+  let inner=165,outer=0,peak=0,trough=0
+  for(let j=1;j<165;j++){
+   let v=slope[j]=fade*(table[i][j]+f*(table[i+1][j]-table[i][j]))
+   if(Math.abs(v)>.018){inner=min(inner,j);outer=j}
+   if(v>slope[peak])peak=j
+   if(v<slope[trough])trough=j
+  }
+  if(!outer)continue
+  inner=max(0,inner-3);outer+=3
+  g.moveTo(d.x+outer,d.y);g.arc(d.x,d.y,outer,0,T)
+  if(inner){g.moveTo(d.x+inner,d.y);g.arc(d.x,d.y,inner,0,-T,true)}
+  lo=min(lo,d.x-outer);hi=max(hi,d.x+outer)
+  fields.push({x:d.x,y:d.y,slope,peak,trough,fade,low:max(0,inner-7)**2,high:(outer+7)**2})
+ }
+ if(!fields.length){g.restore();return}
+ g.clip()
+ g.save();g.resetTransform();g.drawImage(grain,0,0);g.restore()
+ const lines=new Path2D(),start=max(0,Math.floor(lo/2)-4),end=min(paths[0].length-1,Math.ceil(hi/2)+5)
+ for(const line of paths){
+  let active=false
+  for(let j=start;j<=end;j++){
+   let X=j*2-2,Y=line[j],sx=0,sy=0,near=false
+   for(let n=0;n<fields.length;n++){
+    const w=fields[n],dx=X-w.x,dy=Y-w.y,q=dx*dx+dy*dy
+    if(q>w.high||q<w.low)continue
+    near=true
+    const r=Math.sqrt(q),i=r|0,s=w.slope
+    if(i>=164)continue
+    const k=(s[i]+(r-i)*(s[i+1]-s[i]))/max(.001,r)
+    sx+=dx*k;sy+=dy*k
+   }
+   if(near){
+    const k=1/Math.sqrt(1+(sx*sx+sy*sy)/17)
+    if(active)lines.lineTo(X+k*sx,Y+k*sy);else lines.moveTo(X+k*sx,Y+k*sy)
+   }
+   active=near
+  }
+ }
+ g.lineWidth=1.65;g.strokeStyle='#aa9f821f';g.stroke(lines)
+ g.lineWidth=.65;g.strokeStyle='#91846768';g.stroke(lines)
+ g.translate(0,1.2);g.lineWidth=1;g.strokeStyle='#fffdf2';g.stroke(lines);g.restore()
+ // Track both extrema of the wave slope at sub-grid precision.
+ for(const w of fields){
+  const s=w.slope
+  for(const j of [w.peak,w.trough]){
+   if(!j||j>=164)continue
+   const den=s[j-1]+s[j+1]-2*s[j]
+   const r=j+(den?.5*(s[j-1]-s[j+1])/den:0)
+   const strength=min(1,w.fade*1.6,Math.abs(s[j])*1.6,r/10)
+   if(strength<.01)continue
+   g.globalAlpha=strength
+   g.beginPath();g.arc(w.x,w.y,r,0,T)
+   g.lineWidth=.68;g.strokeStyle='#918467a8';g.stroke()
+   g.beginPath();g.arc(w.x,w.y,r+1.2,0,T)
+   g.lineWidth=1;g.strokeStyle='#fffdf2';g.stroke()
+  }
+ }
+ g.globalAlpha=1
+}
+function reset(){
+ W=innerWidth||document.documentElement.clientWidth||375;H=innerHeight||document.documentElement.clientHeight||812;portrait=H>W;K=min(W,H)/B;L=max(W,H)/K
+ let D=min(2,devicePixelRatio)*K
+ canvas.width=paper.width=W*D/K;canvas.height=paper.height=H*D/K;canvas.style.width=W+'px';canvas.style.height=H+'px'
+ c.setTransform(D,0,0,D,0,0);g.setTransform(D,0,0,D,0,0)
+ if(portrait){c.transform(0,1,1,0,0,0);g.transform(0,1,1,0,0,0)}
+ drops=[];next=2.7;seed=Math.random()*4294967296;shoal();background();t=0;p=null;held=false;lag=0
+ drop(L*.27,B*.19)
+}
+function step(){
+ t+=.025;
+ drops=drops.filter(d=>t-d.start<d.life)
+ if(t>=next){
+ let x,y
+ for(let i=0;i<8;i++){
+ x=(.14+.72*Math.random())*L;y=(.15+.70*Math.random())*B
+ if(drops.every(d=>hypot(d.x-x,d.y-y)>170))break
+ }
+ drop(x,y);next=t+2.2+Math.random()*2.8
+ }
+ swim()
+}
+function paint(){
+ g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(paper,0,0);g.restore()
+ waves()
+ for(let f of A){g.save();g.translate(f.x,f.y);g.rotate(f.d);g.scale(f.len,f.len);g.fillStyle=f.red?'#d64019':'#1a211f';g.fill(fish);g.restore()}
+}
+function point(e){let x=e.clientX/K,y=e.clientY/K;p=portrait?{x:y,y:x}:{x,y};held=true}
+canvas.onpointerdown=e=>{point(e);drop(p.x,p.y);try{canvas.setPointerCapture(e.pointerId)}catch{}}
+canvas.onpointermove=e=>{if(held)point(e)}
+function end(){held=false;expiry=performance.now()+620}
+canvas.onpointerup=canvas.onlostpointercapture=canvas.onpointercancel=window.onblur=end
+$('info').onclick=()=>{panel.hidden=!panel.hidden;paint();$('info').setAttribute('aria-expanded',String(!panel.hidden));$('info').querySelector('span').textContent=panel.hidden?'解説':'閉じる'}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){$('info').click();$('info').focus()}})
+let handle=0,resizeTimer
+function tick(now){
+ if(!held&&now>expiry)p=null
+ lag+=max(0,min(80,now-last));last=now
+ while(lag>=25){step();lag-=25}
+ paint()
+}
+function loop(){
+ handle=0
+ if(document.hidden)return
+ handle=requestAnimationFrame(loop)
+ tick(performance.now())
+
+}
+function resume(){
+ cancelAnimationFrame(handle)
+ last=performance.now()-25;lag=0
+ loop()
+}
+function restart(){reset();resume()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)resume();else end()})
+window.addEventListener('pageshow',resume)
+canvas.addEventListener('contextrestored',restart)
+window.onresize=()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(W!==innerWidth||H!==innerHeight)restart()},170)}
+setInterval(()=>{
+ if(!document.hidden&&performance.now()-last>160)tick(performance.now())
+},100)
+restart()
+})()</script></html>

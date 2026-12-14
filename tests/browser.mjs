@@ -158,7 +158,14 @@ try {
             } finally { await plain.close(); }
           }
           await page.goto(base);
-          await page.frameLocator("iframe").locator("canvas").waitFor();
+          await page.locator("canvas").waitFor();
+          assert.equal(await page.locator("button").count(), 1);
+          assert.equal(await page.locator("nav a").first().evaluate(el => getComputedStyle(el).writingMode), "vertical-rl");
+          await page.getByRole("button", { name: "解説" }).click();
+          await page.locator("article").getByText(/ボイドモデル/).waitFor();
+          await page.getByRole("button", { name: "閉じる" }).click();
+          assert(await page.locator("article").isHidden());
+          assert(await fit());
           await page.getByRole("link", {name: /常設展/}).click();
           assert.equal(await page.locator(".selection li").count(), permanent.length);
           assert(await fit());
