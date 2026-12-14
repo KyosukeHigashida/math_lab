@@ -18,7 +18,6 @@
   justify-content:space-between;
 }
 .fs-b .fs-top { padding:18px 6% 0; letter-spacing:.22em; }
-.fs-b .fs-top output { display:inline-block; min-width:58px; text-align:center; }
 .fs-b output { font:italic 17px Georgia,serif; letter-spacing:0; }
 .fs-b button {
   appearance:none;
@@ -66,7 +65,7 @@
 .fs-b .fs-meta output { min-width:7ch; }
 .fs-b .fs-keys { height:32px; }
 .fs-b .fs-keys button { font-size:12px; padding:7px 0; width:100%; position:relative; }
-.fs-b .fs-keys button[aria-pressed="true"]::after {
+.fs-b .fs-track .fs-current::after {
   content:"";
   position:absolute;
   bottom:0;
@@ -76,7 +75,40 @@
   background:#ef3809;
   border-radius:50%;
 }
-.fs-b input { width:100%; accent-color:#ec3c0c; }
+.fs-b :is(.fs-top,.fs-foot) {
+  width:min(100%,820px);
+  margin-inline:auto;
+  padding-inline:min(5vw,30px);
+}
+.fs-b .fs-count { display:flex; align-items:center; flex:1; max-width:490px; min-width:0; margin-left:8px; }
+.fs-b .fs-count button { width:30px; padding-inline:0; }
+.fs-b .fs-symbol { font:italic 17px Georgia,serif; letter-spacing:0; }
+.fs-b .fs-numbers { flex:1; min-width:0; height:32px; letter-spacing:0; }
+.fs-b :is(.fs-keys,.fs-numbers,.fs-keys button) { touch-action:pan-y; cursor:ew-resize; }
+.fs-b .fs-window {
+  overflow:hidden;
+  mask-image:linear-gradient(90deg,transparent,#000 19% 81%,transparent);
+}
+.fs-b .fs-window:focus-visible { outline:1px solid #a4492b; outline-offset:-1px; }
+.fs-b .fs-track { display:flex; width:100%; height:100%; align-items:center; }
+.fs-b .fs-window .fs-track {
+  width:clamp(28px,5.2vw,46px);
+  margin-left:50%;
+}
+.fs-b .fs-window .fs-glide {
+  transition:transform .16s ease-out;
+}
+.fs-b .fs-window span {
+  position:relative;
+  flex:0 0 100%;
+  font:12px/32px Arial,sans-serif;
+  text-align:center;
+}
+.fs-b .fs-window .fs-current { color:#ef3809; }
+.fs-b .fs-keys button { min-width:0; }
+@media (prefers-reduced-motion:reduce) {
+  .fs-b .fs-window .fs-glide { transition:none; }
+}
 @media (max-width:430px) {
   .fs-b .fs-top { padding:12px 5% 0; font-size:13px; }
   .fs-b .fs-foot { padding:0 5% 13px; }

@@ -1,4 +1,5 @@
-import { gcd, wrap } from './model.js';
+import { ruler } from './media/ruler.js';
+import { cadence, gcd, wrap } from './model.js';
 import { buildPlate } from './media/shift-b.js';
 
 const icon = path => `<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
@@ -14,8 +15,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   await math.ready;
   root.classList.add('fs-b');
   root.innerHTML = `
-    <div class="fs-top"><span>離散指数関数</span><div>
-      <button type="button" data-minus aria-label="点数を一つ減らす">−</button><output data-n></output><button type="button" data-plus aria-label="点数を一つ増やす">＋</button>
+    <div class="fs-top"><span>離散指数関数</span><div class="fs-count">
+      <i class="fs-symbol">N</i><button type="button" data-minus aria-label="点数を一つ減らす">−</button><div class="fs-numbers"></div><button type="button" data-plus aria-label="点数を一つ増やす">＋</button>
     </div></div>
     <div class="fs-formula" data-tex=""></div>
     <canvas tabindex="0" aria-label="左右ドラッグで周波数を変更。左右キーで前後、上下キーで点数、空白で再生・停止。"></canvas>
@@ -44,6 +45,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const state = { n: 12, k: 3, steps: 0, mode: 'shift', faces: true, alpha: 1, focus: -1, motion: null, transition: null };
   let playing = false, wait = 0, drag, frame, last = 0;
 
+  const showCount = ruler(find('.fs-numbers'), '点数', count, on);
+  const showFrequency = ruler(keys, '周波数', frequency, on);
+  let completed = 0;
+
   function paint() { plate.draw(state); }
 
   function updatePosition() {
@@ -56,16 +61,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.n = n;
     root.dataset.k = k;
     root.dataset.mode = mode;
-    find('[data-n]').value = `N = ${n}`;
     find('[data-k]').value = `k = ${k}`;
     find('[data-minus]').disabled = n === 2;
     find('[data-plus]').disabled = n === 64;
     for (const button of root.querySelectorAll('[data-mode]')) {
       button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
     }
-    for (const button of keys.querySelectorAll('button')) button.setAttribute('aria-pressed', String(Number(button.value) === k));
-    const slider = keys.querySelector('input');
-    if (slider) slider.value = k;
+    showCount(2, 64, n);
+    showFrequency(0, n - 1, k);
     const d = gcd(k, n);
     find('.fs-formula').dataset.tex = `f_{${k}}(n)=e^{2\\pi i\\,\\cdot\\,${k}n/${n}}`;
     find('.fs-identity').dataset.tex = mode === 'shift' ? 'Sf(n)=f(n-1)'
@@ -75,6 +78,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function play(next) {
+    completed = 0;
     playing = next;
     wait = 0;
     const label = playing ? '停止' : '再生';
@@ -110,23 +114,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function count(value) {
     state.n = Math.max(2, Math.min(64, value));
     state.k = wrap(state.k, state.n);
-    keys.replaceChildren();
-    if (state.n <= 18) {
-      for (let j = 0; j < state.n; j++) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.value = button.textContent = String(j);
-        button.setAttribute('aria-label', `周波数 ${j}`);
-        keys.append(button);
-      }
-    } else {
-      const slider = document.createElement('input');
-      slider.type = 'range';
-      slider.min = 0;
-      slider.max = state.n - 1;
-      slider.setAttribute('aria-label', '周波数');
-      keys.append(slider);
-    }
     plate.resize(state.n);
     reset();
   }
@@ -141,7 +128,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       return;
     }
     root.dataset.motion = state.mode;
-    state.motion = { direction, progress: 0 };
+    state.motion = { direction, progress: 0, ...cadence(state.n, state.k, state.mode, playing ? completed : 0) };
   }
 
   function single(direction) {
@@ -163,12 +150,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       state.transition.progress += dt / .48;
       if (reduced.matches || state.transition.progress >= 1) state.transition = null;
     } else if (state.motion) {
-      state.motion.progress += dt / (state.mode === 'rotate' ? 1.02 : .88);
+      state.motion.progress += dt / state.motion.duration;
       if (reduced.matches || state.motion.progress >= 1) {
+        wait = state.motion.pause;
+        if (playing) completed++;
         state.steps += state.motion.direction;
         state.motion = null;
         delete root.dataset.motion;
-        wait = .38;
         updatePosition();
       }
     } else if (playing && (wait -= dt) <= 0) {
@@ -199,13 +187,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (state.mode === button.dataset.mode) return;
     state.motion = null;
     delete root.dataset.motion;
+    completed = 0;
     state.mode = button.dataset.mode;
     wait = .38;
     update();
     paint();
   });
-  on(keys, 'click', event => { if (event.target.matches('button')) frequency(Number(event.target.value)); });
-  on(keys, 'input', event => { if (event.target.matches('input')) frequency(Number(event.target.value)); });
   on(find('[data-minus]'), 'click', () => count(state.n - 1));
   on(find('[data-plus]'), 'click', () => count(state.n + 1));
   on(find('[data-reset]'), 'click', reset);
@@ -249,10 +236,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   });
   const canvasSize = new ResizeObserver(resizePlate);
   canvasSize.observe(canvas);
+  const pageSize = new ResizeObserver(resize);
+  pageSize.observe(document.documentElement);
   on(window, 'resize', resize);
   on(reduced, 'change', requestPaint);
   resize();
   count(12);
   root.dataset.ready = 'true';
-  return { destroy() { events.abort(); canvasSize.disconnect(); cancelAnimationFrame(frame); root.replaceChildren(); delete root.dataset.ready; } };
+  return { destroy() { events.abort(); canvasSize.disconnect(); pageSize.disconnect(); cancelAnimationFrame(frame); root.replaceChildren(); delete root.dataset.ready; } };
 }

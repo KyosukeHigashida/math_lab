@@ -109,3 +109,13 @@ export function gcd(a, b) {
   while (b) [a, b] = [b, a % b];
   return a;
 }
+
+// Start each run with a full step. A half turn always gets the full time.
+export function cadence(n, k, mode, completed = 0) {
+  const density = Math.min(1, Math.sqrt(12 / n));
+  const rotate = mode === 'rotate';
+  const fraction = rotate ? 2 * Math.min(k, n - k) / n : 0;
+  const target = density + (1 - density) * fraction;
+  const factor = 1 - (1 - target) * smoothStep(Math.min(1, completed / 3));
+  return { duration: (rotate ? 1.02 : .88) * factor, pause: .38 * factor };
+}
