@@ -140,3 +140,22 @@ test('midstep transport keeps direction; rotation fixes roots and chooses the sh
   assert.equal(stepSample(12,9,0,0,'rotate',1,1).angle,Math.PI/2);
   assert.equal(Math.abs(stepSample(12,0,0,0,'rotate',1,1).turn),0);
 });
+
+import { cadence } from './model.js';
+test('playback starts deliberately and scales by density and turn angle', () => {
+  for(let n=2;n<=64;n++) for(let k=0;k<n;k++){
+    const shift=i=>cadence(n,k,'shift',i);
+    const rotation=i=>cadence(n,k,'rotate',i);
+    assert.deepEqual(shift(0),{duration:.88,pause:.38});
+    assert.equal(rotation(0).duration,1.02);
+    for(const timing of [shift,rotation]){
+      for(let i=1;i<=3;i++) assert(timing(i).duration<=timing(i-1).duration);
+      assert.deepEqual(timing(3),timing(100));
+    }
+    assert(rotation(3).duration >= shift(3).duration);
+    if(k*2===n) assert.equal(rotation(3).duration,1.02);
+    if(n<=12) assert.deepEqual(shift(0),shift(3));
+  }
+  const {duration,pause}=cadence(64,3,'shift',3);
+  assert(Math.abs((duration+pause)*64-34.92)<.01);
+});

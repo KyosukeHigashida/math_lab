@@ -154,6 +154,36 @@ export default async function ({ page, work, width, browserName, assert }) {
   for (let n = 63; n > 2; n--) await canvas.press('ArrowDown');
   assert(await work.locator('[data-minus]').isDisabled());
   assert.deepEqual(await state(), [2, 0, 0, 'shift']);
+  // A full swipe reaches the far end, a short drag can still pick one integer.
+  const numbers = work.getByRole('slider', { name:'点数' });
+  const swipe = async (row, dx) => {
+    await row.scrollIntoViewIfNeeded();
+    const b = await row.boundingBox();
+    const x = b.x + b.width / 2, y = b.y + b.height / 2;
+    if (browserName === 'chromium' && width === 390) {
+      const session = await page.context().newCDPSession(page);
+      await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+      await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+dx,y}]});
+      await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await session.detach();
+    } else {
+      await page.mouse.move(x,y);
+      await page.mouse.down();
+      await page.mouse.move(x+dx,y,{steps:8});
+      await page.mouse.up();
+    }
+  };
+  await swipe(numbers, -200);
+  assert.deepEqual(await state(), [64, 0, 0, 'shift']);
+  await swipe(numbers, 15);
+  assert.deepEqual(await state(), [63, 0, 0, 'shift']);
+  await swipe(range, -45);
+  assert.deepEqual(await state(), [63, 3, 0, 'shift']);
+  await numbers.press('Home');
+  assert.deepEqual(await state(), [2, 1, 0, 'shift']);
+  await numbers.press('PageUp');
+  await click('.fs-keys button[value="3"]');
+  assert.deepEqual(await state(), [12, 3, 0, 'shift']);
   await page.waitForFunction(() => [...document.querySelectorAll('.fs-b [data-tex]')]
     .every(el => el.dataset.mathState === 'ready' && el.dataset.tex === el.dataset.renderedTex));
   assert(await page.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth));
