@@ -81,7 +81,7 @@ function page({ title, description, prefix = "", extraHead = "", content, exhibi
 </head>
 <body>
   <header class="site-header wrap">
-    <a class="wordmark" href="${prefix || "./"}"><span aria-hidden="true"></span>math_lab</a>
+    <a class="wordmark" href="${prefix || "./"}"><img src="${prefix}assets/quivarium.svg" width="165" height="40" alt="Quivarium"></a>
     <a data-catalog-link href="${catalogHref}">${catalogLabel}</a>
   </header>
   ${content}
@@ -138,7 +138,7 @@ function exhibitionCard(group) {
 
 function exhibitionPage(group) {
   return page({
-    title: `${group.title} | math_lab`, description: group.description, prefix: "../../",
+    title: `${group.title} | Quivarium`, description: group.description, prefix: "../../",
     content: `<main class="wrap gallery exhibition-page">
       ${backLink("../../" + catalog + "#works", catalogTitle)}
       <section class="intro"><h1>${escape(group.title)}</h1><p>${escape(group.description)}</p></section>
@@ -154,7 +154,7 @@ function gallery(works, exhibition = theme) {
   const filters = fields.map((field) =>
     `<a href="?field=${encodeURIComponent(field)}#works" data-filter="${escape(field)}">${escape(field)}</a>`);
   return page({
-    title: catalogTitle + " | math_lab", description: overview, exhibition,
+    title: catalogTitle + " | Quivarium", description: overview, exhibition,
     catalogHref: atelier ? "#works" : "permanent.html", catalogLabel: atelier ? "ローカル限定" : "常設展",
     extraHead: '<script src="assets/gallery.js" defer></script>',
     content: `<main class="wrap gallery">
@@ -195,7 +195,7 @@ function permanentGallery(works) {
       <h2>${escape(work.title)}</h2><p>${escape(question)}</p>
     </a></li>`;
   });
-  return page({ title: "常設展 | math_lab", description: "三つの問いから数学に触れる。",
+  return page({ title: "常設展 | Quivarium", description: "三つの問いから数学に触れる。",
     extraHead: '<link rel="stylesheet" href="assets/permanent.css">',
     content: `<main class="wrap gallery selection">
       <div class="intro"><h1>常設展</h1><small lang="en">PERMANENT</small></div>
@@ -265,7 +265,7 @@ function artComparison(work) {
   const options = art.artworks.map(item =>
     `<option value="${item.id}" data-concept="${item.concept ?? art.concept}"${item.id === art.adopted ? " selected" : ""}>${escape(item.title)}</option>`);
   return page({
-    title: `${work.title} · 表現比較 | math_lab`, description: work.description, prefix: "../../../",
+    title: `${work.title} · 表現比較 | Quivarium`, description: work.description, prefix: "../../../",
     catalogHref: gallery.href, catalogLabel: gallery.label,
     extraHead: workHead("../", "../../../") + '<script src="../../../assets/art-compare.js" defer></script>',
     content: `<main class="wrap ind">
@@ -299,7 +299,7 @@ function artComparison(work) {
 function individual(work, works) {
   const gallery = workGallery(work, "../../");
   return page({
-    title: `${work.title} | math_lab`, description: work.description, prefix: "../../",
+    title: `${work.title} | Quivarium`, description: work.description, prefix: "../../",
     catalogHref: gallery.href, catalogLabel: gallery.label,
     extraHead: workHead("./", "../../") + (!atelier && permanent.some(([id]) => work.id === id)
       ? '<script defer src="../../assets/permanent-return.js"></script>' : ""),
@@ -361,8 +361,10 @@ try {
     }
     writeFileSync(join(temp, catalog), gallery(works));
     if (!atelier) {
-      for (const name of ["index.html", "kyokusui.html"])
-        copyFileSync(join(root, "entrance", name), join(temp, name));
+      const entrance = readFileSync(join(root, "entrance", "index.html"), "utf8");
+      const logo = readFileSync(join(root, "assets", "quivarium.svg"), "utf8");
+      writeFileSync(join(temp, "index.html"), entrance.replace("<!-- quivarium -->", logo));
+      copyFileSync(join(root, "entrance", "kyokusui.html"), join(temp, "kyokusui.html"));
       writeFileSync(join(temp, "permanent.html"), permanentGallery(works));
     }
     if (!atelier) writeFileSync(join(temp, "exhibition-compare.html"), gallery(works, referenceTheme));

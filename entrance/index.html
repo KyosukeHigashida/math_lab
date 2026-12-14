@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>math_lab</title>
-  <meta name="description" content="指先で魚群と波紋に触れる。数学のインタラクティブ作品を集めた math_lab の入口。">
+  <title>Quivarium</title>
+  <meta name="description" content="指先で魚群と波紋に触れる。数学のインタラクティブ作品を集めた Quivarium の入口。">
   <link rel="icon" href="data:,">
   <script>
     // Preserve links to the previous catalog, including shared filters.
@@ -21,7 +21,10 @@
 body{margin:0;background:var(--paper);color:var(--ink);overflow:hidden}
 canvas{position:fixed;inset:0;touch-action:none;cursor:crosshair}
 nav,footer{position:fixed;display:flex;align-items:center}
-nav{top:6%;left:5%;flex-direction:row-reverse;align-items:start;gap:3px}
+body{--edge:5%;--top:5%;--logo:clamp(148px,17vw,224px)}
+#brand{position:fixed;top:var(--top);left:var(--edge);width:var(--logo);min-height:44px;touch-action:none;user-select:none;filter:drop-shadow(0 0 4px var(--paper))}
+#brand svg{display:block;width:100%;height:auto;pointer-events:none}
+nav{top:calc(var(--top) + max(44px,var(--logo)*8/33) + 22px);left:var(--edge);flex-direction:row-reverse;align-items:start;gap:3px}
 nav:before,footer:before{content:"";position:absolute;inset:-22px;z-index:-1;background:radial-gradient(ellipse closest-side,#f1eee4e0 38%,transparent 100%);pointer-events:none}
 a,button{color:inherit;cursor:pointer;text-decoration:none;background:none;border:0;padding:0;display:flex;align-items:center;justify-content:center;text-shadow:0 0 4px var(--paper),0 0 7px var(--paper),0 0 12px var(--paper);transition:color .22s}
 a{writing-mode:vertical-rl;font:500 clamp(19px,2.1vw,32px)/1.2 var(--serif);letter-spacing:.32em;min-width:46px;gap:16px;padding:6px 0}
@@ -35,7 +38,7 @@ a:hover,button:hover,:focus-visible{color:var(--red)}
 :focus-visible{outline:1px solid;outline-offset:2px}
 footer{right:4%;bottom:max(4%,env(safe-area-inset-bottom));gap:12px}
 button{min-height:48px;min-width:48px;font:500 15px/1 var(--serif);letter-spacing:.18em;gap:10px}
-svg{fill:none;stroke:currentColor;stroke-width:1.1;filter:drop-shadow(0 0 2px var(--paper))}
+footer svg{fill:none;stroke:currentColor;stroke-width:1.1;filter:drop-shadow(0 0 2px var(--paper))}
 #info[aria-expanded=true]{color:var(--red)}
 #info[aria-expanded=true] svg{transform:rotate(45deg)}
 article{box-sizing:border-box;position:fixed;bottom:calc(max(4%,env(safe-area-inset-bottom)) + 60px);right:5%;width:min(340px,90vw);max-height:58dvh;overflow:auto;background:#f7f4ebf7;border-top:1px solid;box-shadow:0 8px 38px #362b1512;padding:24px;font:14px/1.95 system-ui}
@@ -47,11 +50,13 @@ dt{color:#a6371c;letter-spacing:.12em}dd{margin:0}
 .horizontal a{writing-mode:horizontal-tb;letter-spacing:.19em;min-height:44px;font-size:clamp(17px,1.65vw,24px);gap:10px;margin:0;position:relative}
 .horizontal a:after{position:absolute;bottom:0;left:0;width:100%;height:1px;transform-origin:left}
 .horizontal a:hover:after,.horizontal a:focus-visible:after{transform:scaleX(.55)}
-@media(max-width:540px){nav{left:4%;gap:0}.horizontal nav{left:7%}footer{gap:4px}}
-@media(max-height:400px){nav{top:3%}a{gap:8px}article{width:min(60vw,340px)}}
+@media(max-width:540px){body{--edge:4%}nav{gap:0}.horizontal nav{left:7%}footer{gap:4px}}
+@media(max-height:400px){body{--top:2%;--logo:134px}nav{top:calc(2% + 50px)}a{gap:8px}article{width:min(60vw,340px)}}
 </style>
 </head>
 <body ><canvas></canvas>
+<button id="brand" aria-label="Quivarium ロゴを揺らす"><!-- quivarium --></button>
+<script type="module" src="assets/quivarium.js"></script>
 <nav aria-label="展示"><a href="permanent.html">常設展</a><a href="archive.html">収蔵庫</a></nav>
 <footer><button id="info" aria-controls="note" aria-expanded="false"><svg aria-hidden="true" width="27" height="27" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12"/><circle cx="14" cy="14" r="8"/><circle cx="14" cy="14" r="2" fill="#c43d21" stroke="none"/></svg><span>解説</span></button></footer>
 <article id="note" hidden>

@@ -159,7 +159,15 @@ try {
           }
           await page.goto(base);
           await page.locator("canvas").waitFor();
-          assert.equal(await page.locator("button").count(), 1);
+          assert.equal(await page.title(), "Quivarium");
+          assert.equal(await page.locator("footer button").count(), 1);
+          const brand = page.getByRole("button", { name: /Quivarium/ });
+          const logoBox = await brand.boundingBox();
+          assert(logoBox.y + logoBox.height < (await page.locator("nav").boundingBox()).y);
+          const wave = brand.locator("#wave");
+          const initial = await wave.getAttribute("d");
+          await brand.click();
+          await page.waitForFunction(d => document.querySelector("#wave").getAttribute("d") !== d, initial);
           assert.equal(await page.locator("nav a").first().evaluate(el => getComputedStyle(el).writingMode), "vertical-rl");
           await page.getByRole("button", { name: "解説" }).click();
           await page.locator("article").getByText(/ボイドモデル/).waitFor();
@@ -168,6 +176,8 @@ try {
           assert(await fit());
           await page.getByRole("link", {name: /常設展/}).click();
           assert.equal(await page.locator(".selection li").count(), permanent.length);
+          assert.equal(await page.title(), "常設展 | Quivarium");
+          assert(await page.getByAltText("Quivarium").evaluate(img => img.naturalWidth > 0));
           assert(await fit());
           await page.locator(".selection li a").first().click();
           await page.locator("a.back").click();
@@ -187,7 +197,7 @@ try {
           if (publishedTheme === "salon") {
             const faces = await page.evaluate(async () => {
               const japanese = await document.fonts.load('400 24px "Zen Kaku Gothic New"', '数学');
-              const latin = await document.fonts.load('500 24px "Cormorant Garamond"', 'math_lab');
+              const latin = await document.fonts.load('500 24px "Cormorant Garamond"', 'Quivarium');
               return [japanese.length, latin.length];
             });
             assert.deepEqual(faces, [1, 1], "salon loads the Japanese and Latin exhibition faces");

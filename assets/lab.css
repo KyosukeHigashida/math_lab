@@ -16,8 +16,8 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .site-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid var(--line); min-height: 69px; }
 .site-header a { text-decoration: none; font-size: 13px; }
 .site-header a:hover, .back:hover { text-decoration: underline; text-underline-offset: .3em; }
-.site-header .wordmark { font: 600 1.12rem/1.4 ui-monospace, monospace; display: inline-flex; align-items: center; gap: 10px; }
-.wordmark span { width: 11px; height: 11px; border: 1px solid var(--accent); transform: rotate(45deg); }
+.site-header .wordmark { display: flex; align-items: center; min-height: 44px; }
+.wordmark img { width: clamp(120px, 35vw, 165px); height: auto; }
 .intro { padding-block: clamp(16px, 2vw, 28px) 12px; }
 h1, h2, h3, p { margin: 0; }
 h1, h2, h3 { line-height: 1.28; }
