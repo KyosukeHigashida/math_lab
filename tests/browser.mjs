@@ -177,6 +177,12 @@ try {
           await page.getByRole("link", {name: /常設展/}).click();
           assert.equal(await page.locator(".selection li").count(), permanent.length);
           assert.equal(await page.title(), "常設展 | Quivarium");
+          const flow = page.locator("#kyokusui");
+          await flow.waitFor();
+          assert(await flow.evaluate(el => getComputedStyle(el).pointerEvents === "none" && el.width > 0));
+          const beforeFlow = await page.locator(".selection ol").boundingBox();
+          await page.mouse.move(120, 200);
+          assert.deepEqual(await page.locator(".selection ol").boundingBox(), beforeFlow);
           assert(await page.getByAltText("Quivarium").evaluate(img => img.naturalWidth > 0));
           assert(await fit());
           await page.locator(".selection li a").first().click();

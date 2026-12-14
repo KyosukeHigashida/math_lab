@@ -196,8 +196,9 @@ function permanentGallery(works) {
     </a></li>`;
   });
   return page({ title: "常設展 | Quivarium", description: "三つの問いから数学に触れる。",
-    extraHead: '<link rel="stylesheet" href="assets/permanent.css">',
-    content: `<main class="wrap gallery selection">
+    extraHead: '<link rel="stylesheet" href="assets/permanent.css"><script defer src="assets/permanent-flow.js"></script>',
+    content: `<canvas id="kyokusui" aria-hidden="true"></canvas>
+    <main class="wrap gallery selection">
       <div class="intro"><h1>常設展</h1><small lang="en">PERMANENT</small></div>
       <ol>${cards.join("")}</ol>
     </main>` });
