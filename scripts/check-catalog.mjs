@@ -48,7 +48,8 @@ for (const { id, exhibition, artDirection } of metadata) {
 console.log(`PASS catalog: ${works.length} works, ${groups.length} exhibitions, and their navigation and related links`);
 
 const entrance = readFileSync("dist/index.html", "utf8");
-assert(entrance.includes('src="kyokusui.html"'));
+assert(entrance.includes("<canvas") && entrance.includes("ボイドモデル"));
+assert(!/流れを変える|一時停止|<title>曲水/.test(entrance));
 for (const route of ["permanent.html", "archive.html"]) assert(entrance.includes('href="' + route + '"'));
 assert(readFileSync("dist/kyokusui.html").equals(readFileSync("entrance/kyokusui.html")));
 assert(!existsSync("dist/atelier") && !existsSync("dist/.atelier"));
