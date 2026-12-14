@@ -73,7 +73,7 @@ function page({ title, description, prefix = "", extraHead = "", content, exhibi
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="${escape(description)}">
-  <link rel="icon" href="data:,">
+  <link rel="icon" type="image/png" sizes="64x64" href="${prefix}assets/quivarium-shark.png">
   <link rel="stylesheet" href="${prefix}assets/lab.css">
   <link rel="stylesheet" href="${prefix}assets/themes/${exhibition}.css">
   ${extraHead}
