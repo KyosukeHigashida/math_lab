@@ -32,8 +32,6 @@
   color: var(--ink);
   font-family: var(--shell-latin), var(--shell-ja);
 }
-[data-theme="salon"] .wordmark { font: 500 1.85rem/1 var(--shell-latin), Georgia, serif; letter-spacing: .01em; }
-[data-theme="salon"] .wordmark span { width: 10px; height: 10px; border-color: var(--vermilion); }
 [data-theme="salon"] .site-header { min-height: 61px; border-color: var(--salon-line); }
 [data-theme="salon"] .gallery .intro { padding-block: clamp(1.2rem, 3vw, 2.8rem) clamp(1.45rem, 2.5vw, 2.4rem); }
 [data-theme="salon"] :is(.gallery h1, .gallery h2, .gallery h3, .ind h1, .ind > section h2, .ind > details h2, .ind nav h2) {
