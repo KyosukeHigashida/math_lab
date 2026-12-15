@@ -35,7 +35,6 @@ const tours = [
   { id: "fibonacci", title: "二つを足すと何が育つ？", tag: "フィボナッチをたどる", works: {
     "fibonacci-recurrence": "二本の棒を足して次の長さを作る",
     "fibonacci-square-sum": "辺を足すたびに長方形を育てる",
-    "fibonacci-tilings": "先頭を外して敷き詰めの数を数える",
   } },
   { id: "moves", title: "一手でどこまで行ける？", tag: "パズルの一手を比べる", works: {
     "hanoi": "円盤の一手を配置の地図でたどる",
