@@ -12,6 +12,7 @@ export default async function ({ page, work, width, browserName, assert }) {
   const marker = work.locator("[data-marker]");
   await work.locator("[data-speed]").selectOption("2");
   for (let n = 1; n <= 5; n++) {
+    await reset.click();
     await select.selectOption(String(n));
     const target = "2".repeat(n), start = "0".repeat(n);
     assert.equal(await state(), start);
@@ -32,6 +33,7 @@ export default async function ({ page, work, width, browserName, assert }) {
     assert.equal(+await work.getAttribute("data-moves"), total + 1);
     assert.equal((await trail.getAttribute("points")).split(" ").length, total + 1);
   }
+  await reset.click();
   await select.selectOption("3");
   await work.locator("details summary").click();
   await work.locator("[data-mini-toggle]").check();
@@ -128,5 +130,17 @@ export default async function ({ page, work, width, browserName, assert }) {
   assert.equal(await trail.getAttribute("points"), "");
   assert.deepEqual(await layout(), initial);
   await checkPlayback(page, assert);
+
+  // Adding a disk embeds the current state in the left copy. Removing it is the inverse.
+  await work.locator("[data-speed]").selectOption("2");
+  await select.selectOption("4");
+  await graph.locator("use").first().waitFor({ state: "attached" });
+  assert.equal(await graph.locator("use").count(), 3);
+  assert.equal(await graph.locator(".links path").count(), 3);
+  assert.equal(await graph.locator("polygon,pattern").count(), 0);
+  await at("0000").waitFor();
+  await select.selectOption("3");
+  await at("000").waitFor();
+  assert.equal(await state(), "000");
   await page.emulateMedia({ reducedMotion: "reduce" });
 }
