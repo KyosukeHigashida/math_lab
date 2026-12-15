@@ -1,6 +1,6 @@
 import {
   N, WINDOW, BRAKE_BEATS, experiments, startExperiment, advanceTraffic, appendRecord,
-  carInRecord, carTrack, editPosition, observations, describeTraffic, brakeTrial, mod,
+  carInRecord, carTrack, editPosition, observations, describeTraffic, queueTrend, brakeTrial, mod,
 } from './model.js';
 import { createPlate, roadGeometry, timeGeometry, flowPaths } from './media/plate.js';
 
@@ -102,6 +102,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
           <span>流量 <output aria-live="off" data-flow-now>–</output></span>
           <span>直近${WINDOW}拍の平均 <output aria-live="off" data-flow-mean>–</output></span>
           <span>低速 <output aria-live="off" data-slow>0%</output> · 車列内 <output aria-live="off" data-queued>0</output> 台</span>
+          <span>直近4拍の車列内台数 <output aria-live="off" data-trend>観察中</output></span>
           <small>流量の単位は一拍・一セル当たりの移動数。実測は青点、Rule 184の定常理論値は細線。</small>
         </figcaption>
       </figure>
@@ -112,7 +113,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
   let baseline=experiments.free, state, records=[], current, pending=[];
   let running=false, frame=0, lastTime=null, plan=null, elapsed=0, duration=480;
   let tracked=null, cursor=0, probe=null, viewEnd=null, rows=24, editing=false, drag=null;
-  let align=null, densityPreview=null, phase='自由走行', disposed=false;
+  let align=null, densityPreview=null, disposed=false;
   let announcement='', lastFlowSnapshot=null, lastFlowModel=null;
   const text=(name,value)=>{if(q(name).textContent!==String(value))q(name).textContent=value;};
   const flag=(name,value)=>{const node=q(name), next=String(value);if(node.getAttribute('aria-disabled')!==next)node.setAttribute('aria-disabled',next);};
@@ -156,9 +157,11 @@ export async function mount(root,{math=window.SiteMath}={}) {
     text('mean',number(metrics.speed,1));
     text('stopped',metrics.stopped);
     text('jams',metrics.jamCount);
-    text('phase',probe?'記録':phase);
+    const past=probe ? records.slice(0,records.indexOf(record)+1) : records;
+    text('phase',describeTraffic(past));
+    text('trend',queueTrend(past));
     text('flow-now',number(metrics.flow,3));
-    const latest=records.filter(r=>r.state.tick<=now.tick&&r.state.flow!==null).slice(-WINDOW);
+    const latest=past.filter(r=>r.state.flow!==null).slice(-WINDOW);
     text('flow-mean',number(latest.length ? latest.reduce((n,r)=>n+r.state.flow,0)/latest.length : null,3));
     text('queued',metrics.jamCars);
     text('slow',metrics.slowRate===null?'–':Math.round(metrics.slowRate*100)+'%');
@@ -213,7 +216,6 @@ export async function mount(root,{math=window.SiteMath}={}) {
     state=plan.state;
     current=appendRecord(records,state);
     plan=null;elapsed=0;
-    if (state.tick%4===0) phase=describeTraffic(records);
     refresh();
   }
   function animate(time) {
@@ -269,7 +271,6 @@ export async function mount(root,{math=window.SiteMath}={}) {
     state=startExperiment(baseline);
     records=[];current=appendRecord(records,state);
     tracked=null;cursor=0;probe=null;viewEnd=null;plan=null;pending=[];align=null;elapsed=0;densityPreview=null;drag=null;
-    phase=describeTraffic(records);
     announce(formats.select);q('probability').value=state.probability;refresh();
   }
   function inspect(tick,cell,follow,anchor=false) {
@@ -291,7 +292,6 @@ export async function mount(root,{math=window.SiteMath}={}) {
     if(car)tracked=car.id;
     state=next;cursor=change.cell??cursor;
     current=appendRecord(records,state);
-    phase=describeTraffic(records);
     refresh();
   }
   function changePreset() {

@@ -233,14 +233,21 @@ export function brakeTrial(count) {
   });
 }
 
+// The phase describes the displayed beat, including when scrubbing history.
 export function describeTraffic(history) {
-  const latest=history.at(-1).state;
-  if (latest.cars.length===0) return '車なし';
-  if (latest.cars.length===latest.length) return '全面停止';
-  const last=history.slice(-4);
-  const counts=last.map(record=>observations(record.state,record.groups).jamCars);
-  if (last.length===4 && counts[0]>counts.at(-1) && counts.every((n,i)=>!i||n<=counts[i-1])) return '縮小傾向';
-  if (last.slice(-3).every(record=>record.groups.length>0)) return '混雑あり';
-  if (last.slice(-3).every(({state})=>state.cars.every(car=>car.v===state.maxSpeed))) return '自由走行';
-  return '観察中';
+  const {state,groups}=history.at(-1);
+  if (!state.cars.length) return '車なし';
+  if (state.cars.length===state.length) return '全面停止';
+  if (groups.length) return '混雑あり';
+  if (state.cars.every(car=>car.v===state.maxSpeed)) return '自由走行';
+  return '車列なし';
+}
+
+export function queueTrend(history) {
+  if (history.length<4) return '観察中';
+  const counts=history.slice(-4).map(({groups})=>groups.reduce((sum,g)=>sum+g.ids.length,0));
+  if (counts.every(n=>n===counts[0])) return '変化なし';
+  if (counts.every((n,i)=>!i||n<=counts[i-1])) return '縮小傾向';
+  if (counts.every((n,i)=>!i||n>=counts[i-1])) return '拡大傾向';
+  return '増減あり';
 }

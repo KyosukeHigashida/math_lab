@@ -45,6 +45,17 @@ export default async function ({ page, work, width, browserName, assert }) {
   await work.locator("details summary").click();
 
   await select.selectOption("3");
+  // A touch-generated click with detail 0 must not undo the pointer selection.
+  // A non-pointer click (assistive activation) must still place the disk.
+  await peg(0).click({ position: { x: 8, y: 12 } });
+  await peg(0).evaluate(el => el.dispatchEvent(new PointerEvent("click", {
+    bubbles: true, pointerType: "touch", detail: 0,
+  })));
+  assert.equal(await work.locator(".candidate").count(), 2);
+  await peg(2).dispatchEvent("click", { detail: 0 });
+  assert.equal(await state(), "200");
+  await reset.click();
+
   // Pick up from empty space well outside the disk, then land on an occupied peg.
   await peg(0).click({ position: { x: 8, y: 12 } });
   assert.equal(await work.locator(".candidate").count(), 2);

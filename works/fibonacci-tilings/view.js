@@ -5,7 +5,7 @@ const signature = tiles => tiles.join('');
 const readTiling = tiling => tiling.length ? tiling.map(tileName).join('、') : '空の敷き詰め';
 
 const atlasSteps = [
-  ['全配置', 'どの形が先頭に来ていますか。標本を押すと選んだ形に枠が付きます。'],
+  ['全配置', '標本を選び、拡大した並びの先頭を押してみましょう。'],
   ['二つに分ける', '先頭が一マスの群と二マスの群。各群の中で順番を保ちます。'],
   ['先頭を外す', '各標本から、先頭の一枚だけが外れます。'],
   ['左端をそろえる', '残りを、形と縮尺を保ったまま短い盤へ移します。'],
@@ -61,21 +61,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
           <div aria-live="polite"><strong data-stage-name></strong><p data-atlas-note></p></div>
           <button type="button" data-step="1"></button>
         </div>
-        <div class="ft-groups" data-groups></div>
+        <div class="ft-comparison">
+          <div class="ft-groups" data-groups></div>
+          <section class="ft-demonstration" aria-label="先頭を外す実験">
+            <h3>選んだ並び</h3>
+            <div class="ft-proof" data-proof></div>
+            <div class="ft-observe"><span data-proof-note role="status"></span><button type="button" data-restore disabled>先頭を戻す</button></div>
+          </section>
+        </div>
         <div class="ft-equivalence" data-equivalence hidden>
           <p data-counts></p>
           <div data-tex="T_n\\cong T_{n-1}\\sqcup T_{n-2}" data-display="true"></div>
           <p>別々の群として合わせます。短い盤から戻るときは、各群が外したタイルを一枚ずつ付けます。</p>
         </div>
       </div>
-      <details class="ft-individual">
-        <summary>選んだ一枚を調べる</summary>
-        <section class="ft-demonstration" aria-label="先頭を外す実験">
-          <p data-proof-caption>先頭の一枚を押すと、残りが短い盤に移ります。</p>
-          <div class="ft-proof" data-proof></div>
-          <div class="ft-observe"><span data-proof-note role="status"></span><button type="button" data-restore disabled>先頭を戻す</button></div>
-        </section>
-      </details>
     </details>
 
   </section>`;
@@ -228,10 +227,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     clearTimers();
     proof.dataset.phase = 'ready';
     restore.disabled = true;
-    note.textContent = '';
     groups.querySelectorAll('[data-tiling]').forEach(row => row.setAttribute('aria-pressed', String(row.dataset.tiling === signature(selection))));
     const head = selection[0];
-    find('[data-proof-caption]').textContent = head ? '先頭の一枚を押すと、残りが短い盤に移ります。' : '空の盤を埋める方法は、何も置かない一通りです。';
+    note.textContent = head ? `先頭の${tileName(head)}を押して外す` : '何も置かない一通りです。';
     if (!head) {
       proof.innerHTML = '<div class="ft-empty">空の敷き詰め</div>';
       return;
@@ -242,7 +240,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const column = ({ start, size }) => `grid-column:${start + 1}/span ${size}`;
     proof.innerHTML = `<div class="ft-proof-lane" aria-label="${length}マスの盤">${frame(length)}</div>
       <div class="ft-proof-lane ft-short-lane" aria-label="${length - head}マスの盤">${frame(length - head)}</div>
-      <div class="ft-proof-origin" aria-hidden="true">${[first, ...tail].map(tile => `<i style="${column(tile)}"></i>`).join('')}</div>
+      <div class="ft-proof-origin" aria-hidden="true">${[first, ...tail].map(tile => `<i class="ft-piece ft-piece-${tile.size}" style="${column(tile)}"></i>`).join('')}</div>
       <div class="ft-proof-pieces" data-tail-group style="--shift:${-head / length * 100}%">${tail.map(tile => `<span class="ft-piece ft-piece-${tile.size}" style="${column(tile)}" data-tail aria-hidden="true"></span>`).join('')}</div>
       <div class="ft-proof-pieces"><button type="button" class="ft-piece ft-piece-${head}" style="${column(first)}" data-head aria-label="先頭の${tileName(head)}を外す"></button></div>`;
   }
@@ -258,7 +256,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const button = proof.querySelector('[data-head]');
     button.setAttribute('aria-disabled', 'true');
     button.tabIndex = -1;
-    const target = remainder ? `残った形を保ったまま、${remainder} マスの盤にそろえました。` : '短い盤は空です。何も置かない敷き詰めに対応します。';
+    const target = remainder ? `${head} マス分を外して、残り ${remainder} マス。` : '残り 0 マス。空の盤です。';
     const align = () => {
       phase('aligned', target);
       restore.disabled = false;
@@ -335,6 +333,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (button.matches('[data-tiling]')) {
       selection = collection.original.find(member => member.id === button.dataset.tiling).tiles;
       renderProof();
+      if (event.detail === 0) proof.querySelector('[data-head]')?.focus({ preventScroll: true });
+      find('.ft-demonstration').scrollIntoView({ block: 'nearest', behavior: reduced.matches ? 'instant' : 'smooth' });
     }
     if (button.matches('[data-head]')) removeHead();
     if (button.matches('[data-restore]')) {

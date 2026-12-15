@@ -47,6 +47,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <button type="button" data-act="play">再生</button>
       <button type="button" data-act="step">一掃進める</button>
     </div>
+    <div class="spin-comparison" hidden>
+      <span>一盤だけを見ている間も比較盤は進みます。温度だけをそろえても、模様の違いは残ります。</span>
+      <button type="button" data-act="copy">観察盤の模様を比較盤に写す</button>
+    </div>
     <div class="spin-fields">${field(0)}${field(1)}</div>
     <p class="spin-observation" role="status"></p>
     <div class="spin-secondary">    <div class="spin-primary" role="group" aria-label="筆の設定">
@@ -79,6 +83,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const mapCtx = map.getContext('2d');
   const overview = mapCtx.createImageData(N, N);
   const observation = root.querySelector('.spin-observation');
+  const comparison = root.querySelector('.spin-comparison');
   const play = root.querySelector('[data-act=play]');
   const step = root.querySelector('[data-act=step]');
   const speed = root.querySelector('[name=speed]');
@@ -97,7 +102,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function report(message) { if (observation.textContent !== message) observation.textContent = message; }
   function hint() {
     report(zoomed ? '橙の枠が反転候補。次の提案で、周りの四マスがどう関わるか見てみよう。'
-      : compare ? '両盤に同じ点・同じ乱数を提案します。温度の違いで境目の動きが変わります。'
+      : compare ? '二つの盤で同じマスと乱数を使います。境目の動きを見比べましょう。'
         : '盤面をなぞって境目を描こう。描いた形がどうほどけるか、再生して見てみよう。');
   }
   function inLens(index) {
@@ -187,6 +192,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       f.boundaryReadout.value = `${((energy(boards[i], N) + bonds) * 100 / (2 * bonds)).toFixed(1)}%`;
       updateDecision(f, boards[i], inspection?.results[i]);
     }
+    comparison.hidden = !compare;
     locator.hidden = !zoomed;
     if (zoomed) drawMap();
     root.dataset.result = String(proposals);
@@ -369,6 +375,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     draw();
   }, listen));
 
+  comparison.querySelector('[data-act=copy]').addEventListener('click', () => {
+    playback(false);
+    stroke = null;
+    boards[1] = boards[0].slice();
+    // Keep the shared random stream, including any proposed but unapplied move.
+    const showProposal = inspection?.phase === 'proposal';
+    inspection = null;
+    if (showProposal) inspect(false);
+    report(temperatures[0] === temperatures[1]
+      ? '模様をそろえました。温度も乱数も同じなので、このまま進めると二つの盤は一致し続けます。'
+      : '模様をそろえました。温度はそのままです。次の一手から違いを見比べましょう。');
+    draw();
+  }, listen);
   play.addEventListener('click', () => playback(!playing), listen);
   root.querySelector('[data-plain]').addEventListener('click', () => {
     prepare(Array(N * N).fill(-1));

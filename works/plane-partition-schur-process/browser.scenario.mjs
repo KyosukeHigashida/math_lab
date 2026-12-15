@@ -90,6 +90,29 @@ export default async function ({ page, work, assert, width, browserName, checkBa
     assert.equal(await field('heights'), specimen.join(','));
     assert.equal(await field('time'), '-1');
   }
+  const inspect = q('choice="1"');
+  if (width === 390 && browserName === 'chromium') {
+    await inspect.scrollIntoViewIfNeeded();
+    const box = await inspect.boundingBox();
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [
+        { x: box.x + box.width / 2, y: box.y + box.height / 2 },
+      ] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    } finally {
+      await cdp.detach();
+    }
+  } else await inspect.press('Enter');
+  assert.equal(await inspect.getAttribute('aria-pressed'), 'true');
+  assert.equal(await q('segment="1"').getAttribute('data-highlight'), '');
+  assert.match(await q('inspection').textContent(), /10\.0%/);
+  await inspect.press('ArrowRight');
+  assert.equal(await q('choice="2"').getAttribute('aria-pressed'), 'true');
+  assert.match(await q('inspection').textContent(), /25\.0%/);
+  await q('segment="3"').click();
+  assert.equal(await q('choice="3"').getAttribute('aria-pressed'), 'true');
+  assert.equal(await field('draws'), '0');
   const neutral = await q('chances').getAttribute('aria-label');
   await q('weight').selectOption('.5');
   assert.notEqual(await q('chances').getAttribute('aria-label'), neutral);
@@ -104,6 +127,11 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   assert.equal(await field('draws'), '1');
   const sample = await field('heights');
   const picked = reference.find(state => state.heights.join() === sample);
+  const group = exact.find(entry => entry.shape.join() === picked.shapes[3].join());
+  const percent = (100 * group.mass / exact.reduce((n, g) => n + g.mass, 0)).toFixed(1);
+  assert.equal(await q('result').getAttribute('aria-label'), `引いた形 (${group.shape.join(', ')}) ${percent}%`);
+  await q('choice="0"').click();
+  assert((await q('result').textContent()).includes(percent + '%'));
   assert.deepEqual(picked.shapes.slice(0, 3), initial.shapes.slice(0, 3));
   assert.equal(await field('phase'), '1.000');
   await q('draw').press('Enter');
@@ -132,6 +160,9 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   } else await last.click();
   assert.equal(await field('time'), String(times[6]));
   assert.equal(await field('shape'), '0,0,0');
+  assert.equal(await q('choice').count(), 0);
+  assert.equal(await q('result').textContent(), '');
+  assert.equal(await q('inspection').textContent(), '最後の断面です');
   assert.equal(await q('draw').getAttribute('aria-disabled'), 'true');
   await q('draw').press('Enter');
   assert.equal(await field('heights'), sample);
