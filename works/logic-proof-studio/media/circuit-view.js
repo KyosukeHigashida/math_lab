@@ -1,4 +1,4 @@
-import {artwork,captions,provenance} from './abstract-machine.js';
+import {artwork,captions,provenance,pieceSize} from './abstract-machine.js';
 import { tapSequence, wireAt } from './circuit-tap.js';
 import { boundaryPosition, routedWire, wireStroke } from './circuit-route.js';
 import { format, parse, tasks } from '../model.js';
@@ -560,9 +560,15 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       port:port=>{
         const metric=measured.get(notation(port,current.bindings))??{width:32,height:18};
         const type=substitute(port.type,current.bindings);
-        if(type.op==='→')return {width:Math.max(metric.width,64),height:Math.max(metric.height,54)};
-        const composite=type.left;
-        return {width:Math.max(metric.width,composite?48:23),height:Math.max(metric.height,composite?29:23)};
+        if(!type.left)return {width:Math.max(metric.width,23),height:Math.max(metric.height,23)};
+        if(!type.left.left && !type.right.left){
+          const arrow=type.op==='→';
+          return {width:Math.max(metric.width,arrow?64:48),height:Math.max(metric.height,arrow?54:29)};
+        }
+        // Reserve room for both views, with one upper bound on the whole piece.
+        const {w,h}=pieceSize(type);
+        const scale=Math.min(.82,148/w,94/h);
+        return {width:Math.max(metric.width,64,Math.ceil(w*scale)),height:Math.max(metric.height,type.op==='→'?54:29,Math.ceil(h*scale))};
       },
       rule:rule=>measured.get('rule:'+rule)??{width:28,height:18},
     },initialWidth,initialHeight);
@@ -590,7 +596,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       dot.dataset.playback='true';
       dot.innerHTML=art.type(substitute(available.get(key).type,bindings),provenance(state(),key));
       const icon=dot.firstElementChild;
-      for(const [key,value] of Object.entries({x:-10,y:-10,width:20,height:20}))icon.setAttribute(key,value);
+      const {width:w,height:h}=icon.viewBox.baseVal;
+      const scale=Math.min(2/3,46/w,38/h);
+      const width=w*scale,height=h*scale;
+      for(const [key,value] of Object.entries({x:-width/2,y:-height/2,width,height}))icon.setAttribute(key,value);
       dot.style.pointerEvents='none';
       dot.style.offsetPath='path("'+edge.getAttribute('d')+'")';
       dot.style.offsetRotate='0deg';

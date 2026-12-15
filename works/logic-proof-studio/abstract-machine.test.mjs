@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {parse} from './model.js';
-import {artwork,provenance,captions} from './media/abstract-machine.js';
+import {artwork,provenance,captions,pieceSize} from './media/abstract-machine.js';
 import {rules} from './media/connection.js';
 
 test('both visual alphabets cover the rule catalog and separate all stock atoms',()=>{
@@ -25,4 +25,17 @@ test('projection recovers the injection through a pair without guessing the othe
   assert.equal(provenance({board,available},'goal').side,1);
   blocks.y.rule='andR';
   assert.equal(provenance({board,available},'goal'),undefined);
+});
+
+test('nested puzzle marks use the same bounds for layout and both alphabets',()=>{
+  for(const source of ['A∧B','A∨B','A→B','(A∧(B∨C))→((A∧B)∨(A∧C))','(A→B)→((B→C)→(A→C))']){
+    const t=parse(source);
+    const {w,h}=pieceSize(t);
+    for(const orbit of [false,true]){
+      const svg=artwork(orbit).type(t);
+      assert.ok(svg.includes(`viewBox="${-w/2} ${-h/2} ${w} ${h}"`));
+      assert.doesNotMatch(svg,/NaN|undefined/);
+    }
+    if(t.left.left)assert.ok(h>80);
+  }
 });

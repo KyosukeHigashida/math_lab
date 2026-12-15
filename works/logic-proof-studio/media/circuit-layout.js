@@ -8,7 +8,7 @@ const boundsBottom=box=>box.y+box.height;
 
 export function terminalLabel(point,port,roomGoal) {
   const {width,height}=point.metric;
-  if(port.binder) return {x:point.x-width/2-5,y:point.y-30-height/2,width:width+10,height};
+  if(port.binder) return {x:point.x-width/2-5,y:point.y-Math.max(30+height/2,12+height),width:width+10,height};
   if(roomGoal) return {x:point.x-(width+20)/2,y:point.y+8,width:width+20,height};
   return {x:port.direction==='in'&&port.index!==1?point.x-13-width:point.x+13,
     y:port.direction==='in'?point.y+4:point.y-height/2,width,height};

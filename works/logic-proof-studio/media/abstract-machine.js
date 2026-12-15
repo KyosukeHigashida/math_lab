@@ -26,6 +26,45 @@ export function provenance({board,available},key,depth=0){
     case 'andR':return child(0)?.right;
   }
 }
+// Reserve each child's natural span along the composition axis. A long
+// chain then grows one operand at a time instead of doubling at each level.
+function compose(left,right,op){
+  const scale=.87;
+  const a=left.w*scale,b=right.w*scale,c=left.h*scale,d=right.h*scale;
+  if(op==='→')return {w:Math.max(a,b)+20,h:c+d+12,scale,
+    first:[0,-d/2-2],second:[0,c/2+2]};
+  const sum=op==='∨',gap=sum?12:4;
+  return {w:a+b+gap+(sum?22:14),h:Math.max(c,d)+(sum?14:10),scale,
+    first:[-(b+gap)/2,0],second:[(a+gap)/2,0],joint:(a-b)/2};
+}
+
+// Draw the surround at its final dimensions so corners and line weights
+// stay consistent across wide products and tall implications.
+function surround({w,h,joint},op,orbit){
+  const x=w/2-2,y=h/2-2;
+  if(op==='∨'){
+    const half=side=>{
+      const end=joint+side*4, tip=side*x, bend=tip-side*10;
+      if(orbit)return path(`M${end} ${-y+3} Q${tip} ${-y-6} ${tip} 0 T${end} ${y-3}`);
+      return path(`M${end} ${-y} H${bend} L${tip} 0 L${bend} ${y} H${end}`);
+    };
+    return half(-1)+half(1);
+  }
+  const cap=op==='→'?Math.min(14,x*.52):7;
+  const half=side=>{
+    const end=side*(x-cap), edge=side*x;
+    return path(orbit
+      ? `M${end} ${-y} Q${edge} ${-y} ${edge} ${8-y} V${y-8} Q${edge} ${y} ${end} ${y}`
+      : `M${end} ${-y} H${edge} V${y} H${end}`);
+  };
+  return half(-1)+half(1);
+}
+export function pieceSize(t){
+  if(!t.left)return {w:30,h:30};
+  const {w,h}=compose(pieceSize(t.left),pieceSize(t.right),t.op);
+  return {w,h};
+}
+
 export function artwork(orbit){
   const colors=orbit?['#f5ed28','#ff7061','#76d5ff','#e4a9ff']:['#ed3816','#1638dc','#087d69','#92279c'];
   const arc=orbit?'M-38 -10A39 31 0 0 0 38 -10M-43 -9A44 35 0 0 0 -17 23':'M-38 -11C-38 29 38 29 38 -11';
@@ -44,14 +83,17 @@ export function artwork(orbit){
   }
   function draw(t,tag,hollow=false){
     if(!t.left)return {w:30,h:30,body:atom(t,hollow)};
-    const either=t.op==='∨',fn=t.op==='→';
+    const either=t.op==='∨';
     const left=draw(t.left,tag?.left,hollow||(either&&tag?.side!==0));
     const right=draw(t.right,tag?.right,hollow||(either&&tag?.side!==1));
-    const part=(g,x,y)=>move(x,y,Math.min(1,(fn?36:25)/g.w,22/g.h),g.body);
-    const inside=fn?part(left,0,-12)+part(right,0,12):part(left,-15,0)+part(right,15,0);
-    const branch=either&&tag?.side!=null&&[t.left,t.right][tag.side].left? `<circle cx="${tag.side?15:-15}" r="13" fill="currentColor" opacity=".16"/>` : '';
-    const unknown=either&&tag?.side==null&&!hollow?'<circle r="2.4" fill="currentColor"/>':'';
-    return {w:fn?52:either?86:74,h:fn?54:either?50:42,body:path(fn?frame:either?choice:pair)+branch+inside+unknown};
+    const layout=compose(left,right,t.op);
+    const {w,h,first,second,scale,joint}=layout;
+    const border=surround(layout,t.op,orbit);
+    const inside=move(...first,scale,left.body)+move(...second,scale,right.body);
+    const chosen=either&&tag?.side!=null&&[t.left,t.right][tag.side].left;
+    const branch=chosen? `<ellipse cx="${tag.side?second[0]:first[0]}" rx="${(tag.side?right:left).w*scale/2}" ry="${h/2-5}" fill="currentColor" opacity=".16"/>` : '';
+    const unknown=either&&tag?.side==null&&!hollow?`<circle cx="${joint}" r="2.4" fill="currentColor"/>`:'';
+    return {w,h,body:border+branch+inside+unknown};
   }
   function type(t,tag){
     const g=draw(t,tag);
