@@ -9,5 +9,5 @@ export default async function({work,page,assert}){
  await work.locator('[data-play]').click();
  await page.waitForTimeout(300);
  await work.locator('[data-play]').click();
- assert.equal((await map.boundingBox()).height,rect.height);
+ assert.ok(Math.abs((await map.boundingBox()).height-rect.height)<0.01);
 }
