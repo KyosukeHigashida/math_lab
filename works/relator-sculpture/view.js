@@ -67,7 +67,7 @@ function curve(map, edge, positions = map.pos) {
 }
 const segment = (...args) => curve(...args).path;
 
-export async function mount(root, { math = window.SiteMath } = {}) {
+async function mountWalk(root, { math = window.SiteMath } = {}) {
   await math.ready;
   const events = new AbortController(), signal = events.signal;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -563,4 +563,40 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       delete root.dataset.ready;
     },
   };
+}
+
+import { mountStars } from "./media/constellation.js";
+
+export async function mount(root, options) {
+  const compare = document.querySelector("[data-art-comparison]");
+  const walk = new URL(location.href).searchParams.get("mode") === "walk";
+  let instance, stars, disposed = false;
+  if (!compare) {
+    const link = document.createElement("a");
+    link.className = "rs-switch";
+    link.href = walk ? "./" : "?mode=walk";
+    link.textContent = walk ? "星座に戻る" : "別の関係式を探る";
+    root.after(link);
+    if (walk) {
+      root.dataset.artwork = "traced";
+      document.querySelector(".work-action").textContent = "青緑か琥珀の点をつかんで、光る辺に沿って隣の点へ進もう。";
+    }
+  }
+  async function show() {
+    const next = root.dataset.artwork === "constellation";
+    if (disposed || stars === next) return;
+    instance?.destroy();
+    stars = next;
+    instance = next ? mountStars(root) : await mountWalk(root, options);
+  }
+  await show();
+  let queue = Promise.resolve();
+  const observer = new MutationObserver(() => { queue = queue.then(show); });
+  if (compare) observer.observe(root, {attributes:true, attributeFilter:["data-artwork"]});
+  return { destroy() {
+    disposed = true;
+    observer.disconnect();
+    instance?.destroy();
+    root.parentElement?.querySelector(".rs-switch")?.remove();
+  }};
 }

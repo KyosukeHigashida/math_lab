@@ -2,6 +2,17 @@ import { observePlayback, checkPlayback } from "../../tests/playback-observation
 import { check, checkPolish } from "./browser-check.mjs";
 
 export default async function ({ page, work, settle, width, browserName, assert, checkBackground }) {
+  await work.locator("#reset").click();
+  await work.locator("#tools button").first().click();
+  assert.equal(await work.getAttribute("data-words"), "aba|ba");
+  await work.locator("#reset").click();
+  await work.locator("#track button").nth(1).click();
+  await work.locator("#count").filter({hasText:"61 点"}).waitFor();
+  assert.equal(await work.locator("#op").textContent(), "=");
+  await work.locator("#track button").last().click();
+  await work.locator("#count").filter({hasText:"9 点"}).waitFor();
+  await page.locator(".rs-switch").click();
+  await work.locator(".rs-stage").waitFor();
   await check(page, work);
   await checkPolish(page, work);
   const camera = work.locator(".rs-stage > svg");
@@ -81,5 +92,7 @@ export default async function ({ page, work, settle, width, browserName, assert,
     await checkPlayback(page, assert);
     await page.emulateMedia({reducedMotion:"reduce"});
   }
+  await page.locator(".rs-switch").click();
+  await work.locator("#scene canvas").waitFor();
   await settle();
 }
