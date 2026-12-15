@@ -9,6 +9,8 @@ export default async function ({ page, work, assert }) {
   };
   assert.equal(await work.getAttribute('data-mode'), 'one');
   assert.equal(await reference.count(), 0);
+  const copy = work.locator('[data-act=copy]');
+  assert(await copy.isHidden());
   const initial = await snapshot(main);
   const singleWidth = (await main.boundingBox()).width;
 
@@ -93,5 +95,41 @@ export default async function ({ page, work, assert }) {
   await work.getByRole('slider', { name: '観察盤の温度' }).fill('0');
   await main.press('.');
   assert.notEqual(await snapshot(main), await snapshot(reference));
+  await work.getByRole('button', { name: '初期状態へ' }).click();
+
+  // A hidden reference has already evolved at a different temperature.
+  await choose('一盤を観察');
+  await main.press('.');
+  await main.press('Space');
+  const drawing = await snapshot(main);
+  await choose('二盤を比較');
+  assert.match(await work.locator('.spin-comparison').innerText(), /比較盤は進みます/);
+  const temp = work.getByRole('slider', { name: '比較盤の温度' });
+  await temp.fill('1.5');
+  assert.notEqual(await snapshot(reference), drawing);
+  await copy.press('Enter');
+  assert.equal(await snapshot(main), drawing);
+  assert.equal(await snapshot(reference), drawing);
+  assert.equal(await work.getAttribute('data-result'), String(112 ** 2));
+  await main.press('.');
+  assert.equal(await snapshot(main), await snapshot(reference));
+  await temp.fill('3.8');
+  await main.press('.');
+  assert.notEqual(await snapshot(main), await snapshot(reference));
+
+  await choose('拡大');
+  await main.press('.');
+  const proposed = await work.getAttribute('data-candidate');
+  assert.notEqual(proposed, '');
+  await copy.click();
+  assert.equal(await temp.inputValue(), '3.8');
+  assert.equal(await work.getAttribute('data-candidate'), proposed);
+  assert.equal(await work.getAttribute('data-phase'), 'proposal');
+  assert.equal(await snapshot(main), await snapshot(reference));
+  await choose('全体');
+  await work.getByRole('button', { name: '再生' }).click();
+  await copy.click();
+  assert.equal(await work.getAttribute('data-playing'), 'false');
+  assert.equal(await snapshot(main), await snapshot(reference));
   await work.getByRole('button', { name: '初期状態へ' }).click();
 }

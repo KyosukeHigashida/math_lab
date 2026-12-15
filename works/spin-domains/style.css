@@ -86,3 +86,15 @@
 .spin-domains .spin-observation { min-block-size: 2lh; }
 .spin-domains[data-scale=lens] [data-act=step] { min-inline-size: 8em; }
 .spin-domains [data-act=play] { min-inline-size: 6.3em; }
+
+.spin-domains .spin-comparison:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem 1rem;
+  margin-bottom: .6rem;
+  font-size: .83rem;
+  color: #3d5751;
+}
+.spin-domains .spin-comparison span { flex: 1 1 22rem; }
+.spin-domains .spin-comparison button { color: #17413d; }

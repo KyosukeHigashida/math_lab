@@ -26,7 +26,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     </button>`).join('')}
   </div>
   <div class="schur-probability">
-    <span>次の断面の確率</span><div data-chances role="img"></div>
+    <div class="schur-readout" aria-live="polite" aria-atomic="true">
+      <span data-inspection></span><span data-result></span>
+    </div>
+    <div data-chances role="img"></div>
+    <div data-choices role="group" aria-label="次の断面の確率を調べる"></div>
   </div>
   <div class="schur-controls">
     <button type="button" data-draw>次を引く</button>
@@ -40,6 +44,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const partition = q('[data-partition]');
   const traceLayer = q('[data-trace]');
   const chances = q('[data-chances]');
+  const choices = q('[data-choices]');
+  const result = q('[data-result]');
+  const inspection = q('[data-inspection]');
   const drawButton = q('[data-draw]');
   const timeButtons = [...root.querySelectorAll('[data-time-button]')];
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -56,16 +63,35 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let frame = 0;
   let traceFrame = 0;
 
+  function icon(shape) {
+    return `<svg viewBox="0 0 15 15" aria-hidden="true">${miniature(shape) ||
+      '<rect x=".5" y=".5" width="14" height="14" fill="none" stroke="currentColor" stroke-dasharray="2 2"/>'}</svg>`;
+  }
+
+  function inspect(i) {
+    for (const [n, button] of [...choices.children].entries()) {
+      button.setAttribute('aria-pressed', String(i === n));
+      chances.children[n].toggleAttribute('data-highlight', i === n);
+    }
+    const group = groups[i];
+    inspection.innerHTML = group ? `次の断面 ${icon(group.shape)} ${group.percent}` : '最後の断面です';
+  }
+
   function showProbabilities() {
     groups = conditional(states, current.shapes, index, weight);
     const total = groups.reduce((sum, entry) => sum + entry.mass, 0);
-    chances.innerHTML = groups.map(({ shape, mass }) => {
-      const share = 100 * mass / total;
-      const label = `(${shape.join(', ')}) ${share.toFixed(1)}%`;
-      return `<span style="flex-grow:${share}" title="${label}"></span>`;
-    }).join('');
-    const labels = groups.map(({ shape, mass }) => `(${shape.join(', ')}) ${(100 * mass / total).toFixed(1)}%`);
+    const labels = groups.map(group => {
+      const share = 100 * group.mass / total;
+      group.percent = share < .1 ? share.toPrecision(2) + '%' : share.toFixed(1) + '%';
+      return `(${group.shape.join(', ')}) ${group.percent}`;
+    });
+    chances.innerHTML = groups.map(({ mass }, i) =>
+      `<span style="flex-grow:${mass / total * 100}" data-segment="${i}"></span>`).join('');
     chances.setAttribute('aria-label', labels.join('、') || '最後の断面です');
+    // Equal touch targets keep even subpixel intervals inspectable without changing their measure.
+    choices.innerHTML = groups.map(({ shape }, i) =>
+      `<button type="button" data-choice="${i}" aria-label="${labels[i]}">${icon(shape)}</button>`).join('');
+    inspect(0);
     drawButton.setAttribute('aria-disabled', String(!groups.length));
     root.dataset.outcomes = String(groups.length);
   }
@@ -117,8 +143,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     showProbabilities();
   }
 
-  function go(next) {
+  function go(next, drawn) {
     if (index === next) return;
+    result.innerHTML = drawn ? `引いた形 ${icon(drawn.shape)} ${drawn.percent}` : '';
+    result.setAttribute('aria-label', drawn ? `引いた形 (${drawn.shape.join(', ')}) ${drawn.percent}` : '');
     index = next;
     paint(shape);
     update();
@@ -154,7 +182,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   const options = { signal: controller.signal };
+  chances.addEventListener('pointerover', event => {
+    if (event.target.dataset.segment !== undefined && event.pointerType === 'mouse') inspect(Number(event.target.dataset.segment));
+  }, options);
   root.addEventListener('click', event => {
+    const item = event.target.closest('[data-segment],[data-choice]');
+    if (item) return inspect(Number(item.dataset.segment ?? item.dataset.choice));
     const target = event.target.closest('button,[data-cell],[data-cube]');
     if (!target) return;
     if (target.hasAttribute('data-draw')) {
@@ -162,8 +195,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if (!group) return;
       current = selectWeighted(group.states, random).state;
       draws++;
-      go(index + 1);
+      go(index + 1, group);
     } else if (target.hasAttribute('data-reset')) {
+      result.replaceChildren();
+      result.removeAttribute('aria-label');
       current = initial;
       index = initialIndex;
       draws = 0;
@@ -179,6 +214,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }, options);
 
   root.addEventListener('keydown', event => {
+    const choice = event.target.dataset.choice;
+    if (choice !== undefined && ['ArrowRight', 'ArrowLeft'].includes(event.key)) {
+      event.preventDefault();
+      const next = (Number(choice) + (event.key === 'ArrowRight' ? 1 : -1) + groups.length) % groups.length;
+      inspect(next);
+      choices.children[next].focus({ preventScroll: true });
+      return;
+    }
     const buttonIndex = event.target.dataset.timeButton;
     if (buttonIndex !== undefined && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
       const next = Math.min(times.length - 1, Math.max(0, Number(buttonIndex) + (event.key === 'ArrowRight' ? 1 : -1)));

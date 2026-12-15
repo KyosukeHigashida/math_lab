@@ -104,25 +104,63 @@
 .schur-probability {
   max-inline-size: 31rem;
   margin: 0 auto .35rem;
+  font-size: .76rem;
+  font-variant-numeric: tabular-nums;
+}
+.schur-readout, .schur-readout span {
   display: flex;
   align-items: center;
-  gap: .5rem;
-  font-size: .74rem;
-  line-height: 1.55;
+  justify-content: space-between;
+  gap: .35rem;
+  block-size: 1.65rem;
 }
-.schur-probability [data-chances] {
+.schur-probability svg { inline-size: 20px; block-size: 20px; fill: var(--schur-east); }
+.schur-readout [data-result] svg { fill: var(--schur-west); }
+.schur-probability [data-chances], .schur-probability [data-choices] {
   display: flex;
-  block-size: .56rem;
-  flex: 1;
-  border: 1px solid color-mix(in srgb, var(--schur-ink) 28%, transparent);
+  block-size: 44px;
+  justify-content: center;
 }
-.schur-probability [data-chances] span {
+.schur-probability [data-chances] { block-size: 32px; }
+.schur-probability [data-chances] span, .schur-probability [data-choice] {
+  --schur-tint: var(--schur-east);
+  -webkit-tap-highlight-color: transparent;
   flex-basis: 0;
-  background: var(--schur-east);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.schur-probability [data-chances] span:nth-child(3n + 2), .schur-probability [data-choice]:nth-child(3n + 2) { --schur-tint: var(--schur-west); }
+.schur-probability [data-chances] span:nth-child(3n), .schur-probability [data-choice]:nth-child(3n) { --schur-tint: var(--schur-top); }
+.schur-probability [data-chances] span::before {
+  content: "";
+  display: block;
+  margin-block-start: 10px;
+  block-size: 12px;
+  background: var(--schur-tint);
   box-shadow: inset -1px 0 0 var(--schur-paper);
 }
-.schur-probability [data-chances] span:nth-of-type(3n + 2) { background: var(--schur-west); }
-.schur-probability [data-chances] span:nth-of-type(3n) { background: var(--schur-top); }
+.schur-probability [data-chances] span[data-highlight]::before {
+  outline: 1.5px solid var(--schur-ink);
+  outline-offset: 1px;
+}
+.schur-probability [data-choice] {
+  display: grid;
+  place-items: center;
+  flex-grow: 1;
+  max-inline-size: 4.5rem;
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border-block-end: 3px solid var(--schur-tint);
+  margin-inline: 1px;
+}
+.schur-probability [data-choice][aria-pressed="true"] {
+  background: color-mix(in srgb, var(--schur-tint) 17%, transparent);
+  box-shadow: inset 0 0 0 1px var(--schur-ink);
+}
+.schur-probability [data-choice]:hover { outline: 1px solid var(--schur-ink); }
 .schur-controls {
   display: flex;
   flex-wrap: wrap;

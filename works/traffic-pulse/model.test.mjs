@@ -37,7 +37,7 @@ test('a car selected in a historical snapshot follows its own route to the prese
 });
 
 import { startExperiment, experiments, advanceTraffic, congestion, continuingQueues, observations,
-  appendRecord, HISTORY_LIMIT, editPosition, carInRecord, carTrack, localDensity, mod, brakeTrial } from './model.js';
+  appendRecord, HISTORY_LIMIT, editPosition, carInRecord, carTrack, localDensity, mod, brakeTrial, describeTraffic, queueTrend } from './model.js';
 
 test('NaSch with V=1 and p=0 is the same as the independent Rule 184 equation',()=>{
   for(let mask=0;mask<256;mask++) {
@@ -188,4 +188,24 @@ test('C: seeded backwards waves and measured recovery after reducing density',()
     previous=next;
   }
   assert(backward>10);
+});
+
+test('the displayed phase follows the current beat independently of the four-beat queue trend',()=>{
+  const records=[];
+  let state=startExperiment();
+  appendRecord(records,state);
+  assert.equal(describeTraffic(records),'自由走行');
+  for (let beat=1;beat<=11;beat++) {
+    state=advanceTraffic(state,beat===1?[{kind:'brake',id:1}]:[]);
+    appendRecord(records,state);
+    assert.equal(describeTraffic(records),beat>=2 && beat<=10?'混雑あり':'車列なし');
+    if (beat<3) assert.equal(queueTrend(records),'観察中');
+    if (beat===3) assert.equal(queueTrend(records),'拡大傾向');
+    if (beat===11) assert.equal(queueTrend(records),'縮小傾向');
+  }
+  for (const [count,label] of [[0,'車なし'],[60,'全面停止']]) {
+    const history=[];
+    appendRecord(history,startExperiment({...experiments.free,count}));
+    assert.equal(describeTraffic(history),label);
+  }
 });

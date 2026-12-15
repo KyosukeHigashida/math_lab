@@ -52,6 +52,7 @@ export default async function ({page,work,assert,width,browserName,checkBackgrou
   assert.equal(await read('playing'),'false');
   assert.equal(await read('jam-cars'),'0');
   assert.equal(await q('mean').textContent(),'3.0');
+  assert.equal(await q('phase').textContent(),'自由走行');
   await alphaCorners();
   await tapCell(0);
   assert.equal(await read('tracked-car'),'1');
@@ -62,12 +63,19 @@ export default async function ({page,work,assert,width,browserName,checkBackgrou
   assert.equal(await read('jam-cars'),'0');
   await q('step').click();
   assert.equal(await read('jam-tails'),'59');
+  assert.equal(await q('stopped').textContent(),'1');
+  assert.equal(await q('jams').textContent(),'1');
+  assert.equal(await q('phase').textContent(),'混雑あり');
+  assert.equal(await q('trend').textContent(),'観察中');
   await runSteps(3);
   assert.equal(await read('jam-tails'),'57');
   assert.equal(await read('track-length'),'6');
   await runSteps(6);
   assert.equal(await read('jam-cars'),'0');
   assert.equal(await read('history-length'),'12');
+  assert.equal(await q('jams').textContent(),'0');
+  assert.equal(await q('phase').textContent(),'車列なし');
+  assert.equal(await q('trend').textContent(),'縮小傾向');
 
   await history.scrollIntoViewIfNeeded();
   const b=await history.boundingBox(), g=timeGeometry(b.width,b.height,24);
@@ -79,6 +87,10 @@ export default async function ({page,work,assert,width,browserName,checkBackgrou
   assert.equal(await read('probe-cell'),'1');
   await history.press('ArrowDown');
   assert.equal(await read('probe-tick'),'1');
+  await history.press('ArrowDown');
+  assert.equal(await read('probe-tick'),'2');
+  assert.equal(await q('phase').textContent(),'混雑あり');
+  assert.equal(await q('trend').textContent(),'観察中');
   await q('live').click();
   assert.equal(await read('probe-tick'),'');
   assert.equal(await tick(),'11');

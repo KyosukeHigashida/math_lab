@@ -454,7 +454,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   board.addEventListener("pointercancel", dismissDrag, { signal });
   board.addEventListener("lostpointercapture", dismissDrag, { signal });
   board.addEventListener("click", event => {
-    if (event.detail !== 0) return;
+    // A tap can also emit a zero-detail click after pointerup. Only handle
+    // non-pointer activation here so the first tap keeps its selection.
+    if (event.pointerType || event.detail !== 0) return;
     const peg = event.target.closest("[data-peg]");
     if (peg && !drag) place(+peg.dataset.peg);
   }, { signal });
