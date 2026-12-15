@@ -1,4 +1,4 @@
-import {artwork,captions,provenance,pieceSize} from './abstract-machine.js';
+import {artwork,captions,provenance,pieceSize,nestedArrow} from './abstract-machine.js';
 import { tapSequence, wireAt } from './circuit-tap.js';
 import { boundaryPosition, routedWire, wireStroke } from './circuit-route.js';
 import { format, parse, tasks } from '../model.js';
@@ -567,7 +567,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         }
         // Reserve room for both views, with one upper bound on the whole piece.
         const {w,h}=pieceSize(type);
-        const scale=Math.min(.82,148/w,94/h);
+        const scale=Math.min(.82,148/w,(nestedArrow(type)?116:94)/h);
         return {width:Math.max(metric.width,64,Math.ceil(w*scale)),height:Math.max(metric.height,type.op==='→'?54:29,Math.ceil(h*scale))};
       },
       rule:rule=>measured.get('rule:'+rule)??{width:28,height:18},

@@ -39,3 +39,15 @@ test('nested puzzle marks use the same bounds for layout and both alphabets',()=
     if(t.left.left)assert.ok(h>80);
   }
 });
+
+test('nested arrows reserve extra space on both axes without inflating pairs or sums',()=>{
+  const simple=pieceSize(parse('A→B'));
+  const nested=pieceSize(parse('(A→B)→(B→C)'));
+  assert.ok(nested.w-simple.w>=24);
+  assert.ok(nested.h-2*simple.h>=8);
+  for(const op of ['∧','∨']){
+    const child=pieceSize(parse('A'+op+'B'));
+    const outer=pieceSize(parse('(A'+op+'B)→(B'+op+'A)'));
+    assert.ok(outer.w-child.w<16);
+  }
+});

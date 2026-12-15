@@ -28,11 +28,19 @@ export function provenance({board,available},key,depth=0){
 }
 // Reserve each child's natural span along the composition axis. A long
 // chain then grows one operand at a time instead of doubling at each level.
-function compose(left,right,op){
+export const nestedArrow=t=>t.op==='→' && (t.left.op==='→'||t.right.op==='→');
+
+function compose(left,right,t){
+  const {op}=t;
   const scale=.87;
   const a=left.w*scale,b=right.w*scale,c=left.h*scale,d=right.h*scale;
-  if(op==='→')return {w:Math.max(a,b)+20,h:c+d+12,scale,
-    first:[0,-d/2-2],second:[0,c/2+2]};
+  if(op==='→'){
+    // Leave visible paper between the ends of consecutive brackets.
+    const nested=nestedArrow(t);
+    const gap=nested?9:4, inset=nested?8:4;
+    return {w:Math.max(a,b)+(nested?32:20),h:c+d+gap+2*inset,scale,
+      first:[0,-(d+gap)/2],second:[0,(c+gap)/2]};
+  }
   const sum=op==='∨',gap=sum?12:4;
   return {w:a+b+gap+(sum?22:14),h:Math.max(c,d)+(sum?14:10),scale,
     first:[-(b+gap)/2,0],second:[(a+gap)/2,0],joint:(a-b)/2};
@@ -61,7 +69,7 @@ function surround({w,h,joint},op,orbit){
 }
 export function pieceSize(t){
   if(!t.left)return {w:30,h:30};
-  const {w,h}=compose(pieceSize(t.left),pieceSize(t.right),t.op);
+  const {w,h}=compose(pieceSize(t.left),pieceSize(t.right),t);
   return {w,h};
 }
 
@@ -86,7 +94,7 @@ export function artwork(orbit){
     const either=t.op==='∨';
     const left=draw(t.left,tag?.left,hollow||(either&&tag?.side!==0));
     const right=draw(t.right,tag?.right,hollow||(either&&tag?.side!==1));
-    const layout=compose(left,right,t.op);
+    const layout=compose(left,right,t);
     const {w,h,first,second,scale,joint}=layout;
     const border=surround(layout,t.op,orbit);
     const inside=move(...first,scale,left.body)+move(...second,scale,right.body);
