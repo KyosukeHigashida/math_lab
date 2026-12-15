@@ -9,7 +9,7 @@ export const exhibitions = new Map([
   }],
   ['propositional-logic', {
     title: '命題論理',
-    description: '命題が成り立つ世界を眺める。証明を組み立て、ほどいてみる。命題同士の関係から、新しい形を見つける。論理という一つの数学を、四つの異なる視点から探索します。'
+    description: 'どんな世界で命題が成り立つだろう。証明の部品をつなぎ、組み上げた推論をほどきながら、論理の形をたどります。'
   }],
   ['crystals-of-chance', {
     title: '偶然が彫る結晶',
