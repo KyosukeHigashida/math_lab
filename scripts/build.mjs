@@ -65,6 +65,9 @@ function loadWork({ name: id }, selected) {
   };
 }
 
+const logo = readFileSync(join(root, "assets", "quivarium.svg"), "utf8");
+const logoSrc = `data:image/svg+xml,${encodeURIComponent(logo)}`;
+
 function page({ title, description, prefix = "", extraHead = "", content, exhibition = theme,
   catalogHref = `${prefix}${catalog}#works`, catalogLabel = catalogTitle }) {
   return `<!doctype html>
@@ -81,7 +84,7 @@ function page({ title, description, prefix = "", extraHead = "", content, exhibi
 </head>
 <body>
   <header class="site-header wrap">
-    <a class="wordmark" href="${prefix || "./"}"><img src="${prefix}assets/quivarium.svg" width="165" height="40" alt="Quivarium"></a>
+    <a class="wordmark" href="${prefix || "./"}"><img src="${logoSrc}" width="165" height="40" alt="Quivarium"></a>
     <a data-catalog-link href="${catalogHref}">${catalogLabel}</a>
   </header>
   ${content}
@@ -398,7 +401,6 @@ try {
     writePage(join(temp, catalog), gallery(works));
     if (!atelier) {
       const entrance = readFileSync(join(root, "entrance", "index.html"), "utf8");
-      const logo = readFileSync(join(root, "assets", "quivarium.svg"), "utf8");
       writePage(join(temp, "index.html"), entrance.replace("<!-- quivarium -->", logo));
       writePage(join(temp, "kyokusui.html"), readFileSync(join(root, "entrance", "kyokusui.html"), "utf8"));
       writePage(join(temp, "permanent.html"), permanentGallery(works));
