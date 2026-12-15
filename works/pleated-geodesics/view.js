@@ -94,12 +94,11 @@ export async function mount(root){
   dirty=true;draw();
  }
  function local(here){
-  const w=map.width,h=map.height,K=min(w/3.3,h/1.85);
+  const w=map.width,h=map.height,K=min(w/3.3,h/1.45);
   mc.clearRect(0,0,w,h);
   const xy=([x,y])=>[w/2+K*x,h/2-K*y];
   const point=q=>xy(logMap(here,q));
   mc.save();mc.beginPath();mc.roundRect(0,0,w,h,8);mc.clip();
-  mc.fillStyle='rgba(81,147,137,.065)';mc.fillRect(0,0,w,h);
   for(const ring of rings)path(mc,ring.map(point),'rgba(24,101,97,.28)',ratio*.85);
   path(mc,[[0,h/2],[w,h/2]],ink,ratio,[4*ratio,4*ratio]);
   path(mc,track.map(v=>point(v.q)),red,ratio*3);

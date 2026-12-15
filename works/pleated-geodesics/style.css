@@ -9,7 +9,7 @@
 .pleat small{font-size:12px;letter-spacing:0}
 .pleat :is(.p-play,.p-controls,label){display:flex;align-items:center;gap:14px;justify-content:center}
 .pleat .p-play,.pleat .p-controls{margin:10px auto;max-width:840px}
-.pleat label{flex:1 1 auto;font-size:13px;white-space:nowrap}
+.pleat label{flex:1 1 auto;min-width:0;font-size:13px;white-space:nowrap}
 .pleat input{accent-color:#18635f;flex:1;min-width:0;width:50px;cursor:pointer;height:32px;margin:0}
 .pleat input[aria-label="曲がり方"]{accent-color:#d24a28}
 .pleat button{color:inherit;font:inherit;cursor:pointer;min-width:7em;min-height:40px;background:transparent;border:1px solid #37615e55;border-radius:24px;padding:4px 9px}
@@ -17,7 +17,7 @@
 .pleat p{font-size:13px;text-align:center;margin:12px auto;color:inherit}
 @media(max-width:740px){
  .pleat .p-stage{display:block}
- .pleat .p-map{font-size:13px}
+ .pleat .p-map{font-size:13px;min-width:0}
  .pleat .p-map canvas{aspect-ratio:3;margin:5px 0}
  .pleat .p-controls{flex-wrap:wrap}
  .pleat label:first-child{flex-basis:100%}
