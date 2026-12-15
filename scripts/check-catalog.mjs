@@ -47,7 +47,9 @@ for (const { id, exhibition, artDirection } of metadata) {
 }
 console.log(`PASS catalog: ${works.length} works, ${groups.length} exhibitions, and their navigation and related links`);
 
+const logo = readFileSync("assets/quivarium.svg", "utf8");
 const entrance = readFileSync("dist/index.html", "utf8");
+assert(entrance.includes(logo), "Missing inline entrance logo");
 assert(entrance.includes("<canvas") && entrance.includes("ボイドモデル"));
 assert(!/流れを変える|一時停止|<title>曲水/.test(entrance));
 for (const route of ["permanent.html", "archive.html"]) assert(entrance.includes('href="' + route + '"'));
@@ -63,6 +65,10 @@ const pages = readdirSync("dist", { recursive: true }).filter(path => path.endsW
 const base = "https://kyosukehigashida.github.io/math_lab/";
 for (const path of pages) {
   const html = readFileSync(join("dist", path), "utf8");
+  if (path !== "index.html" && path !== "kyokusui.html") {
+    const src = html.match(/class="wordmark"[^>]*><img src="data:image\/svg\+xml,([^"]+)"/)?.[1];
+    assert(src && decodeURIComponent(src) === logo, path + " missing inline Quivarium logo");
+  }
   const url = base + path.replace(/(^|\/)index\.html$/, "$1");
   const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
   assert(title?.endsWith("Quivarium"), path);
