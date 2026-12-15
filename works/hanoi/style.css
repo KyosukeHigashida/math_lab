@@ -1,10 +1,10 @@
 [data-example="hanoi"].hanoi-example {
   --hanoi-paper: var(--salon-paper, #f8f6f0);
-  --hanoi-ink: #182829;
+  --hanoi-ink: #231f25;
   --hanoi-line: #d7cfc0;
-  --hanoi-marker: #f13812;
-  --hanoi-trail: #ea3b18;
-  --art-control-ink: #182829;
+  --hanoi-marker: #eb1853;
+  --hanoi-trail: #eb1853;
+  --art-control-ink: #231f25;
   color: var(--hanoi-ink);
   margin-block: .9rem 1.2rem;
 }
@@ -21,9 +21,9 @@
   fill: var(--hanoi-ink);
   pointer-events: none;
 }
-.hanoi-example [data-edges] { stroke-linecap: round; pointer-events: none; }
+.hanoi-example [data-edges] { stroke-linecap: butt; pointer-events: none; }
 .hanoi-example [data-node] { outline: none; cursor: pointer; }
-.hanoi-example .hanoi-dot { fill: var(--hanoi-ink); stroke: var(--hanoi-paper); stroke-width: 1; }
+.hanoi-example .hanoi-dot { fill: var(--hanoi-paper); stroke: var(--hanoi-ink); stroke-width: 1.4; }
 .hanoi-example .hanoi-node-ring { fill: transparent; stroke: transparent; }
 .hanoi-example [data-adjacent="true"] .hanoi-node-ring { stroke: var(--hanoi-marker); stroke-width: 1.2; }
 .hanoi-example [data-node]:is(:hover, :focus-visible) .hanoi-node-ring { stroke: #332b22; stroke-width: 2; }
@@ -44,10 +44,10 @@
 .hanoi-example [data-color-key] i { width: 1.15em; border-top: 2px solid var(--disk-color); }
 .hanoi-example [data-peg] { cursor: pointer; outline: none; }
 .hanoi-example .hanoi-peg-hit { fill: transparent; stroke: transparent; }
-.hanoi-example [data-peg] path { fill: none; stroke: var(--hanoi-ink); stroke-width: 2; pointer-events: none; }
+.hanoi-example [data-peg] path { fill: none; stroke: var(--hanoi-ink); stroke-width: 4; pointer-events: none; }
 .hanoi-example [data-peg][data-legal="true"] .hanoi-peg-hit { fill: #0085790d; }
 .hanoi-example [data-peg]:focus-visible .hanoi-peg-hit { stroke: var(--hanoi-ink); stroke-width: 3; }
-.hanoi-example [data-disk] { stroke: var(--hanoi-paper); stroke-width: 1; outline: none; }
+.hanoi-example [data-disk] { stroke: none; outline: none; }
 .hanoi-example [data-disk][data-top="true"] { cursor: grab; touch-action: none; }
 .hanoi-example [data-disk][data-top="false"] { pointer-events: none; }
 .hanoi-example [data-disk]:is([data-selected="true"], :focus-visible) { stroke: var(--hanoi-marker); stroke-width: 2; }
@@ -71,7 +71,6 @@
 .hanoi-example [data-edges] .candidate { stroke-width: 6; }
 .hanoi-example [data-peg][data-legal="true"] path { stroke: #008579; stroke-width: 4; }
 .hanoi-example [data-peg]:hover path { stroke: var(--hanoi-marker); }
-.hanoi-example [data-disk] ellipse { pointer-events: none; }
 .hanoi-example .hanoi-edge-key { margin-top: .6rem; }
 .hanoi-example .hanoi-readout > :first-child { white-space: nowrap; }
 .hanoi-example [data-status] { color: #595247; }

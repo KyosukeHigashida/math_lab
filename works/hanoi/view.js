@@ -6,7 +6,8 @@ const base = 430;
 const corners = [[40, base], [260, base - side * Math.sqrt(3) / 2], [480, base]];
 const names = ["左", "中央", "右"];
 const labels = ["L", "M", "R"];
-const palette = ["#182829", "#008579", "#d39118", "#6050aa", "#bf4260"];
+const palette = ["#2043c1", "#e44820", "#ecaa09", "#222023", "#188058"];
+const nodeRadii = [5, 4.8, 4.1, 3.5, 2.4];
 const pegs = [80, 240, 400];
 const timing = { travel: 570, rest: 135, reducedRest: 180 };
 const mix = (a, b, t) => a + (b - a) * t;
@@ -14,7 +15,7 @@ const ease = t => t * t * (3 - 2 * t);
 const changed = (a, b) => a.findIndex((peg, disk) => peg !== b[disk]);
 const widthOf = disk => 66 + 19 * disk;
 const level = (state, disk) => state.slice(disk + 1).filter(peg => peg === state[disk]).length;
-const boardPoint = (state, disk) => [pegs[state[disk]], 181 - 30 * level(state, disk)];
+const boardPoint = (state, disk) => [pegs[state[disk]], 181 - 26 * level(state, disk)];
 
 export function position(state) {
   const total = 2 ** state.length - 1;
@@ -51,12 +52,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <div class="hanoi-field">
       <figure class="hanoi-atlas">
         <svg class="hanoi-graph" viewBox="0 0 520 467" role="group" aria-label="配置空間。矢印キーで点を選び、Enterで操作">
-          <defs>
-            <pattern id="hanoi-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(30)">
-              <path d="M0 0V4" stroke="${palette[0]}" stroke-width="1.4"/>
-            </pattern>
-          </defs>
-          <g data-cells fill="url(#hanoi-hatch)" pointer-events="none"></g>
           <g data-edges></g>
           <polyline data-trail/>
           <g data-nodes></g>
@@ -124,18 +119,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const full = subgraph(count);
     states = full.states.map(key);
     points = new Map(full.states.map(state => [key(state), position(state)]));
-    // The three positions of the smallest disk form one elementary triangle.
-    find("[data-cells]").innerHTML = states.filter(id => id[0] === "0").map(id => {
-      const triangle = pegs.map((_, i) => points.get(i + id.slice(1)));
-      return `<polygon points="${triangle.join(" ")}"/>`;
-    }).join("");
-    const edgeWidth = [4, 3.6, 3.1, 2.6, 1.7][count - 1];
     find("[data-edges]").innerHTML = full.arcs.map(({ start, end, disk }) =>
       `<line data-edge="${key(start)}:${key(end)}" data-edge-disk="${disk}" x1="${points.get(key(start))[0]}" y1="${points.get(key(start))[1]}"
-        x2="${points.get(key(end))[0]}" y2="${points.get(key(end))[1]}" stroke="${palette[disk]}" stroke-width="${edgeWidth}"/>`).join("");
+        x2="${points.get(key(end))[0]}" y2="${points.get(key(end))[1]}" stroke="${palette[disk]}" stroke-width="4.2"/>`).join("");
     find("[data-nodes]").innerHTML = states.map(id =>
       `<g data-node="${id}" role="button" tabindex="-1" transform="translate(${points.get(id).join(" ")})">
-        <circle class="hanoi-dot" r="${[5, 4.8, 4.1, 3.5, 2.4][count - 1]}"/>
+        <circle class="hanoi-dot" r="${nodeRadii[count - 1]}"/>
         <circle class="hanoi-node-ring" r="${count === 5 ? 5 : 8}"/>
       </g>`).join("") + corners.map(([x, y], peg) =>
       `<text class="hanoi-corner" x="${x}" y="${y + (peg === 1 ? -33 : 28)}">${names[peg]} ${labels[peg]}</text>`).join("");
@@ -147,9 +136,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     find("[data-disks]").innerHTML = current.map((_, disk) => {
       const r = widthOf(disk) / 2;
       return `<g data-disk="${disk}" fill="${palette[disk]}" role="button">
-        <path d="M${-r} 6a${r} 6 0 0 1 ${2*r} 0v16a${r} 6 0 0 1 ${-2*r} 0Z"/>
-        <ellipse cy="6" rx="${r}" ry="6"/>
-        <ellipse cy="6" rx="${r*.62}" ry="3" fill="none"/>
+        <path d="M${-r} 30l8 -26H${r-8}l8 26Z"/>
+        <path stroke="none" fill="#171427" opacity=".18" d="M${r-8} 4l8 26h-16Z"/>
       </g>`;
     }).reverse().join("");
     disks = current.map((_, disk) => find(`[data-disk="${disk}"]`));
@@ -500,7 +488,91 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     startStep(run.route[1]);
     schedule();
   }, { signal });
-  find("[data-count]").addEventListener("change", event => { count = +event.target.value; reset(true); }, { signal });
+  const picker = find("[data-count]");
+  const field = find(".hanoi-field");
+  let zoomFrame, destination = count, restoreFocus = false;
+  const phase = t => ease(Math.max(0, Math.min(1, t)));
+  function resize(target) {
+    destination = target;
+    if (target === count || zoomFrame) return;
+    cancelFrame();
+    cancelDrag();
+    step = run = selected = inspected = null;
+    statusText("");
+    const up = target > count, n = up ? count : count - 1;
+    const small = current.slice(0, n), large = up ? [...small, 0] : current;
+    const peg = large[n];
+    const smallGoal = goal.slice(0, n), largeGoal = up ? [...smallGoal, 2] : goal;
+    // position([...s, i]) = ratio * position(s) + (1 - ratio) * corners[i].
+    const ratio = (2 ** n - 1) / (2 ** (n + 1) - 1);
+    const model = subgraph(n);
+    const svg = document.createElementNS(graph.namespaceURI, "g");
+    const lines = model.arcs.map(({start,end,disk}) =>
+      `<path d="M${position(start)} L${position(end)}" stroke="${palette[disk]}"/>`);
+    const dots = model.states.map(s => `<circle cx="${position(s)[0]}" cy="${position(s)[1]}" />`);
+    const bridges = subgraph(n+1).arcs.filter(a=>a.disk===n).map(({start,end})=>
+      `<path d="M${position(start)} L${position(end)}" stroke="${palette[n]}" stroke-width="4.2" pathLength="1" stroke-dasharray="1 1"/>`);
+    svg.innerHTML = `<defs><g id="hanoi-copy">
+      <g class="copy-edges">${lines.join("")}</g>
+      <g fill="var(--hanoi-paper)" stroke="var(--hanoi-ink)" class="seeds">${dots.join("")}</g>
+      </g></defs><g class="links">${bridges.join("")}</g>
+      <use href="#hanoi-copy"/><use href="#hanoi-copy"/><use href="#hanoi-copy"/>`;
+    const layers = graph.querySelectorAll("[data-edges],[data-node],[data-miniatures],[data-trail]");
+    layers.forEach(el=>el.style.visibility="hidden");
+    graph.insertBefore(svg,goalMark);
+    const copies = svg.querySelectorAll("use"), links = svg.querySelector(".links");
+    const seeds = svg.querySelector(".seeds"), dotsList = seeds.children;
+    current = large;
+    buildBoard();
+    if (document.activeElement === picker) restoreFocus = true;
+    field.inert = true;
+    const startTime = performance.now();
+    function zoom(now) {
+      const t = reduced.matches ? 1 : Math.min(1,(now-startTime)*Number(speed.value)/1850);
+      const u = up ? t : 1-t;
+      const spread = phase((u-.03)/.66), bridge = phase((u-.72)/.28);
+      const k = mix(1,ratio,spread);
+      const offset = i => corners[i].map(v=>v*(1-k));
+      const mapped = (s,i) => position(s).map((v,j)=>v*k+offset(i)[j]);
+      copies.forEach((copy,i)=>{
+        copy.setAttribute("transform",`translate(${offset(i)}) scale(${k})`);
+        copy.setAttribute("opacity", i===peg ? 1 : phase(spread*5));
+      });
+      seeds.previousElementSibling.setAttribute("stroke-width",4.2/k);
+      seeds.setAttribute("stroke-width",1.4/k);
+      const r = mix(nodeRadii[n-1],nodeRadii[n],spread)/k;
+      for(const dot of dotsList) dot.setAttribute("r",r);
+      links.setAttribute("stroke-dashoffset",1-bridge);
+      links.setAttribute("opacity",bridge>0 ? 1 : 0);
+      const [x,y] = mapped(small,peg);
+      marker.setAttribute("cx",x);
+      marker.setAttribute("cy",y);
+      goalMark.setAttribute("transform",`translate(${mapped(smallGoal,largeGoal[n])})`);
+      const lift = phase(u/.56);
+      small.forEach((_,i)=>placeDisk(i,boardPoint(small,i).map((v,j)=>mix(v,boardPoint(large,i)[j],lift))));
+      disks[n].setAttribute("transform",`translate(${pegs[peg]} 211) scale(${phase(u/.58)} ${lift}) translate(0 -30)`);
+      if(t<1) { zoomFrame=requestAnimationFrame(zoom); return; }
+      svg.remove();
+      layers.forEach(el=>el.style.removeProperty("visibility"));
+      count = up ? n+1 : n;
+      current = up ? large : small;
+      goal = up ? largeGoal : smallGoal;
+      focused = key(current);
+      trail = [];
+      movesMade = 0;
+      buildGraph(); buildBoard(); drawState();
+      field.inert = false;
+      zoomFrame = null;
+      if(count!==destination) resize(destination);
+      else {
+        picker.value = String(count);
+        if (restoreFocus && document.activeElement === document.body) picker.focus({ preventScroll: true });
+        restoreFocus = false;
+      }
+    }
+    zoom(startTime);
+  }
+  picker.addEventListener("change",()=>resize(+picker.value),{signal});
   find("[data-reset]").addEventListener("click", () => reset(), { signal });
   miniToggle.addEventListener("change", drawMiniatures, { signal });
   reduced.addEventListener("change", () => { if (reduced.matches && step && !run) { cancelFrame(); finishStep(); } }, { signal });
@@ -515,6 +587,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   await math.render(root);
   root.dataset.ready = "true";
   return { destroy() {
+    cancelAnimationFrame(zoomFrame);
     events.abort();
     cancelFrame();
     cancelDrag();
