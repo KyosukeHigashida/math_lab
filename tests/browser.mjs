@@ -295,7 +295,7 @@ try {
           }
           await page.locator('[data-tour-filter="fibonacci"]').click();
           await page.locator('[data-tour-filter="fibonacci"][aria-current="true"]').waitFor();
-          assert.equal(await page.locator(".work-card:visible").count(), 3);
+          assert.equal(await page.locator(".work-card:visible").count(), 2);
           await page.locator(".catalog-filters summary").click();
           await search.fill("長方形");
           await page.reload();
@@ -305,11 +305,11 @@ try {
           await page.locator(".work-card:visible").click();
           await page.locator('[data-example="fibonacci-square-sum"][data-ready="true"]').waitFor();
           assert(await page.locator('.related-works a[href="../fibonacci-recurrence/"]').isVisible());
-          assert(await page.locator('.related-works a[href="../fibonacci-tilings/"]').isVisible());
+          assert.equal(await page.locator('.related-works a[href="../fibonacci-tilings/"]').count(), 0);
           await page.locator('.related-works a[href="../fibonacci-recurrence/"]').click();
           await page.locator('[data-example="fibonacci-recurrence"][data-ready="true"]').waitFor();
           assert(await page.locator('.related-works a[href="../fibonacci-square-sum/"]').isVisible());
-          assert(await page.locator('.related-works a[href="../fibonacci-tilings/"]').isVisible());
+          assert.equal(await page.locator('.related-works a[href="../fibonacci-tilings/"]').count(), 0);
           await page.goto(base + "archive.html");
           await page.locator('[data-tour-filter="moves"]').click();
           await page.locator('[data-tour-filter="moves"][aria-current="true"]').waitFor();
