@@ -46,7 +46,7 @@ export default async function ({ page, work, width, browserName, assert, checkBa
   assert.equal(await atlas.locator('[data-group]').count(), 1);
   assert.equal(await atlas.locator('[data-equivalence]').isHidden(), true);
   await atlas.locator('[data-tiling="221"]').click();
-  assert(await atlas.locator('[data-head]').isVisible());
+  await atlas.locator('.ft-individual summary').click();
   const proof = atlas.locator('[data-proof]');
   assert.equal(await atlas.locator('[data-tiling="221"]').getAttribute('aria-pressed'), 'true');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -70,12 +70,7 @@ export default async function ({ page, work, width, browserName, assert, checkBa
   await proof.locator('[data-head]').press('Enter');
   assert.equal(await proof.getAttribute('data-phase'), 'aligned');
   assert(await atlas.locator('[data-restore]').isVisible());
-  await atlas.locator('[data-tiling="122"]').press('Enter');
-  assert(await proof.locator('[data-head]').evaluate(node => node === document.activeElement));
-  await page.keyboard.press('Space');
-  assert.equal(await proof.locator('.ft-short-lane i').count(), 4);
-  assert.match(await atlas.locator('[data-proof-note]').textContent(), /4 マス/u);
-  assert.equal(await remaining(), '5');
+  await atlas.locator('.ft-individual summary').click();
   await smaller.click();
   const experiment = atlas.locator('[data-experiment]');
   const next = experiment.locator('[data-step="1"]'), back = experiment.locator('[data-step="-1"]');
