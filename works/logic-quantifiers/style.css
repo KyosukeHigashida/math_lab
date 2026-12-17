@@ -11,22 +11,68 @@
 .qn-field button:nth-child(even) i { transform:scaleX(-1) }
 .qn-field button[data-red=true] i { background:var(--red) }
 .qn-field button[data-mark=outside] i { opacity:.2 }
-.qn-field button:is([data-mark=counter],[data-mark=witness])::after { position:absolute;inset:4px;border:3px double var(--sheet);display:grid;place-items:end center;content:"反例";font-size:clamp(.47rem,1.4vw,.65rem);color:var(--sheet);pointer-events:none }
-.qn-field button[data-mark=witness]::after { content:"証人";border:1px solid var(--sheet) }
-.qn-field button:is([data-mark=checked],[data-mark=match])::after { position:absolute;inset:4px;border:1px dotted var(--sheet);content:"";pointer-events:none }
-.qn-field button[data-mark=match]::after { border-style:solid }
-.qn-field button[data-last=true] { background:color-mix(in srgb,var(--blue) 10%,transparent) }
-.qn-prompt { display:grid;grid-template-rows:repeat(2,minmax(1.5rem,auto));margin:.38rem 0;font-size:.84rem }
+.qn-field button:is([data-mark=counter],[data-mark=witness],[data-mark=match]) i::after {
+  content:"";display:block;position:absolute;inset:9%;clip-path:inherit;background:var(--pigment);
+}
+.qn-field button i {position:relative;--pigment:var(--blue)}
+.qn-field button[data-red=true] i {--pigment:var(--red)}
+.qn-field button:is([data-mark=counter],[data-mark=witness],[data-mark=match]) i::before {
+  content:"";position:absolute;inset:5%;clip-path:inherit;background:#fffaf2;
+}
+.qn-field button[data-mark=checked] i {opacity:.9}
+.qn-field button:hover i {filter:brightness(1.12)}
+.qn-prompt { display:grid;grid-template-rows:repeat(2,minmax(1.65rem,auto));margin:.38rem 0;font-size:.84rem }
 .qn-prompt p { margin:0 }
 .qn-tools,.qn-words label { font-size:.82rem;display:flex;gap:.45rem;align-items:center;flex-wrap:wrap }
 .qn select { border:1px solid var(--line);padding:.2rem .35rem }
-.qn-words ul { padding:0;margin:.4rem 0;list-style:none;border-block-start:1px solid var(--line) }
-.qn-words li { min-height:3.2rem;display:grid;grid-template-columns:minmax(0,1fr) 2rem;align-items:center;border-block-end:1px solid var(--line);gap:.35rem }
-.qn-words li button { padding:.18rem .24rem;text-align:start;line-height:1.35 }
-.qn-words li button[aria-pressed=true] { text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.22em }
-.qn-words li output { font-size:.8rem;border:1px solid currentColor;text-align:center }
-.qn-words li output[data-value=false] { border-style:dashed }
-.qn-predicate { font-size:.8rem;border-left:1px solid var(--line) }
-.qn-words details { font-size:.8rem }
-@media(max-width:710px) { .qn { grid-template-columns:1fr;gap:.75rem } }
-@media(prefers-reduced-motion:reduce) { .qn-field button i { transition:none } }
+
+.qn-tools {justify-content:space-between}
+.qn-tools label {display:flex;align-items:center;gap:.28rem}
+.qn-prompt {font-size:.8rem;min-height:3.3rem}
+@media(max-width:760px) { .qn {grid-template-columns:1fr;gap:.4rem} }
+@media(prefers-reduced-motion:reduce) { .qn-field button i {transition:none} }
+
+.qn { --blue-wash:#406fa421; --rose-wash:#cf533a20; --gold-wash:#c095292a; --green-wash:#26877820 }
+.qn select { line-height:normal; height:44px; padding-block:0; border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent; font-family:system-ui,sans-serif }
+.qn output { font-size:.83rem; color:#254f4c; white-space:nowrap; letter-spacing:.04em }
+.qn output[data-value="false"] { color:#79523c }
+.qn [data-pair] { border-radius:3px; background:var(--wash); transition:background-color .18s }
+.qn [data-pair=red] { --wash:var(--rose-wash) }
+.qn [data-pair=blue] { --wash:var(--blue-wash) }
+.qn [data-pair=gold] { --wash:var(--gold-wash) }
+.qn [data-pair=green] { --wash:var(--green-wash) }
+.qn [data-pair]:is(:hover,:focus-visible,[aria-pressed=true]) { background:color-mix(in srgb,var(--wash),#27292516 45%); box-shadow:inset 0 -1.5px currentColor }
+.qn details { font-size:.82rem; margin-block-start:.5rem; }
+.qn details p { margin:.4rem 0 }
+@media(prefers-reduced-motion:reduce) { .qn [data-pair] { transition:none } }
+
+.qn select {
+  appearance:none; block-size:44px; line-height:1.4; padding:0 1.4rem 0 .4rem;
+  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23293838' fill='none'/%3E%3C/svg%3E") no-repeat right .35rem center;
+  border-radius:0; border:0; border-block-end:1px solid var(--line); cursor:pointer;
+}
+
+.qn-words ul {list-style:none;padding:0;margin:0;border-block-start:1px solid var(--line)}
+.qn-words li {position:relative;display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border-block-end:1px solid var(--line);min-height:3.4rem;padding:.25rem 0}
+.qn-words li[data-current=true]::before {position:absolute;content:"";inset:25% auto 25% 0;border-left:2px solid currentColor}
+.qn-words .qn-line {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;min-height:2rem;gap:.12em;font-size:clamp(.95rem,1.34vw,1.09rem);line-height:1.5}
+.qn-words .qn-line button {min-height:1.8em;line-height:1.55;padding:0 .12em;max-width:100%}
+.qn-words .qn-line button[data-script=math] {min-width:1.35rem}
+.qn-words .qn-line mjx-container {margin:0!important}
+.qn-words .qn-line .qn-text {display:inline;min-height:44px}
+.qn-words .qn-answer {display:grid;place-items:center;height:44px;padding:0}
+.qn-words li[data-current=true] output {border-bottom:1px solid currentColor}
+.qn-words .qn-phrase {min-width:0;text-align:center;padding-left:.3rem;cursor:pointer}
+.qn-words label {display:flex;align-items:center;justify-content:end;font-size:.82rem;gap:.45rem}
+.qn [hidden] {display:none!important}
+.qn button {cursor:pointer;border:0;min-height:44px;background:transparent;font:inherit;color:inherit}
+.qn select {font-size:.84rem;color:inherit}
+.qn :is(button,select):focus-visible {outline:2px solid var(--blue);outline-offset:1px}
+@media(max-width:365px) { .qn-words .qn-line {font-size:.89rem} }
+.qn-field [data-cell] {min-height:0}
+.qn-tools button {padding:0 .22rem}
+.qn-tools {gap:.25rem}
+.qn li:has([data-pair=red]:is(:hover,:focus-visible)) [data-pair=red] {box-shadow:inset 0 -1px currentColor}
+.qn li:has([data-pair=blue]:is(:hover,:focus-visible)) [data-pair=blue] {box-shadow:inset 0 -1px currentColor}
+.qn li:has([data-pair=green]:is(:hover,:focus-visible)) [data-pair=green] {box-shadow:inset 0 -1px currentColor}
+.qn li:has([data-pair=gold]:is(:hover,:focus-visible)) [data-pair=gold] {box-shadow:inset 0 -1px currentColor}

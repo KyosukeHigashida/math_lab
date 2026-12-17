@@ -19,20 +19,20 @@ export default async function ({ page, work, assert, width, browserName, settle,
   }).concat(window.scrollX,window.scrollY));
 
   assert.equal(await display.inputValue(),'words');
-  assert.deepEqual(await results(),['真','真','真','偽','偽']);
+  assert.deepEqual(await results(),['合う','合う','合う','違う','違う']);
   assert.equal(await stage.locator('[data-object]:visible').count(),6);
   assert.equal(await a.getAttribute('data-reference'),'solid');
   assert.equal(await b.getAttribute('data-reference'),'');
   assert.equal(await stage.locator('[data-tex]').count(),0);
   const beforeColor = await surroundings();
   await a.click();
-  assert.deepEqual(await results(),['偽','真','偽','偽','偽']);
+  assert.deepEqual(await results(),['違う','合う','違う','違う','違う']);
   assert.equal(await a.getAttribute('data-color'),'1');
   assert.equal(await line(0).locator('[data-inline=a]').getAttribute('data-color'),'1');
   assert.equal(await line(1).locator('[data-inline=a]').getAttribute('data-reference'),'solid');
   assert.deepEqual(await surroundings(),beforeColor);
   await c.press('Enter');
-  assert.equal((await results())[4],'真');
+  assert.equal((await results())[4],'合う');
 
   const beforeDisplay = await stageRect();
   await display.selectOption('both');
@@ -43,14 +43,17 @@ export default async function ({ page, work, assert, width, browserName, settle,
   await redPart.scrollIntoViewIfNeeded();
   const stable = await surroundings();
   await redPart.click();
-  assert.equal(await line(3).locator('output').textContent(),'偽');
+  assert.equal(await line(3).locator('output').textContent(),'違う');
   assert.equal(await line(3).locator('g[data-fragment=red]').getAttribute('aria-pressed'),'true');
-  assert.match(await work.locator('[data-inspection]').textContent(),/変数 x の割当て.*赤い：偽/);
+  assert.match(await work.locator('[data-inspection]').textContent(),/赤い」に合わない/);
   assert.deepEqual(await surroundings(),stable);
   await line(3).getByRole('button',{name:'円である',exact:true}).press('Enter');
   assert.equal(await line(3).locator('.pw-words [data-fragment=circle]').getAttribute('aria-pressed'),'true');
   assert.equal(await mark('b'),'against');
-  await display.selectOption('math');
+  assert.equal(await display.locator('option').count(),2);
+  assert.equal(await line(3).locator('g[data-fragment=circle] rect').count(),1);
+  assert.equal(await line(3).locator('g[data-fragment=circle]').getAttribute('data-pair'),'blue');
+  await display.selectOption('words');
   assert.equal(await a.getAttribute('data-color'),'1');
   assert.equal(await work.locator('[data-inspection]').isVisible(),false);
   assert.equal(await mark('b'),'against');
@@ -68,7 +71,7 @@ export default async function ({ page, work, assert, width, browserName, settle,
   await work.locator('[data-reset]').click();
   assert.equal(await b.getAttribute('data-reference'),'dash');
   assert.equal(await line(6).locator('[data-inline=b]').getAttribute('data-reference'),'dash');
-  assert.equal(await line(6).locator('output').textContent(),'偽');
+  assert.equal(await line(6).locator('output').textContent(),'違う');
   assert.equal(await stage.getByText('左半分').isVisible(),true);
   await a.press('ArrowRight');
   assert.deepEqual(await position(a),[1,0]);
@@ -89,13 +92,13 @@ export default async function ({ page, work, assert, width, browserName, settle,
   assert.equal(await stage.locator('.pw-cell').isVisible(),true);
   assert.deepEqual(await position(a),[0,0]);
   assert.deepEqual(await position(b),[2,0]);
-  assert.equal(await line(6).locator('output').textContent(),'偽');
+  assert.equal(await line(6).locator('output').textContent(),'違う');
   const beforeRelease = await surroundings();
   await page.mouse.up();
   await page.waitForFunction(()=>document.querySelector('[data-example]').dataset.phase==='exchange');
   assert.deepEqual(await position(a),[2,0]);
   assert.deepEqual(await position(b),[0,0]);
-  assert.equal(await line(6).locator('output').textContent(),'真');
+  assert.equal(await line(6).locator('output').textContent(),'合う');
   assert.deepEqual(await surroundings(),beforeRelease);
   await page.waitForFunction(()=>!document.querySelector('[data-example]').dataset.phase);
 
@@ -130,11 +133,11 @@ export default async function ({ page, work, assert, width, browserName, settle,
   assert.equal(await stage.locator('[data-object=a]').isVisible(),false);
   const elements = stage.locator('[data-object]:visible');
   while (await elements.count()) await elements.first().click();
-  assert.deepEqual(await results(),['真','偽']);
+  assert.deepEqual(await results(),['合う','違う']);
   await work.getByRole('button',{name:'赤い円を追加'}).press('Enter');
-  assert.deepEqual(await results(),['真','真']);
+  assert.deepEqual(await results(),['合う','合う']);
   await work.getByRole('button',{name:'青い四角を追加'}).press('Enter');
-  assert.deepEqual(await results(),['偽','真']);
+  assert.deepEqual(await results(),['違う','合う']);
   await mode.selectOption('position');
   assert.deepEqual(await position(b),[0,0]);
   await checkBackground();
