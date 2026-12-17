@@ -4,20 +4,27 @@ export const cells=['a','b','c','d','e','f'];
 const ids=[0,1,2,3,4,5], circles=ids.slice(0,3), squares=ids.slice(3);
 const pigment=['R','B','Y'];
 const is=(board,index,color)=>board[index]===color;
-const clue=(words,tex,part,expression,check)=>({words,tex,part,expression,check});
-const atom=(id,color)=>clue(`${cells[id]} は${colors[color]}`,`${pigment[color]}(${cells[id]})`,
-  `${colors[color]}い`,pigment[color], board=>({value:is(board,id,color),marks:[id]}));
+export const places=['左上','上の中央','右上','左下','下の中央','右下'];
+// Parts are keyed by their meaning. Each reading has its own order.
+function clue(parts,wordOrder,mathOrder,check) {
+  const read=(order,side)=>order.map(k=>typeof k==='number'?parts[k][side]:k).join('');
+  return {parts,wordOrder,mathOrder,words:read(wordOrder,0),tex:read(mathOrder,1),check};
+}
+const atom=(id,color)=>clue([[places[id],cells[id]],[colors[color],pigment[color]]],
+  [0,'は',1],[1,'(',0,')'],board=>({value:is(board,id,color),marks:[id]}));
+const adjective=color=>['赤い','青い','黄色い'][color];
 const any=(row,color)=>{
   const scope=row===0?circles:row===1?squares:ids, noun=row===0?'円':row===1?'四角':'図形';
   const pred=row===0?'C':row===1?'S':null, body=pred?`${pred}(x)\\land ${pigment[color]}(x)`:`${pigment[color]}(x)`;
-  return clue(`${colors[color]}い${noun}がある`,`\\exists x\\,(${body})`,`${colors[color]}い${noun}`,body,board=>{
+  return clue([[`${adjective(color)}${noun}`,body],['がある','\\exists x']],
+    [0,1],[1,'\\,(',0,')'],board=>{
     const matches=scope.filter(i=>is(board,i,color));return {value:matches.length>0,marks:matches.length?matches:scope};
   });
 };
 const all=(row,color)=>{
   const scope=row===0?circles:squares,pred=row===0?'C':'S',noun=row===0?'円':'四角';
-  const body=`${pred}(x)\\to ${pigment[color]}(x)`;
-  return clue(`${noun}はすべて${colors[color]}`,`\\forall x\\,(${body})`,`${noun}なら${colors[color]}`,body,board=>{
+  return clue([[noun,`${pred}(x)`],['すべて','\\forall x'],[colors[color],`${pigment[color]}(x)`]],
+    [0,'は',1,2],[1,'\\,(',0,'\\to ',2,')'],board=>{
     const failures=scope.filter(i=>!is(board,i,color));return {value:failures.length===0,marks:failures.length?failures:scope};
   });
 };
@@ -25,7 +32,8 @@ const exactly=(n,row,color)=>{
   const scope=row===0?circles:row===1?squares:ids, pred=row===0?'C':row===1?'S':null;
   const body=pred?`${pred}(x)\\land ${pigment[color]}(x)`:`${pigment[color]}(x)`;
   const noun=row===0?'円':row===1?'四角':'図形';
-  return clue(`${colors[color]}い${noun}はちょうど${n}個`,`\\#\\{x\\mid ${body}\\}=${n}`,`${colors[color]}い${noun}`,body,board=>{
+  return clue([[`${adjective(color)}${noun}`,body],[`ちょうど${n}個`,`=${n}`]],
+    [0,'は',1],['\\#\\{x\\mid ',0,'\\}',1],board=>{
     const matches=scope.filter(i=>is(board,i,color));return {value:matches.length===n,marks:matches.length?matches:scope};
   });
 };
@@ -33,25 +41,27 @@ const and=(a,b)=>combine(a,b,'かつ','\\land',(x,y)=>x&&y);
 const or=(a,b)=>combine(a,b,'または','\\lor',(x,y)=>x||y);
 const implies=(a,b)=>combine(a,b,'ならば','\\to',(x,y)=>!x||y);
 function combine(a,b,join,operator,truth){
-  return clue(`${a.words} ${join} ${b.words}`,`(${a.tex})${operator}(${b.tex})`,a.words,a.tex,(board,part)=>{
-    const left=a.check(board),right=b.check(board),value=truth(left.value,right.value);
-    return {value,marks:part?left.marks:[...left.marks,...right.marks]};
-  });
+  return clue([[a.words,a.tex],[join,operator],[b.words,b.tex]],
+    [0,' ',1,' ',2],['(',0,')',1,'(',2,')'],(board,part)=>{
+      const left=a.check(board),right=b.check(board),value=truth(left.value,right.value);
+      const marks=part===0?left.marks:part===2?right.marks:[...left.marks,...right.marks];
+      return {value,marks};
+    });
 }
 const column=(i,j)=>i%3===j%3;
 const neighbor=(i,j)=>Math.floor(i/3)===Math.floor(j/3)&&j===i+1;
 const relation=(i,j,relation,predicate,word,color)=>clue(
-  `${cells[j]} は ${cells[i]} の${word}で${colors[color]}`,
-  `${predicate}(${cells[i]},${cells[j]})\\land ${pigment[color]}(${cells[j]})`,
-  `${cells[i]} との位置関係`,`${predicate}(${cells[i]},${cells[j]})`,
-  board=>({value:relation(i,j)&&is(board,j,color),marks:[i,j]}));
+  [[`${places[j]}は${places[i]}${word==='同じ列'?'と':'の'}${word}`,`${predicate}(${cells[i]},${cells[j]})`],
+   [colors[color],`${pigment[color]}(${cells[j]})`]],
+  [0,'で',1],[0,'\\land ',1],
+  (board,part)=>({value:relation(i,j)&&is(board,j,color),marks:part===1?[j]:[i,j]}));
 const linked=(left,right,relation,predicate,together,word)=>{
-  const guard=`R(x)\\to\\exists y\\,( ${predicate}(x,y)\\land ${pigment[right]}(y))`.replace('R(x)',`${pigment[left]}(x)`);
   const tail=`\\forall x\\,(${pigment[left]}(x)\\to ${predicate}(x,y))`;
-  return clue(together?`すべての${colors[left]}に対して${word}にいる同じ${colors[right]}がある`:
-    `${colors[left]}い図形それぞれの${word}に${colors[right]}がある`,
-  together?`\\exists y\\,(${pigment[right]}(y)\\land ${tail})`:`\\forall x\\,(${guard})`,
-  together?'各図形と同じ相手を照合':'それぞれの相手を探す',together?tail:guard,board=>{
+  const each=[[`どの${colors[left]}も`,`\\forall x\\, (${pigment[left]}(x)\\to`],
+    [`${word}に`,`${predicate}(x,y)`],[`${colors[right]}がある`,`${pigment[right]}(y)`]];
+  const shared=[[`どの${colors[left]}とも${word}の`,tail],
+    [`${colors[right]}が一つはある`,`\\exists y\\,(${pigment[right]}(y)`]];
+  return clue(together?shared:each,together?[0,1]:[0,1,2],together?[1,'\\land ',0,')']:[0,'\\exists y\\,(',1,'\\land ',2,'))'],board=>{
     const sources=ids.filter(i=>is(board,i,left)), targets=ids.filter(i=>is(board,i,right));
     if(together){
       const witness=targets.find(j=>sources.every(i=>relation(i,j)));
@@ -62,7 +72,7 @@ const linked=(left,right,relation,predicate,together,word)=>{
   });
 };
 
-export const chapters=['属性','結合子','量化','個数','位置関係','入れ子の量化','矛盾と冗長'];
+export const chapters=['場所と色','文をつなぐ','すべてと、ある','いくつある？','となりと列','相手を探す','条件を見直す'];
 export const levels=[
   [atom(0,0),atom(4,1)],[atom(1,2),atom(3,1),atom(5,0)],[atom(0,2),atom(2,1),atom(4,0)],
   [and(atom(0,0),atom(4,1)),or(atom(2,2),atom(5,2))],
