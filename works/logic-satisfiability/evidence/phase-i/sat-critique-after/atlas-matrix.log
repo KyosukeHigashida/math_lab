@@ -1,0 +1,40 @@
+matrix PASS 矛盾と冗長 1 8 independent combinations and static coordinates
+matrix PASS 矛盾と冗長 2 8 independent combinations and static coordinates
+matrix PASS 矛盾と冗長 3 8 independent combinations and static coordinates
+matrix PASS 見本だけを残す 16 independent combinations and static coordinates
+320 formula measurements 入れ子の量化 1 [[196,214,196,-4,14],[196,196,132,-35,18]]
+320 formula measurements 入れ子の量化 2 [[196,212,196,-4,14],[196,196,132,-35,18]]
+320 formula measurements 入れ子の量化 3 [[196,214,196,-4,14],[196,196,136,-33,18],[196,196,134,-34,18],[196,196,132,-35,18]]
+320 formula measurements 円と四角を結ぶ [[196,210,196,-4,14],[196,207,196,-4,14],[196,196,69,-67,18]]
+technical background 数学的な背景
+有限な充足問題
+
+六つの場所は固定され、各場所は赤・青・黄のいずれか一色を取る。三つの円の配色が地図の列を、三つの四角の配色が行を定める。27列と27行の全729通りを判定する。
+
+{
+𝑤
+∈
+{
+𝑅
+,
+𝐵
+,
+𝑌
+}
+6
+∣
+⋀
+𝑖
+𝑃
+𝑖
+(
+𝑤
+)
+}
+
+空集合ならこの盤上で充足不能。条件を一つ外しても解集合が等しいとき、その条件はこの盤上で冗長。
+
+配置と接続の数え方
+
+四つの異なる図形を四つの位置に置く方法は24通り。上の円と下の四角が三つずつある盤では、九本の線を独立に引けるので、接続は512通り。盤面の問題を替えると、条件を満たす世界を数える対象も変わる。
+background style [ 'archive', null, undefined, 'rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)' ]
