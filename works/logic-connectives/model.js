@@ -1,6 +1,6 @@
 export const operators = {
   and:{word:'かつ',tex:'\\land'}, or:{word:'または',tex:'\\lor'},
-  implies:{word:'ならば',tex:'\\to'}, iff:{word:'と同値',tex:'\\leftrightarrow'},
+  implies:{word:'ならば',tex:'\\to'}, iff:{word:'両方同じ',tex:'\\leftrightarrow'},
 };
 export const field = [
   {id:0,red:true,circle:true}, {id:1,red:false,circle:false}, {id:2,red:true,circle:false},
