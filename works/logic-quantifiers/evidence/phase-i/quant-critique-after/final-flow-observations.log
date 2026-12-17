@@ -1,0 +1,4 @@
+no witness underway [ '順に照合中', '4 / 24', '真', '真', '偽', '偽' ]
+no witness complete [ 'どの対象も条件を満たさない', '24 / 24', '真', '真', '偽', '偽' ]
+display after keys math [ 'どの対象も条件を満たさない', '24 / 24', '真', '真', '偽', '偽' ] <select data-view="">
+        <option value="words">ことば</option><option value="both">対照</option>

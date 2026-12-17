@@ -1,0 +1,26 @@
+neg phrase {
+  text: 'すべてが赤いわけではない\n¬\n∀\n𝑥\n𝑅\n(\n𝑥\n)\n真',
+  btn: [
+    [ 'すべてが', 'true', [Object] ],
+    [ '赤い', 'false', [Object] ],
+    [ 'わけではない', 'true', [Object] ],
+    [ '文 4 の量化と範囲', 'true', [Object] ],
+    [ '文 4 の性質', 'false', [Object] ]
+  ],
+  math: []
+} [ '証人　15枚目', '', '偽', '真', '真', '真' ]
+all phrase {
+  text: 'すべてが赤いわけではない\n¬\n∀\n𝑥\n𝑅\n(\n𝑥\n)\n真',
+  btn: [
+    [ 'すべてが', 'true', [Object] ],
+    [ '赤い', 'false', [Object] ],
+    [ 'わけではない', 'true', [Object] ],
+    [ '文 4 の量化と範囲', 'true', [Object] ],
+    [ '文 4 の性質', 'false', [Object] ]
+  ],
+  math: []
+} [ '証人　15枚目', '', '偽', '真', '真', '真' ]
+handle after empty { x: 328.427490234375, y: 337.068115234375, width: 44, height: 44 } { x: 353.947509765625, y: 362.588134765625, width: 44, height: 44 }
+touch drag [ '反例　15枚目', '', '偽', '偽', '真', '真' ] <button type="button" data-cell="14" data-red="false" data-mark="counter" data-assigned="false" aria-label="15枚目、青">
+            <span class="qn-piece" aria-hidden="true"></span>
+          </button>
