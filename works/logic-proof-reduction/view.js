@@ -8,11 +8,11 @@ import { nextRedex, pathRange, reductionSpace } from './media/reduction-space.js
 const durations = [540, 550, 1050, 430, 540];
 function miniature(example) {
   const {proof}=derivation(identify(example.term),example.context);
-  return `<span class="pr-mini"><span class="pr-mini-premises">${proof.premises.map(p=>formulaShell(proposition(p.type))).join('')}</span>
-    ${formulaShell(proposition(proof.type))}</span>`;
+  return `<span class="pr-mini"><span class="pr-mini-premises">${proof.premises.map(p=>formulaShell(proposition(p.type),p)).join('')}</span>
+    ${formulaShell(proposition(proof.type),proof)}</span>`;
 }
 const controls = [
-  ['back','前の段階','‹'], ['play','停止・再開','⏯'], ['step','次の段階','›'],
+  ['back','前の段階','‹'], ['play','停止・再開','<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M1 2 9 8 1 14ZM10 2h1.7v12H10zM14 2h1.7v12H14z"/></svg>'], ['step','次の段階','›'],
   ['undo','元に戻す','↶'], ['redo','やり直す','↷'], ['cancel','変形を取り消す','×'], ['reset','初期の証明に戻す','↺']
 ];
 
@@ -51,12 +51,19 @@ export async function mount(root, {math=window.SiteMath}={}) {
   let phaseFrame = () => {};
   const example = () => examples[exampleIndex];
 
+  root.dataset.reading = 'shapes';
   root.innerHTML = `
     <div class="pr-examples" aria-label="証明の標本" tabindex="0">
       ${examples.map((item,i)=>`<button type="button" data-example-choice="${i}" aria-pressed="false">
         ${miniature(item)}<small>${item.title}</small></button>`).join('')}
     </div>
-    <div class="pr-context" aria-label="使用を許された仮定"></div>
+    <div class="pr-head">
+      <div class="pr-context" aria-label="使える仮定"></div>
+      <div data-control-strip aria-label="証明の見方" role="group">
+        <button type="button" data-reading-choice="shapes" data-control="quiet" aria-pressed="true">図形</button>
+        <button type="button" data-reading-choice="formulas" data-control="quiet" aria-pressed="false">式</button>
+      </div>
+    </div>
     <div class="pr-stage" tabindex="0" aria-label="自然演繹の証明">
       <div class="pr-plane"></div>
     </div>
@@ -65,9 +72,9 @@ export async function mount(root, {math=window.SiteMath}={}) {
       <button type="button" data-action="zoom" data-control="quiet" aria-pressed="false">拡大</button>
       <span class="pr-progress" aria-label="変形の段階">${durations.map((_,i)=>`<i data-segment="${i}"></i>`).join('')}</span>
     </div>
-    <p class="pr-status" role="status">変形できる推論は二重線で示します。</p>
+    <p class="pr-status" role="status">二重線を押すと、証明が一手ほどけます。</p>
     <div class="pr-space">
-      <div class="pr-space-head"><h3>簡約の経路</h3>
+      <div class="pr-space-head"><h3>ほどく道すじ</h3>
         <div data-control-strip>
           <select aria-label="簡約順序"><option value="inner">内側から</option><option value="outer">外側から</option></select>
           <button type="button" data-action="auto" aria-pressed="false" data-control="outline">自動で進む</button>
@@ -105,17 +112,28 @@ export async function mount(root, {math=window.SiteMath}={}) {
   function sizeCanvas() {
     const all = [...commonLayouts, makeLayout(model)];
     if (pending) all.push(pending.afterLayout);
-    const extent = Math.max(...all.map(layout => Math.max(layout.root.x-layout.area.left,layout.area.right-layout.root.x)));
+    // Use the same margins for the whole reduction path, including branches
+    // which appear after copying. Keep an explicit zoom for close reading.
+    const left = Math.max(...all.map(layout => layout.root.x - layout.area.left));
+    const right = Math.max(...all.map(layout => layout.area.right - layout.root.x));
     const depth = Math.max(...all.map(layout => -layout.area.top));
-    const width = Math.ceil(Math.max(stage.clientWidth-2,extent*2+42));
-    const height = Math.ceil(Math.max(stage.clientHeight-1,depth+76));
-    canvas = { width,height,cx:width/2-makeLayout(model).root.x,cy:height-41 };
+    const foot = Math.max(...all.map(layout => layout.area.bottom));
+    const minWidth = left + right + 28;
+    const minHeight = depth + foot + 46;
+    const scale = zoom ? 1.2 : Math.max(.5, Math.min(1,
+      (stage.clientWidth-3)/minWidth, (stage.clientHeight-3)/minHeight));
+    const width = Math.floor(Math.max((stage.clientWidth-2)/scale, minWidth));
+    const height = Math.floor(Math.max((stage.clientHeight-2)/scale, minHeight));
+    const axis = (width+left-right)/2;
+    canvas = { width,height,axis,scale,cx:axis-makeLayout(model).root.x,cy:(height+depth-foot)/2 };
+    plane.style.zoom = scale;
+    plane.style.setProperty('--hit', Math.min(64,44/scale)+'px');
     plane.style.width = width+'px';
     plane.style.height = height+'px';
   }
 
   function aligned(layout) {
-    return {...canvas,cx:canvas.width/2-layout.root.x};
+    return {...canvas,cx:canvas.axis-layout.root.x};
   }
 
   function describeGraph() {
@@ -152,7 +170,7 @@ export async function mount(root, {math=window.SiteMath}={}) {
     const geometry=aligned(layout);
     const marks = new Map(normal() ? [[layout.root.id,'normal']] : []);
     plane.innerHTML=scene(layout,geometry,cache,{marks})+actions(model,layout,geometry)+
-      (normal()? `<span class="pr-result" style="left:${geometry.width/2+layout.root.width/2+11}px;top:${geometry.cy}px" aria-hidden="true">✓</span>`:'');
+      (normal()? `<span class="pr-result" style="left:${geometry.axis+layout.root.width/2+11}px;top:${geometry.cy}px" aria-hidden="true">✓</span>`:'');
     phaseFrame=()=>{};
     updateControls();
   }
@@ -208,7 +226,7 @@ export async function mount(root, {math=window.SiteMath}={}) {
     // lines travel together. The fixed conclusion is identified at its anchor.
     const moving = remaining && projection;
     plane.innerHTML=scene(layout,geometry,cache,{marks,guides,omit:moving?replacementIds:undefined})+
-      (projection && remaining && plan.path === '' ? `<span class="pr-anchor" style="left:${geometry.width/2}px;top:${geometry.cy}px;width:${layout.root.width+18}px">${cache.get(formulaTex(plan.beforeLayout.root.node)).html}</span>`:'')+
+      (projection && remaining && plan.path === '' ? `<span class="pr-anchor" style="left:${geometry.axis}px;top:${geometry.cy}px;width:${layout.root.width+18}px">${cache.get(formulaTex(plan.beforeLayout.root.node)).html}</span>`:'')+
       '<div class="pr-motion"></div>';
     const layer=plane.querySelector('.pr-motion');
     const travels=[];
@@ -345,7 +363,7 @@ export async function mount(root, {math=window.SiteMath}={}) {
     stopAuto();
     stopClock();
     pending=null;
-    status(normal()?'正規形に到達しました。':'変形できる推論は二重線で示します。');
+    status(normal()?'正規形に到達しました。':'二重線を押すと、証明が一手ほどけます。');
     repaint();
   }
 
@@ -354,7 +372,7 @@ export async function mount(root, {math=window.SiteMath}={}) {
     stopAuto();
     cursor=index;
     ({term:current,derived:model}=history[cursor]);
-    status(normal()?'正規形に到達しました。':'変形できる推論は二重線で示します。');
+    status(normal()?'正規形に到達しました。':'二重線を押すと、証明が一手ほどけます。');
     repaint({graphToo:true});
   }
 
@@ -381,15 +399,15 @@ export async function mount(root, {math=window.SiteMath}={}) {
     visited=new Set([0]);
     traversed=new Set();
     context.innerHTML=`<span class="pr-context-symbol">${formulaShell('\\Gamma')}</span>`+
-      model.given.map(binding=>`<span class="pr-given" data-context="${binding.id}">${formulaShell(proposition(binding.type)+'{}^{\\scriptstyle '+binding.mark+'}')}</span>`).join('');
+      model.given.map(binding=>`<span class="pr-given" data-context="${binding.id}">${formulaShell(proposition(binding.type)+'{}^{\\scriptstyle '+binding.mark+'}',binding)}</span>`).join('');
     await math.render(context);
     if (token!==generation || controller.signal.aborted) return;
     preparing=false;
     root.querySelectorAll('[data-example-choice]').forEach(button=>
       button.setAttribute('aria-pressed',String(Number(button.dataset.exampleChoice)===index)));
-    status('変形できる推論は二重線で示します。');
+    status('二重線を押すと、証明が一手ほどけます。');
     repaint({graphToo:true});
-    stage.scrollTo((plane.offsetWidth-stage.clientWidth)/2,0);
+    stage.scrollTo((plane.getBoundingClientRect().width-stage.clientWidth)/2,0);
   }
 
   function chooseVertex(id) {
@@ -453,7 +471,7 @@ export async function mount(root, {math=window.SiteMath}={}) {
       }
       drag.active=true;
     }
-    const scale=zoom?1.2:1;
+    const scale=canvas.scale;
     const tx=(dx+stage.scrollLeft-drag.scrollX)/scale,ty=(dy+stage.scrollTop-drag.scrollY)/scale;
     drag.group.style.transform=`translate(${tx}px,${ty}px)`;
     if (drag.destination) {
@@ -471,6 +489,13 @@ export async function mount(root, {math=window.SiteMath}={}) {
     const button=event.target.closest('button');
     if (!button) return;
     const data=button.dataset;
+    if (data.readingChoice) {
+      root.dataset.reading = data.readingChoice;
+      root.querySelectorAll('[data-reading-choice]').forEach(item =>
+        item.setAttribute('aria-pressed', String(item === button)));
+      snapshot();
+      return;
+    }
     if (data.exampleChoice!==undefined) return void load(Number(data.exampleChoice));
     if (data.vertex!==undefined) return chooseVertex(Number(data.vertex));
     if (data.path!==undefined || data.carry!==undefined) return void begin(data.path??data.carry);
@@ -510,6 +535,7 @@ export async function mount(root, {math=window.SiteMath}={}) {
         zoom=!zoom;
         stage.dataset.zoom=zoom;
         repaint();
+        stage.scrollLeft = (plane.getBoundingClientRect().width-stage.clientWidth)/2;
         break;
     }
   },signals);
@@ -523,7 +549,10 @@ export async function mount(root, {math=window.SiteMath}={}) {
   },signals);
 
   const observer = new ResizeObserver(()=>{
-    if (model && !preparing && !drag) repaint();
+    if (model && !preparing && !drag) {
+      repaint();
+      stage.scrollLeft = (plane.getBoundingClientRect().width-stage.clientWidth)/2;
+    }
   });
   await math.render(root);
   await load(0);

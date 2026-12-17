@@ -7,8 +7,8 @@ export function layoutProof(proof, measure) {
   const boxes = new Map();
   const bounds = new Map();
   const lines = new Map();
-  const gap = 25;
-  const row = 65;
+  const gap = 23;
+  const row = 82;
 
   function pack(node) {
     const branches = node.premises.map(pack);
@@ -18,8 +18,8 @@ export function layoutProof(proof, measure) {
     const branchWidth = branches.reduce((total, child) => total + child.width, 0) +
       Math.max(0, branches.length-1)*gap;
     const declaration = node.discharge && measure(binderTex(node.discharge));
-    const width = Math.max(formula.width + 18, branchWidth, declaration ? declaration.width+22 : 0);
-    const reserved = label ? label.width+21 : 0;
+    const width = Math.max(formula.width + 13, branchWidth, declaration ? declaration.width+22 : 0);
+    const reserved = label ? label.width+18 : 0;
     return { node, branches, formula, symbol, label, declaration, branchWidth,
       span: width, width: width + reserved };
   }
@@ -39,7 +39,7 @@ export function layoutProof(proof, measure) {
     if (children.length) {
       const minimum = Math.min(center-formula.width/2, ...children.map(child => child.item.x-child.item.width/2));
       const maximum = Math.max(center+formula.width/2, ...children.map(child => child.item.x+child.item.width/2));
-      const barY = y - formula.height/2 - 10;
+      const barY = y - formula.height/2 - 15;
       lines.set(node.id,{ left:minimum-7, right:maximum+7, y:barY,
         symbol:part.symbol, labelX:maximum+14+label.width/2, labelWidth:label.width, labelHeight:label.height });
       top = Math.min(...children.map(child => child.area.top));
@@ -75,10 +75,10 @@ export function layoutProof(proof, measure) {
 }
 
 export function expressionSet(items) {
-  const result = new Set(Object.values(ruleLabels));
+  const result = new Map(Object.values(ruleLabels).map(tex => [tex, null]));
   function visit(node) {
-    result.add(formulaTex(node));
-    if (node.discharge) result.add(binderTex(node.discharge));
+    result.set(formulaTex(node), { type:node.type, mark:node.reference?.mark });
+    if (node.discharge) result.set(binderTex(node.discharge), node.discharge);
     node.premises.forEach(visit);
   }
   for (const item of items) visit(item.proof);

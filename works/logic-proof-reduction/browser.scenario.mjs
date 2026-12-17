@@ -40,6 +40,16 @@ export default async function ({page,work,assert,perform}) {
   const geometry=await stage.boundingBox();
   assert.deepEqual(await internalLayout(stage),{collisions:false,lineCross:false,clipped:false});
   assert.equal(await stage.locator('[data-inference]').count(),4);
+  const positions = () => stage.locator('[data-node]').evaluateAll(nodes => nodes.map(node => {
+    const {x,y,width,height} = node.getBoundingClientRect();
+    return [x + scrollX, y + scrollY, width, height];
+  }));
+  const shapes = await positions();
+  assert.equal(await stage.locator('[data-shape=B]').count(), 2);
+  await perform(()=>work.locator('[data-reading-choice=formulas]').click());
+  assert.equal(await stage.locator('.pr-pieces').first().evaluate(node => getComputedStyle(node).opacity), '0');
+  assert.deepEqual(await positions(), shapes);
+  await perform(()=>work.locator('[data-reading-choice=shapes]').click());
   assert(! (await math()).some(tex=>/\\lambda|\\pi|\\cdot(?: |$)/.test(tex)));
   await gesture(page,redex(''));
   await settle('0');

@@ -1,5 +1,6 @@
 [data-example="logic-proof-reduction"] {
-  --pr-ink: #29383b;
+  --pr-ink: #243c38;
+  --piece: 25px;
   --pr-muted: #556564;
   --pr-line: #87928e;
   --pr-active: #26675f;
@@ -35,8 +36,8 @@
   flex: 0 0 auto;
   min-width: 74px;
   min-height: 56px;
-  border: 1px solid #89959786;
-  border-radius: 2px;
+  border:0;
+  border-bottom:1px solid transparent;
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -44,7 +45,6 @@
 }
 [data-example="logic-proof-reduction"] .pr-examples button[aria-pressed=true] {
   border-color: var(--pr-active);
-  background: var(--pr-paper);
 }
 [data-example="logic-proof-reduction"] .pr-examples .pr-math { font-size: 14px; }
 [data-example="logic-proof-reduction"] .pr-examples small { font-size: .74rem; white-space: nowrap; }
@@ -59,13 +59,12 @@
 [data-example="logic-proof-reduction"] .pr-context-symbol { color: var(--pr-muted); margin-inline-end: .2rem; }
 [data-example="logic-proof-reduction"] .pr-given { border-bottom: 1px solid var(--pr-line); padding: .23rem .32rem; }
 [data-example="logic-proof-reduction"] .pr-stage {
-  height: clamp(310px, 44vh, 445px);
+  height: clamp(366px, 51vh, 520px);
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   border-block: 1px solid #8995975c;
 }
-[data-example="logic-proof-reduction"] .pr-stage[data-zoom=true] .pr-plane { zoom: 1.2; }
 [data-example="logic-proof-reduction"] .pr-plane { position: relative; margin-inline: auto; }
 [data-example="logic-proof-reduction"] :is(.pr-ink,.pr-motion,.pr-moving) { position: absolute; inset: 0; pointer-events: none; }
 [data-example="logic-proof-reduction"] .pr-inference { stroke: var(--pr-ink); stroke-width: 1; }
@@ -97,7 +96,7 @@
 [data-example="logic-proof-reduction"] .pr-moving .pr-proposition { color: #153f39; }
 [data-example="logic-proof-reduction"] .pr-anchor {
   position: absolute;
-  height: 33px;
+  min-height: 33px;
   transform: translate(-50%,-50%);
   border: 1px dashed #28665f82;
   pointer-events: none;
@@ -109,18 +108,17 @@
   border: 0;
   background: transparent;
   color: var(--pr-active);
-  min-height: 44px;
+  min-height:var(--hit,44px);
   cursor: grab;
   touch-action: none;
 }
 [data-example="logic-proof-reduction"] .pr-redex::before {
   content: '';
   position: absolute;
-  top: 13px;
+  top:calc(50% - 8px);
   inset-inline: 0;
   border-bottom: 1px solid currentColor;
 }
-[data-example="logic-proof-reduction"] .pr-redex span { position: absolute; inset-inline-end: .13rem; top: .73rem; font-size: .85rem; line-height: 1; }
 [data-example="logic-proof-reduction"] .pr-carry {
   transform: translate(-50%,-50%);
   z-index: 2;
@@ -130,7 +128,6 @@
 [data-example="logic-proof-reduction"] .pr-drop { position: absolute; outline: 1px dashed var(--pr-line); pointer-events: none; }
 [data-example="logic-proof-reduction"] .pr-drop[data-accept=true] { outline: 2px solid var(--pr-active); }
 [data-example="logic-proof-reduction"] .pr-result { position: absolute; transform: translateY(-50%); color: var(--pr-active); font-size: 1.15rem; }
-[data-example="logic-proof-reduction"] .pr-pair-mark { position: absolute; width: 12px; height: 2px; translate: -50%; background: var(--pr-active); pointer-events: none; }
 [data-example="logic-proof-reduction"] .pr-controls,
 [data-example="logic-proof-reduction"] .pr-space-head,
 [data-example="logic-proof-reduction"] .pr-space-head [data-control-strip] {
@@ -139,12 +136,12 @@
   align-items: center;
   gap: .2rem .35rem;
 }
-[data-example="logic-proof-reduction"] .pr-controls { min-height: 50px; }
+[data-example="logic-proof-reduction"] .pr-controls { min-height:50px; justify-content:center; }
 [data-example="logic-proof-reduction"] .pr-controls button { min-width: 44px; font-size: .89rem; }
 [data-example="logic-proof-reduction"] .pr-progress { display: inline-flex; gap: 3px; align-items: center; padding-inline: .2rem; }
 [data-example="logic-proof-reduction"] .pr-progress i { width: 9px; height: 3px; background: #89959757; }
 [data-example="logic-proof-reduction"] .pr-progress i[data-active=true] { background: var(--pr-active); }
-[data-example="logic-proof-reduction"] .pr-status { min-height: 2.6rem; margin: .2rem 0 0; }
+[data-example="logic-proof-reduction"] .pr-status { min-height:3rem; margin:.2rem 0 0; font-size:.93rem; text-align:center; }
 [data-example="logic-proof-reduction"] .pr-space-head { justify-content: space-between; }
 [data-example="logic-proof-reduction"] h3 { margin-block: .36rem; font-size: .98rem; }
 [data-example="logic-proof-reduction"] select { min-height: 44px; padding-inline: .4rem; background: transparent; color: inherit; font: inherit; }
@@ -156,7 +153,7 @@
   scrollbar-width: thin;
   border-block: 1px solid #8995975c;
 }
-[data-example="logic-proof-reduction"] .pr-graph-plane { position: relative; margin-block: .2rem; }
+[data-example="logic-proof-reduction"] .pr-graph-plane { position: relative; margin:.55rem auto; }
 [data-example="logic-proof-reduction"] .pr-graph svg { position: absolute; inset: 0; color: var(--pr-line); }
 [data-example="logic-proof-reduction"] .pr-graph [data-edge] { fill: none; stroke: currentColor; stroke-width: 1; }
 [data-example="logic-proof-reduction"] .pr-graph [data-traversed=true] { stroke: var(--pr-active); stroke-width: 2; }
@@ -186,4 +183,52 @@
   gap: .32rem;
   border-bottom: 1px solid var(--pr-line);
   padding: 0 .28rem .17rem;
+}
+
+.pr-head { display:grid; align-items:center; grid-template-columns:minmax(0,1fr) auto; gap:.4rem }
+.pr-head [data-control-strip] { display:flex; align-items:center }
+.pr-head .pr-context { --piece:17px }
+.pr-examples { --piece:12px }
+.pr-reading { display:inline-grid; place-items:center; vertical-align:middle }
+.pr-reading > span { grid-area:1/1 }
+[data-example="logic-proof-reduction"][data-reading=shapes] .pr-reading > .pr-math,
+[data-example="logic-proof-reduction"][data-reading=formulas] .pr-pieces { opacity:0; pointer-events:none }
+.pr-pieces, .pr-group { display:inline-flex; align-items:center; position:relative }
+.pr-pieces { font-size:var(--piece); gap:.1em; color:var(--pr-ink) }
+.pr-pieces sup { align-self:flex-start; line-height:1; font:italic max(11px,.52em) Georgia,serif }
+.pr-group { gap:.26em; padding:.21em .36em }
+.pr-group::before, .pr-group::after {
+  content:"";
+  position:absolute;
+  inset:0 auto 0 0;
+  border:clamp(1px,.065em,1.7px) solid currentColor;
+  border-inline-end:0;
+  width:.18em;
+}
+.pr-group::after { inset:0 0 0 auto; transform:rotate(180deg) }
+.pr-group[data-kind=arrow] { gap:.22em; padding:.19em .38em }
+.pr-group[data-kind=arrow]::before, .pr-group[data-kind=arrow]::after { border-radius:100% 0 0 100%; border-block:0; width:.27em }
+.pr-group .pr-group { font-size:.86em; margin-inline:.1em }
+.pr-arrow { position:relative; width:.86em; height:1.3px; background:currentColor }
+.pr-arrow::after { position:absolute; content:""; inset:50% 0 auto auto; width:.26em; height:.26em; border:solid currentColor; border-width:1.3px 1.3px 0 0; transform:translateY(-50%) rotate(45deg) }
+.pr-atom { display:block; width:1em; height:1em; flex:none }
+.pr-atom[data-shape=A] { background:#ed3816; border-radius:50% }
+.pr-atom[data-shape=B] { background:#1638dc; clip-path:polygon(50% 0,100% 94%,0 94%) }
+.pr-atom[data-shape=C] { background:#087d69; transform:scale(.9) }
+.pr-atom[data-shape=D] { background:#92279c; clip-path:polygon(50% 0,64% 36%,100% 50%,64% 64%,50% 100%,36% 64%,0 50%,36% 36%) }
+.pr-plane .pr-declaration { --piece:18px }
+.pr-plane .pr-carry { height:48px; min-width:var(--hit) }
+.pr-plane .pr-redex { transform:translateY(-50%) }
+.pr-controls [data-action=play] svg { display:block; margin:auto }
+.pr-graph-note { text-align:center }
+@media(max-width:480px) {
+  [data-example="logic-proof-reduction"] .pr-controls { gap:.2rem 0 }
+  [data-example="logic-proof-reduction"] .pr-controls button { padding-inline:.15rem; min-width:36px }
+  .pr-head .pr-context { justify-content:safe start }
+}
+
+[data-example="logic-proof-reduction"] .pr-space-head select {
+  appearance:none; block-size:44px; line-height:1.4; padding:0 1.4rem 0 .4rem;
+  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23293838' fill='none'/%3E%3C/svg%3E") no-repeat right .35rem center;
+  border-radius:0; border:0; border-block-end:1px solid var(--line); cursor:pointer;
 }
