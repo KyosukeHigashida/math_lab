@@ -127,7 +127,7 @@ function cardPreview(work, prefix) {
   const custom = existsSync(join(root, "assets", "gallery-previews", work.id + ".jpg"));
   const source = custom ? `${prefix}assets/gallery-previews/${work.id}.jpg`
     : work.preview ? `${prefix}works/${work.id}/preview.png` : "";
-  return `<div class="preview ${work.tone}" aria-hidden="true">${source ? `<img src="${source}" alt="" width="640" height="400" loading="lazy" decoding="async">` : ""}</div>`;
+  return `<div class="preview ${work.tone}" aria-hidden="true">${source ? `<img src="${source}" alt="" width="640" height="400">` : ""}</div>`;
 }
 
 function exhibitionCard(group) {
