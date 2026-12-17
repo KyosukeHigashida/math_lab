@@ -24,15 +24,15 @@ const byId = id => o => o.id === id;
 const atom = tex => `\\mathord{${tex}}`;
 const variable = (key, label, test) => ({ key, label, test, term:'x' });
 const named = (key, label, test, term) => ({ key, label, test, term });
-const reference = key => ({ key, label:`定数 ${key}`, term:key });
+const reference = key => ({ key, label:`図形 ${key}`, term:key });
 const r = variable('red', '赤い', red);
 const c = variable('circle', '円である', circle);
 const s = variable('square', '四角である', square);
 const b = variable('large', '大きい', large);
 const l = variable('left', '左半分にある', left);
 const d = variable('included', '範囲に含まれる', included);
-const forAll = `\\forall x\\,`;
-const exists = `\\exists x\\,`;
+const forAll = atom('\\forall x') + '\\,';
+const exists = atom('\\exists x') + '\\,';
 const redX = atom('R(x)');
 const circX = atom('C(x)');
 const inclX = atom('D(x)');
@@ -49,23 +49,23 @@ export const statements = [
     scope:byId('a'), filter:circle, how:'some',
   },
   {
-    words: [['red','赤い'], ['circle','円'], 'がある'], reading:'ある x について R(x) かつ C(x)', tex:`${exists}(${redX}\\land${circX})`,
-    parts:[r,c], atoms:['red','circle'], filter:o=>red(o) && circle(o), how:'some',
+    words: [['red','赤い'], ['circle','円'], ['quantity','がある']], reading:'ある x について R(x) かつ C(x)', tex:`${exists}(${redX}\\land${circX})`,
+    parts:[r,c], quantity:'一つでも見つかれば、文に合います。', atoms:['quantity','red','circle'], filter:o=>red(o) && circle(o), how:'some',
   },
   {
-    words: ['すべての', ['circle','円'], 'は', ['red','赤い']], reading:'すべての x について C(x) ならば R(x)', tex:`${forAll}(${circX}\\to${redX})`,
-    parts:[c,r], atoms:['circle','red'], scope:circle, filter:red, how:'all',
+    words: [['quantity','すべての'], ['circle','円'], 'は', ['red','赤い']], reading:'すべての x について C(x) ならば R(x)', tex:`${forAll}(${circX}\\to${redX})`,
+    parts:[c,r], quantity:'どの円も一つずつ確かめます。', atoms:['quantity','circle','red'], scope:circle, filter:red, how:'all',
   },
   {
     words: [['red','赤い'], ['square','四角'], 'は', ['not','ない']], reading:'ある x について R(x) かつ S(x)、の否定',
-    tex:`${atom('\\neg')}${exists}(${redX}\\land${atom('S(x)')})`,
+    tex:`${atom('\\neg')}\\exists x\\,(${redX}\\land${atom('S(x)')})`,
     parts:[{ key:'not', label:'赤い四角がある', sentence:true },r,s],
     atoms:['not','red','square'], filter:o=>red(o) && square(o), how:'none',
   },
   {
-    words: [['large','大きな'], '図形が', ['left','左半分'], 'にある'], reading:'ある x について B(x) かつ L(x)',
+    words: [['large','大きな'], '図形が', ['left','左半分'], ['quantity','にある']], reading:'ある x について B(x) かつ L(x)',
     tex:`${exists}(${atom('B(x)')}\\land${atom('L(x)')})`,
-    parts:[b,l], atoms:['large','left'], filter:o=>large(o) && left(o), how:'some', modes:['size','position'],
+    parts:[b,l], quantity:'一つでも見つかれば、文に合います。', atoms:['quantity','large','left'], filter:o=>large(o) && left(o), how:'some', modes:['size','position'],
   },
   {
     words: [['b','b'], 'は', ['left','左半分'], 'にある'], reading:'L に定数 b', tex:`${atom('L')}(${atom('b')})`,
@@ -73,14 +73,14 @@ export const statements = [
     scope:byId('b'), filter:left, how:'some', modes:['position'],
   },
   {
-    words: [['included','置いた図形'], 'はすべて', ['red','赤い']], reading:'すべての x について D(x) ならば R(x)',
+    words: [['included','置いた図形'], 'は', ['quantity','すべて'], ['red','赤い']], reading:'すべての x について D(x) ならば R(x)',
     tex:`${forAll}(${inclX}\\to${redX})`,
-    parts:[d,r], atoms:['included','red'], scope:included, filter:red, how:'all', modes:['free'],
+    parts:[d,r], quantity:'置いた図形を一つずつ確かめます。', atoms:['quantity','included','red'], scope:included, filter:red, how:'all', modes:['free'],
   },
   {
-    words: [['red','赤い'], ['included','図形'], 'が置いてある'], reading:'ある x について D(x) かつ R(x)',
+    words: [['red','赤い'], ['included','図形'], ['quantity','が置いてある']], reading:'ある x について D(x) かつ R(x)',
     tex:`${exists}(${inclX}\\land${redX})`,
-    parts:[d,r], atoms:['included','red'], scope:included, filter:red, how:'some', modes:['free'],
+    parts:[d,r], quantity:'一つでも見つかれば、文に合います。', atoms:['quantity','included','red'], scope:included, filter:red, how:'some', modes:['free'],
   },
 ];
 
