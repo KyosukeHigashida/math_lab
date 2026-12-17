@@ -117,3 +117,11 @@ mjx-container[display="true"] { margin: .5em 0 !important; text-align: left !imp
 @media (min-width: 760px) {
   .exhibition-page .work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* The exhibition count belongs to the series, not its representative work. */
+.series-count { display: block; font: 400 .8rem/1.7 system-ui, sans-serif; color: var(--accent); }
+.gallery :is(h1, h3) small[lang="en"] { display: block; font-size: .8em; letter-spacing: .025em; color: var(--muted); }
+.gallery h1 small[lang="en"] { margin-top: .35em; font-size: max(1.25rem, .5em); }
+summary:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.catalog-filters[open] { min-inline-size: 0; }
+.catalog-controls :is(input, select) { max-width: 100%; font-size: 1rem; }
