@@ -2,7 +2,7 @@
   --pw-red:#b74735; --pw-blue:#344f78; --pw-ochre:#c7a34c; --pw-ink:#292b2b;
   --pw-line:color-mix(in srgb,var(--pw-ink) 27%,transparent);
   --pw-quiet:color-mix(in srgb,var(--pw-ink) 7%,transparent);
-  --pw-truth:2.25rem;
+  --pw-truth:2.8rem;
   display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:clamp(.9rem,3.6vw,2.45rem);
   align-items:start;color:var(--pw-ink);margin-top:.85rem;
 }
@@ -55,12 +55,12 @@
 .pw-reference {display:none;transform:scale(1.13);transform-origin:50px 50px;stroke-width:1.55;stroke-linejoin:round}
 .pw [data-reference="solid"] .pw-reference,.pw [data-reference="dash"] .pw-reference {display:initial}
 .pw [data-reference="dash"] .pw-reference {stroke-dasharray:4 3}
-.pw-evidence {stroke-width:1.65;stroke-linejoin:miter;stroke-linecap:square}
-.pw [data-mark="against"] .pw-evidence {stroke-width:2.05}
-.pw [data-mark="checked"] .pw-evidence {stroke:var(--pw-line)}
-.pw-part-outline {display:none;transform:scale(.74);transform-origin:50px 50px;stroke:#fff;stroke-width:2.4}
-.pw [data-part-mark="true"] .pw-part-outline,.pw [data-part-mark="false"] .pw-part-outline {display:initial}
+.pw-evidence,.pw-part-outline {display:none;transform:scale(.86);transform-origin:50px 50px;stroke:#fffaf1;stroke-width:1.85}
+.pw [data-mark="for"] .pw-evidence,.pw [data-mark="against"] .pw-evidence {display:initial}
+.pw [data-mark="against"] .pw-evidence {stroke-dasharray:6 4}
+.pw [data-part-mark]:not([data-part-mark=""]) .pw-part-outline {display:initial;transform:scale(.65);stroke-width:2.5}
 .pw [data-part-mark="false"] .pw-part-outline {stroke-dasharray:5 4}
+.pw-stage [data-object]:hover .pw-fill {filter:brightness(1.08)}
 .pw-act {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;min-height:44px}
 .pw-act p {font-size:.78rem;margin:.12rem 0}
 .pw-add {display:flex;align-items:center;font-size:.78rem}
@@ -74,7 +74,7 @@
   display:grid;grid-template-columns:var(--pw-truth) minmax(0,1fr) var(--pw-truth);
   align-items:center;min-height:3.06rem;border-block-end:1px solid var(--pw-line)
 }
-[data-notation="both"] .pw-sentences li {min-height:4.12rem}
+[data-notation="both"] .pw-sentences li {min-height:4.38rem}
 .pw-typeset {grid-column:2;min-width:0;text-align:center;line-height:1.45;padding:.26rem 0}
 .pw-words {
   display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
@@ -85,19 +85,21 @@
 .pw-words [data-inline] svg {width:95%;height:95%;overflow:visible}
 .pw-words [data-inline] .pw-reference {stroke-width:3.5}
 .pw-words [data-inline] .pw-figure {transform:none}
-.pw-formula {display:flex;align-items:center;justify-content:center;min-height:1.45rem;font-size:clamp(.83rem,1.2vw,1rem)}
+.pw-formula {display:flex;align-items:center;justify-content:center;min-height:1.85rem;font-size:clamp(1rem,1.42vw,1.13rem)}
 .pw-formula mjx-container { max-width:100%; }
 .pw-formula svg {max-width:100%;height:auto}
 [data-notation="both"] .pw [data-fragment] {cursor:pointer}
-.pw button[data-fragment][aria-pressed="true"] {text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.26em}
-.pw [data-inline][aria-pressed="true"] {outline:1px solid var(--pw-line)}
-.pw-formula g[data-fragment][aria-pressed="true"] {fill:var(--pw-blue);stroke:var(--pw-blue)}
 .pw [data-whole] {grid-column:3;min-height:44px;display:grid;place-items:center}
-.pw [data-whole] output {font:normal .78rem system-ui;border:1px solid var(--pw-line);display:grid;place-items:center;width:1.55rem;height:1.55rem}
-.pw [data-whole][data-value="false"] output {border-style:dashed;border-color:currentColor}
-.pw li[data-selected="true"] [data-whole] output {box-shadow:inset 0 -2px var(--pw-ink)}
+.pw [data-whole] output {line-height:1.8}
+.pw li[data-selected="true"] [data-whole] output {border-bottom:1px solid currentColor}
+.pw li {position:relative;cursor:pointer}
+.pw li[data-selected=true]::before {position:absolute;content:"";inset:25% auto 25% 0;border-left:2px solid var(--pw-ink)}
+.pw-words [data-pair] {padding:0 .13em;margin-inline:.05em}
+.pw-formula g[data-fragment] rect {fill:var(--wash);stroke:none}
+.pw-formula g[data-fragment]:is(:hover,:focus-visible,[aria-pressed=true]) rect {stroke:var(--pw-ink);stroke-width:45}
+.pw-formula svg {overflow:visible}
 .pw-part-result {
-  margin:.38rem 0 .26rem;min-height:2.65rem;font-size:.71rem;line-height:1.45;overflow-wrap:anywhere
+  margin:.38rem 0 .26rem;min-height:3.6rem;font-size:.8rem;line-height:1.45;overflow-wrap:anywhere
 }
 .pw details {font-size:.8rem;margin-top:.5rem}
 .pw details p {margin:.35rem 0}
@@ -106,3 +108,41 @@
   .pw-stage {min-height:0;max-height:355px}
   .pw-words {font-size:1rem}
 }
+
+.pw { --blue-wash:#406fa421; --rose-wash:#cf533a20; --gold-wash:#c095292a; --green-wash:#26877820 }
+.pw select { line-height:normal; height:44px; padding-block:0; border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent; font-family:system-ui,sans-serif }
+.pw output { font-size:.83rem; color:#254f4c; white-space:nowrap; letter-spacing:.04em }
+.pw output[data-value="false"] { color:#79523c }
+.pw [data-pair] { border-radius:3px; background:var(--wash); transition:background-color .18s }
+.pw [data-pair=red] { --wash:var(--rose-wash) }
+.pw [data-pair=blue] { --wash:var(--blue-wash) }
+.pw [data-pair=gold] { --wash:var(--gold-wash) }
+.pw [data-pair=green] { --wash:var(--green-wash) }
+.pw [data-pair]:is(:hover,:focus-visible,[aria-pressed=true]) { background:color-mix(in srgb,var(--wash),#27292516 45%); box-shadow:inset 0 -1.5px currentColor }
+.pw details { font-size:.82rem; margin-block-start:.5rem; }
+.pw details p { margin:.4rem 0 }
+@media(prefers-reduced-motion:reduce) { .pw [data-pair] { transition:none } }
+
+.pw [data-fragment][data-pair] {box-shadow:none}
+.pw button[data-fragment][data-pair][aria-pressed=true] {box-shadow:inset 0 -1.5px currentColor}
+.pw [data-whole][data-value=false] output {color:#79523c}
+@media(max-width:380px),(min-width:701px) and (max-width:850px) {
+  .pw-sentences li {grid-template-columns:.7rem 1fr var(--pw-truth)}
+  .pw-words {font-size:.93rem}
+}
+
+.pw select {
+  appearance:none; block-size:44px; line-height:1.4; padding:0 1.4rem 0 .4rem;
+  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23293838' fill='none'/%3E%3C/svg%3E") no-repeat right .35rem center;
+  border-radius:0; border:0; border-block-end:1px solid var(--line); cursor:pointer;
+}
+.pw-formula g[data-pair] rect {pointer-events:all}
+.pw-formula g[data-pair] {touch-action:manipulation}
+.pw li:has([data-pair=red]:is(:hover,:focus-visible)) [data-pair=red] {box-shadow:inset 0 -1px currentColor}
+.pw li:has([data-pair=red]:is(:hover,:focus-visible)) g[data-pair=red] rect {stroke:var(--pw-ink);stroke-width:45}
+.pw li:has([data-pair=blue]:is(:hover,:focus-visible)) [data-pair=blue] {box-shadow:inset 0 -1px currentColor}
+.pw li:has([data-pair=blue]:is(:hover,:focus-visible)) g[data-pair=blue] rect {stroke:var(--pw-ink);stroke-width:45}
+.pw li:has([data-pair=green]:is(:hover,:focus-visible)) [data-pair=green] {box-shadow:inset 0 -1px currentColor}
+.pw li:has([data-pair=green]:is(:hover,:focus-visible)) g[data-pair=green] rect {stroke:var(--pw-ink);stroke-width:45}
+.pw li:has([data-pair=gold]:is(:hover,:focus-visible)) [data-pair=gold] {box-shadow:inset 0 -1px currentColor}
+.pw li:has([data-pair=gold]:is(:hover,:focus-visible)) g[data-pair=gold] rect {stroke:var(--pw-ink);stroke-width:45}

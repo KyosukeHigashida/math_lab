@@ -8,13 +8,12 @@ const outlines = [
   'M15 15H85V85H15Z',
   'M50 10L89 84H11Z',
 ];
-const evidence = {
-  for:'M8 38V23H23M77 23H92V38M8 62V77H23M77 77H92V62',
-  against:'M5 17l10 10m0-10L5 27m80-10l10 10m0-10l-10 10M5 73l10 10m0-10L5 83m80-10l10 10m0-10l-10 10',
-  checked:'M8 47v6m84-6v6',
+const washes = {
+  red:'red', circle:'blue', square:'blue', not:'green', large:'gold', left:'blue',
+  included:'blue', a:'gold', b:'gold', quantity:'green',
 };
 const modes = [['color','色'],['shape','形'],['size','大きさ'],['position','配置'],['free','追加・削除']];
-const notationChoices = [['words','ことば'],['both','対照'],['math','論理式']];
+const notationChoices = [['words','ことば'],['both','式と見比べる']];
 const coordinate = (x, y) => ({
   left:`${(x + .5) * 100 / columns}%`, top:`${(y + .5) * 100 / rows}%`,
 });
@@ -22,7 +21,7 @@ const readObject = object => `${colors[object.color]}の${shapes[object.shape]}�
 const options = items => items.map(([id,label])=>`<option value="${id}">${label}</option>`).join('');
 
 function motif() {
-  return '<svg viewBox="0 0 100 100" aria-hidden="true"><g class="pw-figure"><path class="pw-fill"/><path class="pw-reference"/><path class="pw-part-outline"/></g><path class="pw-evidence"/></svg>';
+  return '<svg viewBox="0 0 100 100" aria-hidden="true"><g class="pw-figure"><path class="pw-fill"/><path class="pw-reference"/><path class="pw-part-outline"/><path class="pw-evidence"/></g></svg>';
 }
 
 function setMotif(node, object, reference = '', mark = '', partial = '') {
@@ -32,24 +31,24 @@ function setMotif(node, object, reference = '', mark = '', partial = '') {
   node.dataset.reference = reference;
   node.dataset.mark = mark;
   node.dataset.partMark = partial;
-  for (const path of node.querySelectorAll('.pw-fill,.pw-reference,.pw-part-outline')) {
+  for (const path of node.querySelectorAll('.pw-fill,.pw-reference,.pw-part-outline,.pw-evidence')) {
     path.setAttribute('d', face);
   }
-  node.querySelector('.pw-evidence').setAttribute('d',evidence[mark] ?? '');
+
 }
 
 function statementRow(statement, index) {
   const words = statement.words.map(token => {
     if (typeof token === 'string') return `<span>${token}</span>`;
     const [key,label] = token;
-    return `<button type="button" data-fragment="${key}"${key.length===1 ? ` data-inline="${key}" aria-label="定数 ${key} が指す図形">${motif()}` : `>${label}`}</button>`;
+    return `<button type="button" data-fragment="${key}"${key.length===1 ? ` data-inline="${key}" aria-label="図形 ${key}">${motif()}` : `>${label}`}</button>`;
   }).join('');
   return `<li data-line="${index}" hidden>
     <div class="pw-typeset">
       <div class="pw-words" data-lang="words">${words}</div>
       <div class="pw-formula" data-lang="math" data-tex="${statement.tex}"></div>
     </div>
-    <button type="button" data-whole aria-label="この文全体の真偽を調べる"><output aria-live="off"></output></button>
+    <button type="button" data-whole aria-label="絵に合うか確かめる"><output aria-live="off"></output></button>
   </li>`;
 }
 
@@ -87,10 +86,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <ul>${statements.map(statementRow).join('')}</ul>
       <p class="pw-part-result" data-inspection aria-live="polite" hidden></p>
       <details><summary>輪郭と記号の見方</summary>
-        <p data-references>実線は <span data-tex="a"></span> が、破線は <span data-tex="b"></span> が指す図形と対応します。形や色を変えても指す先は同じです。</p>
-        <p data-free-context hidden><span data-tex="D(x)"></span> は図形が置いてあること。台集合には12の候補が常にあり、置いた図形の範囲だけが空になります。</p>
-        <p>かぎ形は成立例、交差する印は反例、小さい線は調べた候補、細い内側の輪郭は選んだ語句の対象を示します。</p>
-        <p><span data-tex="R,C,S,B,L"></span> は赤・円・四角・大きい・左半分。<span data-tex="\\exists,\\forall,\\neg"></span> は「ある」「すべて」「〜ない」。対照では語句や式の部分を選べます。図形にフォーカスすると変数の割当てが変わります。</p>
+        <p data-references>外側の実線は <span data-tex="a"></span> が、破線は <span data-tex="b"></span> が指す図形と対応します。形や色を変えても指す先は同じです。</p>
+        <p data-free-context hidden><span data-tex="D(x)"></span> は図形が置いてあること。12か所のうち、図形を置いた場所だけを調べます。</p>
+        <p>文に合う図形の内側には白い線が入ります。文と食い違う図形には白い破線が入ります。</p>
+        <p><span data-tex="R,C,S,B,L"></span> は赤・円・四角・大きい・左半分。<span data-tex="\\exists,\\forall,\\neg"></span> は「ある」「すべて」「〜ない」。「式と見比べる」では、同じ色のことばと記号が対になります。図形を選ぶと、その図形について語句を確かめられます。</p>
       </details>
     </div></section>`;
 
@@ -118,7 +117,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const ids = new Set(available.map(o=>o.id));
     if (!ids.has(assignment)) assignment = available[0]?.id;
     const { marks } = evaluate(model(),selected);
-    const detail = part && notation==='both' ? inspect(model(),selected,part,assignment) : null;
+    const detail = part==='quantity' ? {label:statements[selected].quantity, value:null}
+      : part && notation==='both' ? inspect(model(),selected,part,assignment) : null;
     for (const [id,node] of objects) node.hidden = !ids.has(id);
     for (const object of available) {
       const node = objects.get(object.id);
@@ -133,18 +133,29 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const { value } = evaluate(model(),i);
       const valueControl = row.querySelector('[data-whole]');
       const valueOutput = valueControl.querySelector('output');
-      const status = value ? '真' : '偽';
+      const status = value ? '合う' : '違う';
       valueControl.dataset.value = String(value);
       valueControl.setAttribute('aria-label',`文${shown.indexOf(i) + 1}全体：${status}。全体を調べる`);
       valueControl.setAttribute('aria-pressed',String(i === selected && !detail));
       setText(valueOutput,status);
-      row.querySelector('[data-lang="words"]').hidden = notation === 'math';
       row.querySelector('[data-lang="math"]').hidden = notation === 'words';
       formulaArt[i]?.setAttribute('role',notation==='both' ? 'group' : 'img');
       for (const fragment of row.querySelectorAll('[data-fragment]')) {
         const selectedHere = notation==='both' && i===selected && part===fragment.dataset.fragment;
         fragment.setAttribute('aria-pressed',String(selectedHere));
+        if (notation==='both') fragment.dataset.pair = washes[fragment.dataset.fragment];
+        else delete fragment.dataset.pair;
         if (fragment.namespaceURI === 'http://www.w3.org/2000/svg') {
+          if (!row.hidden && notation==='both' && !fragment.querySelector('rect')) {
+            const box = fragment.getBBox();
+            if (box.width) {
+              const wash = document.createElementNS(fragment.namespaceURI,'rect');
+              for (const [key,value] of Object.entries({x:box.x-44,y:box.y-65,width:box.width+88,height:box.height+130,rx:65})) {
+                wash.setAttribute(key, value);
+              }
+              fragment.prepend(wash);
+            }
+          }
           fragment.setAttribute('tabindex',notation==='both' ? '0' : '-1');
           fragment.setAttribute('aria-hidden',String(notation!=='both'));
         }
@@ -154,9 +165,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         setMotif(icon,world.find(o=>o.id===id),ref(id));
       }
     }
-    const message = detail
-      ? `${detail.scope}${detail.object ? `：${readObject(detail.object)}` : ''} ／ ${detail.label}${detail.value===null?'':`：${detail.value?'真':'偽'}`}`
-      : '';
+    const message = !detail ? '同じ色のことばと記号を押して、絵と見比べてみましょう。'
+      : part==='quantity' ? detail.label
+      : detail.value === null ? (detail.object ? readObject(detail.object) : '図形が置かれていません。')
+      : `${detail.object ? readObject(detail.object)+'　' : ''}「${detail.label}」に${detail.value?'合う':'合わない'}`;
     root.dataset.inspect = detail?.value === null || !detail ? '' : String(detail.value);
     inspection.hidden = notation !== 'both';
     setText(inspection,message);
@@ -374,7 +386,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if (!node) continue;
       node.dataset.fragment = key;
       node.setAttribute('role','button');
-      node.setAttribute('aria-label',statement.parts.find(part=>part.key===key).label);
+      node.setAttribute('aria-label',key==='quantity' ? statement.quantity : statement.parts.find(part=>part.key===key).label);
     }
   }
   draw();
