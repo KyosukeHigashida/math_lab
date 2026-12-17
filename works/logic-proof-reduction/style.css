@@ -60,6 +60,7 @@
 [data-example="logic-proof-reduction"] .pr-given { border-bottom: 1px solid var(--pr-line); padding: .23rem .32rem; }
 [data-example="logic-proof-reduction"] .pr-stage {
   height: clamp(366px, 51vh, 520px);
+  height: round(nearest, clamp(366px, 51vh, 520px), 1px);
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;

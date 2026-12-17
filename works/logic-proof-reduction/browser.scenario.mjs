@@ -66,7 +66,8 @@ export default async function ({page,work,assert,perform}) {
   assert.equal(await stage.locator('[data-node]').count(),1);
   assert(await stage.locator('.pr-result').isVisible());
   const later=await stage.boundingBox();
-  assert.deepEqual([later.width,later.height],[geometry.width,geometry.height]);
+  // Firefox returns small floating-point differences after scrolling the page.
+  assert.ok(Math.abs(later.width-geometry.width) < .001 && Math.abs(later.height-geometry.height) < .001);
   await action('undo');
   assert.equal(await stage.getAttribute('data-normal'),'false');
   await action('redo');
