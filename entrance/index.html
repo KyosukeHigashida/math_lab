@@ -41,11 +41,12 @@ button{min-height:48px;min-width:48px;font:500 15px/1 var(--serif);letter-spacin
 footer svg{fill:none;stroke:currentColor;stroke-width:1.1;filter:drop-shadow(0 0 2px var(--paper))}
 #info[aria-expanded=true]{color:var(--red)}
 #info[aria-expanded=true] svg{transform:rotate(45deg)}
-article{box-sizing:border-box;position:fixed;bottom:calc(max(4%,env(safe-area-inset-bottom)) + 60px);right:5%;width:min(340px,90vw);max-height:58dvh;overflow:auto;background:#f7f4ebf7;border-top:1px solid;box-shadow:0 8px 38px #362b1512;padding:24px;font:14px/1.95 system-ui}
+article{box-sizing:border-box;position:fixed;bottom:calc(max(4%,env(safe-area-inset-bottom)) + 60px);right:5%;width:min(25rem,90vw);max-height:calc(100dvh - max(4%,env(safe-area-inset-bottom)) - 80px);overflow:auto;overscroll-behavior:contain;background:#f7f4ebfa;border-block:1px solid #302c2355;box-shadow:0 8px 38px #362b1512;padding:clamp(18px,4vw,28px);font:15px/1.8 system-ui;line-break:strict}
+article p{margin:.85em 0}
 strong{font:500 19px var(--serif);letter-spacing:.1em}
 dl{display:grid;grid-template-columns:auto 1fr;gap:5px 13px;border-block:1px solid #302c232b;padding:12px 0}
 dt{color:#a6371c;letter-spacing:.12em}dd{margin:0}
-.wave{margin:0;color:#524f46;font-size:13px;border-top:1px solid #302c232b;padding-top:12px}
+.wave{margin:0;color:#524f46;font-size:14px;border-top:1px solid #302c232b;padding-top:12px}
 .horizontal nav{flex-direction:row;gap:clamp(22px,4vw,50px)}
 .horizontal a{writing-mode:horizontal-tb;letter-spacing:.19em;min-height:44px;font-size:clamp(17px,1.65vw,24px);gap:10px;margin:0;position:relative}
 .horizontal a:after{position:absolute;bottom:0;left:0;width:100%;height:1px;transform-origin:left}
@@ -59,17 +60,16 @@ dt{color:#a6371c;letter-spacing:.12em}dd{margin:0}
 <script type="module" src="assets/quivarium.js"></script>
 <nav aria-label="展示"><a href="permanent.html">常設展</a><a href="archive.html">収蔵庫</a></nav>
 <footer><button id="info" aria-controls="note" aria-expanded="false"><svg aria-hidden="true" width="27" height="27" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12"/><circle cx="14" cy="14" r="8"/><circle cx="14" cy="14" r="2" fill="#c43d21" stroke="none"/></svg><span>解説</span></button></footer>
-<article id="note" hidden>
-<strong>魚はどう群れる？</strong>
-<p>一匹の魚に注目してみてください。近くの仲間を見て、三つのルールで泳ぎ方を調整しています。</p>
+<article id="note" aria-labelledby="note-title" tabindex="0" hidden>
+<strong id="note-title">魚はどう群れる？</strong>
+<p>群れを指で横切ると、魚が左右に散ります。一匹を追ってみると、群れに戻るときに何が起きているでしょう。</p>
 <dl>
 <dt>分離</dt><dd>近づきすぎた仲間から離れる。</dd>
-<dt>整列</dt><dd>仲間の動きに合わせる。</dd>
+<dt>整列</dt><dd>近くの仲間に動きを合わせる。</dd>
 <dt>結合</dt><dd>近くの仲間の中心へ寄る。</dd>
 </dl>
-<p>これがボイドモデルの基本です。ここでは、大きな蛇行はあらかじめ描いた流れで決め、整列と結合は流れを横切る方向に働かせています。</p>
-<p>群れを指で横切ってみてください。二手に分かれた魚が、少しずつ間隔を整えながら合流します。</p>
-<p class="wave">波紋の二本の線は、減衰波動方程式で求めた波の傾きが最も急なところです。</p>
+<p>この三つが、群れの動きを表すボイドモデルの基本です。ここでは、川のように蛇行する道筋をあらかじめ決めています。魚が仲間に動きを合わせたり、仲間の中心に寄ったりするのは、流れを横切る方向です。</p>
+<p class="wave">波紋の二つの輪は、中心から外へたどったとき、波の上りと下りがそれぞれ最も急になる場所です。波の高さは減衰波動方程式を使って計算しています。</p>
 </article>
 <script>
 (()=>{
@@ -308,7 +308,7 @@ canvas.onpointerdown=e=>{point(e);drop(p.x,p.y);try{canvas.setPointerCapture(e.p
 canvas.onpointermove=e=>{if(held)point(e)}
 function end(){held=false;expiry=performance.now()+620}
 canvas.onpointerup=canvas.onlostpointercapture=canvas.onpointercancel=window.onblur=end
-$('info').onclick=()=>{panel.hidden=!panel.hidden;paint();$('info').setAttribute('aria-expanded',String(!panel.hidden));$('info').querySelector('span').textContent=panel.hidden?'解説':'閉じる'}
+$('info').onclick=()=>{panel.hidden=!panel.hidden;if(!panel.hidden)panel.scrollTop=0;paint();$('info').setAttribute('aria-expanded',String(!panel.hidden));$('info').querySelector('span').textContent=panel.hidden?'解説':'閉じる'}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){$('info').click();$('info').focus()}})
 let handle=0,resizeTimer
 function tick(now){

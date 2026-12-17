@@ -25,3 +25,8 @@ body { isolation:isolate }
   .selection ol { grid-template-columns:1fr; gap:42px }
 }
 @media print { #kyokusui { display:none } }
+
+[data-theme="salon"] .selection .preview { aspect-ratio: 5 / 4; padding: 6%; }
+.selection .folio { color: var(--accent); }
+.selection li a:is(:hover,:focus-visible) .preview { border-color: var(--muted); }
+.selection li p { font-size: .96rem; }

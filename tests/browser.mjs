@@ -282,6 +282,11 @@ try {
             const links = await members.locator("a").evaluateAll(nodes => nodes.map(node => node.href));
             const title = await members.locator("h3").first().textContent();
             assert.equal(await members.locator(".work-card:visible").count(), 0);
+            const card = page.locator(`[data-exhibition-card="${id}"]`);
+            assert.equal(await card.locator(".work-question").textContent(), exhibitions.get(id).question);
+            assert.equal(await card.locator(".series-count").textContent(), `連作　${links.length}作品`);
+            await search.fill(exhibitions.get(id).title);
+            assert.equal(await members.locator(".work-card:visible").count(), links.length);
             await search.fill(title);
             assert.equal(await members.locator(".work-card:visible").count(), 1);
             assert(await page.locator(`[data-exhibition-card="${id}"]`).isHidden());

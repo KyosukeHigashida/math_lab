@@ -21,7 +21,7 @@
   --shell-latin: "Cormorant Garamond";
   --salon-gap: clamp(1rem, 3vw, 2.5rem);
   --salon-tracking: .055em;
-  --salon-title: clamp(2.75rem, 6vw, 5.5rem);
+  --salon-title: clamp(2rem, 4.1vw, 3.65rem);
 }
 [data-theme="salon"] body { background: var(--salon-paper); }
 [data-theme="salon"] :is(.site-header, .gallery, .ind > :not([data-example], script)) {
@@ -39,7 +39,7 @@
   font-weight: 400;
 }
 [data-theme="salon"] .gallery h1 { font-size: var(--salon-title); letter-spacing: var(--salon-tracking); }
-[data-theme="salon"] .gallery .intro p { margin-top: .65rem; line-height: 1.6; }
+[data-theme="salon"] .gallery .intro p { margin-top: .75rem; line-height: 1.75; }
 [data-theme="salon"] .gallery .section-header { border-top: 1px solid var(--line); }
 [data-theme="salon"] .gallery .work-grid { gap: clamp(1.6rem, 4vw, 3.25rem) var(--salon-gap); }
 [data-theme="salon"] .gallery .work-card {
@@ -47,17 +47,104 @@
   border: 0;
   border-radius: 0;
 }
-[data-theme="salon"] .gallery .preview { padding: clamp(4px, 1vw, 14px); }
+[data-theme="salon"] .gallery .preview {
+  padding: clamp(8px, .85vw, 13px);
+  background: var(--salon-paper);
+  border: 1px solid var(--line);
+  contain: size;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
 [data-theme="salon"] .gallery .preview img { mix-blend-mode: normal; }
-[data-theme="salon"] .gallery .work-caption { padding: .7rem 0 .85rem; border-bottom: 1px solid var(--line); }
-[data-theme="salon"] .gallery .card-arrow { inset: .65rem .15rem auto auto; color: var(--accent); }
+[data-theme="salon"] .gallery .work-caption { padding: .78rem 0 0; }
+[data-theme="salon"] .gallery .card-arrow { inset: .8rem .3rem auto auto; color: var(--accent); }
 [data-theme="salon"] .gallery .work-caption h3 { font-size: clamp(1.08rem, 1.55vw, 1.48rem); }
-[data-theme="salon"] .gallery .work-question { font-size: .98rem; }
+[data-theme="salon"] .gallery .work-question { font: 400 .97rem/1.72 var(--shell-ja); color: var(--muted); }
 [data-theme="salon"] .gallery .gallery-tours a { color: var(--muted); }
 [data-theme="salon"] .gallery .filters [aria-current] { color: var(--accent); background: #eee4dc; }
 [data-theme="salon"] .gallery .catalog-controls :is(input, select, button) { border-radius: 2px; }
-[data-theme="salon"] .ind > .work-heading h1 { line-height: 1.2; }
+[data-theme="salon"] .ind > .work-heading h1 { margin: .22em 0; font-size: clamp(1.7rem, 4vw, 2.7rem); line-height: 1.32; text-wrap: balance; }
 @media (max-width: 520px) {
   [data-theme="salon"] .gallery .intro p { font-size: .94rem; }
   [data-theme="salon"] .gallery .gallery-tours { font-size: .9rem; }
+}
+
+/* Leave room for the drawing. The offset hairline identifies a series. */
+[data-theme="salon"] .gallery .work-card:is(:hover, :focus-visible) h3 { color: var(--accent); text-decoration: none; }
+[data-theme="salon"] .gallery .work-card:is(:hover, :focus-visible) .preview { border-color: var(--muted); }
+[data-theme="salon"] .gallery .exhibition-card .preview::after { border-color: var(--muted); }
+[data-theme="salon"] .gallery .series-count { font: 400 .81rem/1.9 var(--shell-ja); letter-spacing: .07em; }
+[data-theme="salon"] .gallery .gallery-tours { column-gap: 1.5rem; margin-bottom: 1.05rem; }
+[data-theme="salon"] .gallery .gallery-tours a { text-decoration: none; border-bottom: 1px solid var(--line); }
+[data-theme="salon"] .gallery .gallery-tours a:is(:hover, [aria-current]) { color: var(--accent); border-color: currentColor; }
+[data-theme="salon"] .gallery .catalog-controls { margin-top: .9rem; }
+[data-theme="salon"] .gallery .catalog-controls :is(button, input, select) { font-family: var(--shell-ja); }
+[data-theme="salon"] .gallery .filters a { padding-block: .42rem; border-radius: 0; }
+[data-theme="salon"] .gallery .intro p,
+[data-theme="salon"] .ind > :is(.work-background, .work-interpretation, .work-info, .work-action),
+[data-theme="salon"] .ind .work-introduction {
+  font-family: var(--shell-ja);
+  line-break: strict;
+  letter-spacing: .018em;
+}
+[data-theme="salon"] .site-header [data-catalog-link],
+[data-theme="salon"] .back { display: inline-flex; align-items: center; min-height: 44px; font-size: .9rem; }
+[data-theme="salon"] .exhibition-page .intro { padding-top: .5rem; }
+[data-theme="salon"] .ind { padding-top: .35rem; }
+[data-theme="salon"] .work-heading { margin-top: .3rem; }
+[data-theme="salon"] .work-heading > .field { color: var(--accent); font: 400 .83rem/1.5 var(--shell-ja); letter-spacing: .09em; }
+[data-theme="salon"] .work-heading > .work-introduction { color: var(--ink); margin: .5rem 0; max-inline-size: 42em; line-height: 1.75; }
+[data-theme="salon"] .ind > .work-action {
+  max-inline-size: 50em;
+  padding-inline-start: .8em;
+  border-inline-start: 2px solid var(--accent);
+  color: var(--muted);
+  margin-block: .8rem 1rem;
+  line-height: 1.65;
+}
+[data-theme="salon"] .ind > :is(.work-interpretation, .work-background, .related-works, .work-info) {
+  max-inline-size: 41rem;
+  margin-inline: auto;
+}
+[data-theme="salon"] .work-interpretation { border-top: 1px solid var(--line); padding-top: 1.45rem; }
+[data-theme="salon"] .work-interpretation h2 { color: var(--accent); font-size: 1.04rem; letter-spacing: .12em; }
+[data-theme="salon"] .work-background section, [data-theme="salon"] .work-interpretation { line-height: 1.92; }
+[data-theme="salon"] .work-interpretation p + p { margin-top: 1em; }
+[data-theme="salon"] .work-background section + section { margin-top: 2rem; }
+[data-theme="salon"] .work-formula { padding: .2rem 0; font-size: 1.1rem; letter-spacing: normal; }
+[data-theme="salon"] .ind > :is(.work-info, .work-background) { padding-block: .45rem; }
+[data-theme="salon"] .ind > :is(.work-background, .work-info) summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .7em;
+  min-height: 44px;
+  list-style: none;
+  font-weight: 400;
+}
+[data-theme="salon"] .ind > :is(.work-info, .work-background) > summary::-webkit-details-marker { display: none; }
+[data-theme="salon"] .ind > :is(.work-info, .work-background) > summary::after {
+  content: "";
+  width: .5em;
+  height: .5em;
+  border-right: 1px solid;
+  border-bottom: 1px solid;
+  margin-right: .4em;
+  color: var(--accent);
+  transform: rotate(45deg) translate(-15%, -15%);
+}
+[data-theme="salon"] .ind > :is(.work-info, .work-background)[open] > summary::after { transform: rotate(225deg); }
+[data-theme="salon"] .ind > .related-works { margin-top: .45rem; padding-top: 1.3rem; }
+[data-theme="salon"] .related-works h2 { color: var(--muted); font-size: 1rem; }
+[data-theme="salon"] .related-works a { display: inline-block; font-weight: 400; padding: .45rem 0; text-decoration-color: var(--line); }
+[data-theme="salon"] .related-works a:hover { color: var(--accent); text-decoration-color: currentColor; }
+[data-theme="salon"] .work-info { color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="salon"] .gallery .card-arrow { transition: transform .18s ease-out; }
+  [data-theme="salon"] .work-card:is(:hover, :focus-visible) .card-arrow { transform: translateX(.3rem); }
+}
+@media (max-width: 520px) {
+  [data-theme="salon"] .gallery .gallery-tours { column-gap: .7rem; }
+  [data-theme="salon"] .gallery .gallery-tours a { padding-block: .25rem; }
+  [data-theme="salon"] .ind > .work-action { margin-block: .65rem .8rem; }
+  [data-theme="salon"] .work-heading > .work-introduction { margin-block: .3rem; }
 }
