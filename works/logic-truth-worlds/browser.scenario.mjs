@@ -6,6 +6,8 @@ export default async function ({ work, assert, perform }) {
     return { x: x + scrollX, y: y + scrollY, width, height };
   });
   const size = await documentBox();
+  assert.deepEqual(await world(2).locator('[data-bit]').evaluateAll(nodes => nodes.map(node => node.dataset.bit)), ['1', '0']);
+  assert.equal(await work.locator('.tw-key [data-variable]').count(), 2);
   assert.equal(await world(2).getAttribute('data-counter'), 'true');
   assert.equal(await work.locator('[data-counter=true]').count(), 1);
   await perform(() => work.locator('[data-view=venn]').click());
@@ -26,6 +28,10 @@ export default async function ({ work, assert, perform }) {
   await perform(() => work.locator('select').selectOption('3'));
   await perform(() => work.locator('[data-view=venn]').click());
   assert.equal(await work.locator('[data-world]').count(), 8);
+  const boxes = await work.locator('[data-world]').evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect()));
+  for (const a of boxes) for (const b of boxes) {
+    if (a !== b) assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
+  }
   await work.locator('summary').click();
   for (const assumption of ['P', '¬P']) {
     await work.getByRole('textbox', { name: '仮定' }).fill(assumption);
