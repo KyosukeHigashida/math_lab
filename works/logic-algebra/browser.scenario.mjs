@@ -7,6 +7,12 @@ export default async function ({ work, assert, perform }) {
   });
   const size = await documentBox();
   assert.equal(await stage.locator('[data-vertex]').count(), 16);
+  assert.equal(await stage.locator('[data-vertex="3"] [data-on=true]').count(), 2);
+  assert.ok(await stage.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+  await action('[data-target=a]');
+  await action('[data-vertex="5"]');
+  assert.equal(await stage.locator('[data-selected="両方"]').count(), 1);
+  await action('[data-vertex="3"]');
   await action('[data-operation=join]');
   assert.equal(await stage.locator('[data-candidate=true]').count(), 2);
   await action('[data-reveal]');

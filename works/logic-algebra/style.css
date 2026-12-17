@@ -1,8 +1,8 @@
-[data-example="logic-algebra"] { --la-ink: #344e40; --la-line: #879083; --la-card: #eae8d9; }
-[data-example="logic-algebra"] [data-control-strip] { display: flex; flex-wrap: wrap; gap: .4rem; }
+[data-example="logic-algebra"] { --la-ink: #344e40; --la-line:#8a9c95; --la-card:#f8f6ee; --la-a:#bd3115; --la-b:#1638dc; }
+[data-example="logic-algebra"] [data-control-strip] { display: flex; flex-wrap:wrap; justify-content:center; gap:0 .4rem; border-block-end:1px solid var(--line); }
 [data-example="logic-algebra"] select { min-height: 44px; color: inherit; background: transparent; }
 [data-example="logic-algebra"] .la-stage {
-  height: clamp(345px, 55vw, 495px);
+  height: clamp(345px, 68vw, 495px);
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable both-edges;
@@ -12,13 +12,13 @@
 [data-example="logic-algebra"] .la-map { position: relative; }
 [data-example="logic-algebra"] .la-map > svg { position: absolute; inset: 0; pointer-events: none; }
 [data-example="logic-algebra"] .la-expression svg { position: static; }
-[data-example="logic-algebra"] line { stroke: var(--la-line); stroke-opacity: .63; }
+[data-example="logic-algebra"] line { stroke: var(--la-line); stroke-opacity:.48; }
 [data-example="logic-algebra"] [data-vertex] {
   position: absolute;
   transform: translate(-50%, -50%);
   cursor: pointer;
-  width: 44px;
-  height: 44px;
+  min-width:44px;
+  min-height:44px;
   display: grid;
   place-items: center;
   border: 0;
@@ -26,25 +26,66 @@
   background: transparent;
   color: var(--la-ink);
 }
-[data-example="logic-algebra"] [data-vertex] span {
-  background: var(--la-card);
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  min-width: 27px;
-  gap: 1px;
-  padding: 3px;
-  border: 1px solid var(--la-line);
-  box-shadow: 1px 2px #61705d32;
-}
-[data-example="logic-algebra"] [data-vertex] i { width: 4px; height: 4px; border: 1px solid currentColor; }
-[data-example="logic-algebra"] [data-vertex] i[data-on=true] { background: currentColor; }
-[data-example="logic-algebra"] [data-candidate=true] span { outline: 1px dashed var(--la-ink); outline-offset: 1px; }
-[data-example="logic-algebra"] [data-selected]:not([data-selected=""]) span { outline: 2px solid #9a5c48; outline-offset: 2px; }
-[data-example="logic-algebra"] [data-result=true] span { outline: 4px double var(--la-ink); outline-offset: 3px; }
-[data-example="logic-algebra"] [data-vertex]:hover span { border-color: var(--la-ink); transform: scale(1.14); }
-[data-example="logic-algebra"] .la-readout { min-height: 105px; }
-[data-example="logic-algebra"] .la-readout p { margin: .25rem 0; }
-[data-example="logic-algebra"] .la-expression { min-height: 48px; overflow: auto; display: flex; align-items: center; }
 
-[data-example="logic-algebra"] .la-readout form { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
-[data-example="logic-algebra"] .la-readout input { background: transparent; color: inherit; min-height: 44px; width: 6.1rem; }
+.la-map line[data-trace=true] { stroke:#294d42; stroke-width:1.4; stroke-opacity:.86 }
+.la-map [data-vertex] span {
+  background:var(--la-card);
+  position:relative;
+  display:grid;
+  grid-template-columns:repeat(var(--columns),var(--unit));
+  gap:calc(var(--unit) * .12);
+  padding:4px;
+}
+.la-map [data-vertex] svg { width:var(--unit); height:var(--unit); fill:currentColor }
+.la-map[data-columns="2"] [data-vertex] svg:nth-child(1) { color:#ed3816 }
+.la-map[data-columns="2"] [data-vertex] svg:nth-child(2) { color:#1638dc }
+.la-map[data-columns="2"] [data-vertex] svg:nth-child(3) { color:#087d69 }
+.la-map[data-columns="2"] [data-vertex] svg:nth-child(4) { color:#92279c }
+.la-map [data-vertex] svg[data-on=false] { fill:none; stroke:currentColor; stroke-width:1.05; opacity:.44 }
+.la-map [data-candidate=true] span { outline:1px dashed var(--la-ink); outline-offset:0 }
+.la-map [data-selected]:not([data-selected=""]) span::before,
+.la-controls [data-target]::before {
+  content:"";
+  display:inline-block;
+  border:solid;
+  border-width:2px 0 2px 2px;
+  color:var(--la-a);
+  width:5px;
+  height:1.2em;
+  vertical-align:middle;
+  margin-right:.5em;
+}
+.la-map [data-vertex][data-selected="右"] span::before, .la-controls [data-target=b]::before { color:var(--la-b); transform:rotate(180deg) }
+.la-map [data-selected]:not([data-selected=""]) span::before {
+  position:absolute;
+  inset:-2px auto -2px -3px;
+  height:auto;
+  margin:0;
+}
+.la-map [data-vertex][data-selected="右"] span::before { left:auto; right:-3px }
+.la-map [data-selected="両方"] span::after {
+  content:"";
+  position:absolute;
+  inset:-2px -3px -2px auto;
+  width:5px;
+  border:2px solid var(--la-b);
+  border-left:0;
+}
+.la-map [data-result=true] span { outline:4px double var(--la-ink); outline-offset:1px; border-radius:24%; background:#f2e8cb }
+.la-map [data-vertex]:is(:hover,:focus-visible) span { background:#e5e9da }
+.la-readout { min-height:155px; text-align:center; font-size:.91rem }
+.la-readout p { min-height:3.4em; display:grid; align-content:center; margin:0 }
+.la-expression { min-height:52px; overflow:auto; display:flex; align-items:center; justify-content:safe center; font-size:1.08rem }
+.la-readout form { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.4rem; font-size:.84rem }
+.la-readout input { background:transparent; color:inherit; min-height:44px; width:5rem; border:0; border-block-end:1px solid var(--line) }
+@media(max-width:560px) {
+  [data-example="logic-algebra"] .la-controls { gap:0 .22rem }
+  [data-example="logic-algebra"] .la-controls :is(button,select) { padding-inline:.2rem; font-size:.8rem }
+  [data-example="logic-algebra"] .la-controls select { padding-right:1.2rem }
+}
+
+.la-controls select {
+  appearance:none; block-size:44px; line-height:1.4; padding:0 1.4rem 0 .4rem;
+  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23293838' fill='none'/%3E%3C/svg%3E") no-repeat right .35rem center;
+  border-radius:0; border:0; border-block-end:1px solid var(--line); cursor:pointer;
+}
