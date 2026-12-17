@@ -27,7 +27,7 @@
 .dc-studio .dc-diagrams {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
+  align-items: start;
   gap: .7rem;
 }
 .dc-studio .dc-panel { min-inline-size: 0; text-align: center; }
@@ -154,4 +154,12 @@
 @container (max-width: 515px) {
   .dc-studio .dc-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dc-studio .dc-options [data-control] { justify-self: center; }
+  .dc-studio .dc-panel h2 { min-block-size: 2.45rem; line-height: 1.25rem; }
+  .dc-studio .dc-panel h2 small { display: block; margin: 0; font-size: .72rem; }
+  .dc-studio .dc-weight { font-size: 17px; letter-spacing: 0; }
+  .dc-studio .dc-letter { font-size: 13px; }
+}
+@container (max-width: 315px) {
+  .dc-studio .dc-options { column-gap: .25rem; }
+  .dc-studio .dc-options label { flex-direction: column; gap: 0; }
 }

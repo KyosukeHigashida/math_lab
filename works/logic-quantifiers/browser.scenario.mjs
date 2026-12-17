@@ -3,6 +3,8 @@ export default async function ({page,work,assert,settle,checkBackground}) {
   const output=work.locator('[data-line] output');
   const top=await page.locator('.work-interpretation').evaluate(node=>node.offsetTop);
   assert.equal(await cell.getAttribute('data-mark'),'counter');
+  const stroke = () => cell.locator('.qn-mark').evaluate(node => getComputedStyle(node).strokeDasharray);
+  assert.notEqual(await stroke(), 'none');
   await cell.click();
   assert.deepEqual(await output.allTextContents(),['合う','合う','違う','違う']);
   assert.equal(await page.locator('.work-interpretation').evaluate(node=>node.offsetTop),top);
@@ -13,6 +15,7 @@ export default async function ({page,work,assert,settle,checkBackground}) {
   await settle();
   assert.equal(await work.locator('[data-select="2"][data-part=property][data-script=words]').getAttribute('aria-pressed'),'true');
   assert.equal(await cell.getAttribute('data-mark'),'match');
+  assert.equal(await stroke(), 'none');
   await work.locator('[data-limit]').selectOption('subset');
   await work.locator('[data-empty]').click();
   await settle();

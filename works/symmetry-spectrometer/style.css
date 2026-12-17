@@ -64,9 +64,12 @@
 [data-example="symmetry-spectrometer"] details p { margin-block: .6rem; }
 [data-example="symmetry-spectrometer"] summary { cursor: pointer; }
 @media (max-width: 520px) {
-  [data-example="symmetry-spectrometer"] .ss-workbench { grid-template-columns: minmax(0, 1fr); }
+  [data-example="symmetry-spectrometer"] .ss-workbench { grid-template-columns: minmax(0, 1fr); padding-inline: 0; }
+  [data-example="symmetry-spectrometer"] .ss-heading { gap: .4rem; }
+  [data-example="symmetry-spectrometer"] .ss-heading h2 { flex-basis: 100%; }
+  [data-example="symmetry-spectrometer"] .ss-heading :is(button, select) { padding-inline: .35rem; }
   [data-example="symmetry-spectrometer"] .ss-comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-  [data-example="symmetry-spectrometer"] .ss-comparison figure { max-width: 128px; width: 100%; justify-self: center; }
+  [data-example="symmetry-spectrometer"] .ss-comparison figure { max-width: 154px; width: 100%; justify-self: center; }
 }
 
 [data-example="symmetry-spectrometer"][data-dragging="true"] [data-drop] { outline: 2px dashed #416a5f; outline-offset: 3px; }

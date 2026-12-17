@@ -1,7 +1,7 @@
 import { matrixTime, scaleEdge, SIZES, STEPS, TIME_SPAN, unscaleEdge } from './model.js';
 import { initial } from './media/initial.js';
 
-const chart = { width: 740, height: 420, left: 55, top: 17, right: 720, bottom: 377 };
+const chart = { width: 760, height: 420, left: 55, top: 17, right: 720, bottom: 377 };
 const graphWidth = chart.right - chart.left;
 const graphHeight = chart.bottom - chart.top;
 const zoomMilliseconds = 540;
@@ -69,8 +69,8 @@ export async function mount(root,{ math = window.SiteMath } = {}) {
         <g clip-path="url(#${clipId})">
           <g data-transform><path class="airy-limit" data-limit /><g data-tracks></g></g>
           <path class="airy-time" data-time-line />
-          <circle class="airy-dot" data-dot r="6.5"/>
         </g>
+        <circle class="airy-dot" data-dot r="6.5"/>
         <rect class="airy-touch" data-touch x="${chart.left - 12}" y="${chart.top}" width="${graphWidth + 24}" height="${graphHeight}" fill="transparent"/>
       </svg>
       <figcaption class="airy-caption">

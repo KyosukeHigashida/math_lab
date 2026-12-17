@@ -1,13 +1,17 @@
 .motion-workbench { margin-top: 26px; padding: 14px 0 20px; color: #213530; }
 .motion-workbench > svg { width: 100%; display: block; }
-.motion-workbench svg text { font: 21px system-ui, sans-serif; fill: #25413c; }
+.motion-workbench svg text { font: 24px system-ui, sans-serif; fill: #25413c; }
 .motion-workbench .mf-axis { fill: none; stroke: #82938c; stroke-width: 1.5; }
 .motion-workbench .mf-guide { fill: none; stroke: #d6ddd4; }
 .motion-workbench .mf-reference { fill: none; stroke: #82938c; stroke-dasharray: 8 6; stroke-width: 2; }
 .motion-workbench .mf-position { fill: none; stroke: #206753; stroke-width: 4; }
-.motion-workbench .mf-knot { fill: #f5f4ec; stroke: #206753; stroke-width: 4; cursor: ns-resize; touch-action: none; }
-.motion-workbench .mf-bar { fill: #548779; cursor: ns-resize; touch-action: none; }
-.motion-workbench .mf-negative { fill: #a7775f; }
+.motion-workbench :is(.mf-knot, .mf-bar) { cursor: ns-resize; touch-action: none; }
+.motion-workbench .mf-point { fill: #f5f4ec; stroke: #206753; stroke-width: 4; }
+.motion-workbench .mf-bar { color: #206753; }
+.motion-workbench .mf-negative { color: #934926; }
+.motion-workbench .mf-zero { color: #67716c; }
+.motion-workbench .mf-area { fill: currentColor; fill-opacity: .68; }
+.motion-workbench .mf-bar line { stroke: currentColor; stroke-width: 2.5; }
 .motion-workbench .mf-knot:focus-visible, .motion-workbench .mf-bar:focus-visible { outline: 3px solid #754a26; }
 .motion-workbench .mf-cursor { fill: none; stroke: #7a4e1a; stroke-dasharray: 3 6; pointer-events: none; }
 .motion-workbench [data-rail], .motion-workbench [data-position-marker] { fill: #a64d25; pointer-events: none; }
@@ -15,12 +19,12 @@
 .motion-workbench input { flex: 1; accent-color: #206753; min-height: 36px; }
 .motion-workbench .mf-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .motion-workbench button, .motion-workbench select { font: inherit; padding: 7px 11px; color: inherit; background: transparent; border: 1px solid #8f9c91; border-radius: 5px; min-height: 40px; }
-.motion-workbench [data-observation] { margin: 14px 0; font-size: .94rem; }
+.motion-workbench [data-observation] { margin: 14px 0; font-size: .94rem; min-block-size: 2lh; }
 .motion-workbench details { border-top: 1px solid #d8dfd4; padding-top: 12px; }
 
 .motion-workbench [data-affected-band] { fill: #f3e8bb; opacity: .45; }
 .motion-workbench [data-edit-before] { fill: none; stroke: #7c5941; stroke-width: 2.5; stroke-dasharray: 5 5; }
 .motion-workbench [data-edit-delta] { fill: none; stroke: #995a25; stroke-width: 3; }
-.motion-workbench [data-edit-label] { fill: #824419; stroke: #fff9e8; stroke-width: 4; paint-order: stroke; font-size: 18px; }
+.motion-workbench [data-edit-label] { fill: #824419; stroke: #fff9e8; stroke-width: 4; paint-order: stroke; font-size: 22px; }
 
 .motion-workbench [data-play] { inline-size: 6em; }

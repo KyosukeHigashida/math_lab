@@ -65,7 +65,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     });
     let outcome = count
       ? "違反 "+count+" 本。"+(count%2 ? "点を裏返しても、違反は奇数のまま。" : "点を裏返して、違反を二つずつ消せます。")
-      : "すべて成立。全ての点を裏返した配置も解です。";
+      : "すべて成立。白と緑を全部入れ替えても条件を満たします。";
     if (searching) outcome = count
       ? "辺の条件は固定。"+turns+" 手 · 違反 "+count+" 本"+(hint === null ? "" : " · 金色の点を裏返せます。")
       : turns+" 手ですべて成立。初期配置からの最短は "+target+" 手。" +
@@ -82,7 +82,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       return `<circle cx="${x}" cy="220" r="8" data-nearer="${improvement}"/>
         <text x="${x}" y="224" text-anchor="middle">${improvement ? '+' : '−'}</text>`;
     }).join("");
-    get("[data-cause]").textContent = narration || "点を裏返して、橙の輪印の動きを見る。";
+    get("[data-cause]").textContent = narration || "橙の輪の隣にある点を、順になぞってみましょう。";
     root.dataset.turns = String(turns);
     get("[data-help-move]").hidden = get("[data-next]").hidden = !searching;
     get("[data-help-move]").disabled = !count;
@@ -128,7 +128,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       }
     } else {
       state = toggleEdge(state, Number(node.dataset.edge));
-      narration = "辺の条件を変えたので、輪全体の偶奇も変わった。";
+      narration = "辺の条件を変えると、違反の数の偶数と奇数が入れ替わります。";
     }
     marks = defects(state).flatMap((value,edge) => value === beforeMove[edge] ? [] : [{edge,added:value}]);
     if (searching) narration += attempts.at(-1).improvement ? ' 解に一手近づいた。' : ' 解から一手遠ざかった。';

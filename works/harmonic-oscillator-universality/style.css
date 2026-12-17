@@ -98,8 +98,8 @@
   .osc-study .osc-card.circle { grid-column: auto; display: block; }
   .osc-card figcaption { min-height: 0; }
   .osc-card figcaption small { display: none; }
-  .osc-study .osc-period { flex-wrap: nowrap; gap: .15rem; }
-  .osc-study .osc-period input { order: 0; min-width: 0; }
+  .osc-study .osc-period { gap: .15rem; white-space: nowrap; }
+  .osc-study .osc-period input { min-width: 0; width: 100%; }
   .osc-study .osc-period output { font-size: .7rem; }
 }
 @media(min-width:601px) {

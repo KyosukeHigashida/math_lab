@@ -4,9 +4,9 @@ const size = 65;
 const count = size ** 2;
 const unitGains = () => Object.fromEntries(types.map(type => [type, 1]));
 const labels = {
-  source: '原画', A1: 'すべての対称性を保つ型', A2: '鏡映で符号が変わる型',
-  B1: '軸の方向で符号が交代する型', B2: '対角の方向で符号が交代する型',
-  E: '回転で混ざる型',
+  source: '原画', A1: '回転と鏡映で変化なし', A2: 'どの鏡映でも符号が逆',
+  B1: '対角線で映すと符号が逆', B2: '縦横の軸で映すと符号が逆',
+  E: '半回転で符号が逆',
 };
 
 function initial() {
@@ -29,7 +29,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const events = new AbortController();
   const { signal } = events;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  root.innerHTML = `<p class="ss-first">大きな絵をなぞると、直前の一筆で変わった場所が三つの絵に縁取られます。</p><section class="ss-workbench">
+  root.innerHTML = `<p class="ss-first">一筆で変わった場所に縁取りが現れます。</p><section class="ss-workbench">
     <section class="ss-board">
       <div class="ss-heading"><h2 data-heading>原画</h2><label>筆 <select data-brush>
         <option value="1">青緑・正</option><option value="-1">赤茶・負</option><option value="0">消しゴム</option>
@@ -40,12 +40,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     </section>
     <aside class="ss-comparison" aria-label="同じ場所を比べる">
       <figure><canvas data-work-surface="対称性を描く画素盤" width="300" height="300" data-reference role="img"></canvas><figcaption data-reference-title></figcaption></figure>
-      <figure data-drop="add"><button type="button" data-mix-view aria-pressed="false" aria-label="重ね合わせを大きく表示"><canvas data-work-surface="対称性を描く画素盤" width="300" height="300" data-composition aria-hidden="true"></canvas></button><figcaption>重ね合わせ・成分をここへ</figcaption></figure>
+      <figure data-drop="add"><button type="button" data-mix-view aria-pressed="false" aria-label="重ね合わせを大きく表示"><canvas data-work-surface="対称性を描く画素盤" width="300" height="300" data-composition aria-hidden="true"></canvas></button><figcaption>重ね合わせ</figcaption></figure>
     </aside>
   </section>
   <p data-guide></p>
   <div class="ss-palette" aria-label="描く絵を選ぶ">${['source', ...types].map(type =>
-    `<button type="button" data-layer="${type}" aria-label="${labels[type]}"><canvas data-work-surface="対称性を描く画素盤" width="150" height="150" aria-hidden="true"></canvas><span${type === 'source' ? '' : ` data-tex="${type.replace(/([A-B])(\d)/, '$1_$2')}"`}>${type === 'source' ? '原画' : ''}</span></button>`).join('')}</div>
+    `<button type="button" data-layer="${type}" aria-label="${type === 'source' ? labels[type] : type + '　' + labels[type]}"><canvas data-work-surface="対称性を描く画素盤" width="150" height="150" aria-hidden="true"></canvas><span${type === 'source' ? '' : ` data-tex="${type.replace(/([A-B])(\d)/, '$1_$2')}"`}>${type === 'source' ? '原画' : ''}</span></button>`).join('')}</div>
   <div class="ss-layer-tools" aria-label="選んだ成分を重ねる">
     <label>選んだ成分の濃度 <input data-gain type="range" min="0" max="2" step="0.05" value="1"><output data-gain-value>1.00</output></label>
     <button data-toggle>重ね合わせから外す</button><div data-drop="remove" aria-hidden="true">ここへ運んで外す</div>
@@ -170,14 +170,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
 
   function refresh(message) {
     heading.textContent = mode === 'mix' ? '重ね合わせ' : labels[layer];
-    guide.textContent = '大きな絵をなぞる。成分の絵を運ぶと重ねられます。';
+    guide.textContent = '下の絵を押すと拡大します。成分は「重ね合わせ」に運べます。';
     const comparison = layer === 'source' && mode !== 'mix' ? selectedType : 'source';
     referenceTitle.textContent = labels[comparison];
     reference.setAttribute('aria-label', labels[comparison]);
     mixView.setAttribute('aria-pressed', String(mode === 'mix'));
     gain.value = gains[selectedType];
     root.querySelector('[data-gain-value]').textContent = Number(gains[selectedType]).toFixed(2);
-    gain.setAttribute('aria-label', `${labels[selectedType]}の重ね合わせ濃度`);
+    gain.setAttribute('aria-label', `${selectedType} の重ね合わせ濃度`);
     toggle.textContent = gains[selectedType] ? '外す' : '重ねる';
     for (const [type, button] of tiles) {
       button.setAttribute('aria-pressed', String(mode !== 'mix' && layer === type));
@@ -198,7 +198,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     selectedType = type;
     gains = { ...gains, [type]: value };
     refresh(announce ? value === 0 ? 'この成分を重ね合わせから外しました。原画と成分はそのままです。'
-      : 'この成分の濃度だけが、重ね合わせに反映されます。' : undefined);
+      : '選んだ成分の濃度を変えました。ほかの成分はそのままです。' : undefined);
     animate(old, -1);
   }
 
@@ -401,7 +401,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if (skipClick) return;
       stop(); mode = 'paint'; layer = type;
       if (type !== 'source') selectedType = type;
-      refresh(`${labels[type]}を表示しています。`);
+      refresh(`表示中の絵　${labels[type]}`);
     } else if (button.matches('[data-reset],[data-clear],[data-rotate],[data-mirror]')) {
       stop();
       latestStroke = null;
@@ -421,7 +421,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
   }, { signal });
   stop();
-  refresh('原画の一筆が、成分と重ね合わせにも現れます。');
+  refresh('青緑が正の値、赤茶が負の値を表します。');
   await math.render(root);
   root.dataset.samples = String(size);
   root.dataset.ready = 'true';

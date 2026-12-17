@@ -248,8 +248,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   svg.addEventListener('pointerdown', event => {
-    const handle = event.target.closest('[data-vertex]');
-    if (!handle || event.button !== 0 || drag) return;
+    if (event.button !== 0 || drag) return;
+    // Use the closest strand inside the touch target when two starting rings meet.
+    const pointer = new DOMPoint(event.clientX, event.clientY);
+    const screen = svg.getScreenCTM();
+    let handle = null, distance = Math.max(22, 15 * screen.a);
+    for (const origin of origins) {
+      const point = new DOMPoint(origin.cx.baseVal.value, origin.cy.baseVal.value).matrixTransform(screen);
+      const gap = Math.hypot(point.x - pointer.x, point.y - pointer.y);
+      if (gap < distance) { handle = origin; distance = gap; }
+    }
+    if (!handle) return;
     svg.setPointerCapture(event.pointerId);
     drag = { id: event.pointerId, vertex: Number(handle.dataset.vertex) };
     focusVertex = drag.vertex;

@@ -7,8 +7,10 @@
 .robot-space-example [data-map] { cursor: crosshair; }
 .robot-space-example .robot-paper { fill: #f3eee4; stroke: #a3957d; stroke-width: 4; }
 .robot-space-example .robot-forbidden { fill: #eed1c4; }
-.robot-space-example .robot-free { fill: #e0ede0; }
-.robot-space-example [data-blocks] rect { fill: #617068; stroke: #4f5d55; stroke-width: 2; rx: 4px; cursor: grab; touch-action: none; }
+.robot-space-example .robot-free { fill: #daebdf; stroke: #7d9784; stroke-width: 1.5; }
+.robot-space-example [data-footprints] { fill: #a6654e24; stroke: #995d46; stroke-width: 1.8; stroke-dasharray: 7 6; }
+.robot-space-example [data-radius-value] { min-width: 4ch; font-variant-numeric: tabular-nums; }
+.robot-space-example [data-blocks] rect { fill: #617068; stroke: #4f5d55; stroke-width: 2; cursor: grab; touch-action: none; }
 .robot-space-example [data-body] { fill: #77a7a3a8; stroke: #295b59; stroke-width: 3; cursor: grab; touch-action: none; }
 .robot-space-example [data-allowed=false] [data-body], .robot-space-example[data-allowed=false] [data-body] { fill: #d17965a9; stroke: #a5392f; }
 .robot-space-example :is([data-body-center],[data-center]) { fill: #163d41; }
@@ -43,7 +45,7 @@
 .robot-space-example[data-grab=obstacle] [data-block] { cursor: grabbing; }
 .robot-space-example[data-route=searching] .robot-wave { opacity: .9; }
 
-.robot-space-example [data-expanded-block] { cursor: grab; touch-action: none; }
+.robot-space-example [data-expanded-block] { stroke: #b9785a; stroke-width: 1.8; cursor: grab; touch-action: none; }
 .robot-space-example [data-grab=obstacle] [data-expanded-block] { cursor: grabbing; }
 .robot-space-example [data-selected-barrier] { stroke: #8b4b26; stroke-width: 5; }
 .robot-space-example [data-expanded-block][data-selected-barrier] { fill: #e6ad8e; stroke-dasharray: 8 5; }

@@ -86,7 +86,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <ul>${statements.map(statementRow).join('')}</ul>
       <p class="pw-part-result" data-inspection aria-live="polite" hidden></p>
       <details><summary>輪郭と記号の見方</summary>
-        <p data-references>外側の実線は <span data-tex="a"></span> が、破線は <span data-tex="b"></span> が指す図形と対応します。形や色を変えても指す先は同じです。</p>
+        <p data-references>図形の外側の実線は <span data-tex="a"></span> の目印です。「配置」で現れる破線は <span data-tex="b"></span> の目印です。形や色を変えても指す先は同じです。</p>
         <p data-free-context hidden><span data-tex="D(x)"></span> は図形が置いてあること。12か所のうち、図形を置いた場所だけを調べます。</p>
         <p>文に合う図形の内側には白い線が入ります。文と食い違う図形には白い破線が入ります。</p>
         <p><span data-tex="R,C,S,B,L"></span> は赤・円・四角・大きい・左半分。<span data-tex="\\exists,\\forall,\\neg"></span> は「ある」「すべて」「〜ない」。「式と見比べる」では、同じ色のことばと記号が対になります。図形を選ぶと、その図形について語句を確かめられます。</p>
@@ -174,11 +174,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     setText(inspection,message);
     stage.querySelector('.pw-axis').hidden = !['size','position'].includes(mode);
     const instruction = ({
-      color:'図形を押すと色が変わる。',
-      shape:'図形を押すと形が変わる。',
-      size:'図形を押すと大きさが変わる。',
-      position:'図形をドラッグ。キーでは矢印で移動。',
-      free:'図形を押すと取り除ける。',
+      color:'図形を押すと、赤、青、黄の順に変わります。',
+      shape:'図形を押すと、円、四角、三角の順に変わります。',
+      size:'図形を押すと、大きさが変わります。',
+      position:'ドラッグか矢印キーで図形を移します。',
+      free:'押すと取り除けます。',
     })[mode];
     setText(instructions,instruction);
     addControls.hidden = mode !== 'free';

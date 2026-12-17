@@ -38,7 +38,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <figure class="sand-lens"><figcaption>選んだ場所の近く</figcaption>
       <canvas data-work-surface="砂の配置を表す格子" width="${LOCAL_SIDE * LOCAL_PITCH * 2}" height="${LOCAL_SIDE * LOCAL_PITCH * 2}" data-lens aria-label="選んだマス周辺の拡大図。押すと砂を置けます。"></canvas>
       <p data-focus-info></p>
-      <p class="sand-caption">○は落点、◇はその投下で最初に崩れたマス。白枠は直前の波です。</p>
+      <p class="sand-caption">○は砂を落とした場所、◇は最初に崩れたマスです。白枠は直前の波を示します。</p>
     </figure></div>
     <div class="sand-reading">
       <p role="status" data-sand-note></p>
@@ -53,11 +53,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <label>地面 <select data-terrain aria-label="地面"><option value="identity">257行の単位元</option><option value="plain-large">257行の平面</option><option value="empty-large">257行の空の盤</option><option value="level">65行の平面</option><option value="rings">65行の輪模様</option></select></label>
       <button type="button" data-reset>地面を戻す</button>
     </div>
-    <p class="sand-caption">「一気に安定」は途中の波を省略し、同じ合法な崩壊をまとめて計算します。1024粒の投下は一か所ずつ行えます。</p>
+    <p class="sand-caption">「一気に安定」で、すべてのマスが三粒以下になるまで進めます。1024粒を選ぶと、一度に砂を落とせるのは一か所です。</p>
     <section class="sand-overlay">
       <div>
         <h2>作った模様を重ねる</h2>
-        <p>空の盤で描いて安定させたら、このページで一枚控えておけます。別の安定した盤に重ねてみましょう。ここでは任意の安定配置を重ね、下の砂山群の実験では再帰配置を重ねます。</p>
+        <p>波が静まったら、そのときの地面を一枚だけ控えておけます。同じ大きさの別の盤に重ねると、同じ場所にある砂が足し合わされます。</p>
         <div class="sand-controls">
           <button type="button" data-remember>安定した盤を控える</button>
           <button type="button" data-overlay disabled>控えた盤を重ねる</button>
@@ -69,8 +69,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       </figure>
     </section>
     <section class="sand-section">
-      <h2>どこから崩すと結果が変わる？</h2>
-      <p>左の地面に砂を足し、左上側から崩す順と、右下側から崩す順を比べましょう。</p>
+      <h2>崩す順番を変えると？</h2>
+      <p>左の盤に砂を足し、崩せるマスを左上から探す場合と右下から探す場合を見比べます。</p>
       <div class="sand-experiment">
         <figure><figcaption>共通の出発点</figcaption><canvas data-work-surface="砂の配置を表す格子" width="336" height="336" data-order-input tabindex="0" aria-label="比較の出発点。押すか、矢印キーとEnterで砂を足せます。"></canvas></figure>
         <figure><figcaption>左上の候補から</figcaption><canvas data-work-surface="砂の配置を表す格子" width="336" height="336" data-order-left role="img" aria-label="左上の候補から崩した途中の盤"></canvas></figure>

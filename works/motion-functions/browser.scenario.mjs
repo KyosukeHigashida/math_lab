@@ -38,5 +38,18 @@ export default async function ({ page, work, assert }) {
   await page.waitForSelector('[data-example][data-playing="false"][data-time="1"]');
   await checkPlayback(page, assert);
   await work.locator("[data-reset]").click();
+  // Leave room at the end of the track for the edit of the third velocity.
+  for (let n = 0; n < 3; n++) await work.locator("[data-position-index='4']").press("ArrowDown");
+  // The third velocity starts at −1. At rest the bar must have zero height
+  // and still be easy to grab. A small positive edit belongs above the axis.
+  const third = bars.nth(2);
+  const area = third.locator(".mf-area");
+  for (let n = 0; n < 5; n++) await third.press("ArrowUp");
+  assert.equal(Number(await area.getAttribute("height")), 0);
+  assert((await third.boundingBox()).height > 24);
+  await third.press("ArrowUp");
+  assert(Math.abs(Number(await area.getAttribute("height")) - 1.8) < 1e-8);
+  assert(Number(await area.getAttribute("y")) < 355);
+  await work.locator("[data-reset]").click();
   await page.emulateMedia({ reducedMotion: "reduce" });
 }

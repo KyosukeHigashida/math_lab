@@ -343,7 +343,12 @@
 .sd-editor[data-art=orbit] .sd-ink .sd-branch {fill:var(--sd-path)}
 .sd-editor[data-art=orbit] .sd-ink .sd-stem {stroke:var(--sd-line)}
 .sd-editor[data-art=orbit] .sd-viewport {--sd-ink:#e0f4e7;--sd-light:#072e2a;--sd-focus:#f5ed28}
-.sd-editor[data-view=puzzle] .sd-board .sd-terminal i {width:11px;height:11px;border-color:var(--sd-path)}
+.sd-editor[data-view=puzzle] .sd-board .sd-terminal i {width:13px;height:13px;border-color:var(--sd-path)}
+.sd-editor[data-view=puzzle] .sd-board .sd-terminal[data-reference=true] i {width:11px;height:11px}
+.sd-editor[data-view=puzzle] .sd-board .sd-terminal[data-goal=true][data-supplied=false] i {
+  outline:1px solid color-mix(in srgb,var(--sd-path) 52%,transparent);
+  outline-offset:3px;
+}
 .sd-editor[data-view=puzzle] .sd-board .sd-terminal[data-proven=true] i {background:var(--sd-path)}
 .sd-editor[data-view=puzzle] .sd-board .sd-node .sd-art {stroke-width:2.2}
 .sd-editor[data-view=puzzle] .sd-board .sd-type .sd-art {stroke-width:2}

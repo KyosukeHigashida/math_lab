@@ -9,13 +9,13 @@ const seed = [[0,0], [0,1], [0,2], [1,2]];
 function stencil(cells, color = INK) {
   const width = 1 + Math.max(...cells.map(([x]) => x));
   const height = 1 + Math.max(...cells.map(([, y]) => y));
-  const pitch = 15;
+  const pitch = 19;
   const left = (SIZE - width * pitch) / 2;
   const top = (SIZE - height * pitch) / 2;
   const faces = cells.map(([x, y]) =>
     `<rect x="${left + x * pitch}" y="${top + y * pitch}" width="${pitch}" height="${pitch}" fill="${color}" stroke="${color}" stroke-width=".3"></rect>`).join('');
   const traces = cells.map(([x, y]) =>
-    `<rect x="${left + x * pitch + 2}" y="${top + y * pitch + 2}" width="11" height="11" fill="none" stroke="#fff8e5" stroke-opacity=".36" stroke-width=".65"></rect>`).join('');
+    `<rect x="${left + x * pitch + 2}" y="${top + y * pitch + 2}" width="${pitch - 4}" height="${pitch - 4}" fill="none" stroke="#fff8e5" stroke-opacity=".48" stroke-width=".75"></rect>`).join('');
   return `<svg data-specimen-svg viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true" focusable="false">${faces}${traces}</svg>`;
 }
 
@@ -85,13 +85,19 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       ?? list.find(shape => shape.id !== key(active))?.cells ?? active;
   }
 
+  function mismatch() {
+    if (rule === 'fixed' && alignment(partner, active, 'rotation')) return '平行移動だけでは重なりません。回転を許すとどうでしょう。';
+    if (rule !== 'free' && alignment(partner, active, 'free')) return '今は別の棚です。裏返しも許すとどうでしょう。';
+    return 'この二枚は、回しても裏返しても重なりません。';
+  }
+
   function stage(message) {
     view.active.innerHTML = stencil(active);
     view.partner.innerHTML = stencil(partner, ACCENT);
     const same = Boolean(alignment(partner, active, rule));
     view.reaction.textContent = message ?? (same
       ? '右の標本を押すと、今の条件で重ねられます。'
-      : '二つは今の条件では別の棚です。裏返しを許すとどうなるでしょう。');
+      : mismatch());
     root.dataset.selected = key(active);
     root.dataset.partner = key(partner);
     root.dataset.match = String(same);
@@ -142,7 +148,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.classCount = String(count);
     root.dataset.total = String(list.length);
     root.dataset.rule = rule;
-    view.caption.textContent = `${list.length}点の標本 → ${count}組。同じ色の標本が手元の標本と一致します。`;
+    view.caption.textContent = `${list.length}点の標本 → ${count}組。朱の枠が手元の標本です。下線は同じ組の標本を示します。`;
   }
 
   function examine(shape, alternate) {
@@ -206,7 +212,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     stage();
     const move = alignment(partner, active, rule);
     if (!move) {
-      view.reaction.textContent = '今の条件では、右と左は重なりません。どの操作を許せば重なるでしょう。';
+      view.reaction.textContent = mismatch();
       return;
     }
     const token = generation;

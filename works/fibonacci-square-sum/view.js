@@ -5,7 +5,7 @@ const COLORS = ['#193f43', '#bd583f', '#d69a4d', '#568178', '#8d6048', '#afbc97'
 const SIDE_NAMES = ['右','下','左','上'];
 const ARROWS = ['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'];
 const translations = [[1,0],[0,1],[-1,0],[0,-1]];
-const rack = [230,360,490];
+const rack = [270,400,530];
 const rackY = 390;
 const mix = (a,b,t) => a+(b-a)*t;
 const center = ({x,y,size}) => [x+size/2,y+size/2];
@@ -49,8 +49,8 @@ export async function mount(root, {math = window.SiteMath} = {}) {
         <g data-rack></g>
       </svg>
       <div class="fib-square-check">
-        <div><span>内側の面積の和</span> <span data-area data-tex="1"></span><span class="fib-colors" data-colors aria-hidden="true"></span></div>
-        <div><span>外枠の辺の積</span> <span data-product data-tex="1\\times1"></span></div>
+        <div><span>正方形の面積の和</span> <span data-area data-tex="1"></span><span class="fib-colors" data-colors aria-hidden="true"></span></div>
+        <div><span>長方形の縦と横の積</span> <span data-product data-tex="1\\times1"></span></div>
       </div>
     </div>
     <p data-note role="status"></p>
@@ -110,16 +110,16 @@ export async function mount(root, {math = window.SiteMath} = {}) {
       (frameBefore ? rect(frameBefore,'fib-before','data-old-frame') : '') + edges + '<g data-moving></g>';
     positionCamera();
     if (phase === 'ready' && available.length) {
-      const sizes = candidateSizes(current), unit = 62/Math.max(...sizes);
+      const sizes = candidateSizes(current), unit = 68/Math.max(...sizes);
       const correct = Math.max(rectangle.width,rectangle.height);
       dock.innerHTML = `<path d="M49 335H671" stroke="#c1b299"/>
         <text x="49" y="362">手元の正方形</text>` + sizes.map((size,index)=>{
         const width=size*unit;
         return `<g role="button" tabindex="0" data-candidate="${size}" aria-label="一辺${size}の正方形"
             aria-pressed="${selected===size}" transform="translate(${rack[index]} ${rackY})">
-          <rect class="fib-rack-hit" x="-41" y="-36" width="82" height="72" rx="5"/>
+          <rect class="fib-rack-hit" x="-50" y="-41" width="100" height="102" rx="3"/>
           <rect class="fib-rack-tile${hint && size===correct?' fib-reveal':''}" fill="${COLORS[n]}" x="${-width/2}" y="${-width/2}" width="${width}" height="${width}"/>
-          <text text-anchor="middle" y="54">${size}</text>
+          <text text-anchor="middle" y="58">${size}</text>
         </g>`;
       }).join('');
     } else dock.replaceChildren();
@@ -178,7 +178,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     if (!next) {
       tried = {side};
       const length = sideLength(current.rectangle,side);
-      note.textContent = length === selected ? 'この短い辺とは幅が合う。長い辺にも合う一枚を探そう。'
+      note.textContent = length === selected ? '短い辺には合います。長い辺に合う一枚を探しましょう。'
         : `正方形は ${selected}、この辺は ${length}。端がそろわない。`;
       paint();
       if (focus) q(`[data-edge="${side}"]`).focus({preventScroll:true});

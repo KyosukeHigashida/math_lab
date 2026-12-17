@@ -181,20 +181,22 @@
 [data-example="opinion-constellations"]:is([data-artwork="optical-fibers"], [data-artwork="common-ease"]) {
   --oc-trajectory-width: .68px;
   --oc-trajectory-opacity: .64;
-  --oc-selection-width: 1.08px;
+  --oc-selection-width: 1.25px;
+  --oc-band-opacity: .18;
 }
 [data-example="opinion-constellations"]:is([data-artwork="optical-fibers"], [data-artwork="common-ease"]) .oc-plate {
   height:clamp(382px, 57vw, 590px);
 }
 [data-example="opinion-constellations"]:is([data-artwork="optical-fibers"], [data-artwork="common-ease"]) .oc-selected-end {
-  stroke:none;
+  stroke: var(--oc-ink);
+  stroke-width: .65;
 }
 
 .oc-future {
   fill: none;
   stroke: var(--oc-ink);
   stroke-width: var(--oc-trajectory-width);
-  opacity: .12;
+  opacity: .18;
 }
 .oc-tail { opacity: .75; }
 

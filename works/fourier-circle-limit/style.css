@@ -9,7 +9,7 @@
 [data-example="fourier-circle-limit"] .f-canvas:focus-visible, [data-example="fourier-circle-limit"] button:focus-visible, [data-example="fourier-circle-limit"] select:focus-visible {outline:2px solid var(--f-shift);outline-offset:3px;}
 [data-example="fourier-circle-limit"] .f-readout {min-block-size:2.9em;font: .79rem/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#4a534c;margin:0;}
 [data-example="fourier-circle-limit"] svg text {font:12px system-ui,sans-serif;fill:var(--f-ink);}
-[data-example="fourier-circle-limit"] svg .micro {font-size:10px;fill:#555f55;}
+[data-example="fourier-circle-limit"] svg .micro {font-size:12px;fill:#404e49;font-variant-numeric:tabular-nums;}
 [data-example="fourier-circle-limit"] svg .caption {font-size:12px;font-weight:620;letter-spacing:.04em;}
 [data-example="fourier-circle-limit"] svg .axis, [data-example="fourier-circle-limit"] svg .rule, [data-example="fourier-circle-limit"] svg .trace {fill:none;stroke:var(--f-grid);stroke-width:1;}
 [data-example="fourier-circle-limit"] svg .rule {opacity:.55;}
@@ -24,7 +24,7 @@
 [data-example="fourier-circle-limit"] svg .ghost .shaft {stroke-dasharray:2.2 2.6;}
 [data-example="fourier-circle-limit"] svg .difference .shaft {stroke-dasharray:3 2;}
 [data-example="fourier-circle-limit"] svg .zero {fill:currentColor;}
-[data-example="fourier-circle-limit"] svg .handle {fill:none;stroke:currentColor;stroke-width:1;opacity:.85;}
+[data-example="fourier-circle-limit"] svg .handle {fill:none;stroke:currentColor;stroke-width:1.35;opacity:.95;}
 [data-example="fourier-circle-limit"] svg .grab {fill:transparent;stroke:none;cursor:grab;touch-action:none;}
 [data-example="fourier-circle-limit"] svg .grab:active {cursor:grabbing;}
 [data-example="fourier-circle-limit"] svg .accent {stroke:var(--f-shift);}

@@ -88,9 +88,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
           <span class="rb-zoom-range" hidden>拡大範囲外</span>
         </div>
         <div class="rb-values">
-          <div class="rb-value rb-value-left">左 <output aria-label="左の電位"></output></div>
-          <span class="rb-unit" data-tex="\\mathrm{V}"></span>
-          <div class="rb-value rb-value-right">右 <output aria-label="右の電位"></output></div>
+          <div class="rb-value rb-value-left">左 <output aria-label="左の電位"></output> <span class="rb-unit" data-tex="\\mathrm{V}"></span></div>
+          <div class="rb-value rb-value-right">右 <output aria-label="右の電位"></output> <span class="rb-unit" data-tex="\\mathrm{V}"></span></div>
         </div>
       </div>
       <div class="rb-tools" data-control-strip>

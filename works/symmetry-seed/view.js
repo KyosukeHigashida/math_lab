@@ -39,7 +39,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <label>速さ <select data-speed><option value=".5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label>
       <button type="button" data-reset>初期状態へ</button>
     </div>
-    <p class="seed-guide">金の線が元の筆跡。青緑は回転、紫は鏡映後の回転です。金の点を中心や点線に重ねてみよう。菱形は筆跡の末端です。</p>
+    <p class="seed-guide">丸が描き始め、ひし形が描き終わりです。青緑は回転させた線、紫は鏡に映してから回転させた線です。</p>
     <p class="seed-observation" aria-live="polite"></p>
     </div></div>
 
@@ -104,7 +104,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     });
     const { images, stabilizer, order } = summary;
     const message = stabilizer > 1 ? `${order}通りの操作で、始点は ${images.length} か所。`
-      : `始点は ${images.length} か所。金の点を軸や中心に運べます。`;
+      : `始点は ${images.length} か所。丸を点線や中心に重ねてみましょう。`;
     if (!Number.isFinite(reveal) && observation.textContent !== message) observation.textContent = message;
   }
 

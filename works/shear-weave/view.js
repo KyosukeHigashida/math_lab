@@ -39,6 +39,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <g data-plane transform="translate(345 278) scale(103 -103)">
         <rect data-fabric x="-512" y="-512" width="1024" height="1024" fill="url(#${patternId})"/>
         <rect data-comparison x="-512" y="-512" width="1024" height="1024" fill="url(#${patternId}-compare)" style="display:none"/>
+        <polygon data-reference-edge class="shear-reference-edge"/>
         <polygon data-other class="shear-other"/>
         <polygon data-unit class="shear-unit"/>
         <path data-link class="shear-link"/><g data-anchor-pair pointer-events="none"><circle data-anchor="current" r=".065"/><rect data-anchor="reference" width=".14" height=".14"/></g>
@@ -120,7 +121,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const [rx, rxy, ryx, ry] = other;
     comparison.setAttribute('transform', `matrix(${rx} ${ryx} ${rxy} ${ry} 0 0)`);
     root.querySelector('[data-unit]').setAttribute('points', polygon(cell(current)));
-    root.querySelector('[data-other]').setAttribute('points', polygon(cell(other)));
+    const otherPoints = polygon(cell(other));
+    root.querySelector('[data-reference-edge]').setAttribute('points', otherPoints);
+    root.querySelector('[data-other]').setAttribute('points', otherPoints);
     root.querySelector('[data-link]').setAttribute('d', `M${apply(other, [1, 1]).join(' ')}L${apply(current, [1, 1]).join(' ')}`);
     const pair = root.querySelector('[data-anchor-pair]');
     pair.style.display = overlay.checked ? '' : 'none';
@@ -153,7 +156,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     const aligned = current.every((value, i) => Math.abs(value - other[i]) < 1e-9);
     const text = active
-      ? aligned ? '金と白の一マスが重なりました。面積も同じです。' : `金は今の織り目、白の破線は${saved ? '保存した基準' : '逆順'}。形は違っても面積は等しい。`
+      ? aligned ? '金と白の一マスが重なりました。面積も同じです。' : `金の枠は今の一マス、白の破線は${saved ? '保存した一マス' : '逆順の一マス'}です。`
       : `${Math.floor(progress) + 1}手目の${labels[operations[Math.floor(progress)].axis]}。前の手で変わった座標からずらしています。`;
     if (text !== observation.textContent) observation.textContent = text;
     [...strip.querySelectorAll('[data-tile]')].forEach((tile, i) => tile.classList.toggle('current', !active && i === Math.floor(progress)));

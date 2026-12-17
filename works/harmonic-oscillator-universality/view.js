@@ -8,11 +8,11 @@ const names = ['ばね', '振り子', '回転の影'];
 const marks = ['●', '◆', '▲'];
 const addresses = ['物体を引く', '重りを引く · 微小角', '円の点を内外へ引く'];
 const desc = [
-  'どの波が先に一周するでしょう。各段のひし形は静止位置です。',
-  '静止位置を引きました。次は山の高さを比べます。',
-  '各曲線を振幅で割りました。山の高さがそろいます。',
-  '各曲線の時計を周期で割りました。山の間隔がそろいます。',
-  '右端の山を基準に時計をずらしました。記録が重なる区間を見比べてください。',
+  'どの波が先に一周するでしょう。水平な破線が揺れの中心です。',
+  'それぞれの記録から、揺れの中心の値を引きました。',
+  '中心からのずれを振幅で割ると、山の高さが 1 にそろいます。',
+  '経過時間をそれぞれの周期で割ると、山の間隔がそろいます。',
+  '山の位置を合わせました。三つの記録が重なる区間を見比べてみましょう。',
 ];
 const mechanics = [
   '<path d="M20 79H232 M22 39V81" class="rail"/><path data-coil class="mechanism"/><rect data-object x="80" y="51" width="29" height="28" rx="4"/>',
@@ -22,8 +22,8 @@ const mechanics = [
 
 function card(kind, i) {
   return `<figure class="osc-card ${kind}">
-    <figcaption><strong><span aria-hidden="true">${marks[i]}</span> ${names[i]}</strong><small>${addresses[i]} · 小円で開始位相</small></figcaption>
-    <svg viewBox="0 0 240 121" aria-label="${names[i]}の振幅と開始角" role="group" data-kind="${kind}">
+    <figcaption><strong><span aria-hidden="true">${marks[i]}</span> ${names[i]}</strong><small>${addresses[i]} · 小円で初期位相を調整</small></figcaption>
+    <svg viewBox="0 0 240 121" aria-label="${names[i]}の振幅と初期位相" role="group" data-kind="${kind}">
       ${mechanics[i]}
       <path data-amplitude class="guide" />
       <path data-centre class="osc-centre" d="M120 77l5 5-5 5-5-5z"/>
@@ -36,15 +36,20 @@ function card(kind, i) {
 }
 
 const layout = `
-  <p class="osc-first">ばねを引き、同じ色の波がどう変わるか見てみよう。</p>
+  <p class="osc-first">ばねを引いて、同じ色の波を見てみましょう。</p>
   <div class="osc-cards">${kinds.map(card).join('')}</div>
   <nav class="osc-stages" aria-label="波形をそろえる段階">${phases.map((p,i)=>`<button data-stage="${i}">${p}</button>`).join('')}</nav>
   <figure class="osc-record" data-work-surface="時間波形の記録面">
     <figcaption class="osc-record-title"><strong>三つの運動の記録</strong><span data-stage-label></span></figcaption>
     <svg data-record viewBox="0 0 640 258" role="img" aria-label="実時間の波形を、中心・振幅・周期・位相の順に変換して重ねる図">
-      <defs><clipPath><rect x="51" y="18" width="574" height="218"/></clipPath></defs>
+      <defs><clipPath><rect x="41" y="10" width="594" height="228"/></clipPath></defs>
       <g data-guides></g>
-      <g data-traces>${kinds.map(k=>`<path data-curve="${k}" class="${k} trace"/><circle data-current="${k}" class="${k} now" r="5"/>`).join('')}</g>
+      <g data-traces>
+        ${kinds.map(k=>`<path data-curve="${k}" class="${k} trace"/>`).join('')}
+        <circle data-current="spring" class="spring now" r="6"/>
+        <path data-current="pendulum" class="pendulum now" d="M0 -8L8 0 0 8 -8 0Z"/>
+        <path data-current="circle" class="circle now" d="M0 -8L8 6 -8 6Z"/>
+      </g>
       <g data-ticks></g>
     </svg>
     <div class="osc-legend"><span class="spring">● ばね</span><span class="pendulum">◆ 振り子</span><span class="circle">▲ 回転の影</span><span data-unit></span></div>
@@ -66,7 +71,7 @@ const layout = `
         <label><input type="checkbox" data-period-align> 周期もそろえる</label>
         <output data-difference></output>
       </div>
-      <p>重りを横へ引いて振幅を変える。緑が微小角の波、橙が実際の方程式を積分した波です。</p>
+      <p>重りを横に引くと振幅が変わります。緑は角度が小さいと仮定した波、橙はその近似を使わずに計算した波です。</p>
     </div>
   </details>
   <details data-shared>
@@ -88,7 +93,7 @@ const layout = `
         <text x="110" y="278" text-anchor="middle">ばね</text><text x="254" y="289" text-anchor="middle">振り子</text><text x="493" y="289" text-anchor="middle">回転の影</text>
       </svg>
       <button data-shared-play>共通の動きを再生</button>
-      <p>円の点をつかむ。橙は位置と位置エネルギー、青は速度と運動エネルギー。</p>
+      <p>円の上の点を動かしてみましょう。橙は位置と位置エネルギー、青は速度と運動エネルギーです。</p>
     </div>
   </details>
   `;
@@ -125,12 +130,18 @@ export async function mount(root, {math = window.SiteMath} = {}) {
   const current = kinds.map(kind => find(`current="${kind}"`));
   const stageButtons = [...root.querySelectorAll('[data-stage]')];
 
+  // Keep all eight seconds in view, including up to half a turn of phase at each end.
+  let turnsShown;
+  function turnX(turns) {
+    return 51 + 574 * (turns + .5) / turnsShown;
+  }
+
   function chartPoint(sample, item, index, stage) {
     const lane = 52 + index * 74;
     const vertical = index === 1 ? .32 : 32;
     const coords = coordinates(item,sample,stage);
     const y = stage >= 2 ? 123 - coords.y * 88 : lane - coords.y / vertical * 32;
-    const x = stage < 3 ? 51 + 574 * coords.x / recordSeconds : 51 + 574 * (coords.x + Math.PI) / (6 * Math.PI);
+    const x = stage < 3 ? 51 + 574 * coords.x / recordSeconds : turnX(coords.x / cycle);
     return [x,y];
   }
 
@@ -142,6 +153,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
 
   function drawChart() {
     root.dataset.level = decimal(level,4);
+    turnsShown = 1 + Math.ceil(Math.max(...kinds.map(k => recordSeconds / data[k].period)));
     paths.forEach((path,i) => {
       const kind = kinds[i];
       d(path,records[kind].map((sample,n) => {
@@ -157,7 +169,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     }).join('') : '<path d="M51 123H625 M51 35H625 M51 211H625"/><text x="25" y="39">1</text><text x="25" y="127">0</text><text x="19" y="216">−1</text>';
     find('guides').innerHTML = midlines;
     const ticks = level < 2.9 ? [0,2,4,6,8].map((seconds,i) => [51+143.5*i,seconds])
-      : [-.5,0,.5,1,1.5,2,2.5].map((turns,i) => [51+(574/6)*i,turns]);
+      : Array.from({length:turnsShown}, (_,turns) => [turnX(turns),turns]);
     find('ticks').innerHTML = ticks.map(([x,label])=>`<path d="M${x} 20V231"/><text x="${x}" y="251" text-anchor="middle">${label}</text>`).join('');
   }
 
@@ -196,7 +208,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
       xy(find('phase-pin',svg),x,y);
       d(find('hand',svg),`M207 26L${x} ${y}`);
       const sample = {t,position:p.position};
-      xy(current[i],...chartInterpolated(sample,item,i));
+      current[i].setAttribute('transform', `translate(${chartInterpolated(sample,item,i).join(' ')})`);
     });
     find('time').value = t;
     find('seconds').textContent = `${decimal(t)} 秒`;
@@ -210,7 +222,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     find('stage-label').textContent = phases[display];
     const note = find('stage-note');
     if (display === goal && note.textContent !== desc[display]) note.textContent = desc[display];
-    find('unit').textContent = display<3 ? '横軸：秒' : display===3 ? '横軸：それぞれの周回数' : '横軸：右端の山からの周回数';
+    find('unit').textContent = display<3 ? '横軸：秒' : display===3 ? '横軸：それぞれの周回数' : '横軸：山を基準にした周回数';
     root.dataset.stage = goal;
     root.dataset.studyFocus = ['record','centre','amplitude','period','phase'][display];
   }
@@ -379,7 +391,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
       }
       setKind(kind,'amplitude',amplitude);
     },dir=>setKind(kind,'amplitude',data[kind].amplitude+dir*(max-min)/20));
-    bindHandle(svg,'phase-pin',`${names[i]}の開始位相`,-180,180,
+    bindHandle(svg,'phase-pin',`${names[i]}の初期位相`,-180,180,
       ({x,y})=>setKind(kind,'phase',Math.atan2(y-26,x-207)),
       dir=>setKind(kind,'phase',data[kind].phase+dir*Math.PI/12));
   }

@@ -15,10 +15,10 @@
 }
 .mc-lab .mc-tray {
   padding: clamp(7px, 1.8vw, 17px);
-  border-radius: 15px;
+  border-radius: 10px;
   background: var(--mc-floor);
   border: 1px solid #1f2c29;
-  box-shadow: inset 0 0 0 3px #ffffff0f, 0 12px 25px #1b2b2530;
+  box-shadow: inset 0 0 0 2px #ffffff14;
 }
 .mc-lab .mc-board {
   display: block;
@@ -40,8 +40,10 @@
 .mc-lab .mc-cell.c1 { fill: var(--mc-ink); }
 .mc-lab .mc-cell[data-kind="切り抜き"] { fill: #192625; }
 .mc-lab .mc-cell:focus-visible { stroke: #fffdf2; }
+.mc-lab .mc-cell.c0:not([data-kind="切り抜き"]):focus-visible { stroke: #8a401e; }
 @media (hover: hover) {
   .mc-lab .mc-cell:hover { stroke: #eecc90; }
+  .mc-lab .mc-cell.c0:not([data-kind="切り抜き"]):hover { stroke: #a25428; }
 }
 .mc-lab .mc-ink { pointer-events: none; }
 .mc-lab .mc-hole { fill: none; stroke: #7b8a83; stroke-width: 2; }
@@ -57,7 +59,7 @@
   stroke-width: 3;
 }
 .mc-lab .mc-ghost .mc-pip, .mc-lab .mc-ghost line { opacity: .5; }
-.mc-lab .mc-selected { stroke: #ffe39d; stroke-width: 4; fill: none; }
+.mc-lab .mc-selected { stroke: #e29432; stroke-width: 4; stroke-dasharray: 8 3; fill: none; }
 .mc-lab .mc-target { stroke: #3a2a16; stroke-width: 2; fill: #f5cf81; }
 .mc-lab .mc-record {
   color: var(--mc-fg);

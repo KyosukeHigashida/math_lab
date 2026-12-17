@@ -37,10 +37,11 @@ export async function mount(root) {
     root.dataset.curve=String(beta/tau);
     const seam=Math.hypot(...sub(cis(tau*alpha),[1,0]));
     const result=mode==='integral'?(n()===Infinity?integralPath(tau,k):weightedPath(n(),k).points.at(-1)):null;
-    status.textContent=n()===Infinity?'連続式を有限の解像度で描いています。':'';
-    get('.f-measure').textContent=mode==='integral'?`終点 (${result[0].toFixed(4)}, ${result[1].toFixed(4)}) · ${n()} 標本`
+    status.textContent=n()===Infinity?'∞ では、連続な波を画面の解像度に合わせて描きます。':'';
+    const samples = n()===Infinity?'連続':`${n()} 点`;
+    get('.f-measure').textContent=mode==='integral'?`終点 (${result[0].toFixed(4)}, ${result[1].toFixed(4)}) · ${samples}`
       :mode==='shift'?`移動角 ${angle.toFixed(4)} rad`:mode==='spectrum'&&(root.dataset.tourStage||continuousH)?'連続な差分幅 h · 0 ≤ h ≤ 2π / 8':mode==='seam'
-      ?`回転数 ${alpha.toFixed(3)} · 端の差 ${seam.toPrecision(3)}`:`周期 2π · ${n()} 標本 · h = ${h().toFixed(5)}`;
+      ?`回転数 ${alpha.toFixed(3)} · 端の差 ${seam.toPrecision(3)}`:n()===Infinity?`周期 2π · ${samples} · h → 0`:`周期 2π · ${samples} · h = ${h().toFixed(5)}`;
     for(const b of root.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
     const motionMode=['shift','difference','spectrum'].includes(mode);
     for(const button of root.querySelectorAll('[data-motion-choice]'))
@@ -138,7 +139,7 @@ export async function mount(root) {
   },{signal});
   function grip(id,p,parameters={}){
     handles.push({id,p,edit:true,...parameters});
-    return dot(p,selected===id?5:3.5,'handle focus')+dot(p,16,'grab',`data-handle="${id}"`);
+    return dot(p,selected===id?6:4.5,'handle focus')+dot(p,16,'grab',`data-handle="${id}"`);
   }
   function rail(y){
     const left=width*.12,right=width*.88;

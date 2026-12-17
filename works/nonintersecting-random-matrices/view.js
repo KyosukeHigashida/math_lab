@@ -38,12 +38,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <path data-distribution class="dyson-density"></path>
     <path data-theory class="dyson-limit"></path>
     <g class="dyson-labels">
-      <text x="52" y="16">固有値</text>
+      <text x="52" y="23">固有値</text>
       <text x="43" y="${y(2) + 5}" text-anchor="end">2</text>
       <text x="43" y="${y(0) + 5}" text-anchor="end">0</text>
       <text x="43" y="${y(-2) + 5}" text-anchor="end">−2</text>
       <text x="622" y="412" text-anchor="end">時間</text>
-      <text x="643" y="16">密度</text>
+      <text x="643" y="23">密度</text>
     </g>
   </svg>
   <div class="dyson-reading"><label>時刻 <input data-cursor type="range" min="0" max="${frames}" value="0"></label><output data-time>0.00</output></div>

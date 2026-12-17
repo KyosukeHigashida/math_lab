@@ -63,7 +63,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
               <li><i class="wet"></i>上端から届く範囲（点）</li>
               <li><i class="new"></i>開閉の変化（光点は道の一例）</li>
               <li><i class="boundary"></i>選んだ成分の輪郭</li>
-              <li><i class="path"></i>実線は今の貫通経路。点線はこの地形で最初に見つけた経路。×はその道の閉じたマス。</li>
+              <li><i class="path"></i>いま通れる道</li>
+              <li><i class="history"></i>最初に見つけた道</li>
+              <li><i class="break" aria-hidden="true">×</i>その道で閉じたマス</li>
             </ul>
           </details>
         </aside>
@@ -75,7 +77,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       </div>
       <details class="rain-hints">
         <summary>貫通のヒント</summary>
-        <p data-hint>目印を見ると、どこを開けば貫通するかが分かります。</p>
+        <p data-hint>この地形で、上から下まで道が通る境目を調べます。</p>
         <button type="button" data-act="hint">要のマスを示す</button>
       </details>
 
@@ -278,7 +280,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     paintOutlines(ctx, display, cell);
     const point = index => [(index % size + .5) * cell, (Math.floor(index / size) + .5) * cell];
     const scale = side / Math.max(canvas.clientWidth, 1);
-    paintPath(ctx, display.trace, cell, 0, 0, Math.max(3, routeWeight * scale));
     if (firstPath.length && (display.stage === 'settled' || breaks.length)) {
       ctx.save();
       ctx.beginPath();
@@ -304,6 +305,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       }
       ctx.restore();
     }
+    // A current route must remain solid wherever it coincides with the first one.
+    paintPath(ctx, display.trace, cell, 0, 0, Math.max(3, routeWeight * scale));
     ctx.fillStyle = '#fff3cf';
     for (const index of edits.keys()) {
       const [x, y] = point(index);
@@ -458,7 +461,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     selectedRegion = false;
     hint = null;
     editMode.checked = false;
-    q('[data-hint]').textContent = '目印を見ると、どこを開けば貫通するかが分かります。';
+    q('[data-hint]').textContent = 'この地形で、上から下まで道が通る境目を調べます。';
     q('.rain-hints').open = false;
     q('[data-act=hint]').textContent = '要のマスを示す';
     refresh('terrain', false);
@@ -499,12 +502,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   on(q('[data-act=hint]'), 'click', event => {
     if (hint !== null) {
       hint = null;
-      q('[data-hint]').textContent = '目印を見ると、どこを開けば貫通するかが分かります。';
+      q('[data-hint]').textContent = 'この地形で、上から下まで道が通る境目を調べます。';
       event.target.textContent = '要のマスを示す';
     } else {
       const edge = threshold(values, size);
       hint = values.indexOf(edge);
-      q('[data-hint]').textContent = `介入なしで、このマスが開く境目は水準 ${exact(edge)}。マスには金の印を表示中。`;
+      q('[data-hint]').textContent = `介入がなければ、金の印のマスの高さ（約${exact(edge)}）を水準が超えたとき、初めて道が通ります。`;
       event.target.textContent = '目印を消す';
       selection = hint;
     }

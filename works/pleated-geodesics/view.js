@@ -30,6 +30,11 @@ function render(canvas,{points,faces},yaw,pitch){
   const a=vertices[face[0]],b=vertices[face[1]],c=vertices[face[2]];
   const dx=b[0]-a[0],dy=b[1]-a[1],ex=c[0]-a[0],ey=c[1]-a[1],det=dx*ey-dy*ex;
   if(abs(det)<1e-9)continue;
+  // Use the radial change per screen pixel to soften foreshortened rings.
+  const dr=b[6]-a[6],er=c[6]-a[6];
+  const frequency=6*Math.hypot(dr*ey-er*dy,er*dx-dr*ex)/abs(det);
+  const lineScale=1/max(1/19,frequency);
+  const lineLight=33*clamp(1.5-3*frequency,0,1);
   const x0=max(0,floor(min(a[0],b[0],c[0]))),x1=min(w-1,max(a[0],b[0],c[0]));
   const y0=max(0,floor(min(a[1],b[1],c[1]))),y1=min(h-1,max(a[1],b[1],c[1]));
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
@@ -41,9 +46,9 @@ function render(canvas,{points,faces},yaw,pitch){
    const nx=t*a[3]+v*b[3]+u*c[3],ny=t*a[4]+v*b[4]+u*c[4],nz=t*a[5]+v*b[5]+u*c[5];
    const r=t*a[6]+v*b[6]+u*c[6],f=nz>0?1:-1;
    const l=clamp(.34+f*(-.34*nx-.51*ny+.32*nz)+.065*z,0,1);
-   const line=max(0,1-abs(r*6-round(r*6))*19);
+   const line=max(0,1-abs(r*6-round(r*6))*lineScale);
    const edge=clamp((r-2.986)*30,0,1);
-   const gloss=45*(1-abs(nz))**3+line*33+edge*92;
+   const gloss=45*(1-abs(nz))**3+line*lineLight+edge*92;
    data[4*i]=8+158*l*l+gloss;
    data[4*i+1]=33+173*l+gloss;
    data[4*i+2]=48+142*l+gloss;

@@ -79,6 +79,7 @@
 .qr-studio [data-key]:is(:hover, :focus-visible) .qr-focus { stroke: var(--qr-ink); opacity: 1; stroke-width: 2; }
 .qr-studio .qr-value {
   color: var(--qr-soft);
+  filter: drop-shadow(0 0 1px #f8f6ef) drop-shadow(0 0 1px #f8f6ef);
   pointer-events: none;
 }
 .qr-studio :is([data-accent], [data-one="true"]) .qr-value { color: var(--qr-ink); }

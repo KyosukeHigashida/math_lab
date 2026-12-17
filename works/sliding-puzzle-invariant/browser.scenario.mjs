@@ -157,7 +157,9 @@ export default async function ({ page, work, assert, width, browserName }) {
 
   await left.locator('[data-action]').selectOption('walk');
   await left.locator('[data-start]').click();
-  await tile(left, 35).press('Enter');
+  // After the first random move, tile 35 may no longer border the blank.
+  await left.locator('[data-solved]').waitFor({ state: 'hidden' });
+  await activeTile.press('Enter');
   assert.equal(await left.getAttribute('data-playing'), 'idle');
   await right.locator('[data-action]').selectOption('walk');
   await right.locator('[data-start]').click();

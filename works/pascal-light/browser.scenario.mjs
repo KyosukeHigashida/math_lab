@@ -15,7 +15,9 @@ export default async function ({ page, work, assert }) {
   assert.equal(await work.getAttribute('data-row'), String(chosenRow - 1));
   await lens.press('Home');
   assert.equal(await work.getAttribute('data-value'), '1');
+  assert.match(await work.locator('[data-selected-coordinate]').textContent(), /左上は0、右上は1/);
   await lens.press('End');
+  assert.match(await work.locator('[data-selected-coordinate]').textContent(), /左上は1、右上は0/);
   assert.equal(await work.getAttribute('data-column'), String(chosenRow - 1));
   await work.getByRole('combobox', { name: '割る数' }).selectOption('3');
   assert.match(await work.locator('[data-remainder]').textContent(), /端のマス/);
@@ -23,6 +25,8 @@ export default async function ({ page, work, assert }) {
   assert.equal(await work.getAttribute('data-row'), '128');
   assert.equal(await work.getAttribute('data-nonzero'), '2');
   assert.equal(await work.getAttribute('data-trace-depth'), '5');
+  assert.match(await work.locator('[data-remainder]').textContent(), /第128段・第64列の余りは0/);
+  assert.match(await work.locator('[data-selected-coordinate]').textContent(), /左上は1、右上は1/);
   const gap = work.locator('[data-place="6"]');
   await gap.press('Enter');
   assert.equal(await work.getAttribute('data-digit-weight'), '64');

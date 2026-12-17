@@ -9,7 +9,7 @@
 .midpoint-loom [data-origin] circle:focus-visible { outline: none; stroke-width: 6; }
 .midpoint-loom [data-moving] { pointer-events: none; }
 .midpoint-loom [data-moving] circle { fill: var(--vertex); }
-.midpoint-loom .loom-center { stroke: #395253; stroke-width: 2; pointer-events: none; }
+.midpoint-loom .loom-center { stroke: #1a3d37; stroke-width: 2.6; stroke-linecap: round; pointer-events: none; }
 .midpoint-loom .loom-state { color: #375b53; text-align: center; min-block-size: 2lh; margin: .65rem 0 0; font-size: .9rem; }
 .midpoint-loom .loom-controls { display: flex; flex-wrap: wrap; gap: .65rem 1rem; align-items: center; justify-content: center; }
 .midpoint-loom .loom-controls :is(button,select) { font: inherit; min-height: 42px; padding: .4rem .7rem; border-radius: .45rem; color: #234641; border: 1px solid #86a39a; background: #f7faf6; }
@@ -49,7 +49,7 @@
 .midpoint-loom[data-comparing="true"] .loom-comparison { grid-template-columns:minmax(0,1fr) minmax(9rem,11.4rem); }
 .midpoint-loom .loom-paper { fill:#edf3ee; }
 .midpoint-loom [data-grid] path { stroke:#d9e4dd; opacity:.7; }
-.midpoint-loom .loom-seed { fill:none; stroke:#677e73; stroke-width:1.7; stroke-dasharray:4 5; }
+.midpoint-loom .loom-seed { fill:none; stroke:#677e73; stroke-width:1.6; stroke-dasharray:6 5; }
 .midpoint-loom [data-history] polygon { stroke:#536f65; stroke-width:1.5; }
 .midpoint-loom [data-moving] circle { stroke:#fffefa; stroke-width:1.5; }
 .midpoint-loom [data-origin] circle[data-active="true"] { stroke-width:5; }
@@ -63,9 +63,9 @@
 
 /* Older outlines are the quiet underlay, current strands carry the color. */
 .midpoint-loom .loom-paper { fill:#f3f5ec; }
-.midpoint-loom [data-grid] path { stroke:#cbd7ce; opacity:.52; }
-.midpoint-loom [data-history] polygon { stroke:#4c7265; stroke-width:calc(1.1px + 1.2px * var(--generation)); }
-.midpoint-loom [data-traces] polyline { stroke-width:2.35; opacity:.8; stroke-linecap:round; stroke-linejoin:round; }
+.midpoint-loom [data-grid] path { stroke:#cbd7ce; opacity:.44; }
+.midpoint-loom [data-history] polygon { stroke:#4c7265; stroke-width:calc(.9px + .85px * var(--generation)); }
+.midpoint-loom [data-traces] polyline { stroke-width:2.45; opacity:.94; stroke-linecap:round; stroke-linejoin:round; }
 .midpoint-loom .loom-current { stroke:#1a453f; fill:#93b9a523; }
 .midpoint-loom .loom-time { display:flex; justify-content:center; align-items:center; column-gap:.6rem; row-gap:.3rem; flex-wrap:wrap; margin:0 0 .5rem; color:#375b53; font-size:.85rem; }
 .midpoint-loom .loom-time label { display:flex; align-items:center; gap:.55rem; }

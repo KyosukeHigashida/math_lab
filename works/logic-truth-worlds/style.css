@@ -1,7 +1,7 @@
 [data-example="logic-truth-worlds"] {
   --tw-ink: #24484b;
   --tw-line: #83999099;
-  --tw-wash: #517b6e0c;
+  --tw-wash: #517b6e10;
   min-width: 0;
 }
 [data-example="logic-truth-worlds"] .tw-stage {
@@ -90,7 +90,7 @@
 .tw-bits::after { inset:0 0 0 auto; transform:rotate(180deg) }
 .tw-world[data-truth=true] .tw-bits { background:var(--tw-wash) }
 .tw-world[data-truth=true] .tw-bits::before, .tw-world[data-truth=true] .tw-bits::after { border-color:currentColor }
-.tw-world[data-counter=true] .tw-bits { box-shadow:0 1px #8b605a }
+.tw-world[data-counter=true] .tw-bits { box-shadow:0 1.5px #905446 }
 .tw-world[data-excluded=true] { opacity:.32 }
 .tw-world:is(:hover,:focus-visible) .tw-bits, .tw-tree [aria-pressed=true] { background:#1c615214 }
 .tw-world:focus-visible { outline:1px dashed currentColor; outline-offset:-2px }
@@ -170,6 +170,21 @@
 .tw-bar [data-paint] { min-width:6.5rem }
 .tw-stage .tw-venn .tw-bits { font-size:min(20cqw,16px) }
 .tw-stage .tw-tree button { border:none }
+[data-example="logic-truth-worlds"] .tw-tree li { position:relative; align-content:start }
+[data-example="logic-truth-worlds"] .tw-tree li > ul { position:relative; padding-top:.35rem }
+.tw-tree li > ul::before {
+  content:"";
+  position:absolute;
+  left:50%;
+  top:-.4rem;
+  height:.75rem;
+  border-left:1px solid var(--tw-line);
+}
+[data-example="logic-truth-worlds"] .tw-tree button[aria-pressed=true] {
+  border-color:var(--tw-ink);
+  box-shadow:inset 0 -2px var(--tw-ink);
+  background:var(--tw-wash);
+}
 .tw-stage .tw-miniworlds .tw-bits { font-size:clamp(8px,17cqw,24px) }
 @media (max-width:480px) {
   .tw-key small { width:100%; text-align:center }

@@ -126,9 +126,9 @@
   vector-effect: non-scaling-stroke;
 }
 [data-example="radix-crystallization"] .radix-boundary[data-level="1"] { stroke-opacity: min(.52, calc(.29 + .41 * var(--radix-detail))); }
-[data-example="radix-crystallization"] .radix-boundary[data-level="2"] { stroke-opacity: .69; }
+[data-example="radix-crystallization"] .radix-boundary[data-level="2"] { stroke-opacity: .75; }
 [data-example="radix-crystallization"] .radix-boundary[data-fresh="true"] { stroke-opacity: .95; stroke-width: calc(var(--radix-hairline, .82px) + .18px); }
-[data-example="radix-crystallization"] .radix-tick { stroke: var(--radix-rule); stroke-width: .85; }
+[data-example="radix-crystallization"] .radix-tick { stroke: var(--radix-rule); stroke-width: .85; vector-effect: non-scaling-stroke; }
 [data-example="radix-crystallization"] .radix-digit,
 [data-example="radix-crystallization"] .radix-weight {
   text-anchor: middle;
@@ -138,7 +138,7 @@
 [data-example="radix-crystallization"] .radix-digit { font-size: 27px; fill: var(--radix-ink); }
 [data-example="radix-crystallization"] .radix-weight {
   font-family: ui-monospace, monospace;
-  font-size: 12px;
+  font-size: 13px;
   fill: var(--radix-secondary);
 }
 [data-example="radix-crystallization"] .radix-result {

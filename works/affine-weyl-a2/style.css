@@ -60,7 +60,7 @@
   overflow: hidden;
 }
 .weyl-board :is(path,circle,rect) { vector-effect: non-scaling-stroke; }
-.weyl-board .plate-grid { fill: none; stroke: var(--plate-grid); stroke-width: var(--plate-grid-width); opacity: .27; }
+.weyl-board .plate-grid { fill: none; stroke: var(--plate-grid); stroke-width: var(--plate-grid-width); opacity: .44; }
 .weyl-board .plate-current { --plate-base: var(--plate-current); }
 .weyl-board .plate-source { opacity: .48; }
 .weyl-board :is(.plate-outline,.plate-joined,.plate-target,.plate-route-a,.plate-route-b,.plate-shortest,.plate-wall,.plate-wall-crossed,.plate-edge,.plate-fixed) { fill:none; }
@@ -72,7 +72,7 @@
 .weyl-board .plate-shortest { stroke:#6a4a7d; stroke-width:1.6px; stroke-dasharray:1 4; stroke-linecap:round; }
 .weyl-board .plate-wall { stroke:#8a654d; stroke-width:1.15px; stroke-dasharray:7 4; opacity:.7; }
 .weyl-board .plate-wall-crossed { stroke:#8a654d; stroke-width:.9px; opacity:.26; }
-.weyl-board :is(.plate-start,.plate-saved,.plate-destination,.plate-handle) { fill:var(--paper); stroke:var(--plate-ink); stroke-width:1.2px; }
+.weyl-board :is(.plate-start,.plate-saved,.plate-destination,.plate-handle) { fill:var(--paper); stroke:var(--plate-ink); stroke-width:1.5px; }
 .weyl-board :is(.plate-saved,.plate-destination) { stroke:#85532b; }
 .weyl-board .plate-locator-current { fill:var(--plate-ink); }
 .weyl-board .plate-type { fill:#f7e8c0; stroke:#555b53; stroke-width:.65px; }

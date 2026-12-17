@@ -39,12 +39,12 @@ export async function mount(root, {math = window.SiteMath} = {}) {
       <rect class="fr-tray" x="29" y="154" width="584" height="95" rx="11"/>
       <text class="fr-caption" data-tray-title x="57" y="183">二つをここで合わせる</text>
       <g data-artwork aria-hidden="true"></g><g data-drag-ghost aria-hidden="true"></g>
-      <g data-rod="0" tabindex="0" role="button"><rect x="38" y="56" height="58" rx="9"/></g>
-      <g data-rod="1" tabindex="0" role="button"><rect x="329" y="56" height="58" rx="9"/></g>
+      <g data-rod="0" tabindex="0" role="button"><rect x="38" y="52" height="66" rx="9"/></g>
+      <g data-rod="1" tabindex="0" role="button"><rect x="329" y="52" height="66" rx="9"/></g>
       ${[0,1].map(index=>`<g data-seed="${index}" role="slider" tabindex="0" aria-label="${index ? '右' : '左'}の初めの長さ" aria-valuemin="${seedMin}" aria-valuemax="${seedMax}">
-        <rect class="fr-grip-hit" x="0" y="-9" width="46" height="52" rx="9"/>
-        <rect class="fr-grip" x="1" y="1" width="19" height="32" rx="4"/>
-        <path class="fr-grip-ticks" d="M4 17h12m-9 -4-4 4 4 4m6 -8 4 4-4 4"/>
+        <rect class="fr-grip-hit" x="0" y="-15" width="54" height="64" rx="9"/>
+        <rect class="fr-grip" x="1" y="0" width="26" height="34" rx="3"/>
+        <path class="fr-grip-ticks" d="M5 17H23M10 12l-5 5 5 5M18 12l5 5-5 5"/>
       </g>`).join('')}
       <g data-counts aria-hidden="true"></g>
       <g data-next hidden tabindex="0" role="button" aria-label="次の二本に移す"><rect x="32" y="190" width="577" height="50" rx="8"/><text x="598" y="233" text-anchor="end">次の二本へ →</text></g>
@@ -100,9 +100,9 @@ export async function mount(root, {math = window.SiteMath} = {}) {
       grip.setAttribute('transform',`translate(${sourceX[index]+state.pair[index]*unit} ${sourceY})`);
     }
     counts.innerHTML = waiting ? state.pair.map((count,index)=>
-      `<text class="fr-rod-count" x="${sourceX[index]+count*unit+(editable?36:12)}" y="${sourceY+25}">${count}</text>`).join('') : '';
+      `<text class="fr-rod-count" x="${sourceX[index]+count*unit+(editable?41:12)}" y="${sourceY+25}">${count}</text>`).join('') : '';
     for (const [index,node] of sources.entries()) {
-      node.querySelector('rect').setAttribute('width', Math.max(32,state.pair[index]*unit+5));
+      node.querySelector('rect').setAttribute('width', Math.max(32,state.pair[index]*unit+19));
       node.setAttribute('tabindex',waiting && phase === 'ready' ? '0' : '-1');
       node.setAttribute('aria-disabled',String(phase !== 'ready'));
       node.setAttribute('aria-label',`${index ? 'いま' : '一つ前'}の棒、${state.pair[index]}片。Enterで合わせる。`);
@@ -130,8 +130,8 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     updatePause();
     trayTitle.textContent = phase === 'sum' ? `つながって ${next.pair[1]} 片` : '二つをここで合わせる';
     const message = {
-      ready: unstarted() ? '棒の右端を引いて長さを変えるか、棒を下へ運ぼう。'
-        : displayUnit()<8 ? '太い目盛りは五片ずつ。右の数で棒全体の長さを確かめられます。'
+      ready: unstarted() ? '初めの二本は、それぞれ1から5まで選べます。'
+        : displayUnit()<8 ? '細い線で5片ずつ区切っています。右の数字は棒全体の長さです。'
         : '右の棒と、今度できる棒が次の二本になります。',
       sum: reduced.matches ? '合わせた棒が、次の長い棒になります。' : null,
       limit: `この展示では ${limit} 番目まで。最初に戻すともう一度試せます。`

@@ -30,10 +30,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     + '<div class="qr-segments" data-orbit-ui aria-label="元の並べ方"><button type="button" data-order="listed">値の順</button>'
     + '<button type="button" data-order="powers">冪順</button><button type="button" data-generator-use>この元を基準に</button></div>'
     + '<button type="button" data-labels>指数表示</button>'
-    + '</div><svg data-plate class="qr-plate" viewBox="0 0 560 440" aria-label="有限体と円周の実験図">'
+    + '</div><svg data-plate class="qr-plate" viewBox="0 0 560 470" aria-label="有限体と円周の実験図">'
     + '<g data-cover-plate>' + stackLayer(coverRings)
     + '<g data-guides aria-hidden="true"></g>'
-    + '<g class="qr-angle-labels" aria-hidden="true"><text x="468" y="56" data-display-angle="upper"/><text x="468" y="420" data-display-angle="lower"/></g>'
+    + '<g class="qr-angle-labels" aria-hidden="true"><text x="468" y="31" data-display-angle="upper"/><text x="468" y="454" data-display-angle="lower"/></g>'
     + '<path data-track="upper" class="qr-track qr-upper"/><path data-track="lower-a" class="qr-track qr-lower"/>'
     + '<path data-track="lower-b" class="qr-track qr-lower qr-second-pass"/>'
     + '<g data-connections aria-hidden="true">' + connection('first') + connection('second') + '</g>'

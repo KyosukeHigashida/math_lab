@@ -99,7 +99,7 @@ export function mapView(surface, reduced) {
         node.innerHTML = `<circle class="sw-hit" r="24"/><circle class="sw-disk" r="${expanded ? 0 : 9}"/>` +
           (expanded ? miniature(data.board, width, width === 2 ? 40 : 42) : '') +
           `<rect class="sw-outline" x="-${expanded ? 24 : 15}" y="-${expanded ? 24 : 15}" width="${expanded ? 48 : 30}" height="${expanded ? 48 : 30}"/>` +
-          (width === 2 ? '<text class="sw-resident" y="-28"></text>' : '');
+          (width === 2 ? '<text class="sw-resident"></text>' : '');
         spots.set(key, node);
       }
       located(node, graph.places.get(key));
@@ -108,11 +108,20 @@ export function mapView(surface, reduced) {
         if (animate && !reduced.matches) node.animate([{ opacity: .15 }, { opacity: 1 }], { duration: 200 });
       }
       node.dataset.current = String(positions.has(key));
-      if (width === 2) node.querySelector('.sw-resident').textContent = residents.filter(([resident]) => resident === key).map(([, number]) => number).join("·");
+      if (width === 2) {
+        // Keep the board number outside the ring, clear of both neighboring cells.
+        const resident = node.querySelector('.sw-resident');
+        const [x, y] = graph.places.get(key);
+        const dx = x - center[0], dy = y - center[1];
+        const offset = 34 / Math.max(Math.abs(dx), Math.abs(dy));
+        resident.setAttribute('x', dx * offset);
+        resident.setAttribute('y', dy * offset);
+        resident.textContent = residents.filter(([occupant]) => occupant === key).map(([, number]) => number).join("·");
+      }
       node.dataset.legal = String(targets.has(key));
       node.dataset.goal = String(key === goal);
       node.dataset.seen = String(visited.has(key));
-      node.setAttribute('aria-label', `${key === id ? '現在地' : targets.has(key) ? '一手先' : '配置'}、${data.board.map(tile => tile || '空白').join('、')}`);
+      node.setAttribute('aria-label', `${positions.has(key) ? '現在地' : targets.has(key) ? '一手先' : '配置'}、${data.board.map(tile => tile || '空白').join('、')}`);
       if (positions.has(key)) node.setAttribute('aria-current', 'location');
       else node.removeAttribute('aria-current');
     }

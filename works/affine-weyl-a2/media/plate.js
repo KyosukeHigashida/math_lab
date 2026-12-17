@@ -185,7 +185,7 @@ export function createPlate(svg, canvas) {
       const edgePath = linePath(b,c);
       node.querySelector('.plate-hit').setAttribute('d',edgePath);
       node.querySelector('.plate-edge').setAttribute('d',edgePath);
-      set(node.querySelector('.plate-edge-mark'),shape(interpolate(b,c,.5),'plate-handle',i,4));
+      set(node.querySelector('.plate-edge-mark'),shape(interpolate(b,c,.5),'plate-handle',i,5.6));
     });
   }
   return { paint, motifHref:`#${id}` };

@@ -10,7 +10,7 @@ const between = (n,min,max) => Math.max(min,Math.min(max,n));
 const formats = {
   select:'道路で一台を選ぶと、青い印が付きます。',
   edit:'確定した拍で配置を編集します。',
-  brake:'減速を指示しました。',
+  brake:'次の拍から3拍止まります。',
   release:'減速の解除を指示しました。',
   density:'車の台数を調整します。',
   probability:'減速確率を変更します。',
@@ -62,7 +62,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
       <button type="button" data-live>現在へ</button>
     </div>
     <div class="traffic-observations" aria-label="表示中の拍の観測値">
-      <span>速度 <output aria-live="off" data-mean>3.0</output></span>
+      <span>平均速度 <output aria-live="off" data-mean>3.0</output></span>
       <span>停止 <output aria-live="off" data-stopped>0</output></span>
       <span>車列 <output aria-live="off" data-jams>0</output></span>
       <span data-phase>自由走行</span>
@@ -84,7 +84,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
         <button type="button" data-remove aria-disabled="true">選んだ車を除く</button>
       </div>
       <p>編集では車をつかんで空きへ移せます。左右キーで場所を選び、編集時は Shift＋左右キーでも車を移せます。</p>
-      <p>比較では最初の位置 0 の車を3拍止めます。以下は同じ最高速度3・減速確率0での24拍です。</p>
+      <p>位置0の車を3拍止めます。下の棒は、車列に入った車の台数を一拍ずつ示しています。どちらも最高速度3、減速確率0で、24拍を比べます。</p>
       <div class="traffic-trials">
         ${[12,15].map(count=>{
           const trial=brakeTrial(count), jam=trial.filter(row=>row.jamCount).length, peak=Math.max(...trial.map(row=>row.stopped));

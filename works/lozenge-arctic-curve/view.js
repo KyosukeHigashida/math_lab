@@ -54,7 +54,7 @@ export async function mount(root, {math = window.SiteMath} = {}) {
       <div><label>種 <input data-seed type="number" min="0" max="4294967295" step="1" value="${initial.seed}"></label>
         <button type="button" data-repeat data-control="outline">この種で生成</button>
         <button type="button" data-extend data-control="quiet" aria-disabled="true">同じ種で探索を延ばす</button></div>
-      <p>同じ一辺と種で同じ変化を再生します。計算中は直前の標本を保持します。</p>
+      <p>一辺の長さと乱数の種をそろえると、同じ模様が現れます。計算中は前の模様が残ります。</p>
     </details>
     <output class="arctic-status" data-status role="status" aria-live="polite"></output>
   `;
@@ -108,12 +108,12 @@ export async function mount(root, {math = window.SiteMath} = {}) {
     context.lineWidth = 1.15*cssScale;
     context.stroke();
     const total = textureAt(state.tiles, probe, radius());
-    const summary = total.map((value,index) => {
-      const symbols = ['↗','↘','↑'];
-      return `<span><i aria-hidden="true" style="background:${scheme.tiles[index]}">${symbols[index]}</i> ${value}</span>`;
-    });
-    local.innerHTML = summary.join('');
-    local.setAttribute('aria-label', `観察窓の菱形。方向1は${total[0]}枚、方向2は${total[1]}枚、方向3は${total[2]}枚。`);
+    // The long diagonals of U–V, V–W, U–W in screen coordinates.
+    const angles = [-30, 90, 30];
+    local.innerHTML = total.map((value,index) =>
+      `<span><i aria-hidden="true" style="background:${scheme.tiles[index]};transform:rotate(${angles[index]}deg)"></i> ${value}</span>`
+    ).join('');
+    local.setAttribute('aria-label', `観察窓の菱形。右上がり${total[0]}枚、縦長${total[1]}枚、右下がり${total[2]}枚。`);
   }
 
   function redraw() {

@@ -54,11 +54,16 @@
 .glue-loom [data-patch]:focus-visible { stroke: #fff; stroke-width: 4; }
 
 .glue-loom .glue-next[hidden] { display: block !important; visibility: hidden; }
-.glue-loom .glue-next { min-block-size: 1lh; }
+.glue-loom :is(.glue-next,.glue-route,.glue-hint) { grid-area: 1/1; align-self: start; margin: 0; }
+.glue-loom .glue-messages { display: grid; min-block-size: 2lh; font-size: .9rem; }
+.glue-loom .glue-status { margin-bottom: 4px; }
+.glue-loom .glue-messages:has(.glue-route:not(:empty)) .glue-next { visibility: hidden; }
+.glue-loom .glue-hint { color: #314c59; }
+.glue-loom .glue-messages:has(.glue-next:not([hidden]),.glue-route:not(:empty)) .glue-hint { visibility: hidden; }
 .glue-loom .glue-route { min-block-size: 2lh; }
 .glue-loom .seam-note { min-block-size: 2lh; }
 @media (max-width: 520px) {
-  .glue-loom .glue-next, .glue-loom .glue-status { min-block-size: 2lh; }
+  .glue-loom .glue-next { min-block-size: 2lh; }
 }
 
 .glue-loom [data-pause] { inline-size: 5em; }

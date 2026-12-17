@@ -21,12 +21,15 @@
 .rain-legend { margin-top: 13px; font-size: .75rem; }
 .rain-legend ul { margin: 4px 0 0; padding: 0; list-style: none; }
 .rain-legend li { display: flex; gap: 6px; align-items: center; }
-.rain-legend i { display: block; width: 11px; height: 11px; background: #1b2636; }
+.rain-legend i { display: block; flex: none; width: 13px; height: 13px; background: #1b2636; }
 .rain-legend .open { background: #758194; }
 .rain-legend .giant { background: #71a090; }
 .rain-legend .wet { background: #3795b4; }
 .rain-legend .giant-wet { background: #4eb4a4; }
-.rain-legend .path { background: #ffdf98; border: 1px solid #ad8034; }
+.rain-legend :is(.path, .history) { display: grid; align-items: center; }
+.rain-legend :is(.path, .history)::before { content: ""; border-block-start: 2px solid #ffe09b; }
+.rain-legend .history::before { border-block-start: 2px dashed #fff0be; }
+.rain-legend .break { color: #ffaf96; font: 700 13px/13px sans-serif; text-align: center; }
 .rain-controls { display: flex; flex-wrap: wrap; gap: 7px 13px; align-items: center; margin-top: 14px; }
 .rain-connect button, .rain-connect select { font: inherit; font-size: .82rem; min-height: 44px; color: inherit; background: #fafbf8; border: 1px solid #9aafbb; border-radius: 4px; padding: 5px 9px; }
 .rain-connect button:not(:disabled), .rain-connect summary { cursor: pointer; }
@@ -41,7 +44,7 @@
   .rain-side figure { grid-row: span 4; }
   .rain-inspect, .rain-edits, .rain-edit, .rain-side button { grid-column: 2; }
   .rain-legend { grid-column: 1 / -1; }
-  .rain-legend ul { display: flex; flex-wrap: wrap; gap: 0 9px; }
+  .rain-legend ul { display: flex; flex-wrap: wrap; gap: .24rem .8rem; }
 }
 .rain-legend .open { background: #435265; }
 .rain-legend .giant { background: linear-gradient(110deg, #4ea892 0 33%, #a481cc 33% 66%, #c37062 66%); }
@@ -54,7 +57,6 @@
   --rain-history-width: 1.8;
 }
 [data-art-concept="organic"].rain-connect [data-map] { border-block-color: #76a9a7; }
-[data-art-concept="organic"] .rain-legend .path { border-color: #7b5730; background: #ffe09b; }
 
 .rain-connect .rain-status { min-block-size: 2lh; }
 .rain-connect .rain-inspect { min-block-size: 3lh; font-variant-numeric: tabular-nums; }

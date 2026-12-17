@@ -74,7 +74,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         </svg>
         <div class="hanoi-readout"><span>手数 <span data-move-count>0</span></span><span data-status role="status"></span></div>
         <div class="hanoi-controls" data-control-strip>
-          <button type="button" data-play data-control="primary">自動ソルブ</button>
+          <button type="button" data-play data-control="primary">最短で解く</button>
           <button type="button" data-reset data-control="quiet">リセット</button>
           <label>円盤 <select data-count data-control="outline" aria-label="円盤の枚数">
             ${[1, 2, 3, 4, 5].map(n => `<option${n === count ? " selected" : ""}>${n}</option>`).join("")}
@@ -84,10 +84,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
           </select></label>
         </div>
         <details><summary>表示と操作</summary>
-          <label><input type="checkbox" data-mini-toggle> 頂点に塔の配置を表示</label>
+          <label><input type="checkbox" data-mini-toggle> 点の上に塔の形を表示</label>
           <label><input type="checkbox" data-target-mode> 点を選んで目標を指定</label>
-          <p>棒の周りから一番上の円盤をドラッグできます。移動元と移動先を順にタップしても動かせます。</p>
-          <p>4〜5枚では、現在地と、指すかキーで選んだ点に塔を表示します。</p>
+          <p>円盤をドラッグするほか、移動元と移動先の棒を順に押しても動かせます。円盤の番号は小さい順です。</p>
+          <p>塔の表示をオンにすると、3枚まではすべての点に、4〜5枚では現在地とカーソルや矢印キーで選んだ点に塔が現れます。</p>
           <p>輪が付いた隣の点は一手で移動できます。離れた点は目標になり、ひし形で示します。Shift を押しながら選ぶと、隣の点も目標にできます。</p>
         </details>
       </div>
@@ -173,7 +173,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
 
   function updateControls() {
-    playbackControl(play, run ? (run.paused ? "再開" : "一時停止") : "自動ソルブ", Boolean(run) || !step && key(current) !== key(goal));
+    playbackControl(play, run ? (run.paused ? "再開" : "一時停止") : "最短で解く", Boolean(run) || !step && key(current) !== key(goal));
     root.dataset.playback = run ? (run.paused ? "paused" : "playing") : "idle";
   }
 
@@ -332,7 +332,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const next = legalMoves().find(candidate => candidate[selected] === peg);
     if (next) manual(next, start);
     else {
-      statusText(peg < 0 ? "" : "小さい円盤が先にあります");
+      statusText(peg < 0 ? "" : "小さい円盤の上には置けません");
       selected = null;
       drawState();
     }

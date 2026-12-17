@@ -63,7 +63,7 @@ export async function mount(root) {
       <label class="oc-whole"><input data-oc-whole type="checkbox"> 全履歴</label>
       <button class="oc-print" type="button" data-oc-print >鑑賞を再生</button>
       <button type="button" data-oc-numbers aria-pressed="false">数値</button>
-      <span id="oc-key-hint" class="oc-key-hint">左右キーで人を選択、上下キーで初期値を変更</span>
+      <span id="oc-key-hint" class="oc-key-hint">左右キーで人を選び、上下キーで出発点を移動</span>
     </div>
   `;
 

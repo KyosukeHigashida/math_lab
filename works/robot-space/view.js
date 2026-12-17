@@ -36,11 +36,13 @@ export async function mount(root,{math=window.SiteMath}={}) {
       <circle data-body-center r="4" pointer-events="none"/>
       <path class="robot-gap" data-room-gap/><circle class="robot-contact" data-room-contact r="6"/>
     </svg></figure>
-    <figure><figcaption>中心だけの地図 <small>丸い領域もつかめる</small></figcaption>
+    <figure><figcaption>中心だけの地図 <small>角の丸い領域も動かせます</small></figcaption>
     <svg data-map data-work-surface="中心の配置空間" viewBox="0 0 600 500" tabindex="0" role="group" aria-label="中心の配置空間。矢印キーで行き先を動かし、Enterで経路を探す">
       <rect width="600" height="500" rx="10" class="robot-forbidden"/>
       <rect data-inset class="robot-free"/>
-      <g data-buffers>${barriers.map((rect,i)=>rectSVG(rect,`tabindex="0" role="button" aria-label="障害物 ${i+1} の禁止領域。矢印キーで移動" data-expanded-block="${i}" class="robot-forbidden"`)).join('')}</g><g class="robot-wave" data-wave></g>
+      <g data-buffers>${barriers.map((rect,i)=>rectSVG(rect,`tabindex="0" role="button" aria-label="障害物 ${i+1} の禁止領域。矢印キーで移動" data-expanded-block="${i}" class="robot-forbidden"`)).join('')}</g>
+      <g data-footprints pointer-events="none">${barriers.map(rect=>rectSVG(rect)).join('')}</g>
+      <g class="robot-wave" data-wave></g>
       <polyline class="robot-route" data-route/>
       <circle data-goal r="11" class="robot-goal"/>
       <path data-cursor aria-hidden="true" d="M-14 0H14 M0 -14V14 M-10 -10H10V10H-10Z"/>
@@ -51,13 +53,13 @@ export async function mount(root,{math=window.SiteMath}={}) {
   <p class="robot-clearance"></p>
   <p class="robot-status" role="status"></p>
   <div class="robot-settings">
-    <label>円盤の半径 <input type="range" name="radius" aria-label="半径" min=".15" max=".8" step=".05" value=".4"></label>
+    <label>円盤の半径 <input type="range" name="radius" aria-label="半径" min=".15" max=".8" step=".05" value=".4"><span data-radius-value></span></label>
     <button type="button" data-pause aria-pressed="false" disabled>停止</button>
     <label>観察の速さ <select name="speed"><option value=".6">ゆっくり</option><option value="1" selected>標準</option><option value="1.7">速く</option></select></label>
     <button type="button" data-reset>最初に戻す</button>
   </div>
   <details><summary>操作と図の読み方</summary>
-      <p>地図にフォーカスすると、矢印キーで十字の行き先を動かせます。Shiftを押すと移動幅が広がり、Enterでその点への経路を調べます。地図の点模様は格子上で調べた位置です。青緑の線は、円盤が端から端まで壁と障害物から離れて通れる線分をつないだ道です。格子で道が見つからない場合も、連続空間で不可能とは限りません。</p>
+      <p>地図の桃色の中にある四角は、もとの障害物です。半径を変えると、直前の境目に破線が残ります。地図にフォーカスすると、矢印キーで十字の行き先を動かせます。Shiftを押すと移動幅が広がり、Enterでその点への経路を調べます。地図の点模様は格子上で調べた位置です。青緑の線は、円盤がどこにも触れずに通れる道です。格子で道が見つからない場合も、連続空間で不可能とは限りません。</p>
     </details>`;
   const roomMap=root.querySelector('[data-room]'), graph=root.querySelector('[data-map]');
   const disk=root.querySelector('[data-body]'), center=root.querySelector('[data-center]');
@@ -66,6 +68,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
   const routes=[...root.querySelectorAll('polyline[data-route]')];
   const destinations=[...root.querySelectorAll('[data-goal]')];
   const status=root.querySelector('[role=status]'), pauseButton=root.querySelector('[data-pause]');
+  const footprints=[...root.querySelectorAll('[data-footprints] rect')];
   const blockNodes=[...root.querySelectorAll('[data-block]')];
   const expandedNodes=[...root.querySelectorAll('[data-expanded-block]')];
   const blockIndex=element=>Number(element.dataset.block ?? element.dataset.expandedBlock);
@@ -86,6 +89,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
     root.dataset.allowed=String(isAllowed(state,barriers));
     root.dataset.position=[state.x.toFixed(3),state.y.toFixed(3)].join(',');
     root.dataset.radius=String(state.r);
+    root.querySelector('[data-radius-value]').textContent=state.r.toFixed(2);
     const {point,distance,margin}=clearanceWitness(state,barriers);
     const toScreen=p=>`${worldX(p)} ${worldY(p)}`;
     const roomGap=root.querySelector('[data-room-gap]');
@@ -146,8 +150,10 @@ export async function mount(root,{math=window.SiteMath}={}) {
       element.setAttribute('rx',rect.radius*100);
     });
     blockNodes.forEach((element,i)=>{
-      element.setAttribute('x',worldX(barriers[i]));
-      element.setAttribute('y',worldY({y:barriers[i].y+barriers[i].height}));
+      for (const shape of [element,footprints[i]]) {
+        shape.setAttribute('x',worldX(barriers[i]));
+        shape.setAttribute('y',worldY({y:barriers[i].y+barriers[i].height}));
+      }
     });
   }
 
@@ -242,7 +248,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
     }
     if (!isAllowed(state,barriers)) {
       root.dataset.route='blocked';
-      say('出発位置が障害物に触れています。先に円盤を自由な場所へ動かしてください。');
+      say('出発位置で円盤が壁や障害物に触れています。先に円盤を離してください。');
       return;
     }
     ({path,scanned}=findRoute(state,point,state.r,barriers));

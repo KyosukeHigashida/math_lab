@@ -61,7 +61,7 @@
 .dsa-studio .dsa-contour {
   fill: none;
   stroke: var(--dsa-paper);
-  stroke-opacity: .69;
+  stroke-opacity: .84;
   stroke-width: .75;
 }
 
@@ -106,7 +106,7 @@
 
 .dsa-studio .dsa-vector {
   stroke: var(--dsa-term);
-  stroke-width: 3.4;
+  stroke-width: 4;
   stroke-linecap: round;
 }
 
@@ -231,4 +231,11 @@
 
 @media (max-width: 520px) {
   .dsa-studio .dsa-tools [data-control] { padding-inline: .27rem; }
+}
+
+@media (max-width: 600px) {
+  .dsa-studio :is(.dsa-contour, .dsa-projections, .dsa-residual) { vector-effect: non-scaling-stroke; }
+  .dsa-studio .dsa-vector { stroke-width: 4.9; }
+  .dsa-studio .dsa-residual { stroke-width: 1.15; stroke-dasharray: 2 2; }
+  .dsa-studio .dsa-probe { r: 10px; }
 }

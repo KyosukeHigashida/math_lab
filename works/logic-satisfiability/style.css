@@ -15,9 +15,10 @@
 .sw-board [data-shape=circle] i { border-radius:50% }
 
 .sw-board i {position:relative}
-.sw-board [data-witness]:not([data-witness=""]) i::after {content:"";position:absolute;inset:7%;border:1.7px solid #fffaf2;border-radius:inherit}
+.sw-board :is([data-witness=for],[data-witness=against]) i::after {content:"";position:absolute;inset:7%;border:2px solid #fffaf2;border-radius:inherit}
 .sw-board [data-witness=against] i::after {border-style:dashed}
 .sw-board button:hover i {filter:brightness(1.1)}
+.sw-board button[data-last=true] i {outline:1px solid currentColor;outline-offset:3px}
 .sw-board button > span {visibility:hidden;line-height:1.35}
 [data-paired=true] .sw-board button > span {visibility:visible}
 .sw-board button {gap:.45rem}
@@ -26,7 +27,7 @@
 .sw-actions {display:flex;justify-content:space-between;align-items:center;font-size:.82rem;flex-wrap:wrap}
 .sw-actions label {display:flex;align-items:center;gap:.3rem}
 .sw-notebook [data-claim] {font-size:.8rem;padding:.15em;grid-column:3}
-.sw-notebook [data-claim][aria-pressed=true] {text-decoration:underline}
+.sw-notebook [data-claim][aria-pressed=true] {text-decoration:underline;text-underline-offset:.25em;background:var(--gold-wash)}
 .sw-notebook [data-judge] {font-size:.88rem;border-block-end:1px solid var(--line)}
 @media(max-width:760px) { .sw {grid-template-columns:1fr;gap:.4rem}.sw-board{max-width:390px;margin-inline:auto} }
 @media(prefers-reduced-motion:reduce) { .sw-board button i {transition:none} }

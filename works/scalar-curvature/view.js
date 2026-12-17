@@ -43,7 +43,7 @@ function pose(s,phase) {
     const {v:[x,y]}=pair[Math.floor(i*(pair.length-1)/22)];
     return `<line x1="${center[0]}" y1="${center[1]}" x2="${center[0]+x}" y2="${center[1]+y}" stroke="#78928b" opacity="${.38*(1-densityOn)}"/>`;
   }).join('');
-  const sphere=(c,index)=>`<circle cx="${c[0]}" cy="${c[1]}" r="${R}" fill="url(#vc-${index})" stroke="${index?tint:'#688582'}" stroke-width="1.7"/>
+  const sphere=(c,index)=>`<circle cx="${c[0]}" cy="${c[1]}" r="${R}" fill="url(#vc-${scalar===0?0:index})" stroke="${index&&scalar!==0?tint:'#688582'}" stroke-width="1.7"/>
     <ellipse cx="${c[0]}" cy="${c[1]}" rx="${R}" ry="${R*.38}" fill="none" stroke="#91a5a0" stroke-width="1" stroke-dasharray="3 5"/>
     ${rays(c)}${cloud(c,index)}<circle cx="${c[0]}" cy="${c[1]}" r="3" fill="#385e5d"/>`;
   const ratio=ratioOf(s.model,r);
@@ -57,17 +57,17 @@ function pose(s,phase) {
     <text x="471" y="39" text-anchor="middle">${name}</text>
     <g pointer-events="none">${sphere(left,0)}${sphere(right,1)}</g>
     ${handle('radius',right[0]+R,right[1],'球の縁で測地半径を変える','diamond')}
-    <text x="320" y="351" text-anchor="middle" class="small">正規座標の投影 · 粒の明暗は体積の重み · 長さの単位 1</text>
-    <line x1="119" x2="539" y1="380" y2="380" stroke="#9ba9a4"/>
-    <rect x="300" y="373" width="${147*bar*integration}" height="14" fill="${tint}" opacity=".8"/>
-    <line x1="447" x2="447" y1="365" y2="394" stroke="#324f51" stroke-width="1.5"/>
-    <text x="119" y="407" class="small">全方向を合算</text>
-    <text x="300" y="407" class="ca-mono">体積比 ${shown?format(ratio):'—'}</text>
-    <text x="569" y="407" text-anchor="end" class="small">平坦 1</text>`;
+    <text x="320" y="351" text-anchor="middle" class="small">粒の体積は金茶色で小さく、青色で大きくなります</text>
+    <rect x="93" y="373" width="448" height="14" fill="#d4ddd6"/>
+    <rect x="93" y="373" width="${280*bar*integration}" height="14" fill="${tint}" opacity=".8"/>
+    <line x1="373" x2="373" y1="365" y2="394" stroke="#324f51" stroke-width="1.5"/>
+    <text x="373" y="418" text-anchor="middle" class="small">平坦 1</text>
+    <text x="93" y="418" class="ca-mono">体積比 ${shown?format(ratio):'—'}</text>
+    <text x="541" y="418" text-anchor="end" class="small">${n} 次元</text>`;
   return {svg,reading:`半径 ${r.toFixed(2)}　比 ${format(ratio)}`,data:{radius:r,ratio,scalar,dimension:n,model:s.model}};
 }
 export async function mount(root) {
-  return instrument(root,{initial,title:'同じ測地半径の粒子球',legend:'右の球の縁をつかみ、半径を同時に変える。',
+  return instrument(root,{initial,title:'同じ測地半径の粒子球',legend:'右の球の体積を、左の球の体積で割った値を比べます。',
     choices:[{key:'model',label:'空間',values:Object.fromEntries(Object.entries(models).map(([id,m])=>[id,m.name]))}],
     drawing:pose,edit,audition:show});
 }

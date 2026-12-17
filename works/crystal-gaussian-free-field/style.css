@@ -124,7 +124,7 @@
 [data-example="crystal-gaussian-free-field"] [data-section-point] { fill: var(--cf-negative); }
 [data-example="crystal-gaussian-free-field"] .cf-height {
   display: grid;
-  grid-template-columns: 1fr 5ch;
+  grid-template-columns: 1fr 6ch;
   margin: 1.1rem 0 0;
   align-items: center;
   min-width: 0;
@@ -144,6 +144,22 @@
   font-size: .85rem;
   color: var(--muted);
   margin: .55rem 0 .7rem;
+  text-align: center;
+}
+[data-example="crystal-gaussian-free-field"] .cf-hint i {
+  display: inline-block;
+  width: min(35vw, 9rem);
+  height: .55rem;
+  margin-inline: .4rem;
+  vertical-align: middle;
+  background: linear-gradient(to right, var(--cf-negative), var(--cf-paper), var(--cf-highlight) 70%, var(--cf-positive));
+}
+[data-example="crystal-gaussian-free-field"] .cf-response-scale i {
+  background: linear-gradient(to right, var(--cf-paper), var(--cf-negative));
+}
+[data-example="crystal-gaussian-free-field"][data-mode="field"] .cf-response-scale,
+[data-example="crystal-gaussian-free-field"][data-mode="response"] .cf-field-scale {
+  display: none;
 }
 [data-example="crystal-gaussian-free-field"] .cf-tools {
   display: flex;

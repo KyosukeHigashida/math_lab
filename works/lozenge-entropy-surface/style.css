@@ -59,14 +59,14 @@
   fill: color-mix(in oklab, var(--lse-paper), var(--lse-color) var(--lse-shade));
   stroke: currentColor;
   color: color-mix(in oklab, var(--lse-paper), var(--lse-color) var(--lse-shade));
-  stroke-width: .72;
+  stroke-width: .96;
 }
 
 .lse-studio .lse-contours {
   fill: none;
   stroke: var(--lse-paper);
-  stroke-width: .75;
-  opacity: .67;
+  stroke-width: .8;
+  opacity: .85;
   pointer-events: none;
 }
 
@@ -79,7 +79,7 @@
 
 .lse-studio .lse-nodes circle {
   fill: var(--lse-ink);
-  opacity: .26;
+  opacity: .48;
   pointer-events: none;
 }
 
@@ -261,13 +261,14 @@
 }
 
 .lse-studio .lse-key {
-  width: .8em;
-  height: .48em;
+  width: 1.1em;
+  aspect-ratio: 1.732;
+  clip-path: polygon(0 50%, 50% 0, 100% 50%, 50% 100%);
   background: var(--lse-face);
-  transform: rotate(55deg);
+  transform: rotate(60deg);
 }
 
-.lse-studio .lse-key.lse-axis-1 { transform: rotate(-55deg); }
+.lse-studio .lse-key.lse-axis-1 { transform: rotate(-60deg); }
 .lse-studio .lse-key.lse-axis-2 { transform: none; }
 
 .lse-studio .lse-frequencies output {
@@ -286,6 +287,11 @@
 }
 
 @media (max-width: 650px) {
+  .lse-studio .lse-contours path, .lse-studio .lse-connector {
+    vector-effect: non-scaling-stroke;
+    stroke-width: .8;
+  }
+  .lse-studio .lse-window { stroke-width: 2.7; }
   .lse-studio .lse-controls { gap: 0 .25rem; }
   .lse-studio .lse-controls [data-control] { padding-inline: .33rem; }
   .lse-studio .lse-frequencies { gap: .2rem .75rem; }

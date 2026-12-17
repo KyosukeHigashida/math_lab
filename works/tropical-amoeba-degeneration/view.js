@@ -44,9 +44,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <div class="tad-chart">
       <svg viewBox="0 0 ${width} ${height}" aria-hidden="true">
         <path class="tad-axes" d="${horizontal(0)}${vertical(0)}"/>
-        <g class="tad-ticks">${axisMarkers}</g>
         <path data-amoeba class="tad-band"></path>
         <path data-edge class="tad-edge"></path>
+        <g class="tad-ticks">${axisMarkers}</g>
         <path data-limit class="tad-limit" d="${guide}"></path>
         <path data-section class="tad-section"></path>
         <path data-span class="tad-span"></path>

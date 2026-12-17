@@ -58,9 +58,9 @@ export async function mount(root) {
     get('[data-period]').value=index;
     get('[data-play]').hidden=scene==='fields';
     get('[data-scene=fields]').hidden=scene==='fields';
-    get('.f-readout').textContent=L===Infinity?'連続密度を有限の解像度で描いています。':'';
+    get('.f-readout').textContent=L===Infinity?'直線上の連続な周波数分布を、有限の点で描いています。':'';
     const cutoff=calculation.cutoff,step=calculation.dx??calculation.step,z=calculation.points.at(-1);
-    get('.f-measure').textContent=`周長 ${L} · Δξ ${(tau/L).toFixed(4)} · 窓 ±${cutoff.toFixed(1)} · 刻み ${step.toFixed(4)} · 終点 (${z[0].toFixed(3)}, ${z[1].toFixed(3)})`;
+    get('.f-measure').textContent=`周長 ${Number.isFinite(L)?L:'∞'} · Δξ ${Number.isFinite(L)?(tau/L).toFixed(4):'→ 0'} · ${direction==='forward'?'位置':'周波数'}の範囲 ±${cutoff.toFixed(1)} · 刻み ${step.toFixed(4)} · 終点 (${z[0].toFixed(3)}, ${z[1].toFixed(3)})`;
   }
   function settle(){prepare();mark();draw();}
   function stop(){clock.cancel();stage=3;playing=false;scaling=false;if(adopted===undefined){displayPeriod=period();camera=displayPeriod===12?0:1;}}
@@ -171,7 +171,7 @@ export async function mount(root) {
   },{signal});
   function grip(id,p,kind='focus',extra={}){
     handles.push({id,p,edit:true,...extra});
-    return dot(p,id===active?5:3.5,`handle ${kind}`)+dot(p,16,'grab',`data-handle="${id}"`);
+    return dot(p,id===active?6:4.5,`handle ${kind}`)+dot(p,16,'grab',`data-handle="${id}"`);
   }
   function draw(){
     if(!params||width<=0)return;

@@ -18,7 +18,7 @@ export function parse(source, count = 4) {
     } else if ([...variables.slice(0, count), '⊥', '⊤'].includes(token)) {
       left = { op: token, children: [] };
     } else {
-      throw new Error('この変数数で使える命題または定数を入力してください。');
+      throw new Error('上に並ぶ図形に対応する文字か、真・偽を表す記号を入れてください。');
     }
     while (binary[tokens[offset]] >= minimum) {
       const op = tokens[offset++];
@@ -28,7 +28,7 @@ export function parse(source, count = 4) {
   }
 
   const result = expression(1);
-  if (offset !== tokens.length) throw new Error('結合子または括弧を確認してください。');
+  if (offset !== tokens.length) throw new Error('文をつなぐ記号や、かっこの位置を確認してください。');
   return result;
 }
 

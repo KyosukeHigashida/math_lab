@@ -41,7 +41,7 @@
 .la-map[data-columns="2"] [data-vertex] svg:nth-child(2) { color:#1638dc }
 .la-map[data-columns="2"] [data-vertex] svg:nth-child(3) { color:#087d69 }
 .la-map[data-columns="2"] [data-vertex] svg:nth-child(4) { color:#92279c }
-.la-map [data-vertex] svg[data-on=false] { fill:none; stroke:currentColor; stroke-width:1.05; opacity:.44 }
+.la-map [data-vertex] svg[data-on=false] { fill:none; stroke:currentColor; stroke-width:1; vector-effect:non-scaling-stroke; opacity:.47 }
 .la-map [data-candidate=true] span { outline:1px dashed var(--la-ink); outline-offset:0 }
 .la-map [data-selected]:not([data-selected=""]) span::before,
 .la-controls [data-target]::before {
@@ -71,8 +71,10 @@
   border:2px solid var(--la-b);
   border-left:0;
 }
-.la-map [data-result=true] span { outline:4px double var(--la-ink); outline-offset:1px; border-radius:24%; background:#f2e8cb }
+.la-map [data-result=true] span { outline:3px double var(--la-ink); outline-offset:2px }
 .la-map [data-vertex]:is(:hover,:focus-visible) span { background:#e5e9da }
+.la-map [data-vertex]:focus-visible { outline:1px solid var(--la-ink); outline-offset:2px }
+.la-map [data-vertex][data-result=true] span { background:#f2e8cb }
 .la-readout { min-height:155px; text-align:center; font-size:.91rem }
 .la-readout p { min-height:3.4em; display:grid; align-content:center; margin:0 }
 .la-expression { min-height:52px; overflow:auto; display:flex; align-items:center; justify-content:safe center; font-size:1.08rem }
