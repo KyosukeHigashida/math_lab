@@ -26,7 +26,7 @@
         },
         "含意が偽になるのは、前件が真で後件が偽のときに限ります。同値は、二つの条件がともに真か、ともに偽のときに真です。",
         {
-          "tex": "R(x)\\to C(x)\\quad\\Longleftrightarrow\\quad\\neg R(x)\\lor C(x)"
+          "tex": "R(x)\\to C(x)\\Leftrightarrow \\neg R(x)\\lor C(x)"
         }
       ]
     },
@@ -35,7 +35,7 @@
       "paragraphs": [
         "「二つの言い方」で比べているのは次の二式です。どの図形を割り当てても、両辺の真理値は一致します。",
         {
-          "tex": "\\neg(R(x)\\land C(x))\\quad\\Longleftrightarrow\\quad\\neg R(x)\\lor\\neg C(x)"
+          "tex": "\\neg(R(x)\\land C(x))\\Leftrightarrow \\neg R(x)\\lor\\neg C(x)"
         }
       ]
     }

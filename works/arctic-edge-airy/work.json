@@ -38,7 +38,7 @@
       "heading": "有限 GUE の定常運動",
       "paragraphs": [
         "複素エルミート行列 H の対角成分と、対角線より上の各成分の実部・虚部を、互いに独立な平均ゼロの正規分布から取ります。分散は対角成分で 1/N、非対角成分の実部と虚部でそれぞれ 1/(2N) です。この分布（GUE）から初期行列を取り、行列時刻 t の間隔 Δt に対して厳密な Ornstein–Uhlenbeck 遷移を使います。",
-        { "tex": "H(t+\\Delta t)=e^{-\\Delta t/2}H(t)+\\sqrt{1-e^{-\\Delta t}}\\,G" },
+        { "tex": "\\begin{aligned}H(t+\\Delta t)&=e^{-\\Delta t/2}H(t)\\\\&\\quad{}+\\sqrt{1-e^{-\\Delta t}}\\,G\\end{aligned}" },
         "G は同じ分散で独立に引いた GUE 行列です。各時刻の固有値を実数の対称行列へのブロック変換から計算します。図の隣接標本間は直線でつなぎます。",
         "各行列成分とその初期値との相関は、時間とともに指数関数的に減衰し、時刻2で初めの約37％になります。固有値の極限分布の台が −2 から 2 になるように分散を選んでいます。"
       ]
@@ -47,7 +47,7 @@
       "heading": "上端の空間と時間を拡大する",
       "paragraphs": [
         "上端を 2 の周りで N の2/3乗倍に拡大します。行列時刻の単位を N の−1/3乗の2倍に取ります。",
-        { "tex": "A_N(\\tau)=N^{2/3}\\left[\\lambda_{\\max}\\left(2N^{-1/3}\\tau\\right)-2\\right]" },
+        { "tex": "\\begin{gathered}t=2N^{-1/3}\\tau\\\\A_N(\\tau)=N^{2/3}[\\lambda_{\\max}(t)-2]\\end{gathered}" },
         "定常 GUE（β=2）の最大固有値をこの式で変換すると、N を無限大にした極限で標準の Airy₂ 過程に分布収束します。行列成分の相関の減衰率を 1/2 から 1 に変える規約では、式中の時刻の係数2が外れます。画面に表示しているのは、有限の行列を97回、等しい時間間隔で観測して得た折れ線です。",
         "行列の上端については Tracy and Widom, Differential equations for Dyson processes (2004)、菱形の敷き詰めについては Aggarwal and Huang, Edge Statistics for Lozenge Tilings of Polygons, II: Airy Line Ensemble (arXiv:2108.12874) を参照してください。"
       ]

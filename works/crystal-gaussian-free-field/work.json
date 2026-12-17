@@ -33,7 +33,7 @@
       "heading": "有限正方格子のガウス自由場",
       "paragraphs": [
         "17行17列の内部点を囲む一つ外の格子点で、高さをゼロに固定します。対角成分を4、上下左右で隣り合う内部点の成分を−1、その他を0とした行列 L がディリクレ・ラプラシアンです。高さの分布は、外周との辺も含めて、隣り合う点の高さの差の二乗和で決まる多変量ガウス分布です。",
-        {"tex": "\\mathbb P(\\mathrm d\\phi)\\propto e^{-\\tfrac12\\phi^\\mathsf{T}L\\phi}\\mathrm d\\phi,\\qquad G=\\operatorname{Cov}(\\phi)=L^{-1}"},
+        {"tex": "\\begin{gathered}\\mathbb P(\\mathrm d\\phi)\\propto e^{-\\tfrac12\\phi^\\mathsf{T}L\\phi}\\mathrm d\\phi\\\\G=\\operatorname{Cov}(\\phi)=L^{-1}\\end{gathered}"},
         "行列 L を Cholesky 分解し、独立な標準正規成分を持つベクトル Z を使って次の連立方程式を解くと、標本が得られます。",
         {"tex": "L=CC^\\mathsf{T},\\qquad C^\\mathsf{T}\\phi=Z"}
       ]
@@ -42,8 +42,8 @@
       "heading": "同じ揺らぎのまま高さを固定する",
       "paragraphs": [
         "印の位置を u、指定する高さを a とします。元の標本から、その点の高さで決まる条件付き平均を引いた残差を X とします。残差と印の高さとの共分散はゼロで、両者は同時にガウス分布に従うので独立です。残差を固定したまま新しい条件付き平均を加えると、指定した高さのもとでの標本になります。",
-        {"tex": "\\phi^{(a)}(v)=\\phi(v)+\\frac{G(v,u)}{G(u,u)}[a-\\phi(u)],\\quad X(v)=\\phi^{(0)}(v)"},
-        {"tex": "\\operatorname{Cov}(X(v),X(w))=G(v,w)-\\frac{G(v,u)G(u,w)}{G(u,u)}"},
+        {"tex": "\\begin{gathered}\\phi^{(a)}(v)=\\phi(v)+\\frac{G(v,u)}{G(u,u)}[a-\\phi(u)]\\\\X(v)=\\phi^{(0)}(v)\\end{gathered}"},
+        {"tex": "\\begin{gathered}\\operatorname{Cov}(X(v),X(w))\\\\{}=G(v,w)-\\frac{G(v,u)G(u,w)}{G(u,u)}\\end{gathered}"},
         "高さの変化が伝わる割合は、印の位置で1、外周で0、その他の各点では上下左右の四点の平均です。格子の間の等高線は、各三角形で高さを線形補間して描いています。"
       ]
     },

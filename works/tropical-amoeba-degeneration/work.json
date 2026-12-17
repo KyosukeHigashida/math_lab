@@ -31,11 +31,11 @@
       "heading": "偏角を動かして対数断面を求める",
       "paragraphs": [
         {
-          "tex": "P_T(z,w)=1+z+w+e^{k/T}zw,\\quad k=1.15,\\quad x=T\\log|z|,\\quad y=T\\log|w|."
+          "tex": "\\begin{gathered}P_T(z,w)=1+z+w+e^{k/T}zw\\\\k=1.15\\\\x=T\\log|z|,\\quad y=T\\log|w|.\\end{gathered}"
         },
         "多項式がゼロになる複素数の組のうち、どちらもゼロでないものを上の対数座標に写します。こうして得られる帯が、温度に応じて尺度を変えたアメーバです。横座標を固定し、複素数 z の偏角を輪で変えると、次の式から縦座標が決まります。",
         {
-          "tex": "w=-\\frac{1+z}{1+e^{k/T}z},\\qquad \\left|w\\right|^2=\\frac{1+r^2+2r\\cos\\theta}{1+s^2+2s\\cos\\theta},\\quad r=e^{x/T},\\quad s=e^{(x+k)/T}."
+          "tex": "\\begin{gathered}w=-\\frac{1+z}{1+e^{k/T}z}\\\\r=e^{x/T},\\quad s=e^{(x+k)/T}\\\\|w|^2=\\frac{1+r^2+2r\\cos\\theta}{1+s^2+2s\\cos\\theta}.\\end{gathered}"
         },
         "右辺の比は余弦について単調か一定です。したがって偏角が0とπのときに断面の両端が得られます。横座標が0のときは偏角をπに近づけると分子がゼロに近づき、縦座標が負の無限大へ発散します。横座標が −k のときは分母がゼロに近づき、正の無限大へ発散します。横座標が −k/2 のときは比が一定で、断面が一点になります。"
       ]

@@ -26,7 +26,7 @@
       "heading": "局所密度と表面エントロピー",
       "paragraphs": [
         "三方向の菱形の密度は非負で、和は1です。許容されるマクロな傾きはこの密度の三角形に対応します。等重みの菱形タイリングで、面積の単位を菱形一枚に取った局所エントロピーは Lobachevsky 関数で与えられます。",
-        { "tex": "s(p_1,p_2,p_3)=\\frac{1}{\\pi}\\sum_{j=1}^3\\Lambda(\\pi p_j),\\qquad \\Lambda(\\theta)=-\\int_0^\\theta\\log(2\\sin t)\\,dt." },
+        { "tex": "\\begin{gathered}s(p_1,p_2,p_3)=\\frac{1}{\\pi}\\sum_{j=1}^3\\Lambda(\\pi p_j)\\\\\\Lambda(\\theta)=-\\int_0^\\theta\\log(2\\sin t)\\,dt.\\end{gathered}" },
         "三角形の辺では少なくとも一方向の密度がゼロです。残りの二項は Lobachevsky 関数の反射公式で相殺され、面積あたりのエントロピーはゼロになります。有限の模様が一通りしかないとは限りません。内部では三等分の点で最大になります。"
       ]
     },
