@@ -33,6 +33,7 @@
 .schur-studio .schur-east { fill: var(--schur-east); }
 .schur-studio .schur-top { fill: var(--schur-top); }
 .schur-studio [data-cube], .schur-studio [data-cell] { cursor: pointer; }
+.schur-studio .schur-cell-ink[data-selected="true"],
 .schur-studio [data-cube][data-picked], .schur-studio [data-cube]:hover {
   stroke: var(--schur-ink);
   stroke-width: 1.35;
@@ -65,6 +66,11 @@
 .schur-studio [data-particle] { fill: var(--schur-east); stroke: var(--schur-paper); }
 .schur-studio [data-particle="1"] { fill: var(--schur-west); }
 .schur-studio [data-particle="2"] { fill: var(--schur-top); stroke: var(--schur-ink); stroke-width: .6; }
+.schur-studio [data-particle][data-picked] {
+  r: 6px;
+  stroke: var(--schur-ink);
+  stroke-width: 1.4;
+}
 .schur-studio [data-trace] { fill: var(--schur-top); stroke: var(--schur-ink); stroke-width: 1; pointer-events: none; }
 .schur-studio [data-trace][hidden] { display: none; }
 .schur-timeline {

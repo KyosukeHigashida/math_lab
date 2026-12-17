@@ -265,13 +265,19 @@
 }
 .cr.cr-engraving .cr-readings output { font-size: 1.02rem; letter-spacing: 0; }
 .cr.cr-engraving .cr-mean-mini {
-  width: 1.25rem;
-  height: 1.25rem;
-  bottom: .4rem;
+  width: 1.85rem;
+  height: 1.85rem;
+  bottom: .1rem;
 }
-.cr.cr-engraving .cr-record { color: var(--cr-secondary); }
-.cr.cr-engraving .cr-record figcaption { font-size: .72rem; }
-.cr.cr-engraving .cr-record svg { max-height: 4.2rem; }
+.cr.cr-engraving .cr-record { color: var(--cr-ink); }
+.cr.cr-engraving .cr-record figcaption { font-size: .8rem; }
+.cr.cr-engraving .cr-record svg { max-width: 21rem; margin-inline: auto; }
+.cr.cr-engraving .cr-record text { font-size: 13px; }
+.cr.cr-engraving .cr-history-line { stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.cr.cr-engraving .cr-history-point { fill: #ae4124; }
+@media (min-width: 721px) and (max-width: 940px) {
+  .cr.cr-engraving .cr-record text { font-size: 18px; }
+}
 .cr.cr-engraving [data-selection-arc] { stroke-width: 4.1; }
 @media (max-width: 700px) {
   .cr.cr-engraving .cr-console {

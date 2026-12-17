@@ -15,20 +15,23 @@
 .fib-square summary { cursor: pointer; }
 .fib-square details p { margin-block: .6rem; }
 
-.fib-square [data-board] text { fill:#294b4a; font:650 23px system-ui; pointer-events:none; }
+.fib-square [data-board] text { fill:#294b4a; font:600 23px system-ui; pointer-events:none; }
+@media (max-width: 480px) {
+  .fib-square [data-board] text { font-size:26px; }
+}
 .fib-square .fib-tile[data-peel] { cursor:grab; }
 .fib-square .fib-tile[data-peel]:is(:hover,:focus-visible) { stroke:#fdf4df; stroke-width:4px; }
-.fib-square .fib-frame,.fib-square .fib-before { fill:none; stroke:#254649; stroke-width:2.7px; pointer-events:none; }
+.fib-square .fib-frame,.fib-square .fib-before { fill:none; stroke:#254649; stroke-width:1.6px; pointer-events:none; }
 .fib-square .fib-before { stroke:#796b56; stroke-dasharray:4 4; }
 .fib-square .fib-edge-hit { stroke:transparent; stroke-width:20px; vector-effect:non-scaling-stroke; fill:none; }
-.fib-square .fib-edge { stroke:#304f52; stroke-width:2.2px; vector-effect:non-scaling-stroke; pointer-events:none; fill:none; }
+.fib-square .fib-edge { stroke:#304f52; stroke-width:1.5px; vector-effect:non-scaling-stroke; pointer-events:none; fill:none; }
 .fib-square [data-edge] { cursor:crosshair; outline:none; }
 .fib-square [data-edge]:is(:hover,:focus-visible) .fib-edge { stroke:#a05532; stroke-width:4px; }
 .fib-square .fib-edge.fib-reveal { stroke:#a05532; stroke-width:4px; stroke-dasharray:5 4; }
 .fib-square [data-candidate] { cursor:grab; outline:none; }
 .fib-square .fib-rack-hit { fill:transparent; }
 .fib-square [data-candidate]:is(:hover,:focus-visible,[aria-pressed=true]) .fib-rack-hit { fill:#f6eddb; stroke:#79634b; stroke-width:2px; }
-.fib-square .fib-rack-tile { stroke:#6e4c40; stroke-width:1.7px; pointer-events:none; }
+.fib-square .fib-rack-tile { stroke:#6e4c40; stroke-width:1.2px; pointer-events:none; }
 .fib-square .fib-rack-tile.fib-reveal { stroke:#713827; stroke-width:4px; stroke-dasharray:5 3; }
 .fib-square .fib-trial,.fib-square .fib-length-compare { stroke:#9a4d34; stroke-width:2px; stroke-dasharray:5 4; pointer-events:none; vector-effect:non-scaling-stroke; }
 .fib-square .fib-length-compare { stroke-width:5px; fill:none; }

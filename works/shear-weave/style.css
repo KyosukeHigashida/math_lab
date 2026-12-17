@@ -1,7 +1,7 @@
 .ind:has(> [data-example="shear-weave"]) { max-width: 1060px; width: calc(100% - 32px); }
 [data-example="shear-weave"] { margin-block: 1.5rem; color: #25483e; }
 [data-example="shear-weave"] .shear-cloth { display: block; width: 100%; height: auto; background: #f5ead5; touch-action: none; }
-[data-example="shear-weave"] .shear-unit { stroke: #604221; fill: #ffd883; fill-opacity: .32; stroke-width: .045; pointer-events: none; }
+[data-example="shear-weave"] .shear-unit { stroke: #604221; fill: #ffd883; fill-opacity: .5; stroke-width: .045; pointer-events: none; }
 [data-example="shear-weave"] .shear-other { stroke: #fffdf2; fill: #fffefa; fill-opacity: .13; stroke-dasharray: .08 .045; stroke-width: .048; pointer-events: none; }
 [data-example="shear-weave"] .shear-link { stroke: #533c24; stroke-width: .027; stroke-dasharray: .04 .04; pointer-events: none; }
 [data-example="shear-weave"] [data-handle] { cursor: grab; }
@@ -39,7 +39,8 @@
   [data-example="shear-weave"] .shear-sequence { flex-wrap: wrap; }
   [data-example="shear-weave"] .shear-sequence [data-tile] { flex: 0 1 64px; }
 }
-[data-example="shear-weave"] .shear-unit { vector-effect: non-scaling-stroke; stroke-width: 2.5px; }
+[data-example="shear-weave"] .shear-unit { vector-effect: non-scaling-stroke; stroke-width: 2.8px; }
+[data-example="shear-weave"] .shear-reference-edge { fill: none; vector-effect: non-scaling-stroke; stroke: #264139; stroke-opacity: .66; stroke-width: 4px; pointer-events: none; }
 [data-example="shear-weave"] .shear-other { vector-effect: non-scaling-stroke; stroke-width: 2px; stroke-dasharray: 6 4; }
 [data-example="shear-weave"] .shear-link { vector-effect: non-scaling-stroke; stroke-width: 1px; stroke-dasharray: 3 3; }
 

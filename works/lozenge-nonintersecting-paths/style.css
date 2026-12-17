@@ -99,13 +99,15 @@
 .lnp-stage [data-band] {
   fill: none;
   stroke: var(--lnp-light);
-  stroke-width: 1.25;
+  stroke-width: 1.55;
+  vector-effect: non-scaling-stroke;
   stroke-linejoin: round;
   visibility: hidden;
 }
 
 .lnp-stage [data-band][data-selected] {
   visibility: visible;
+  fill: color-mix(in srgb, var(--lnp-light) 14%, transparent);
 }
 
 .lnp-stage [data-line], .lnp-stage [data-halo] {
@@ -213,6 +215,7 @@
 
 @media (max-width: 480px) {
   .lnp-foot {
+    flex-wrap: wrap;
     gap: 2px;
   }
   .lnp-foot button, .lnp-foot select {
@@ -222,4 +225,10 @@
   .lnp-foot label {
     font-size: .67rem;
   }
+}
+
+@media (max-width: 360px) {
+  .lnp-foot { justify-content: center; }
+  .lnp-modes { flex-basis: 100%; }
+  .lnp-stage [data-line][data-selected] { stroke-width: 4; }
 }

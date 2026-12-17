@@ -44,10 +44,11 @@
   padding: .24rem .55rem;
 }
 [data-example="logic-proof-reduction"] .pr-examples button[aria-pressed=true] {
+  background: color-mix(in srgb, var(--pr-active) 6%, transparent);
   border-color: var(--pr-active);
 }
 [data-example="logic-proof-reduction"] .pr-examples .pr-math { font-size: 14px; }
-[data-example="logic-proof-reduction"] .pr-examples small { font-size: .74rem; white-space: nowrap; }
+[data-example="logic-proof-reduction"] .pr-examples small { font-size: .81rem; white-space: nowrap; }
 [data-example="logic-proof-reduction"] .pr-context {
   display: flex;
   justify-content: safe center;
@@ -116,9 +117,9 @@
 [data-example="logic-proof-reduction"] .pr-redex::before {
   content: '';
   position: absolute;
-  top:calc(50% - 8px);
+  top:calc(50% - 10px);
   inset-inline: 0;
-  border-bottom: 1px solid currentColor;
+  border-bottom: 2px solid currentColor;
 }
 [data-example="logic-proof-reduction"] .pr-carry {
   transform: translate(-50%,-50%);

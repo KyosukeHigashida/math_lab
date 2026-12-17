@@ -12,9 +12,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.innerHTML = `<div class="tt-figure">
     <figure class="tt-shape"><canvas data-work-surface="トーラスまたは展開図の描画面" data-torus width="1200" height="880" tabindex="0" aria-label="トーラス。ドラッグ、または矢印で角度を変えます。糸を押すか Enter で追う糸を選びます"></canvas><figcaption>トーラス上の糸 <small>立体をドラッグして裏側へ</small></figcaption></figure>
     <div class="tt-plan"><figure><canvas data-work-surface="トーラスまたは展開図の描画面" data-flat width="320" height="320" tabindex="0" aria-label="貼り合わせる正方形。糸をなぞる。矢印で位置を動かし、Enterで次の継ぎ目へ進みます"></canvas><figcaption>正方形の糸をなぞる</figcaption></figure>
-    <figure><canvas data-work-surface="トーラスまたは展開図の描画面" data-cover width="320" height="320" tabindex="0" aria-label="糸の終点をドラッグ、または矢印で一目盛ずつ動かします"></canvas><figcaption>終点を動かして巻き数を変える</figcaption></figure></div>
+    <figure><canvas data-work-surface="トーラスまたは展開図の描画面" data-cover width="320" height="320" tabindex="0" aria-label="糸の終点をドラッグ、または矢印で一目盛ずつ動かします"></canvas><figcaption>終点で巻き数を選ぶ</figcaption></figure></div>
   </div>
-  <p class="tt-hint">正方形の糸をなぞると、同じ点が立体の糸を進みます。立体では表の糸を選べます。橙の印は継ぎ目です。正方形の二つの印が、立体では一つに重なります。</p>
+  <p class="tt-hint">正方形の糸をなぞると、立体の上でも印が動きます。糸が何本もあるときは、立体の手前に見える糸を押して選べます。</p>
   <p data-status role="status"></p>
   <p data-seam-note role="status"></p>
   <div class="tt-conditions"><button data-play>描き直す</button><button data-next-seam>次の継ぎ目</button><label>描画速度 <select data-speed><option value="1">標準</option><option value="0.5">ゆっくり</option><option value="0">動きなし</option></select></label><button data-reset>リセット</button></div>
@@ -151,12 +151,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const observing=inspection!==null || (phase>0&&phase<1);
     const seam=observing?shownSeam(k,t):null;
     root.dataset.seam=seam?.axes.join('・')??'';
-    let message='糸をなぞるか「次の継ぎ目」を押すと、貼り合わせを追えます。';
+    let message='「次の継ぎ目」で、辺を貼り合わせた位置に橙色の印が現れます。';
     if (seam) {
       const marker=project(point(p,q,k,TAU*seam.phase),cameras.tilt,cameras.yaw);
       const visible=visibleOnTorus(surface,marker);
       root.dataset.seamSide=visible?'front':'back';
-      message=`糸 ${k+1} · 直近は ${seam.axes.join('・')}の辺。${visible
+      message=`糸 ${k+1} · ${seam.axes.join('・')}の継ぎ目。${visible
         ? '正方形の二つの印が、立体の一つの印になります。'
         : '白抜きの印は裏側です。'}`;
     } else {
@@ -220,7 +220,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     layers=Array.from({length:w.count},(_,k)=>flatThread(p,q,k));
     seams=layers.map(threadSeams);
     root.dataset.selected='-1';root.dataset.components=String(w.count);root.dataset.windings=`${p},${q}`;
-    status.textContent=`終点は横 ${p}・縦 ${q}。閉じる糸は ${w.count} 本。一本ずつ横 ${w.longitude} 周、縦 ${w.meridian} 周します。`;
+    status.textContent=`横 ${p}・縦 ${q} で糸は ${w.count} 本。一本の糸は横に ${w.longitude} 周、縦に ${w.meridian} 周して閉じます。`;
     camera();
     if(replay)start(true);
   }

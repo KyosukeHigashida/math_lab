@@ -77,6 +77,12 @@ export default async function ({ page, work, assert, width, browserName, settle 
     stages.push(await curve('pendulum'));
   }
   assert.equal(new Set(stages).size,5);
+  // The final instant of all three records must remain on the chart after rescaling.
+  await get('time').fill('8');
+  assert(await get('record').evaluate(svg => [...svg.querySelectorAll('[data-current]')].every(node => {
+    const p = node.getBoundingClientRect(), r = svg.getBoundingClientRect();
+    return p.left >= r.left && p.right <= r.right;
+  })));
   await get('compare').locator('summary').click();
   const difference=Number(await read(work,'residual'));
   await get('period-align').check();
@@ -102,7 +108,7 @@ export default async function ({ page, work, assert, width, browserName, settle 
   await background.locator('summary').click();
   await settle();
   const formulas = background.locator('.work-formula svg');
-  assert.equal(await formulas.count(), 3);
+  assert.equal(await formulas.count(), 5);
   for (const svg of await formulas.all()) assert(await svg.isVisible());
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   await background.locator('summary').click();

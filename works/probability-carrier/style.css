@@ -51,7 +51,7 @@
 [data-example="probability-carrier"] [data-focus]:focus-visible { outline: 2px solid #f8edd0; }
 [data-example="probability-carrier"] .pc-legend,
 [data-example="probability-carrier"] .pc-controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
-[data-example="probability-carrier"] .pc-legend { font-size: .77rem; padding-inline: 6px; }
+[data-example="probability-carrier"] .pc-legend { font-size: .8rem; padding: .3rem .35rem 0; }
 [data-example="probability-carrier"] .origin-key { color: #235a50; }
 [data-example="probability-carrier"] .dest-key { color: #784817; }
 [data-example="probability-carrier"] .pc-feedback { margin-block: 12px; min-height: 1.8em; color: #215549; }
@@ -97,7 +97,9 @@
 }
 [data-example="probability-carrier"] :is([data-own-cost],[data-reference-cost]) { color: var(--mint); font-variant-numeric: tabular-nums; }
 [data-example="probability-carrier"] .pc-distributions svg { display: block; width: 100%; }
-[data-example="probability-carrier"] .pc-footprint { stroke: currentColor; fill: none; stroke-width: 2; opacity: .65; }
+[data-example="probability-carrier"] .pc-footprint { stroke: currentColor; fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .83; }
+[data-example="probability-carrier"] .pc-footprint.origin-key { color: var(--mint); }
+[data-example="probability-carrier"] .pc-footprint.dest-key { color: var(--apricot); }
 [data-example="probability-carrier"] .pc-mass-count {
   fill: var(--night); text-anchor: middle; dominant-baseline: central; font: 700 16px system-ui;
 }
@@ -126,8 +128,8 @@
 [data-example="probability-carrier"] .pc-height-controls p { margin: 0 0 10px; font-size: .9rem; }
 [data-example="probability-carrier"] .pc-memory { margin-top: 8px; }
 
-[data-example="probability-carrier"] .pc-route-choice { stroke:#bdb192; stroke-width:8; stroke-dasharray:3 6; fill:none; pointer-events:none; }
-[data-example="probability-carrier"] .pc-exchanged { stroke:#d38b39; stroke-width:12; }
+[data-example="probability-carrier"] .pc-route-choice { stroke:#bdb192; stroke-width:6; stroke-dasharray:2 7; fill:none; pointer-events:none; }
+[data-example="probability-carrier"] .pc-exchanged { stroke:#d38b39; stroke-width:8; }
 
 [data-example="probability-carrier"] { --art-control-gap: .3rem .75rem; }
 [data-example="probability-carrier"] .pc-storage { margin: .4rem 0 0; }
@@ -144,5 +146,5 @@
   position: absolute; inset: 0; align-content: center; grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 [data-example="probability-carrier"] .pc-distributions figcaption { min-block-size: 2lh; }
-[data-example="probability-carrier"] .pc-legend { min-block-size: calc(3lh + 10px); align-content: start; }
+[data-example="probability-carrier"] .pc-legend { min-block-size: calc(3lh + 10px + .3rem); align-content: start; }
 [data-example="probability-carrier"] [data-play] { inline-size: 9em; }

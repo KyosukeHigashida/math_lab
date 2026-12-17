@@ -1,5 +1,5 @@
 .fr-exhibit { margin-top: 1.1rem; color: #244236; }
-.fr-exhibit .fr-stage { display:block; width:100%; height:auto; user-select:none; touch-action:none; }
+.fr-exhibit .fr-stage { display:block; width:100%; max-width:760px; margin-inline:auto; height:auto; user-select:none; touch-action:none; }
 .fr-exhibit .fr-source-field { fill:#e4ebdf; }
 .fr-exhibit .fr-tray { fill:#f3e7d1; stroke:#aa8b61; stroke-width:2; stroke-dasharray:7 6; }
 .fr-exhibit .fr-caption, .fr-exhibit [data-next] text { fill:#4b5140; font:650 23px system-ui; pointer-events:none; }
@@ -21,9 +21,9 @@
 .fr-exhibit .fr-grip-ticks { fill:none; stroke:#315248; stroke-width:1.5; pointer-events:none; }
 .fr-exhibit [data-seed] { cursor:ew-resize; outline:none; }
 .fr-exhibit [data-seed]:is(:hover,:focus-visible) .fr-grip { stroke:#733923; stroke-width:3.4; }
-.fr-exhibit .fr-rod-count { fill:#3e5546; font:650 21px system-ui; pointer-events:none; }
+.fr-exhibit .fr-rod-count { fill:#3e5546; font:650 23px system-ui; pointer-events:none; }
 .fr-exhibit .fr-history { display:grid; gap:.28rem; }
-.fr-exhibit .fr-history p { display:grid; grid-template-columns:5em 1fr; gap:.3rem; }
+.fr-exhibit .fr-history p { display:grid; grid-template-columns:5em minmax(0,1fr); gap:.3rem; }
 .fr-exhibit .fr-history output { color:#244236; }
 .fr-exhibit .fr-related { font-size:.85rem; color:#435d50; }
 

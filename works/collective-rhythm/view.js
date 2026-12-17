@@ -92,7 +92,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
             <circle data-selection-dot r="4"/>
           </g>
         </svg>
-        <figcaption><span>48本の弧</span><span class="cr-old-caption">中央の針 · 位相の平均</span></figcaption>
+        <figcaption><span>48本の弧</span><span class="cr-old-caption">中央の針 · 向きのまとまり</span></figcaption>
       </figure>
       <div class="cr-console">
         <div class="cr-transport" aria-label="時間の操作" data-control-strip>
@@ -112,7 +112,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         </div>
         <div class="cr-readings">
           <div><span>位相のまとまり</span><output data-order aria-live="off">0.00</output>
-            <svg class="cr-mean-mini" viewBox="250 250 100 100" role="img" aria-label="位相の平均の向きと大きさ">
+            <svg class="cr-mean-mini" viewBox="250 250 100 100" role="img" aria-label="各位相を表す単位ベクトルの平均">
               <circle cx="300" cy="300" r="46"/><path data-mean-line/><circle data-mean-point r="4"/>
             </svg></div>
           <div><span>速さのばらつき</span><output data-speed-spread aria-live="off">0.25</output></div>

@@ -88,6 +88,7 @@
 .dyson-reading input { inline-size: min(44vw, 300px); accent-color: var(--dyson-a); }
 .dyson-reading output { font-variant-numeric: tabular-nums; inline-size: 4.2ch; }
 
+.dyson[data-track]:not([data-track=""]) .dyson-filament[data-high="false"] { opacity: .57; }
 .dyson-key {
   display: flex;
   justify-content: center;
@@ -109,7 +110,11 @@
 .dyson [data-seed] { inline-size: 8.2rem; }
 @media (max-width: 480px) {
   .dyson [data-plane] { aspect-ratio: 785 / 550; }
-  .dyson-labels { font-size: 21px; }
+  .dyson-labels { font-size: 24px; }
+  .dyson-density, .dyson-grid, .dyson-limit, .dyson-cross { vector-effect: non-scaling-stroke; }
+  .dyson-limit { stroke-width: 1.55; }
+  .dyson-density { stroke-width: .85; }
+  .dyson-bead[data-high="true"] { r: 8px; }
   .dyson-tools { font-size: .84rem; }
   .dyson-reading { margin-block-start: -1rem; }
 }

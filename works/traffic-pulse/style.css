@@ -144,7 +144,7 @@
 .traffic-scrub input { flex:1;min-inline-size:0; margin:0; min-block-size:2.65rem; }
 .traffic-observations {
   display:grid;
-  grid-template-columns: repeat(4,minmax(0,1fr));
+  grid-template-columns: 1.32fr .8fr .8fr 1.08fr;
   align-items:center;
   gap:.1rem .35rem;
   border-block:1px solid var(--traffic-rule);
@@ -172,7 +172,7 @@
   gap:.5rem;
 }
 .traffic-spark { display:grid; grid-template-columns:repeat(24,1fr); align-items:end; height:1.35rem; gap:1px; }
-.traffic-spark i { height:calc(2px + var(--level) * 3.5px); background:var(--traffic-tail); opacity:.63; }
+.traffic-spark i { height:calc(var(--level) * 3.5px); background:var(--traffic-tail); opacity:.63; }
 .traffic-flow { margin:.8rem 0 .2rem; display:flex; flex-wrap:wrap; gap:.65rem; align-items:center; }
 .traffic-flow svg { width:min(100%,20rem); }
 .traffic-flow svg text { fill:var(--muted); font:11px system-ui,sans-serif; }

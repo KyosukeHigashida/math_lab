@@ -31,6 +31,10 @@ export default async function ({ page, work, assert }) {
   await work.getByRole('button', { name: '初めの標本' }).click();
   assert.equal(await work.getAttribute('data-class-count'), '7');
   assert.equal(await work.getAttribute('data-selected'), before);
+  await work.getByRole('button', { name: '＋鏡映' }).click();
+  await work.locator('[data-shelves] [data-specimen]').first().click();
+  await work.locator('[data-partner]').click();
+  assert.match(await work.locator('[data-reaction]').textContent(), /回しても裏返しても重なりません/);
   const explanation = page.locator('.work-background');
   await explanation.locator('summary').click();
   const formula = explanation.locator('mjx-container svg').first();

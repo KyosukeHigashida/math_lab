@@ -57,7 +57,7 @@
   width:clamp(2.3rem,5.6vw,4.35rem);
   aspect-ratio:1;
   position:relative;
-  opacity:.65;
+  opacity:.56;
   transition:opacity .16s ease;
 }
 .cx-board button[data-red=true] .cx-shape { background:var(--cx-red) }
@@ -73,19 +73,20 @@
 }
 .cx-board button[data-match=true] .cx-shape::before {
   inset:-5px;
-  border:1.5px solid var(--cx-ink);
+  border:1.6px solid var(--cx-ink);
 }
 .cx-board button[data-part=true] .cx-shape::after {
-  inset:4px;
-  border:1.5px dotted #F1EDE3;
+  inset:6px;
+  border:2px dotted #fffaf2;
 }
 .cx-board button[data-focus=true] .cx-shape {box-shadow:inset 0 0 0 2px #fff9ec,inset 0 0 0 3px var(--cx-ink)}
 .cx-board button[data-focus=true]:not([data-part=true]) .cx-shape::after {border:0}
 .cx-assignment-mark {width:1em;height:1em}
 .cx-board button[data-compare=true]::after {
+  pointer-events:none;
   position:absolute;
   content:"";
-  width:calc(clamp(2.3rem,5.6vw,4.35rem) + 17px);
+  width:calc(clamp(2.3rem,5.6vw,4.35rem) + 19px);
   aspect-ratio:1;
   border:1px dashed var(--cx-ink);
 }
@@ -256,7 +257,7 @@
 .cx-connector select {height:100%}
 .cx-statement {padding-inline:3.35rem}
 .cx [data-tex-part=opening] {line-height:2}
-.cx-inspection-value {inline-size:13em;justify-content:center}
+.cx-inspection-value {inline-size:15em;justify-content:center}
 .cx-toolbar label {font-size:.78rem}
 .cx-assignment {min-width:auto}
 .cx-toolbar {grid-template-columns:auto 1fr auto}

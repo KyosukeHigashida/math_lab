@@ -25,7 +25,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
   }
   root.innerHTML=`<section class="qn">
     <div class="qn-plate">
-      <div class="qn-field" aria-label="24枚の色片">${initial.map(object=>`<button type="button" data-cell="${object.id}"><i aria-hidden="true"></i></button>`).join('')}</div>
+      <div class="qn-field" aria-label="24枚の色片">${initial.map(object=>`<button type="button" data-cell="${object.id}"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M0 0H92L100 100H8Z"/><path class="qn-mark" d="M8 7H85L92 93H15Z"/></svg></button>`).join('')}</div>
       <div class="qn-prompt">
         <p data-hint>一枚押すと、赤と青が入れ替わります。</p><output data-reason></output>
       </div>
@@ -38,14 +38,15 @@ export async function mount(root,{math=window.SiteMath}={}) {
     <div class="qn-words">
       <label>表示 <select data-notation><option value="words">ことば</option><option value="both">式と見比べる</option></select></label>
       <ul>${sentences.map(labels).join('')}</ul>
-      <details><summary>記号の見方</summary><p><span data-tex="\\forall"></span> はすべて、<span data-tex="\\exists"></span> は少なくとも一つ。<span data-tex="R(x)"></span> は赤い、<span data-tex="D(x)"></span> は選んだ範囲に入る。白い線のある色片が手がかりです。「式と見比べる」で同じ色のことばと記号を押すと、その部分を確かめられます。</p></details>
+      <details><summary>記号の見方</summary><p><span data-tex="\\forall"></span> はすべて、<span data-tex="\\exists"></span> は少なくとも一つ。<span data-tex="R(x)"></span> は赤い、<span data-tex="D(x)"></span> は選んだ範囲に入る。文を選ぶと、太い白の実線は文を裏づける一枚を、破線は反例を示します。細い実線は、範囲内の紙をすべて調べた印です。「式と見比べる」で同じ色のことばと記号を押すと、その部分を確かめられます。</p></details>
     </div></section>`;
   const q=name=>root.querySelector(`[data-${name}]`);
   function draw(updateMath=false) {
     const evidence=evaluate(world,selection,limited);
-    const hintText=part==='scope'?evidence.note:'白い線のある色片が、選んだことばに合います。';
+    const hintText=part==='scope'||!evidence.domain.length ? evidence.note
+      :evidence.matching.length?'白い線は色の条件に合う紙の印です。':'この色の条件に合う紙はありません。';
     if(q('reason').value!==hintText) q('reason').value=hintText;
-    const hint=limited?'押した一枚を範囲に入れたり、外したりできます。':'一枚押すと、赤と青が入れ替わります。';
+    const hint=limited?'押すと一枚ずつ範囲に出し入れできます。':'一枚押すと、赤と青が入れ替わります。';
     if(q('hint').textContent!==hint)q('hint').textContent=hint;
     root.dataset.limited=String(limited);
     for(const object of world) {
@@ -54,7 +55,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
         object===evidence.focus?(evidence.mark==='counter'?'counter':'witness'):
         !evidence.focus?'checked':'';
       Object.assign(node.dataset,{red:object.red,mark,last:object===last});
-      node.setAttribute('aria-label',`${object.id+1}番、${object.red?'赤':'青'}${eligible?'':'、範囲外'}${object===evidence.focus&&part==='scope'?'、文の手がかり':''}`);
+      node.setAttribute('aria-label',`${object.id+1}番、${object.red?'赤':'青'}${eligible?'':'、範囲外'}${eligible&&part==='property'&&mark==='match'?'、色の条件に合う':object===evidence.focus&&part==='scope'?'、文の手がかり':''}`);
       if(limited)node.setAttribute('aria-pressed',String(eligible));
       else node.removeAttribute('aria-pressed');
     }

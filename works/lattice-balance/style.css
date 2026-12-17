@@ -35,7 +35,7 @@
 [data-example="lattice-balance"] .lb-guide {
   stroke: var(--lb-blue);
   stroke-dasharray: 2 4;
-  opacity: .55;
+  opacity: .78;
 }
 
 [data-example="lattice-balance"] .lb-triangle {
@@ -69,6 +69,7 @@
 [data-example="lattice-balance"] .lb-point[data-kind="boundary"] {
   fill: var(--lb-paper);
   stroke: var(--lb-blue);
+  stroke-width: 1.8;
   transform: scale(1.08);
 }
 
@@ -875,7 +876,7 @@
 .lbs-lesson-note summary { cursor:pointer; }
 .lbs-lesson-note p, .lbs-lemma-details p { max-width:44em; }
 .lbs-symbols { font-size:.81rem; }
-.lb-fixed-base { fill:var(--lb-ink); font-size:13px; }
+.lb-fixed-base { fill:var(--lb-ink); font-size:15px; letter-spacing:.03em; }
 .lb-point[data-operable="false"][data-kind="outside"] { opacity:.35; }
 .lbs-lemma-included,.lbs-lemma-excluded { fill:none; stroke:var(--boundary); vector-effect:non-scaling-stroke; stroke-width:1.7; pointer-events:none; }
 .lbs-lemma-excluded { stroke-dasharray:4 3; }

@@ -96,7 +96,7 @@ export async function mount(root) {
           <output data-weight-display>1.00</output>
         </label>
         <div class="cg-observation" aria-live="polite">
-          <p data-event>菱形を押すと、その角でできる変化がわかります。</p>
+          <p data-event>「一手を観察」で、抽選の結果と山の変化を見比べます。</p>
           <p data-explain></p>
         </div>
         <details class="cg-settings">
@@ -257,10 +257,10 @@ export async function mount(root) {
     }
     paintTiles();
     updateReadouts();
-    const action = move.delta > 0 ? '箱を一つ足す' : '箱を一つ抜く';
-    const summary = move.accepted ? `${action}。三枚の菱形が向きを替えました。`
-      : move.legal ? `${action}案を今回は見送りました。` : 'この場所では箱の積み方を保てません。';
-    if (!running) describe(summary, `位置 ${siteLabel(move.site)} ／ 採用率 ${(100 * move.acceptance).toFixed(1)}%（抽選 ${(100 * move.roll).toFixed(1)}）`);
+    const action = move.delta > 0 ? '足す' : '抜く';
+    const summary = move.accepted ? `${move.delta > 0 ? '一箱足して' : '一箱抜いて'}、三枚の菱形の並びが変わりました。`
+      : move.legal ? `箱を${action}抽選に外れ、山はそのままです。` : 'この場所では箱の積み方を保てません。';
+    if (!running) describe(summary, `位置 ${siteLabel(move.site)} ／ 採用 ${(100 * move.acceptance).toFixed(1)}%・抽選 ${(100 * move.roll).toFixed(1)}%`);
     showSpot(move.site, move.accepted ? 'accepted' : 'declined');
   }
 
@@ -354,7 +354,7 @@ export async function mount(root) {
     updateReadouts();
     root.dataset.phase = 'settled';
     root.dataset.lastAccepted = '';
-    describe('菱形を押すと、その角でできる変化がわかります。');
+    describe('「一手を観察」で、抽選の結果と山の変化を見比べます。');
   }
 
   function inspect(id) {
@@ -368,7 +368,7 @@ export async function mount(root) {
     const relevant = adding ? candidates[0] : removing ? candidates[1] : null;
     root.dataset.inspectedFace = id;
     if (relevant) showSpot(relevant, 'asking');
-    describe(adding || removing ? '六角形の中で三枚が組み替わる角です。' : 'この菱形の前後では箱を入れ替えられません。',
+    describe(adding || removing ? '六角形の中で三枚が組み替わる角です。' : 'ここでは箱を足すことも抜くこともできません。',
       `足す ${adding ? '可' : '不可'} ／ 抜く ${removing ? '可' : '不可'}`);
   }
 

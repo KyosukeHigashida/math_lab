@@ -9,6 +9,7 @@ const formerTransmission = 215;
 const bridgeDelay = 120;
 const refinedArt = new Set(["mineral-filaments", "mineral-circuit"]);
 const wireId = (a, b) => a < b ? `${a}-${b}` : `${b}-${a}`;
+const bridgeMarks = { radius: 1.95, orbit: 15, spacing: .46 };
 const tracer = {
   previous: "M-6-2 3-2 7 0 3 2-6 2Z",
   refined: "M-4.5 0 0-2.1 5.5 0 0 2.1Z",
@@ -111,7 +112,7 @@ export async function mount(root) {
           <button type="button" class="cl-edge" aria-pressed="false">導線を編集</button>
         </div>
       </div>
-      <p class="cl-help">菱形を押すと発端が変わり、引くと導線が追従します。</p>
+      <p class="cl-help">菱形を押すと、初めに光る点を選べます。ドラッグで位置を変えられます。</p>
       <p class="cl-live" role="status"></p>
     </div>
   </div>`;
@@ -179,8 +180,8 @@ export async function mount(root) {
       const reading = svg("g", { transform: `translate(${x} ${y})`, "data-receiver": id,
         "data-passes": passing, "data-count": `${lit}/${degree}`, class: "cl-bridge-reading" }, bridgeReadings);
       for (let i = 0; i < degree; i++) {
-        const angle = (i - (degree - 1) / 2) * .44;
-        svg("circle", { cx: Math.sin(angle) * 13, cy: -Math.cos(angle) * 13, r: 1.2,
+        const angle = (i - (degree - 1) / 2) * bridgeMarks.spacing;
+        svg("circle", { cx: Math.sin(angle) * bridgeMarks.orbit, cy: -Math.cos(angle) * bridgeMarks.orbit, r: bridgeMarks.radius,
           class: i < lit ? "cl-tally-lit" : "cl-tally-unlit" }, reading);
       }
     }

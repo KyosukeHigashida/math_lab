@@ -19,7 +19,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   root.innerHTML = `
     <div class="pascal-figures">
       <figure>
-        <figcaption>256段の剰余</figcaption>
+        <figcaption>余りで色分けした256段</figcaption>
         <canvas data-work-surface="剰余を色で表す格子" data-overview width="${WIDTH * 2}" height="${HEIGHT * 2}" tabindex="0"
           aria-label="剰余の三角形。押してマスを拡大し、矢印キーで移動" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Home End + -"></canvas>
         <div class="pascal-scale">
@@ -30,7 +30,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         </div>
       </figure>
       <figure>
-        <figcaption>枠の中 · 親をたどる</figcaption>
+        <figcaption>親をたどる（段・列は0から）</figcaption>
         <canvas data-work-surface="剰余を色で表す格子" data-lens width="${LENS_WIDTH * 2}" height="${LENS_HEIGHT * 2}" tabindex="0"
           aria-label="選んだマスと親を拡大した図。矢印キーで移動" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Enter Home End"></canvas>
         <p data-remainder role="status"></p>
@@ -45,14 +45,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     <section class="pascal-lucas" id="pascal-digit-map">
       <div>
         <h2>同じマスを桁で読む</h2>
-        <p>桁を押すと紫の区画が現れます。上の桁が決めた色の係数で、下の桁の模様が繰り返されます。</p>
+        <p>選んだ位から上の桁を固定した範囲を、紫の線で囲みます。固定した桁の答えを掛け合わせると、下の桁が作る模様に掛ける倍率が決まります。</p>
         <p data-digits-coordinates></p>
         <div data-factors aria-label="段番号と列番号の桁">
           ${Array.from({ length: 8 }, (_, i) => `<button type="button" data-place="${7-i}" hidden><small data-weight></small><span data-factor></span></button>`).join('')}
         </div>
         <p data-digit-remainder role="status"></p>
       </div>
-      <figure class="pascal-motif"><figcaption>紫の区画を再生成</figcaption><canvas data-work-surface="剰余を色で表す格子" width="400" height="360" data-motif role="img" aria-label="選んだ進法の桁が決める模様"></canvas></figure>
+      <figure class="pascal-motif"><figcaption>紫の区画の模様</figcaption><canvas data-work-surface="剰余を色で表す格子" width="400" height="360" data-motif role="img" aria-label="選んだ進法の桁が決める模様"></canvas></figure>
     </section>
     <details><summary>操作と図の読み方</summary>
       <p>マスを選び、図をダブルクリックするか、＋と−でその周りを拡大・縮小できます。キーボードでは＋と−、または拡大ボタンを使えます。同じ色の規則で、小さな区画にも似た模様が現れるか確かめられます。</p>
@@ -233,10 +233,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         paint.moveTo(cx, cy);
         paint.lineTo(px, py);
         paint.strokeStyle = '#fffaec';
-        paint.lineWidth = 6;
+        paint.lineWidth = depth === 0 ? 5.5 : 3.6;
         paint.stroke();
         paint.strokeStyle = depth === 0 ? MARK : '#586565';
-        paint.lineWidth = depth === 0 ? 3 : 1.6;
+        paint.lineWidth = depth === 0 ? 2.8 : 1.6 - .18 * depth;
         paint.stroke();
       }
     }
@@ -249,7 +249,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         paint.strokeStyle = '#fffaf1';
         paint.lineWidth = 2.6;
         paint.beginPath();
-        paint.arc(px, py, 7, 0, 2 * Math.PI);
+        paint.arc(px, py, 8, 0, 2 * Math.PI);
         paint.fill();
         paint.stroke();
       }
@@ -290,8 +290,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     }
     math.render(root.querySelector('[data-factors]')).catch(() => {});
     const asDigits = value => value.toString(prime);
-    digitsCoordinate.textContent = `${prime}進法 · 段 ${asDigits(selected.row)} ／ 列 ${asDigits(selected.column)}（左端を0と数える）`;
-    const readout = `${size} の位 · 余り ${residue} ${multiplier ? ` · 模様を ${multiplier} 倍` : " · 区画はすべてゼロ"}`;
+    digitsCoordinate.textContent = `${prime}進法 · 段 ${asDigits(selected.row)} ／ 列 ${asDigits(selected.column)}（頂点も左端も0から）`;
+    const readout = `${size} の位 · 余り ${residue} ${multiplier ? ` · 下の桁の値を ${multiplier} 倍` : " · 区画はすべてゼロ"}`;
     if (formula.textContent !== readout) formula.textContent = readout;
     motifContext.fillStyle = '#f8f3e7';
     motifContext.fillRect(0, 0, motif.width, motif.height);
@@ -333,8 +333,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     reveal();
     const value = data[selected.row][selected.column];
     const edge = selected.row > 0 && (selected.column === 0 || selected.column === selected.row);
-    status.textContent = `${selected.row} 段・左から ${selected.column + 1} 番。余り ${value}。${edge ? "端のマス。" : ""}`;
-    selectedCoordinate.textContent = `${Number(control.value)}進法の桁でも同じ場所を読み解けます。`;
+    status.textContent = `第${selected.row}段・第${selected.column}列の余りは${value}。${edge ? "端のマス。" : ""}`;
+    const parents = data[selected.row - 1];
+    const left = parents?.[selected.column - 1] ?? 0;
+    const right = parents?.[selected.column] ?? 0;
+    selectedCoordinate.textContent = selected.row === 0 ? '一番上の1が出発点です。'
+      : `左上は${left}、右上は${right}。和の${left + right}を${control.value}で割ります。`;
     root.dataset.row = String(selected.row);
     root.dataset.column = String(selected.column);
     root.dataset.value = String(value);

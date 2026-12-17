@@ -103,13 +103,15 @@
   fill: none;
   stroke: var(--cg-patina);
   stroke-width: 1.8;
+  stroke-linejoin: round;
 }
 [data-example="plane-partition-gibbs"] .cg-last { fill: var(--cg-patina); }
-[data-example="plane-partition-gibbs"] [data-histogram] { fill: var(--cg-patina); opacity: .52; }
+[data-example="plane-partition-gibbs"] [data-histogram] { fill: var(--cg-patina); opacity: .68; }
 [data-example="plane-partition-gibbs"] .cg-mean {
   stroke: var(--cg-copper);
   stroke-width: 1.3;
   stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
 }
 [data-example="plane-partition-gibbs"] .cg-legend {
   display: flex;
@@ -201,7 +203,7 @@
     padding-top: 0;
   }
   [data-example="plane-partition-gibbs"] .cg-history { margin-top: 0; }
-  [data-example="plane-partition-gibbs"] .cg-history svg { max-height: 3.3rem; }
+  [data-example="plane-partition-gibbs"] .cg-history svg { max-height: 4rem; }
   [data-example="plane-partition-gibbs"] .cg-history > p:first-child { display: none; }
   [data-example="plane-partition-gibbs"] .cg-measures dd { font-size: 1.2rem; }
 }

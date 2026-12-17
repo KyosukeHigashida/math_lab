@@ -2,8 +2,11 @@ export default async function ({page,work,assert,settle,checkBackground}) {
   const a=work.locator('[data-cell="0"]'), level=work.locator('[data-level]');
   const top=await page.locator('.work-interpretation').evaluate(node=>node.offsetTop);
   assert.equal(await level.locator('option').count(),21);
+  const evidenceLine = () => a.locator('i').evaluate(node => getComputedStyle(node, '::after').borderTopStyle);
+  assert.equal(await evidenceLine(), 'dashed');
   await a.click();
   await a.press('Enter');
+  assert.equal(await evidenceLine(), 'solid');
   await work.locator('[data-cell="4"]').press('Enter');
   await work.locator('[data-cell="4"]').press('Enter');
   assert.equal(await work.getAttribute('data-solved'),'true');

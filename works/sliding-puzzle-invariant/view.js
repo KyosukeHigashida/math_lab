@@ -68,7 +68,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <p class="sw-reading-values"><span data-read-count></span><span data-read-result></span></p>
       <p data-read-pairs></p>
       <p class="sw-exact" data-exact></p>
-      <p class="sw-reading-key">太い実線は増えた反転、破線は消えた反転。仮の列は途中の並びです。5・6幅では表示する弧を、動いた番号か選んだ番号に絞ります。</p>
+      <p class="sw-reading-key">太い実線は増えた反転、破線は消えた反転。仮の列は途中の並びです。5×5と6×6では、動かしたタイルか選んだタイルに関わる弧だけを表示します。</p>
     </details>`;
   const q = name => root.querySelector(`[data-${name}]`);
   const observer = readingView(root);

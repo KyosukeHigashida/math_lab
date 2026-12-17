@@ -39,10 +39,13 @@
 [data-example="curvature-contraction"] .ca-controls button[aria-pressed=true] {box-shadow:inset 0 -3px var(--neutral);}
 @media(max-width:560px){
   [data-example="curvature-contraction"] .ca-svg text {font-size:20px;letter-spacing:0;}
-  [data-example="curvature-contraction"] .ca-svg .small {font-size:17px;}
+  [data-example="curvature-contraction"] .ca-svg .small {font-size:18px;}
+  [data-example="curvature-contraction"] .ca-svg .ca-mono {font-size:17px;}
   [data-example="curvature-contraction"] .ca-knob {stroke-width:3;}
   [data-example="curvature-contraction"] .ca-note {min-block-size:3.8rem;}
 }
 
+[data-example="curvature-contraction"] [data-handle^="section"] .ca-knob {r:10px;fill:none;}
+[data-example="curvature-contraction"] [data-handle^="section"] .ca-core {display:none;}
 [data-example="curvature-contraction"] .ca-note {display:grid;grid-template-columns:57% minmax(0,1fr);}
 [data-example="curvature-contraction"] .ca-note output {min-width:0;overflow-wrap:anywhere;}

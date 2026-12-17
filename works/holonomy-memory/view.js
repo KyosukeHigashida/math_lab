@@ -119,7 +119,7 @@ function drawing(s,phase) {
   const surface=s.mode==='plane'
     ?`<rect x="53" y="43" width="350" height="350" rx="12" fill="url(#hm-glass)" stroke="${ink}" stroke-width="2"/>`
     :`<circle cx="228" cy="218" r="175" fill="url(#hm-glass)" stroke="${ink}" stroke-width="2"/>`;
-  const modelName={sphere:'単位球',plane:'ユークリッド平面',hyper:'ポアンカレ円板'}[s.mode];
+  const modelName={sphere:'単位球面',plane:'ユークリッド平面',hyper:'ポアンカレ円板'}[s.mode];
   const rose=[515,200];
   const launch=screen(a.start), carry=screen(a.p);
   const tip=(p,v,f=70)=>add(screen(p),scale(tangent(p,v),f));
@@ -129,19 +129,19 @@ function drawing(s,phase) {
   const archiveAngle=archive?degrees(angle(s.mode,archive.start,archive.initial,archive.v)):null;
   const polygon=s.vertices.flatMap((p,i)=>curve(s.mode,p,s.vertices[(i+1)%3]).map(screen));
   const areaVisible=finished&&phase?.name!=='return';
-  const border=path(polygon,`fill="${areaVisible?surfaceColor:'none'}" fill-opacity=".22" stroke="${surfaceColor}" stroke-width="2.1"`);
+  const border=path(polygon,`fill="${areaVisible?surfaceColor:'none'}" fill-opacity=".22" stroke="${surfaceColor}" stroke-width="2.75"`);
   const mathAngle=courseAngle>0?0:1;
   const dest=add(rose,[59*Math.cos(courseAngle),-59*Math.sin(courseAngle)]);
   const compass=`<circle cx="515" cy="200" r="74" fill="url(#hm-glass)" stroke="#728788"/>
     <text x="515" y="89" text-anchor="middle">${finished?'帰還点の接平面':'矢印の接平面'}</text>
-    <text x="515" y="112" class="small" text-anchor="middle">${finished?'金：出発時の向き':'金：進む方向'}</text>
+    <text x="515" y="112" class="small" text-anchor="middle">${finished?'金は出発時の向き':'金は進行方向'}</text>
     ${line([448,200],[582,200],pale)}${line([515,132],[515,268],pale)}
-    ${arrow(rose,[577,200],amber,'hm-a')}
+    ${arrow(rose,[581,200],amber,'hm-a')}
     ${Math.abs(courseAngle)>.01?`<path d="M549 200 A34 34 0 0 ${mathAngle} ${coord(add(rose,[34*Math.cos(courseAngle),-34*Math.sin(courseAngle)]))}" fill="none" stroke="#658381" stroke-width="1.5"/>`:''}
     ${a.previous&&!finished?line(rose,add(rose,scale([Math.cos(angle(s.mode,a.p,a.forward,a.previous)),-Math.sin(angle(s.mode,a.p,a.forward,a.previous))],54)),'#748086',1.7,'stroke-dasharray="4 4"'):''}
     ${arrow(rose,dest,jade,'hm-j')}
     <text x="515" y="310" class="ca-mono" text-anchor="middle">${degrees(courseAngle)}°</text>
-    <text x="515" y="338" class="small" text-anchor="middle">${areaVisible?'回転 ＝ 曲率 × 面積':'翡翠：運んでいる矢印'}</text>
+    <text x="515" y="338" class="small" text-anchor="middle">${areaVisible?'一周の回転角':'緑は運んでいる矢印'}</text>
     <text x="515" y="366" class="small" text-anchor="middle">保存した閉路 ${archive?archiveAngle+'°':'—'}</text>`;
   const grid=gridLines(s.mode).map(points=>{
     if(s.mode!=='sphere')return path(points.map(screen),'fill="none" stroke="#5c7c7b" opacity=".38"');
@@ -151,7 +151,7 @@ function drawing(s,phase) {
       if(dot(p,normal)>=0) part.push(screen(p));
     }
     pieces.push(part);
-    return pieces.filter(p=>p.length>1).map(p=>path(p,'fill="none" stroke="#496f70" opacity=".42"')).join('');
+    return pieces.filter(p=>p.length>1).map(p=>path(p,'fill="none" stroke="#496f70" opacity=".32"')).join('');
   }).join('');
   const traveled=a.sequence.slice(0,a.leg+1).map((p,i)=>path(curve(s.mode,p,a.sequence[i+1],i<a.leg?1:s.time-a.leg).map(screen),
     `fill="none" stroke="${jade}" stroke-width="4.5" opacity=".84"`)).join('');
@@ -176,13 +176,13 @@ function drawing(s,phase) {
     ${handle('carry',...carry,'矢印を辺に沿って運ぶ')}
     <text x="55" y="419">${modelName}</text>
     <text x="398" y="419" text-anchor="end" class="small">曲率 ${k>0?'+1':k<0?'−1':'0'} · ${s.reverse?'A → C → B':'A → B → C'}</text>${compass}`;
-  return {svg,reading:s.problem||(areaVisible?`${signed(signedArea(s.mode,a.sequence.slice(0,3)))} 面積 · ${degrees(result)}°`:
+  return {svg,reading:s.problem||(areaVisible?`符号付き面積 ${signed(signedArea(s.mode,a.sequence.slice(0,3)))}`:
     finished?`帰還 · ${degrees(result)}°`:`辺 ${a.leg+1} / 3`),
     data:{angle:result,time:s.time,model:s.mode,area:signedArea(s.mode,a.sequence.slice(0,3)),problem:s.problem}};
 }
 export async function mount(root) {
   const extra='<button type="button" data-step>一辺</button><button type="button" data-reverse>逆回り</button><button type="button" data-save>閉路を残す</button><button type="button" data-contract>閉路を縮める</button>';
-  const api=instrument(root,{initial,title:'曲面と矢印の接平面',legend:'点で閉路を変え、翡翠の根元を辺に沿って運ぶ。',extra,
+  const api=instrument(root,{initial,title:'曲面と矢印の接平面',legend:'頂点を動かして、一周したときの回転角を比べます。',extra,
     choices:[{key:'mode',label:'曲面',values:{sphere:'球面',plane:'平面',hyper:'双曲平面'}}],drawing,edit:stateEdit,audition});
   for(const id of ['step','reverse','save','contract'])root.querySelector('button[data-'+id+']').onclick=()=>api.change(id);
   return api;

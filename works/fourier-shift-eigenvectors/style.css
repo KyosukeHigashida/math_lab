@@ -42,7 +42,7 @@
 .fs-b .fs-modes button {
   padding:7px 0;
   border-bottom:1px solid transparent;
-  color:#877b6c;
+  color:#675b4c;
   font-size:12px;
   letter-spacing:.07em;
   white-space:nowrap;
@@ -60,7 +60,7 @@
   vertical-align:middle;
 }
 .fs-b .fs-meta,.fs-b .fs-keys { margin-top:12px; }
-.fs-b .fs-meta small { font-size:9px; color:#877b6c; letter-spacing:.12em; }
+.fs-b .fs-meta small { font-size:12px; color:#675b4c; letter-spacing:.05em; }
 .fs-b [data-m] { text-align:right; color:#756957; font-size:15px; }
 .fs-b .fs-meta output { min-width:7ch; }
 .fs-b .fs-keys { height:32px; }
@@ -104,7 +104,7 @@
   font:12px/32px Arial,sans-serif;
   text-align:center;
 }
-.fs-b .fs-window .fs-current { color:#ef3809; }
+.fs-b .fs-window .fs-current,.fs-b .fs-keys .fs-current { color:#b32c08; font-weight:700; }
 .fs-b .fs-keys button { min-width:0; }
 @media (prefers-reduced-motion:reduce) {
   .fs-b .fs-window .fs-glide { transition:none; }
@@ -113,8 +113,7 @@
   .fs-b .fs-top { padding:12px 5% 0; font-size:13px; }
   .fs-b .fs-foot { padding:0 5% 13px; }
   .fs-b .fs-modes { gap:12px; }
-  .fs-b .fs-modes button { font-size:11px; }
-  .fs-b .fs-actions button { width:29px; }
+  .fs-b .fs-actions button { width:clamp(29px,8.7vw,36px); }
   .fs-b .fs-formula { font-size:21px; }
   .fs-b .fs-identity { font-size:14px; }
 }

@@ -113,11 +113,11 @@ function history(ctx,w,h,{records,rows,tracked,probe}) {
   for (const cell of [0,15,30,45,60]) {
     let x=g.x+cell*g.dx;
     line(ctx,[x,g.y],[x,floor],colors.rule,.65);
-    caption(ctx,String(cell===60?'0':cell),x,floor+12,colors.guide,10,'center');
+    caption(ctx,String(cell===N?'0':cell),x,floor+11,colors.ink,11,'center');
   }
   caption(ctx,'過去',g.x,g.y-9,colors.ink,11);
   caption(ctx,probe?'紫の行を表示中':'↓ 時間',end,g.y-9,colors.ink,11,'right');
-  caption(ctx,'前へ →',end,h-5,colors.ink,11,'right');
+  caption(ctx,'進行方向 →',end-12,h-7,colors.ink,11,'right');
   if (!records.length) return;
   ctx.save(); ctx.beginPath(); ctx.rect(g.x,g.y,N*g.dx,rows*g.dy); ctx.clip();
   for(const [i,row] of records.entries()) {
@@ -195,7 +195,8 @@ function history(ctx,w,h,{records,rows,tracked,probe}) {
   }
   ctx.restore();
   ctx.fillStyle=colors.ink;
-  ctx.beginPath();ctx.arc(g.x,floor+12,2.2,0,TAU);ctx.fill();
+  // Match the dot at the top of the ring without covering the zero label.
+  ctx.beginPath();ctx.arc(g.x-8,floor+11,2.2,0,TAU);ctx.fill();
 }
 
 export function createPlate(roadCanvas,historyCanvas) {

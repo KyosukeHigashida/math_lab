@@ -56,9 +56,12 @@
 .pw [data-reference="solid"] .pw-reference,.pw [data-reference="dash"] .pw-reference {display:initial}
 .pw [data-reference="dash"] .pw-reference {stroke-dasharray:4 3}
 .pw-evidence,.pw-part-outline {display:none;transform:scale(.86);transform-origin:50px 50px;stroke:#fffaf1;stroke-width:1.85}
+.pw-stage :is(.pw-reference,.pw-evidence,.pw-part-outline) {vector-effect:non-scaling-stroke}
+.pw-stage .pw-evidence {stroke-width:1.6px}
+.pw-stage .pw-reference {stroke-width:1.25px}
 .pw [data-mark="for"] .pw-evidence,.pw [data-mark="against"] .pw-evidence {display:initial}
 .pw [data-mark="against"] .pw-evidence {stroke-dasharray:6 4}
-.pw [data-part-mark]:not([data-part-mark=""]) .pw-part-outline {display:initial;transform:scale(.65);stroke-width:2.5}
+.pw [data-part-mark]:not([data-part-mark=""]) .pw-part-outline {display:initial;transform:scale(.65);stroke-width:1.5px}
 .pw [data-part-mark="false"] .pw-part-outline {stroke-dasharray:5 4}
 .pw-stage [data-object]:hover .pw-fill {filter:brightness(1.08)}
 .pw-act {display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;min-height:44px}

@@ -142,10 +142,10 @@ export async function mount(root, {math=window.SiteMath}={}) {
     graph.innerHTML = graphMarkup(space,liveVertex(),visited,traversed);
     graph.scrollLeft = offset;
     if (focused !== undefined) graph.querySelector(`[data-vertex="${focused}"]`)?.focus({preventScroll:true});
-    const sizes = '丸の中は部分証明の数';
+    const sizes = '丸の中の数は証明の大きさ';
     const range=pathRange(space);
     const count=range && (range[0]===range[1] ? range[0]+' 手' : range[0]+'–'+range[1]+' 手');
-    notes.textContent = count ? sizes+'。正規形まで '+count+'。全経路を表示。' : sizes+'。探索済みの範囲を表示。';
+    notes.textContent = count ? sizes+'。初めから最後まで '+count+'。' : sizes+'。探索済みの範囲を表示。';
   }
 
   function updateControls() {
@@ -301,7 +301,7 @@ export async function mount(root, {math=window.SiteMath}={}) {
     cursor++;
     const done=normal();
     if (done) stopAuto();
-    status(done?'正規形に到達しました。':'一手すすみました。');
+    status(done?'これ以上ほどけません。':'一手ほどけました。');
     repaint({graphToo:true});
     if (done && !reduced.matches) plane.querySelector('.pr-result')?.animate([{opacity:.25},{opacity:1}],{duration:500});
     if (auto) nextTimer=setTimeout(runAutoStep, reduced.matches?150:440);
@@ -363,7 +363,7 @@ export async function mount(root, {math=window.SiteMath}={}) {
     stopAuto();
     stopClock();
     pending=null;
-    status(normal()?'正規形に到達しました。':'二重線を押すと、証明が一手ほどけます。');
+    status(normal()?'これ以上ほどけません。':'二重線を押すと、証明が一手ほどけます。');
     repaint();
   }
 
@@ -372,7 +372,7 @@ export async function mount(root, {math=window.SiteMath}={}) {
     stopAuto();
     cursor=index;
     ({term:current,derived:model}=history[cursor]);
-    status(normal()?'正規形に到達しました。':'二重線を押すと、証明が一手ほどけます。');
+    status(normal()?'これ以上ほどけません。':'二重線を押すと、証明が一手ほどけます。');
     repaint({graphToo:true});
   }
 

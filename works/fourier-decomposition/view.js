@@ -15,8 +15,8 @@ export async function mount(root) {
     <button data-reset aria-label="初期状態へ戻す">↺</button>
   </div>
   <svg class="f-canvas" tabindex="0" aria-label="函数と複素係数。角括弧で操作点を選び、矢印キーで移動します。"><g></g></svg>
-  <div class="f-shelf" data-shelf="first" aria-label="標本を選ぶ"></div>
-  <div class="f-shelf" data-shelf="second" aria-label="重ねる標本を選ぶ"></div>
+  <div class="f-shelf" data-shelf="first" aria-label="波を選ぶ"></div>
+  <div class="f-shelf" data-shelf="second" aria-label="重ねる波を選ぶ"></div>
   <div class="f-controls f-modebar"><button data-play>再生</button>
     <button data-shift="1">ずらす</button><button data-shift="-1" aria-label="逆へずらす">逆へ</button>
     <button data-circle>曲げる</button>
@@ -32,7 +32,7 @@ export async function mount(root) {
   function cards(){
     const list=Array.from({length:n},(_,i)=>{
       const rays=Array.from({length:n},(_,j)=>arrow(point(8+j*8,18),character(i,j,n),8,'ink',`data-mini="${j}"`)).join('');
-      return `<button data-k="${i}" aria-label="標本 ${signed(i,n)}"><svg viewBox="0 0 ${n*8+8} 36" aria-hidden="true">${rays}</svg></button>`;
+      return `<button data-k="${i}" aria-label="周波数 ${signed(i,n)} の波"><svg viewBox="0 0 ${n*8+8} 36" aria-hidden="true">${rays}</svg></button>`;
     }).join('');
     first.innerHTML=second.innerHTML=list;
   }
@@ -45,7 +45,7 @@ export async function mount(root) {
     get('[data-circle]').textContent=round?'伸ばす':'曲げる';
     get('[data-circle]').setAttribute('aria-pressed',String(round));
     second.hidden=mode!=='orth';
-    first.setAttribute('aria-label',mode==='orth'?'基準の標本を選ぶ':'標本を選ぶ');
+    first.setAttribute('aria-label',mode==='orth'?'基準の波を選ぶ':'波を選ぶ');
   }
   function settle(){mark();draw();}
   function cancel(){clock.cancel();action='';stage=3;before=null;}
@@ -132,7 +132,7 @@ export async function mount(root) {
   function grip(id,p,z,s,highlight){
     const q=tip(p,z,s);
     handles.push({id,p:q,origin:p,s,edit:true});
-    return (selected===id||highlight?dot(q,3,'handle focus'):'')+dot(q,16,'grab',`data-handle="${id}"`);
+    return (selected===id||highlight?dot(q,4.5,'handle focus'):'')+dot(q,16,'grab',`data-handle="${id}"`);
   }
   function draw(){
     if(!f||width<=0)return;
@@ -235,7 +235,7 @@ export async function mount(root) {
       if(j===k)ink+=plane(p,15);
       ink+=dot(p,1.2)+arrow(p,z,coeff,j===k?'scale':'ink',`data-coefficient="${j}" data-re="${z[0]}" data-im="${z[1]}"`);
       if(!before)ink+=grip('a:'+j,p,a[j],coeff,j===k);
-      ink+=label(point(p.x,p.y+34),signed(j,n),'micro','middle');
+      ink+=label(point(p.x,p.y+34),signed(j,n),j===k?'caption':'micro','middle');
     }
     root.dataset.curve=String(beta/tau);
     root.dataset.motion=String(stage);

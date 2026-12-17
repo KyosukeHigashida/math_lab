@@ -132,7 +132,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const expression = reveal && resultFormula ? resultFormula + '=' + symbol(result)
       : operation === 'laws' ? 'A\\lor\\neg A=' + symbol(join(a, implication(lattice, a, 0))) +
         ',\\quad\\neg\\neg A=' + symbol(implication(lattice, implication(lattice, a, 0), 0)) + ',\\quad A=' + symbol(a)
-        : operation === 'arrow' ? 'C\\land A\\le B\\quad\\Longleftrightarrow\\quad C\\le A\\to B' : identity;
+        : operation === 'arrow' ? 'C\\land A\\le B\\quad\\Longleftrightarrow\\quad C\\le (A\\to B)' : identity;
     root.querySelector('[data-expression]').dataset.tex = expression;
     const number = root.querySelector('input');
     number.max = lattice.universe;
@@ -140,10 +140,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const total = kind.startsWith('b') ? lattice.universe + 1 : elements(lattice).length;
     const labels = {
       order: `${target === 'a' ? '一つ目' : '二つ目'}から上か下にたどれる図`,
-      join: '両方の色つきの形をすべて含む図',
-      meet: '両方に共通する形だけを使った図',
-      not: '一つ目と色つきの形が重ならない図',
-      arrow: '一つ目と重なる形がすべて二つ目にある図',
+      join: 'どちらか一方でも色のついた形をすべて含む図',
+      meet: '両方で色のついた形だけを使った図',
+      not: '一つ目と色のつく形が重ならない図',
+      arrow: '一つ目と共通の色つきの形が、すべて二つ目にもある図',
       laws: '「一つ目またはその否定」と「一つ目の否定の否定」'
     };
     const message = `破線は${labels[operation]}${cropped ? '（全' + total.toLocaleString('ja-JP') + '個の一部）' : ''}`;

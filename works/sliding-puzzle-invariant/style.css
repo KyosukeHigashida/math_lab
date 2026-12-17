@@ -96,10 +96,12 @@
 .slide-worlds .sw-disk { fill: var(--tile-ink); stroke: var(--world-ink); stroke-width: 1; }
 .slide-worlds [data-legal=true] .sw-outline { stroke: var(--world-ink); opacity: .63; }
 .slide-worlds [data-goal=true] .sw-outline { stroke: #625139; stroke-dasharray: 2.5 3; }
-.slide-worlds [data-current=true] .sw-outline { stroke: var(--world-ink); stroke-width: 2; }
+.slide-worlds [data-current=true] .sw-outline { stroke: var(--world-ink); stroke-width: 2.3; opacity: 1; }
+.slide-worlds [data-current=true] .sw-mini-cell { fill: var(--world-ink); stroke: var(--tile-ink); }
+.slide-worlds .sw-map [data-current=true] text:not(.sw-resident) { fill: #fffdf5; }
 .slide-worlds [data-node]:is(:hover,:focus-visible) .sw-outline { stroke: #463961; stroke-width: 2; opacity: 1; }
 .slide-worlds [data-node]:focus { outline: none; }
-.slide-worlds [data-edges] line { stroke: var(--sw-rule); stroke-width: 1.1; }
+.slide-worlds [data-edges] line { stroke: #989f94; stroke-width: 1.3; }
 .slide-worlds [data-edges] [data-near=true] { stroke: var(--world-ink); opacity: .65; }
 .slide-worlds [data-edges] [data-traveled=true] { stroke: var(--world-ink); stroke-width: 2.1; }
 .slide-worlds [data-track] { stroke: var(--world-ink); stroke-width: 2; stroke-dasharray: 3 3; visibility: hidden; }

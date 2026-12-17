@@ -99,8 +99,10 @@
   inline-size: .5rem;
   block-size: .5rem;
 }
-.eb-scale-initial { border: 1px solid var(--eb-interface); }
+.eb-scale-title { font-size: .8rem; }
+.eb-scale-initial { border: 1px solid var(--eb-interface); background: transparent; }
 .eb-scale-now { background: var(--eb-interface); }
+.eb-scale .eb-scale-initial { inline-size: .74rem; block-size: .74rem; inset-block-end: -.37rem; }
 .eb-scale-key, .eb-selection-readout { display: flex; justify-content: space-between; gap: .45rem; }
 .eb-selection-readout {
   border-block: 1px solid var(--eb-structure);
@@ -270,4 +272,4 @@
 }
 
 .eb-observation .eb-state { grid-row: 1; min-block-size: 1.6em; }
-.eb-observation .eb-readings { grid-row: 5; }
+.eb-observation .eb-readings { grid-row: 6; }

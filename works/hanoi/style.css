@@ -25,10 +25,10 @@
 .hanoi-example [data-node] { outline: none; cursor: pointer; }
 .hanoi-example .hanoi-dot { fill: var(--hanoi-paper); stroke: var(--hanoi-ink); stroke-width: 1.4; }
 .hanoi-example .hanoi-node-ring { fill: transparent; stroke: transparent; }
-.hanoi-example [data-adjacent="true"] .hanoi-node-ring { stroke: var(--hanoi-marker); stroke-width: 1.2; }
+.hanoi-example [data-adjacent="true"] .hanoi-node-ring { stroke: var(--hanoi-marker); stroke-width: 1.45; vector-effect: non-scaling-stroke; }
 .hanoi-example [data-node]:is(:hover, :focus-visible) .hanoi-node-ring { stroke: #332b22; stroke-width: 2; }
 .hanoi-example :is([data-trail], [data-marker], [data-goal-mark], [data-miniatures]) { pointer-events: none; }
-.hanoi-example [data-goal-mark] { fill: none; stroke: var(--hanoi-marker); stroke-width: 1.4; }
+.hanoi-example [data-goal-mark] { fill: var(--hanoi-paper); stroke: var(--hanoi-marker); stroke-width: 1.65; vector-effect: non-scaling-stroke; }
 .hanoi-example [data-trail] {
   fill: none; stroke: var(--hanoi-trail); stroke-width: 3.5;
   stroke-linecap: round; stroke-linejoin: round;
@@ -46,6 +46,7 @@
 .hanoi-example .hanoi-peg-hit { fill: transparent; stroke: transparent; }
 .hanoi-example [data-peg] path { fill: none; stroke: var(--hanoi-ink); stroke-width: 4; pointer-events: none; }
 .hanoi-example [data-peg][data-legal="true"] .hanoi-peg-hit { fill: #0085790d; }
+.hanoi-example [data-peg][data-legal="true"] text { fill: #006d63; text-decoration: underline; text-underline-offset: 3px; }
 .hanoi-example [data-peg]:focus-visible .hanoi-peg-hit { stroke: var(--hanoi-ink); stroke-width: 3; }
 .hanoi-example [data-disk] { stroke: none; outline: none; }
 .hanoi-example [data-disk][data-top="true"] { cursor: grab; touch-action: none; }

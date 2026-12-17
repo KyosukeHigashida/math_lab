@@ -5,8 +5,7 @@
   margin-inline: auto;
   cursor: crosshair;
   touch-action: none;
-  border: 2px solid #384442;
-  border-radius: .25rem;
+  border: 1px solid #384442;
 }
 .sand-landscape canvas:focus-visible { outline: 3px solid #467c6f; outline-offset: .2rem; }
 .sand-landscape [data-sand-note] { margin-block: .7rem 1rem; min-height: 1.5em; }
@@ -51,7 +50,7 @@
   .sand-landscape .sand-lens p { margin-block: 0; }
   .sand-landscape .sand-experiment { gap: .45rem; }
   .sand-landscape .sand-experiment figcaption { font-size: .78rem; }
-  .sand-landscape .sand-burning { gap: .6rem; align-items: start; }
+  .sand-landscape .sand-burning { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .8rem; align-items: start; }
 }
 @media (max-width: 365px) {
   .sand-landscape .sand-burning { grid-template-columns: minmax(0, 1fr); }
@@ -74,7 +73,7 @@
 .sand-landscape .sand-composition figure:last-child canvas { border-width: 2px; border-color: #377976; }
 @media (max-width: 550px) {
   .sand-landscape .sand-composition { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sand-landscape .sand-composition figure:last-child { grid-column: 1 / -1; width: min(100%, 13rem); }
+  .sand-landscape .sand-composition figure:last-child { grid-column: 1 / -1; width: min(100%, 13rem); justify-self: center; }
 }
 
 .sand-landscape .sand-overlay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(7rem, 11rem); align-items: start; gap: 1rem; border-block-start: 1px solid #c5cec3; padding-top: 1.15rem; margin-block: 1.7rem; }
@@ -84,7 +83,7 @@
 .sand-landscape .sand-controls button:disabled { opacity: .62; }
 @media (max-width: 550px) {
   .sand-landscape .sand-overlay { grid-template-columns: minmax(0, 1fr); }
-  .sand-landscape .sand-overlay figure { width: min(100%, 10.5rem); }
+  .sand-landscape .sand-overlay figure { width: min(100%, 10.5rem); justify-self: center; }
 }
 
 .sand-landscape :is([data-sand-note], [data-overlay-note], [data-focus-info]) {

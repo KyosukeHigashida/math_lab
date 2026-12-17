@@ -70,6 +70,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.outcomes = String(groups.length);
   }
 
+  function markRow() {
+    for (const dot of partition.querySelectorAll('[data-particle]')) {
+      dot.toggleAttribute('data-picked', !!selected && dot.dataset.particle === selected.split(',')[0]);
+    }
+    for (const face of solid.querySelectorAll('[data-cube]')) face.toggleAttribute('data-picked', face.dataset.cube === selected);
+  }
+
   function paint(before = shape) {
     cancelAnimationFrame(frame);
     cancelAnimationFrame(traceFrame);
@@ -81,7 +88,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     solid.innerHTML = drawSolid(current, time, geometry);
     partition.innerHTML = drawPartition(geometry, before, shape, selected);
     const dots = [...partition.querySelectorAll('[data-particle]')];
-    for (const face of solid.querySelectorAll('[data-cube]')) face.toggleAttribute('data-picked', face.dataset.cube === selected);
+    markRow();
 
     const render = progress => {
       const phase = curve(progress);
@@ -130,7 +137,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     for (const cell of partition.querySelectorAll('[data-cell]')) {
       cell.querySelector('[data-selected]').dataset.selected = String(cell.dataset.cell === key);
     }
-    for (const face of solid.querySelectorAll('[data-cube]')) face.toggleAttribute('data-picked', face.dataset.cube === key);
+    markRow();
     cancelAnimationFrame(traceFrame);
     traceLayer.setAttribute('hidden', '');
     if (motion.matches) return;

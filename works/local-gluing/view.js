@@ -18,7 +18,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const colorNames = ['金', '青緑', '藤'];
   root.classList.add('glue-loom');
   root.innerHTML = `
-    <p class="glue-first">盤を押して回し、変わる縫い目を見てみよう。</p>
+    <p class="glue-first">盤のいちばん上の色が、いま選んでいる色です。</p>
     <div class="glue-diagrams"><svg class="glue-graph" data-work-surface="局所盤と縫い目の地図" viewBox="0 0 560 440" aria-label="局所領域を結ぶ縫い目。盤を押して回転。盤から盤へなぞって閉路を調べる。">
       <rect width="560" height="440" rx="6" fill="#152638"/>
       <g data-net></g><g data-trace pointer-events="none"></g>
@@ -29,9 +29,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <p class="seam-note" aria-live="polite"></p>
     </section></div>
     <p class="glue-status" role="status"></p>
-    <p class="glue-next" hidden aria-live="polite"></p>
-    <p class="glue-route" aria-live="polite"></p>
-    <p class="glue-crossing">帯が交差しても、そこに盤がなければつながりません。選んだ帯の色片を重なりへ運ぶと、二枚の現在色がそこで一致します。</p>
+    <div class="glue-messages">
+      <p class="glue-hint">拡大図の下の段で、白い輪と点線の輪が重なる組み合わせを探します。</p>
+      <p class="glue-next" hidden aria-live="polite"></p>
+      <p class="glue-route" aria-live="polite"></p>
+    </div>
+    <p class="glue-crossing">帯が交差しても、そこに盤がなければつながりません。選んだ帯の色片を中央へ運ぶと、いまの二色が合うように対応が変わります。</p>
     <div class="glue-controls">
       <label>配置 <select data-preset><option value="tree">木</option><option value="triangle">三角形</option><option value="double">二つの閉路</option><option value="disconnected">離れた世界</option></select></label>
       <label><input data-gauge type="checkbox">座標だけ付け替える</label>
@@ -41,7 +44,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <button data-pause type="button" aria-disabled="true">停止</button>
       <button data-reset type="button">初めに戻す</button>
     </div>
-    <p class="glue-help">盤を押して色を回し、点線を押してつなぎます。縫い目を選び、色片を中央の重なりへ運びます。拡大図で別の色の対応にも変えられます。盤から隣の盤へなぞると、対応のずれを持ち運びます。キーボードは Enter で選択、盤の Shift＋Enter で経路に追加、拡大図の矢印キーで色を移動し、Enterで送り元・送り先を選びます。</p>
+    <p class="glue-help">盤を押して色を回し、点線を押してつなぎます。縫い目を選び、色片を中央の重なりへ運びます。拡大図で別の色の対応にも変えられます。盤から隣の盤へなぞると、対応のずれをたどれます。キーボードは Enter で選択、盤の Shift＋Enter で経路に追加、拡大図の矢印キーで色を移動し、Enterで送り元・送り先を選びます。</p>
     <details><summary>現在の配置の内訳</summary><p data-solutions></p></details>`;
   const svg = root.querySelector('.glue-graph');
   const seam = root.querySelector('.seam-graphic');
@@ -159,16 +162,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.dataset.solutions = analysis.solutions;
     root.dataset.gauge = String(gauge);
     const summary = root.dataset.proof === 'obstructed'
-      ? `木を合わせたあとに残る不整合は ${count} 本。`
+      ? `木を合わせた後のずれは ${count} 本。`
       : gauge
-      ? `座標を付け替え中。ずれのある縫い目は ${count} 本。`
-      : count ? `まだ合っていない縫い目は ${count} 本。`
+      ? `座標を変更中。ずれは ${count} 本。`
+      : count ? `合わない縫い目は ${count} 本です。`
       : '今ある縫い目はすべて合っています。';
     if (!animation && status.textContent !== summary) status.textContent = summary;
     next.hidden = !triedTurn || (highlighting && next.hidden);
     const question = state.edges.length < p.length * (p.length - 1) / 2
-      ? '輪を閉じても、全部合わせられる？ 未接続の細い点線を押してみよう。'
-      : '輪を閉じても、全部合わせられる？ 隣の盤へなぞって一周してみよう。';
+      ? '点線を押して輪を閉じても、全部の縫い目を合わせられるでしょうか。'
+      : '輪を閉じても色は合うでしょうか。隣の盤へなぞって一周してみましょう。';
     if (next.textContent !== question) next.textContent = question;
     root.querySelector('[data-solutions]').textContent =
       `独立な閉路は ${analysis.cycles.length} 個。整合する割当は ${analysis.solutions} 通り。`;
@@ -216,7 +219,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <path data-seam-drag d="" fill="none" stroke="#fff" stroke-width="2" pointer-events="none"/>`;
     const label = pass
       ? pass.complete ? `${colorNames[pass.input]} → ${colorNames[pass.output]}。` : seamNote.textContent
-      : `${change ? changeLabels[change] + '。 ' : ''}${colorNames[lhs]} → ${colorNames[demand]}。 ${demand === rhs ? '一致。' : '不一致。'}`;
+      : `${change ? changeLabels[change] + '。 ' : ''}${colorNames[lhs]} → ${colorNames[demand]}。送り先は${colorNames[rhs]}。${demand === rhs ? '一致' : '不一致'}です。`;
     if (seamNote.textContent !== label) seamNote.textContent = label;
   }
 

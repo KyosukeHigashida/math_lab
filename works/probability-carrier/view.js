@@ -58,10 +58,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <label>触る対象 <select data-control="outline" data-mode-choice><option value="cargo">荷物と輸送線</option><option value="position">点の位置</option><option value="dual">ポテンシャルの高さ</option></select></label>
       <button data-control="quiet" data-reset>リセット</button>
     </div>
-    <details><summary>操作の補足</summary><p id="${helpId}">荷物は届け先からも動かせます。出発点に戻すと割当を取り消せます。線を二本選ぶと行先を交換します。キーボードは Tab で荷物・届け先・線を選び、Enter または Space。位置や高さの編集では矢印キーで動かせます。</p></details>
+    <details><summary>操作の補足</summary><p id="${helpId}">荷物は届け先からも動かせます。出発点に戻すと割当を取り消せます。線を二本選ぶと行き先を交換します。キーボードは Tab で荷物・届け先・線を選び、Enter または Space。位置や高さの編集では矢印キーで動かせます。</p></details>
     <details><summary>操作と図の読み方</summary>
-      <p>途中を重ねる表示では、破線の輪が比較する計画を表します。</p>
+      <p>「重ねる」では、破線の輪が比較する計画を表します。費用は、配達した荷物の道のりの合計を、未配達の分も含む荷物の総数で割った値です。</p>
       <p data-result></p>
+      <p>右の値は、すべての配達を終えた計画のうち最も小さい費用です。</p>
     </details>`;
   const svg = root.querySelector("svg"), map = svg.querySelector("[data-map]");
   const motionLayer = svg.querySelector("[data-motion]"), prompt = svg.querySelector("[data-prompt]");
@@ -223,7 +224,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       ownAtoms.replaceChildren();
       referenceAtoms.replaceChildren();
       timeline.value = "1000";
-      caption.textContent = planInfo(state, assignment).complete ? "再生するか、つまみを戻して二つの途中を比べよう。" : "すべて届けると途中の分布を追えます。";
+      caption.textContent = planInfo(state, assignment).complete ? "再生するか、つまみを動かして途中の様子を見てみましょう。" : "すべて届けると途中の分布を追えます。";
       return;
     }
     const current = transportFrame(state, assignment, progress);
@@ -345,7 +346,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     savedToggle.disabled = !saved;
     root.querySelector("[data-save]").disabled = !info.complete;
     root.querySelector("[data-restore]").disabled = !saved;
-    root.querySelector("[data-result]").dataset.tex = `\\text{費用総和}=${info.cost.toFixed(2)},\\quad W_1=${best.normalized.toFixed(2)}`;
+    root.querySelector("[data-result]").dataset.tex = `\\text{${info.complete ? "費用" : "割当済みの費用"}}=${info.normalized.toFixed(2)},\\quad W_1=${best.normalized.toFixed(2)}`;
     if (renderMath) queue = queue.then(() => disposed ? undefined : math.render(root));
   }
   function dock(docking) {
@@ -367,7 +368,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (info.valid) {
       assignment = next;
       notice = destination === null ? "荷物を出発点に戻しました。" : "";
-    } else notice = "届け先がいっぱいです。二本の輸送線を選ぶと行先を交換できます。";
+    } else notice = "届け先がいっぱいです。二本の輸送線を選ぶと行き先を交換できます。";
     chosenCargo = chosenRoute = null;
     draw();
     if (info.valid) dock([{ i: index, from }]);
@@ -386,7 +387,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       [assignment[index], assignment[chosenRoute]] = [assignment[chosenRoute], assignment[index]];
       chosenRoute = null;
       const change = planInfo(state, assignment).normalized - previousCost;
-      notice = `二本の線の行先を交換。費用差 ${change > 0 ? '+' : ''}${change.toFixed(2)}。`;
+      notice = `二本の線の行き先を交換。費用差 ${change > 0 ? '+' : ''}${change.toFixed(2)}。`;
       draw();
       dock(previous);
       return;

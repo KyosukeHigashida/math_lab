@@ -38,7 +38,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
         <button type="button" data-inspect="${i}" class="sw-answer"><output></output></button><button type="button" data-claim="${i}" hidden>選ぶ</button>
       </li>`).join('')}</ul>
       <button type="button" data-judge hidden>すべての配色で確かめる</button>
-      <details><summary>記号の見方</summary><p><span data-tex="R,B,Y,C,S"></span> は赤、青、黄、円、四角。<span data-tex="N(x,y)"></span> は「後の図形が先の図形のすぐ右」、<span data-tex="K(x,y)"></span> は同じ列。小さな文字は図形の位置を指します。同じ色のことばと記号を選ぶと、どの図形を見ているかがわかります。</p></details>
+      <details><summary>記号の見方</summary><p><span data-tex="R,B,Y,C,S"></span> は赤、青、黄、円、四角。<span data-tex="N(x,y)"></span> は「後の図形が先の図形のすぐ右」、<span data-tex="K(x,y)"></span> は同じ列。小さな文字は図形の位置を指します。白い実線は選んだ文が成り立つとき、破線は成り立たないときの手がかりです。外側の細い線は、最後に色を変えた図形の目印です。同じ色のことばと記号を選ぶと、どの図形を見ているかがわかります。</p></details>
     </div></section>`;
   const q=name=>root.querySelector(`[data-${name}]`);
   function draw(newLevel=false) {
@@ -47,7 +47,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
     const evidence=clues[selected].check(world,part);
     const satisfied=clues.filter(item=>item.check(world).value).length;
     root.dataset.level=level;root.dataset.solved=String(testing?judged:satisfied===clues.length);
-    const state=testing?judged?'全729通りで確認しました':kind==='conflict'?'同時に満たせない条件だけを選びます。':'外しても答えが変わらない条件を一つ選びます。':satisfied===clues.length?'すべての条件が成り立ちました':`${clues.length}つのうち ${satisfied}つが絵に合っています。`;
+    const state=testing?judged?'全729通りで確認しました':kind==='conflict'?'同時に満たせない組を選びます。余分な条件は外します。':'外しても解が変わらない条件を一つ選びます。':satisfied===clues.length?'すべての条件が成り立ちました':`${clues.length}個の条件のうち、${satisfied}個が絵に合います。`;
     if(q('target').textContent!==state)q('target').textContent=state;
     q('judge').hidden=!testing;
     for(const [id,color] of world.entries()){
@@ -76,7 +76,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
       claim.hidden=!testing;
       claim.textContent=claims.has(i)?'外す':'選ぶ';
       claim.setAttribute('aria-pressed',String(claims.has(i)));
-      claim.setAttribute('aria-label',`条件 ${i+1} を選ぶ`);
+      claim.setAttribute('aria-label',`条件 ${i+1} を${claims.has(i)?'外す':'選ぶ'}`);
     }
     if(newLevel)return math.render(root);
   }
@@ -94,7 +94,7 @@ export async function mount(root,{math=window.SiteMath}={}) {
       judged=false;
     } else if(button===q('judge')){
       judged=analyze(level,[...claims]);draw();
-      if(!judged)q('target').textContent='選んだ条件を見直してみる';
+      if(!judged)q('target').textContent='条件の選び方を見直してみましょう。';
       return;
     } else if(button===q('reset'))reset();
     draw();

@@ -67,7 +67,7 @@ function drawing(s,phase) {
     ${handle('edge',...edge,'断面の縁を回す','diamond')}
     ${handle('heading',...direction,'平面内で進行方向を回す')}
     ${handle('base',...center,'接空間の基点を選ぶ')}
-    <text x="31" y="58">接空間</text><text x="333" y="58">同じ距離で比べる</text>
+    <text x="31" y="58">接空間</text><text x="333" y="58">二人の間隔</text>
     <text x="327" y="91" class="small">${models[s.model].name} · ${s.model==='flat'?'長さの単位 1':'曲率半径 1'}</text>
     <line x1="334" x2="580" y1="202" y2="202" stroke="#718888" stroke-width="2"/>
     ${path(baseline,'fill="none" stroke="#526f73" stroke-dasharray="5 5" stroke-width="2"')}
@@ -75,8 +75,10 @@ function drawing(s,phase) {
     ${path(modelled,`fill="none" stroke="${pigment}" stroke-width="4"`)}
     ${reached?path(points(q=>loc(q*t,'jacobi')),`fill="none" stroke="#203c44" stroke-dasharray="1 5" stroke-width="1.5"`):''}
     <line x1="${x(t)}" x2="${x(t)}" y1="${Math.min(upper(t,'exact'),upper(t,'flat'))}" y2="237" stroke="#405f63" stroke-width="1.5"/>
+    ${reached?`<circle cx="${x(t)}" cy="${upper(t,'flat')}" r="6.5" fill="none" stroke="#466569" stroke-width="2.2"/>
+    <circle cx="${x(t)}" cy="${upper(t,'exact')}" r="5" fill="${pigment}" stroke="#fff9e9" stroke-width="1.4"/>`:''}
     ${handle('distance',x(t),237,'測地距離を選ぶ','diamond')}
-    <text x="334" y="274" class="small">破線：平坦　点線：微小角の極限</text>
+    <text x="334" y="274" class="small">破線は平坦、点線は近似</text>
     <line x1="32" x2="587" y1="343" y2="343" stroke="#b1bdb1"/>
     <text x="32" y="380">断面の符号　${symbol}</text>
     <text x="32" y="407" class="small">基点の測地座標 ${signed(s.base)}</text><text x="336" y="380" class="ca-mono">断面曲率 ${phase?.moving?'—':signed(k)}</text>
@@ -85,6 +87,6 @@ function drawing(s,phase) {
 }
 function openingScale(){return .13*1.5;}
 export async function mount(root) {
-  return instrument(root,{initial,title:'回せる断面と測地線の距離',legend:'菱形の縁で板を回し、右の印で距離をそろえる。',
+  return instrument(root,{initial,title:'回せる断面と測地線の距離',legend:'白抜きの丸は平らな空間での間隔、色の付いた点はここでの間隔です。',
     choices:[{key:'model',label:'空間',values:Object.fromEntries(Object.entries(models).map(([id,m])=>[id,m.name]))}],drawing,edit,audition:show});
 }

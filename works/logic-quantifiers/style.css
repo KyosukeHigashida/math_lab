@@ -7,20 +7,15 @@
 .qn-field button { position:relative;padding:.28rem;min-width:0;aspect-ratio:1;display:grid;place-items:center;border-left:1px solid var(--line);border-bottom:1px solid var(--line) }
 .qn-field button:nth-child(6n+1) { border-left:0 }
 .qn-field button:nth-last-child(-n+6) { border-bottom:0 }
-.qn-field button i { display:block;width:70%;height:70%;background:var(--blue);clip-path:polygon(0 0,92% 0,100% 100%,8% 100%);transition:background-color .2s ease,opacity .2s }
-.qn-field button:nth-child(even) i { transform:scaleX(-1) }
-.qn-field button[data-red=true] i { background:var(--red) }
-.qn-field button[data-mark=outside] i { opacity:.2 }
-.qn-field button:is([data-mark=counter],[data-mark=witness],[data-mark=match]) i::after {
-  content:"";display:block;position:absolute;inset:9%;clip-path:inherit;background:var(--pigment);
-}
-.qn-field button i {position:relative;--pigment:var(--blue)}
-.qn-field button[data-red=true] i {--pigment:var(--red)}
-.qn-field button:is([data-mark=counter],[data-mark=witness],[data-mark=match]) i::before {
-  content:"";position:absolute;inset:5%;clip-path:inherit;background:#fffaf2;
-}
-.qn-field button[data-mark=checked] i {opacity:.9}
-.qn-field button:hover i {filter:brightness(1.12)}
+.qn-field svg {display:block;width:75%;fill:var(--blue);transition:fill .2s ease,opacity .2s;pointer-events:none}
+.qn-field button:nth-child(even) svg {transform:scaleX(-1)}
+.qn-field [data-red=true] svg {fill:var(--red)}
+.qn-field [data-mark=outside] svg {opacity:.2}
+.qn-field .qn-mark {fill:none;stroke:none;vector-effect:non-scaling-stroke;stroke-width:1.7}
+.qn-field [data-mark]:not([data-mark=""],[data-mark=outside]) .qn-mark {stroke:#fffaf2}
+.qn-field [data-mark=counter] .qn-mark {stroke-dasharray:5 3}
+.qn-field [data-mark=checked] .qn-mark {stroke-width:1;stroke-opacity:.54}
+.qn-field button:hover svg {filter:brightness(1.1)}
 .qn-prompt { display:grid;grid-template-rows:repeat(2,minmax(1.65rem,auto));margin:.38rem 0;font-size:.84rem }
 .qn-prompt p { margin:0 }
 .qn-tools,.qn-words label { font-size:.82rem;display:flex;gap:.45rem;align-items:center;flex-wrap:wrap }
@@ -30,11 +25,12 @@
 .qn-tools label {display:flex;align-items:center;gap:.28rem}
 .qn-prompt {font-size:.8rem;min-height:3.3rem}
 @media(max-width:760px) { .qn {grid-template-columns:1fr;gap:.4rem} }
-@media(prefers-reduced-motion:reduce) { .qn-field button i {transition:none} }
+@media(prefers-reduced-motion:reduce) { .qn-field svg {transition:none} }
 
 .qn { --blue-wash:#406fa421; --rose-wash:#cf533a20; --gold-wash:#c095292a; --green-wash:#26877820 }
 .qn select { line-height:normal; height:44px; padding-block:0; border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent; font-family:system-ui,sans-serif }
-.qn output { font-size:.83rem; color:#254f4c; white-space:nowrap; letter-spacing:.04em }
+.qn-prompt output {white-space:normal;letter-spacing:normal}
+.qn-words output { font-size:.83rem; color:#254f4c; white-space:nowrap; letter-spacing:.04em }
 .qn output[data-value="false"] { color:#79523c }
 .qn [data-pair] { border-radius:3px; background:var(--wash); transition:background-color .18s }
 .qn [data-pair=red] { --wash:var(--rose-wash) }

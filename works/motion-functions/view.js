@@ -26,18 +26,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <path data-position class="mf-position"/>
       <path data-edit-before pointer-events="none"/><path data-edit-delta pointer-events="none"/>
       <text data-edit-label pointer-events="none" text-anchor="middle"></text>
-      <circle data-position-marker r="5"/>
       <text x="52" y="269">速度</text>
       <path class="mf-axis" d="M52 280V427 M52 355H676"/>
       <path class="mf-guide" d="M208 280V427 M364 280V427 M520 280V427 M676 280V427"/>
       <g data-bars></g>
       <path data-cursor class="mf-cursor"/>
       <g data-knots></g>
+      <circle data-position-marker r="6"/>
       <g data-tex="t" data-x="681" data-y="448" data-size="20"></g>
     </svg>
     <label>時刻 <input type="range" aria-label="時刻" min="0" max="1" step="0.01" value="0"></label>
-    <div class="mf-controls"><button type="button" data-play>再生</button><label>速度 <select data-speed aria-label="再生速度"><option value="0.5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label><button type="button" data-reset>初期状態に戻す</button></div>
-    <p data-observation role="status">位置の折れ点か、速度の帯を上下に動かしてください。</p>
+    <div class="mf-controls"><button type="button" data-play>再生</button><label>再生速度 <select data-speed aria-label="再生速度"><option value="0.5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label><button type="button" data-reset>初期状態に戻す</button></div>
+    <p data-observation role="status">白い丸か速度の帯を上下に動かしてみましょう。</p>
   `;
   const svg = root.querySelector(":scope > svg");
   const ns = svg.namespaceURI;
@@ -48,16 +48,28 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     target.append(node);
     return node;
   };
-  const knots = initial.map((_, i) => make("circle", {
-    r: 9, cx: xAt(i / 4), class: "mf-knot", "data-position-index": i,
+  // Give the editable points and bands room to grab without exaggerating their values.
+  const knots = initial.map((_, i) => make("g", {
+    class: "mf-knot", "data-position-index": i,
     tabindex: 0, role: "slider", "aria-label": "位置の折れ点 " + (i + 1),
     "aria-valuemin": -1, "aria-valuemax": 1, "aria-orientation": "vertical",
   }, query("[data-knots]")));
-  const bars = initial.slice(1).map((_, i) => make("rect", {
-    x: xAt(i / 4) + 3, width: span / 4 - 6, rx: 3, class: "mf-bar",
+  for (const knot of knots) {
+    make("circle", { r: 38, fill: "transparent" }, knot);
+    make("circle", { r: 11, class: "mf-point" }, knot);
+  }
+  const bars = initial.slice(1).map((_, i) => make("g", {
+    class: "mf-bar",
     "data-velocity-index": i, tabindex: 0, role: "slider",
     "aria-label": "区間 " + (i + 1) + " の速度", "aria-orientation": "vertical",
   }, query("[data-bars]")));
+  const bands = bars.map((bar, i) => {
+    const x = xAt(i / 4) + 3, width = span / 4 - 6;
+    const hit = make("rect", { x, width, fill: "transparent" }, bar);
+    const area = make("rect", { x, width, class: "mf-area" }, bar);
+    const cap = make("line", { x1: x, x2: x + width }, bar);
+    return { hit, area, cap };
+  });
   const track = values => values.map((x, i) => (i ? "L" : "M") + xAt(i / 4) + " " + posY(x)).join(" ");
   query("[data-reference]").setAttribute("d", track(initial));
   const scrub = query("input");
@@ -91,18 +103,24 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       before.removeAttribute("d"); delta.removeAttribute("d"); label.textContent = "";
     }
     positions.forEach((value, i) => {
-      knots[i].setAttribute("cy", posY(value));
+      knots[i].setAttribute("transform", `translate(${xAt(i / 4)} ${posY(value)})`);
       knots[i].setAttribute("aria-valuenow", value.toFixed(2));
     });
     segmentVelocities(positions).forEach((value, i) => {
-      const y = velY(value);
-      bars[i].setAttribute("y", Math.abs(y - 355) < 6 ? 352 : Math.min(y, 355));
-      bars[i].setAttribute("height", Math.max(6, Math.abs(355 - y)));
+      const y = velY(value), zero = velY(0);
+      const { hit, area, cap } = bands[i];
+      hit.setAttribute("y", Math.min(y, zero - 36));
+      hit.setAttribute("height", Math.max(y, zero + 36) - Math.min(y, zero - 36));
+      area.setAttribute("y", Math.min(y, zero));
+      area.setAttribute("height", Math.abs(zero - y));
+      cap.setAttribute("y1", y);
+      cap.setAttribute("y2", y);
       bars[i].setAttribute("aria-valuenow", value.toFixed(2));
       const suffix = positions.slice(i + 1);
       bars[i].setAttribute("aria-valuemin", (value + 4 * (-1 - Math.min(...suffix))).toFixed(2));
       bars[i].setAttribute("aria-valuemax", (value + 4 * (1 - Math.max(...suffix))).toFixed(2));
-      bars[i].classList.toggle("mf-negative", value < 0);
+      bars[i].classList.toggle("mf-negative", y > zero);
+      bars[i].classList.toggle("mf-zero", y === zero);
     });
     drawTime();
   }
@@ -132,7 +150,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       velocityEdit = {i, before:drag?.before ?? [...positions]};
       positions = changeVelocity(positions, i, value);
       time = (i + 1) / 4;
-      observation.textContent = "一つの速度を変えると、そこから先の位置がずれます。以降の速度はそのままです。";
+      observation.textContent = "茶色の破線が変更前の位置です。次の区間からは速度が同じでも、位置の差は残ります。";
     }
     draw();
   }
@@ -140,6 +158,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     return new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
   }
   function targetOf(node) {
+    node = node.closest('[role="slider"]');
+    if (!node) return null;
     if (node.hasAttribute("data-position-index")) return ["position", Number(node.dataset.positionIndex)];
     if (node.hasAttribute("data-velocity-index")) return ["velocity", Number(node.dataset.velocityIndex)];
     return null;
@@ -148,7 +168,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const target = targetOf(event.target);
     if (!target || drag) return;
     event.preventDefault();
-    event.target.focus();
+    event.target.closest('[role="slider"]').focus();
     svg.setPointerCapture(event.pointerId);
     const [type, i] = target;
     pause();
@@ -182,7 +202,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   query("[data-reset]").addEventListener("click", () => {
     pause();
     positions = [...initial]; time = 0; velocityEdit = null;
-    observation.textContent = "位置の折れ点か、速度の帯を上下に動かしてください。";
+    observation.textContent = "白い丸か速度の帯を上下に動かしてみましょう。";
     draw();
   }, options);
   document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); }, options);

@@ -58,7 +58,10 @@
 .tad-ticks text, .tad-axis-label {
   font: 13px/1 system-ui, sans-serif;
   fill: var(--tad-ink);
-  opacity: .72;
+  paint-order: stroke;
+  stroke: var(--tad-light);
+  stroke-width: 2.6px;
+  opacity: .92;
 }
 
 .tad-axis-label {
@@ -266,8 +269,11 @@
     gap: 0;
   }
   .tad-ticks text, .tad-axis-label {
-    font-size: 19px;
+    font-size: 21px;
   }
+  .tad-probe, .tad-dial-point { r: 7px; }
+  .tad-section { stroke-width: 1.7; }
+  .tad-limit { stroke-width: 2.5; }
   .tad-ring-title {
     font-size: .69rem;
   }

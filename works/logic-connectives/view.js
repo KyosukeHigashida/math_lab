@@ -81,8 +81,8 @@ export async function mount(root, {math=window.SiteMath}={}) {
     <details class="cx-key">
       <summary>輪郭と記号の見方</summary>
       <p>外側の線は文に合う図形を囲みます。白い縁があるのが今選んでいる図形です。左右の語を調べると、内側の点線がその語に合う図形を示します。「二つの言い方」では、下の文に合う図形を外側の破線で囲みます。</p>
-      <p><span data-tex="R(x)"></span> は図形が赤いこと、<span data-tex="C(x)"></span> は円であること。<span data-tex="\\lor"></span> は両方成り立つ場合も含む。ことばの語句を押すと否定が切り替わり、つなぎ方を選ぶと文全体を組み直せる。</p>
-      <p>「赤いならば円」と食い違うのは赤い四角です。青い図形の形について、この文は何も求めていません。</p>
+      <p><span data-tex="R(x)"></span> は図形が赤いこと、<span data-tex="C(x)"></span> は円であること。<span data-tex="\\lor"></span> は「または」で、両方が成り立つ場合も含みます。左右の語を押すと、その条件を否定できます。「である」を押すと文全体を否定できます。</p>
+      <p>「両方同じ」では、左右の条件に両方とも合うか、両方とも合わない図形を囲みます。「赤いならば円」と食い違うのは赤い四角です。青い図形の形について、この文は何も求めていません。</p>
     </details>
   </section>`;
 
@@ -153,6 +153,7 @@ export async function mount(root, {math=window.SiteMath}={}) {
     }
     statements[1].hidden = !comparing;
     for (const [index,node] of statements.entries()) {
+      setText(node.querySelector('.cx-truth > span'), comparing ? (index === 0 ? '上の文' : '下の文') : '文全体');
       setText(node.querySelector('[data-total]'), evaluate(active, rules[index]) ? '合う' : '違う');
       node.querySelector('[data-total]').dataset.value = evaluate(active,rules[index]);
       const highlighted = observation === index ? part : null;
@@ -175,7 +176,7 @@ export async function mount(root, {math=window.SiteMath}={}) {
         compare:comparing && evaluate(object, second)
       });
       button.setAttribute('aria-pressed', String(object.id === current));
-      button.setAttribute('aria-label', `${objectName(object)}、${object.id + 1}番。文全体に${completeValue ? '合う' : '違う'}`);
+      button.setAttribute('aria-label', `${objectName(object)}、${object.id + 1}番。${completeValue ? '文全体に合う' : '文全体に合わない'}`);
     }
     setText(q('[data-assignment]'), objectName(active));
     const chip = q('.cx-assignment-mark');
@@ -191,7 +192,7 @@ export async function mount(root, {math=window.SiteMath}={}) {
       setText(result, evaluate(active, rules[observation], part) ? '合う' : '違う');
     } else {
       const cue = active.red ? '赤い図形です' : '赤くない図形です';
-      setText(component, experiment === 'implication' ? cue : '左右の語を選べます');
+      setText(component, experiment === 'implication' ? cue : '左右の条件を比べられます');
       setText(result, '');
       result.removeAttribute('aria-label');
     }

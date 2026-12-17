@@ -115,12 +115,13 @@
 }
 .ps-studio .ps-edges path {
   fill: none;
-  stroke: color-mix(in srgb, var(--ps-ink) 44%, transparent);
-  stroke-width: .85;
+  stroke: color-mix(in srgb, var(--ps-ink) 56%, transparent);
+  stroke-width: .9;
+  vector-effect: non-scaling-stroke;
 }
 .ps-studio .ps-edges [data-near] {
-  stroke: color-mix(in srgb, var(--ps-teal) 75%, transparent);
-  stroke-width: 1.45;
+  stroke: var(--ps-teal);
+  stroke-width: 1.6;
 }
 .ps-studio [data-trail] {
   pointer-events: none;
@@ -162,8 +163,8 @@
 .ps-studio [data-relation="apart"]:not([aria-pressed="true"]) .ps-mini { opacity: .34; }
 .ps-studio .ps-pin[data-hidden] { display: none; }
 .ps-studio .ps-pin-hit {
-  fill: color-mix(in srgb, var(--ps-stone) 18%, transparent);
-  stroke: color-mix(in srgb, var(--ps-ink) 28%, transparent);
+  fill: transparent;
+  stroke: transparent;
   stroke-width: .8;
 }
 .ps-studio .ps-pin:is(:hover, :focus-visible) .ps-pin-hit {

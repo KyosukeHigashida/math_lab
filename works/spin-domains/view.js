@@ -25,7 +25,7 @@ const field = index => `
         aria-label="${index === 0 ? '観察盤' : '比較盤'}のスピン格子" aria-description="矢印で位置を選択し、スペースで編集します。ピリオドで一手進めます。"></canvas>
       <span class="spin-reticle" aria-hidden="true" hidden></span>
     </div>
-    <p class="spin-boundaries">逆向きに接する辺 <output aria-live="off"></output></p>
+    <p class="spin-boundaries">色が違う隣同士 <output aria-live="off"></output></p>
     <div class="spin-decision" hidden>
       <div class="spin-neighborhood" aria-hidden="true">${['up', 'left', 'site', 'right', 'down'].map(position => `<span data-neighbor="${position}"></span>`).join('')}</div>
       <div><strong data-verdict></strong><div data-local-summary></div></div>
@@ -61,7 +61,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <label>速さ <select name="speed"><option value="0.5">ゆっくり</option><option value="1" selected>標準</option><option value="2">速く</option></select></label>
       <button type="button" data-act="reset">初期状態へ</button>
     </div>
-    <p class="spin-key">濃緑と砂色は逆向きのスピン。盤の端は反対側につながります。盤のキー操作は矢印で位置、スペースで編集、ピリオドで一手。</p>
+    <p class="spin-key">濃緑と砂色は、磁石の二つの向きを表します。盤の端は反対側につながります。盤のキー操作は矢印で位置、スペースで編集、ピリオドで一手。</p>
     `;
 
   const figures = [...root.querySelectorAll('.spin-field')].map(element => {
@@ -162,7 +162,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     f.decision.dataset.verdict = outcome;
     f.neighborhood[2].textContent = outcome === 'candidate' ? '•' : outcome === 'accepted' ? '✓' : '×';
     f.verdict.textContent = outcome === 'candidate' ? '反転候補' : outcome === 'accepted' ? '反転した' : 'そのまま';
-    f.localSummary.textContent = `同向き ${2 + result.change / 4}/4 · 反転確率 ${(result.probability * 100).toFixed(1)}%`;
+    f.localSummary.textContent = `選んだ時の同色の隣 ${2 + result.change / 4}/4 · 反転確率 ${(result.probability * 100).toFixed(1)}%`;
   }
   function draw() {
     const dims = zoomed ? lensSize * scale : N;

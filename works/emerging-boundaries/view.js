@@ -88,11 +88,12 @@ export async function mount(root) {
           <p class="eb-grid-caption">24 × 24<span>空き地 約15%</span></p>
         </div>
         <dl class="eb-readings">
-          <div><dt>近所に同じ印がいる割合の平均</dt><dd class="eb-same"></dd></div>
+          <div><dt>同じ印の割合</dt><dd class="eb-same"></dd></div>
           <div><dt>満足率</dt><dd class="eb-satisfaction"></dd></div>
           <div><dt>移動回数</dt><dd class="eb-moves"></dd></div>
         </dl>
-        <div class="eb-scale" aria-label="近所に同じ印がいる割合の平均を比較">
+        <p class="eb-scale-title">同じ印の隣人の割合（平均）</p>
+        <div class="eb-scale" aria-hidden="true">
           <span class="eb-scale-initial"></span><span class="eb-scale-now"></span>
         </div>
         <div class="eb-scale-key"><span>◇ 初期</span><span>◆ 現在</span></div>

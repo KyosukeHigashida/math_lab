@@ -112,7 +112,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     root.querySelector('[data-formula]').dataset.tex = tex(paint ? parse(dnf(paint, count), count) : expression);
     const hits = allowed.filter(truth).length;
     const message = paint ? `${ids.length}通りのうち ${paint.size}通りを選びました`
-      : !allowed.length ? '仮定に合う世界がありません。'
+      : !allowed.length ? 'すべての仮定を満たす世界がありません。'
       : `${assumptions.length ? '仮定に合う' : ''}${allowed.length}通りのうち ${hits}通りが式に合います`;
     if (status.textContent !== message) status.textContent = message;
     const shelf = root.querySelector('.tw-assumptions');
@@ -132,7 +132,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     editor.value = count === 1 ? 'P' : initial;
     root.querySelector('.tw-key').innerHTML = variables.slice(0, count).map((v, i) =>
       `<span>${figure(i)}<span data-tex="${v}"></span></span>`).join('') +
-      '<small>色がつくと、その文が成り立ちます</small>';
+      '<small>塗りつぶした形は、その文が成り立つ印です</small>';
     editor.setCustomValidity('');
     const assumption = root.querySelector('[name=assumption]');
     assumption.value = '';

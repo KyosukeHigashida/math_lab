@@ -78,9 +78,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
           <button type="button" data-reset>初めに戻す</button>
         </div>
       </div>
-      <p class="eu-instruction">短い棒を長い棒へ。棒を順に押しても重なります。</p>
+      <p class="eu-instruction">長い方の棒が、はみ出した分だけ残ります。</p>
       <div class="eu-board" data-work-surface="棒を重ねる方眼盤" data-board>${ruler()}<div data-rows></div><span class="eu-unit-mark" data-unit-mark hidden></span></div>
-      <p class="eu-status" data-cut-status aria-live="polite">始点をそろえると、右に余りが見えます。</p>
+      <p class="eu-status" data-cut-status aria-live="polite">同じ長さの棒を重ねると、片方が0になります。</p>
       <p class="eu-witness" data-witness hidden>元の棒で同じ長さを作る <span data-witness-tex></span></p>
     </section>
     <section class="eu-panel" aria-label="数直線を歩く">
@@ -199,7 +199,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       <button type="button" data-move="${index}" data-direction="1" aria-label="右へ ${length}">+${length}</button>
       </div>`).join("");
     if (get("walk-status").firstChild) get("walk-status").firstChild.textContent = "現在地 ";
-    get("cut-status").textContent = "始点をそろえると、右に余りが見えます。";
+    get("cut-status").textContent = "同じ長さの棒を重ねると、片方が0になります。";
     math.setTex(get("walk-tex"), "0");
     renderRods();
     renderWalk();

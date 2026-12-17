@@ -326,8 +326,8 @@
 /* Arrival counts are seen as a rim of filled and unfilled marks at the receiving node. */
 .cl-bridge-reading { pointer-events: none; }
 .cl-tally-lit { fill: var(--cl-lit); }
-.cl-tally-unlit { fill: var(--cl-stone); stroke: var(--cl-chalk); stroke-width: .7; }
-.cl-bridge-reading[data-passes="false"] { opacity: .66; }
+.cl-tally-unlit { fill: var(--cl-stone); stroke: var(--cl-chalk); stroke-width: .8; vector-effect: non-scaling-stroke; }
+.cl-bridge-reading[data-passes="false"] .cl-tally-lit { fill: var(--cl-judgment); }
 
 [data-example="cascading-light"][data-phase="judgment"] .cl-pulse-track[data-candidate="false"] {
   animation: cl-fade-arrival 160ms ease-out both;
@@ -341,9 +341,9 @@
 }
 
 [data-example="cascading-light"][data-artwork="mineral-circuit"] {
-  --cl-wire-width: .73px;
-  --cl-unlit-wire: .42;
+  --cl-wire-width: .8px;
+  --cl-unlit-wire: .5;
   --cl-bridge-light: .76;
 }
-[data-example="cascading-light"][data-artwork="mineral-circuit"] .cl-caption { opacity: .68; }
+[data-example="cascading-light"][data-artwork="mineral-circuit"] .cl-caption { opacity: .8; }
 [data-example="cascading-light"][data-artwork="mineral-circuit"]:not(:focus-within) .cl-inspection { opacity: 0; }

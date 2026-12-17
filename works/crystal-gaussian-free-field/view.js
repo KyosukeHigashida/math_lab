@@ -42,7 +42,10 @@ export async function mount(root) {
           </label>
         </div>
       </div>
-      <p class="cf-hint">盤を押して印を移し、印を上下に引いてみてください。</p>
+      <div class="cf-hint">
+        <span class="cf-field-scale">低い <i aria-hidden="true"></i> 高い</span>
+        <span class="cf-response-scale">伝わる割合　0 <i aria-hidden="true"></i> 1</span>
+      </div>
       <div class="cf-tools">
         <button type="button" data-new>別の標本</button>
         <button type="button" data-reset>初期化</button>
