@@ -29,7 +29,7 @@
   margin:0 0 .8rem;
   display:flex;
   justify-content:center;
-  gap:.9rem;
+  gap:clamp(.2rem,2vw,.9rem);
   font-size:.86rem;
 }
 .cx-experiments button {
@@ -79,14 +79,9 @@
   inset:4px;
   border:1.5px dotted #F1EDE3;
 }
-.cx-board button[data-focus=true]::before,
-.cx-assignment-mark::before { content:"◆";font-size:.7rem;line-height:1 }
-.cx-board button[data-focus=true]::before {
-  position:absolute;
-  z-index:1;
-  bottom:.05rem;
-  right:clamp(.13rem,1.1vw,.8rem);
-}
+.cx-board button[data-focus=true] .cx-shape {box-shadow:inset 0 0 0 2px #fff9ec,inset 0 0 0 3px var(--cx-ink)}
+.cx-board button[data-focus=true]:not([data-part=true]) .cx-shape::after {border:0}
+.cx-assignment-mark {width:1em;height:1em}
 .cx-board button[data-compare=true]::after {
   position:absolute;
   content:"";
@@ -137,7 +132,7 @@
 }
 .cx-words {
   display:grid;
-  grid-template-columns:.7em 4em 3.45em 4em .7em 4.05em;
+  grid-template-columns:.6em 4.3em 3.65em 4.3em .6em 4.1em;
   justify-content:center;
   justify-items:stretch;
   align-items:center;
@@ -168,67 +163,26 @@
 .cx-connector:has(select:focus-visible) { outline:2px solid var(--cx-blue);outline-offset:2px }
 .cx-formula {
   display:grid;
-  grid-template-columns:1.8em 3.65em 1.65em 3.65em 1.8em;
+  grid-template-columns:1.7em 4.3em 2.2em 4.3em 1.7em;
   justify-content:center;
   align-items:center;
   text-align:center;
   font-size:clamp(.95rem,1.9vw,1.19rem);
   white-space:nowrap;
 }
-.cx-term > :is(button,.cx-connector) { width:100% }
-.cx-formula :is(button,.cx-connector) {
-  border-bottom:1px solid color-mix(in srgb, var(--cx-outline), transparent 67%);
-}
-.cx-formula button:disabled { border-color:transparent }
-.cx-formula mjx-container { margin:0!important }
-.cx-formula svg { overflow:visible }
-.cx[data-notation-mode=words] [data-script=math],
-.cx[data-notation-mode=math] [data-script=words],
-.cx[data-notation-mode=both] [data-math-edit],
-.cx[data-notation-mode=both] .cx-formula .cx-connector,
-.cx[data-notation-mode=math] [data-statement="0"] [data-form-part],
-.cx[data-notation-mode=math][data-experiment=morgan] [data-statement="0"] :is([data-math-edit],.cx-formula .cx-connector) {
-  display:none;
-}
-.cx[data-notation-mode=both] [data-statement="0"] .cx-negation,
-.cx[data-notation-mode=math][data-experiment=morgan] [data-statement="0"] .cx-negation {
-  display:block;
-  pointer-events:none;
-  border-color:transparent;
-}
-.cx[data-notation-mode=math][data-experiment=morgan] [data-statement="0"] [data-form-part] { display:block }
+.cx-formula button { min-width:0; width:100%; }
+.cx-formula mjx-container {margin:0!important}
+.cx-formula svg {overflow:visible}
+.cx[data-notation-mode=words] [data-script=math] {display:none}
 .cx-statement[data-observed=left] [data-word=left],
 .cx-statement[data-observed=right] [data-word=right],
-.cx-statement [data-form-part][aria-pressed=true],
-.cx-statement[data-observed=left] [data-edit=left][data-math-edit],
-.cx-statement[data-observed=right] [data-edit=right][data-math-edit] {
-  background:var(--cx-wash);
+.cx-statement:has([data-edit=left]:focus) [data-form-part=left],
+.cx-statement:has([data-edit=right]:focus) [data-form-part=right],
+.cx-statement:has([data-operator]:focus) [data-form-part=whole] {
+  box-shadow:inset 0 -1.5px var(--cx-ink);
 }
-.cx-statement:has(.cx-words [data-edit=left]:focus) [data-form-part=left],
-.cx-statement:has(.cx-words [data-edit=right]:focus) [data-form-part=right],
-.cx-statement:has(.cx-words [data-operator]:focus) [data-form-part=whole],
-.cx-statement:has(.cx-words [data-edit=whole]:focus) .cx-formula {
-  box-shadow:inset 0 -1px var(--cx-ochre);
-}
-.cx-truth {
-  position:absolute;
-  right:0;
-  inset-block-start:.12rem;
-  width:3rem;
-  font-size:.72rem;
-  text-align:center;
-  line-height:1.15;
-}
-.cx-truth output,.cx-inspection-value output {
-  display:grid;
-  place-items:center;
-  border:1px solid var(--cx-outline);
-  width:2.15rem;
-  height:1.8rem;
-  box-sizing:border-box;
-  font-size:.94rem;
-  margin:.16rem auto 0;
-}
+.cx-truth {position:absolute;right:0;top:.25rem;width:3.25rem;font-size:.75rem;text-align:center;line-height:1.5}
+.cx-truth output,.cx-inspection-value output {display:block;min-width:2.6rem;text-align:center}
 .cx-inspection {
   display:flex;
   align-items:center;
@@ -281,3 +235,52 @@
   .cx-inspection { font-size:.72rem }
 }
 @media(prefers-reduced-motion:reduce) { .cx-shape { transition:none } }
+
+.cx { --blue-wash:#406fa421; --rose-wash:#cf533a20; --gold-wash:#c095292a; --green-wash:#26877820 }
+.cx select { line-height:normal; height:44px; padding-block:0; border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent; font-family:system-ui,sans-serif }
+.cx output { font-size:.83rem; color:#254f4c; white-space:nowrap; letter-spacing:.04em }
+.cx output[data-value="false"] { color:#79523c }
+.cx [data-pair] { border-radius:3px; background:var(--wash); transition:background-color .18s }
+.cx [data-pair=red] { --wash:var(--rose-wash) }
+.cx [data-pair=blue] { --wash:var(--blue-wash) }
+.cx [data-pair=gold] { --wash:var(--gold-wash) }
+.cx [data-pair=green] { --wash:var(--green-wash) }
+.cx [data-pair]:is(:hover,:focus-visible,[aria-pressed=true]) { background:color-mix(in srgb,var(--wash),#27292516 45%); box-shadow:inset 0 -1.5px currentColor }
+.cx details { font-size:.82rem; margin-block-start:.5rem; }
+.cx details p { margin:.4rem 0 }
+@media(prefers-reduced-motion:reduce) { .cx [data-pair] { transition:none } }
+
+.cx-words,.cx-formula {column-gap:.12em}
+.cx-words [data-word] {display:grid;align-items:center;min-height:40px}
+.cx-connector [data-word] {width:100%}
+.cx-connector select {height:100%}
+.cx-statement {padding-inline:3.35rem}
+.cx [data-tex-part=opening] {line-height:2}
+.cx-inspection-value {inline-size:13em;justify-content:center}
+.cx-toolbar label {font-size:.78rem}
+.cx-assignment {min-width:auto}
+.cx-toolbar {grid-template-columns:auto 1fr auto}
+.cx [data-form-part] {min-height:40px}
+.cx [data-word=whole] {font-size:.9em}
+.cx-words {font-size:clamp(1rem,2.9vw,1.34rem)}
+@media(max-width:650px) {
+  .cx-statement {padding-inline:0}
+  .cx-words {font-size:clamp(.83rem,4.7vw,1.11rem)}
+  .cx-truth {position:static;display:flex;align-items:center;justify-content:center;width:auto}
+}
+@media(max-width:380px) {
+  .cx-toolbar label {font-size:0}
+  .cx-toolbar select {font-size:.74rem}
+  .cx-experiments button {padding-inline:.24rem}
+  .cx-words {font-size:4.62vw}
+}
+
+.cx select {
+  appearance:none; block-size:44px; line-height:1.4; padding:0 1.4rem 0 .4rem;
+  background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23293838' fill='none'/%3E%3C/svg%3E") no-repeat right .35rem center;
+  border-radius:0; border:0; border-block-end:1px solid var(--line); cursor:pointer;
+}
+.cx[data-notation-mode=both] .cx-statement:is(:has([data-word=left]:hover),:has([data-form-part=left]:hover)) :is([data-word=left],[data-form-part=left]),
+.cx[data-notation-mode=both] .cx-statement:is(:has([data-word=right]:hover),:has([data-form-part=right]:hover)) :is([data-word=right],[data-form-part=right]) {box-shadow:inset 0 -1.5px currentColor}
+.cx-words:has([data-operator]:enabled) .cx-connector {border-bottom:1px solid currentColor}
+.cx [data-probe] {padding-inline:.35rem}
