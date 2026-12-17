@@ -1,11 +1,22 @@
 import { bit, dnf, entailment, evaluate, parse, tex, variables, worlds } from './model.js';
 
 const initial = 'P→Q';
-const views = [['tiles', 'タイル'], ['venn', 'ベン図'], ['table', '真理値表'], ['tree', '構文木']];
+const views = [['tiles', '並べる'], ['venn', 'ベン図'], ['table', '表'], ['tree', '式の木']];
 const positions = {
   2: [[14, 76], [74, 48], [26, 48], [50, 49]],
-  3: [[13, 79], [50, 79], [75, 37], [65, 62], [25, 37], [35, 62], [50, 27], [50, 49]]
+  3: [[13, 79], [50, 79], [75, 37], [68, 62], [25, 37], [32, 62], [50, 27], [50, 49]]
 };
+
+const shapes = [
+  '<circle cx="12" cy="12" r="10"/>',
+  '<path d="M12 1.8 23 21H1Z"/>',
+  '<rect x="3" y="3" width="18" height="18"/>',
+  '<path d="M12 1Q13 11 23 12Q13 13 12 23Q11 13 1 12Q11 11 12 1Z"/>'
+];
+
+function figure(index, value = 1) {
+  return `<svg aria-hidden="true" viewBox="0 0 24 24" data-bit="${value}" data-variable="${index}">${shapes[index]}</svg>`;
+}
 
 export async function mount(root, { math = window.SiteMath } = {}) {
   await math.ready;
@@ -19,19 +30,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let revision = 0;
   root.innerHTML = `
     <div class="tw-bar" data-control-strip>
-      <select aria-label="変数の数">${[1, 2, 3, 4].map(n => `<option value="${n}" ${n === 2 ? 'selected' : ''}>${n} 変数</option>`).join('')}</select>
+      <select aria-label="文の数">${[1, 2, 3, 4].map(n => `<option value="${n}" ${n === 2 ? 'selected' : ''}>文 ${n}つ</option>`).join('')}</select>
       ${views.map(([id, label]) => `<button type="button" data-view="${id}" data-control="quiet">${label}</button>`).join('')}
       <button type="button" data-reset data-control="quiet">リセット</button>
     </div>
-    <div class="tw-stage" tabindex="0" aria-label="付値と部分式"></div>
-    <div class="tw-bar" data-control-strip>
-      <button type="button" data-paint data-control="outline">塗る / 式にする</button>
-      <button type="button" data-previous data-control="quiet">前の部分式</button>
-      <button type="button" data-next data-control="quiet">次の部分式</button>
-    </div>
+    <div class="tw-key"></div>
+    <div class="tw-stage" tabindex="0" aria-label="文と世界の組み合わせ"></div>
     <div class="tw-readout">
       <div class="tw-formula"><span data-formula data-tex=""></span></div>
       <p role="status"></p>
+    </div>
+    <div class="tw-bar" data-control-strip>
+      <button type="button" data-paint data-control="outline">自分で塗る</button>
+      <button type="button" data-previous data-control="quiet">前の部分</button>
+      <button type="button" data-next data-control="quiet">次の部分</button>
     </div>
     <details>
       <summary>式と仮定を編集</summary>
@@ -65,13 +77,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const stageScroll = [stage.scrollLeft, stage.scrollTop];
     const nodes = parts(conclusion);
     const expression = nodes.find(([path]) => path === part)?.[1] ?? conclusion;
-    const { allowed, counterexamples } = entailment(assumptions, conclusion, count);
+    const { allowed } = entailment(assumptions, conclusion, count);
     const truth = id => paint ? paint.has(id) : evaluate(expression, id, count);
     const ids = worlds(count);
     const membership = id => variables.slice(0, count).map((_, index) => Number(bit(id, index, count))).join('');
-    const label = id => `${membership(id).split('').join(' ')}、${truth(id) ? '真' : '偽'}${!paint && !allowed.includes(id) ? '、仮定で除外' : !paint && counterexamples.includes(id) ? '、反例' : ''}`;
-    const marker = id => `<span class="tw-bits" aria-hidden="true">${[...membership(id)].map(value => `<i data-bit="${value}"></i>`).join('')}</span>`;
-    const cell = (id, style = '') => `<button type="button" class="tw-world" data-world="${id}" data-truth="${truth(id)}" data-excluded="${!paint && !allowed.includes(id)}" data-counter="${!paint && counterexamples.includes(id)}" aria-label="${label(id)}" ${paint ? `aria-pressed="${truth(id)}"` : ''} ${style}>${marker(id)}<b aria-hidden="true">${truth(id) ? '●' : '○'}</b></button>`;
+    const label = id => [...membership(id)].map((value, i) => variables[i] + (value === '1' ? 'あり' : 'なし')).join('、')
+      + (truth(id) ? '、式に合う' : '、式に合わない') + (!paint && !allowed.includes(id) ? '、仮定で除外' : '');
+    const marker = id => `<span class="tw-bits" aria-hidden="true">${[...membership(id)].map((v, i) => figure(i, v)).join('')}</span>`;
+    const cell = (id, style = '') => `<button type="button" class="tw-world" data-world="${id}" data-truth="${truth(id)}" data-excluded="${!paint && !allowed.includes(id)}" data-counter="${!paint && allowed.includes(id) && !truth(id)}" aria-label="${label(id)}" ${paint ? `aria-pressed="${truth(id)}"` : ''} ${style}>${marker(id)}</button>`;
     if (view === 'tree') {
       stage.innerHTML = `<div class="tw-tree"><ul>${drawTree(conclusion)}</ul></div><div class="tw-miniworlds">${ids.map(id => cell(id)).join('')}</div>`;
     } else if (view === 'table') {
@@ -91,14 +104,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       button.setAttribute('aria-pressed', String(button.dataset.view === view));
       button.disabled = button.dataset.view === 'venn' && !positions[count];
     });
+    root.querySelector('[data-paint]').textContent = paint ? '式にする' : '自分で塗る';
     root.querySelector('[data-paint]').setAttribute('aria-pressed', String(Boolean(paint)));
     const index = nodes.findIndex(([path]) => path === part);
     root.querySelector('[data-previous]').disabled = Boolean(paint) || index === 0;
     root.querySelector('[data-next]').disabled = Boolean(paint) || index === nodes.length - 1 || index < 0;
     root.querySelector('[data-formula]').dataset.tex = tex(paint ? parse(dnf(paint, count), count) : expression);
-    const message = paint ? `${paint.size} / ${ids.length} 世界を選択`
-      : !allowed.length ? '仮定を満たす世界がありません。反例はありません。'
-      : `結論の反例 ${counterexamples.length} ／ 仮定を満たす世界 ${allowed.length}`;
+    const hits = allowed.filter(truth).length;
+    const message = paint ? `${ids.length}通りのうち ${paint.size}通りを選びました`
+      : !allowed.length ? '仮定に合う世界がありません。'
+      : `${assumptions.length ? '仮定に合う' : ''}${allowed.length}通りのうち ${hits}通りが式に合います`;
     if (status.textContent !== message) status.textContent = message;
     const shelf = root.querySelector('.tw-assumptions');
     if (shelf.dataset.length !== String(assumptions.length) || shelf.dataset.dirty === 'true') {
@@ -115,6 +130,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     view = 'tiles';
     conclusion = parse(count === 1 ? 'P' : initial, count);
     editor.value = count === 1 ? 'P' : initial;
+    root.querySelector('.tw-key').innerHTML = variables.slice(0, count).map((v, i) =>
+      `<span>${figure(i)}<span data-tex="${v}"></span></span>`).join('') +
+      '<small>色がつくと、その文が成り立ちます</small>';
     editor.setCustomValidity('');
     const assumption = root.querySelector('[name=assumption]');
     assumption.value = '';
