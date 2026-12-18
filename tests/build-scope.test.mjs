@@ -71,6 +71,6 @@ test("単体検証が対象作品の仕様参照切れをブラウザ起動前�
   const { root } = fixture(t);
   writeFileSync(join(root, "works/one/work.json"), JSON.stringify({ specification: "missing.md" }));
   assert.throws(() => execFileSync(process.execPath, ["scripts/check-work.mjs", "one"], {
-    cwd: root, stdio: "pipe",
+    cwd: root, stdio: "pipe", env: { ...process.env, GITHUB_STEP_SUMMARY: "" },
   }), /one: missing\.md/);
 });
