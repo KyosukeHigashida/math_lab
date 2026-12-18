@@ -6,6 +6,25 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   const timeline = index => q(`time-button="${index}"`);
   const field = key => work.getAttribute(`data-${key}`);
   const complete = () => page.waitForSelector('.schur-studio[data-phase="1.000"]');
+
+  // The view redraws on a media-query change, cancelling an in-flight transition.
+  // Wait for that event instead of assuming it arrives within two frames.
+  async function setReducedMotion(reduce) {
+    const change = await page.evaluateHandle(expected => {
+      const query = matchMedia('(prefers-reduced-motion: reduce)');
+      const ready = query.matches === expected ? Promise.resolve(expected) : new Promise(resolve => {
+        query.addEventListener('change', event => resolve(event.matches), { once: true });
+      });
+      return { ready };
+    }, reduce);
+    try {
+      await page.emulateMedia({ reducedMotion: reduce ? 'reduce' : 'no-preference' });
+      assert.equal(await change.evaluate(({ ready }) => ready), reduce);
+    } finally {
+      await change.dispose();
+    }
+  }
+
   const footprint = q('solid').locator('.schur-footprint');
   const record = () => observePlayback(work,
     ['[data-draw]', '[data-reset]', '[data-weight]', '[data-palette]'],
@@ -16,9 +35,7 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   assert.equal(await field('heights'), specimen.join(','));
   const reference = indexStates();
   const initial = reference.find(state => state.heights.join() === specimen.join());
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.evaluate(() => new Promise(resolve =>
-    requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await setReducedMotion(false);
 
   const previous = await q('particle="0"').getAttribute('cx');
   const edge = Number(await q('particle="2"').getAttribute('cx'));
@@ -79,7 +96,7 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   await timeline(3).press('ArrowLeft');
   assert.equal(await field('time'), '-1');
   assert(await timeline(2).evaluate(node => node === document.activeElement));
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await setReducedMotion(true);
   await complete();
   const sceneGeometry = () => q('stage').locator('polygon:not([data-trace]), [data-particle]').evaluateAll(nodes =>
     nodes.map(node => node.getAttribute('points') ?? node.getAttribute('cx')));
