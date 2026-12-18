@@ -4,6 +4,7 @@ import { appendFileSync, existsSync, mkdtempSync, readdirSync, rmSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { workSlugs } from "./work-scope.mjs";
+import { checkWorkSpecification } from "./work-specification.mjs";
 
 const ids = workSlugs(process.argv.slice(2));
 const temp = mkdtempSync(join(tmpdir(), "math-lab-work-"));
@@ -31,6 +32,7 @@ console.log(`Checking works: ${ids.join(", ")}`);
 try {
   const modelTests = [];
   for (const id of ids) {
+    checkWorkSpecification(id);
     const files = readdirSync(join("works", id))
       .filter(name => /\.test\.(?:mjs|cjs|js)$/.test(name))
       .map(name => join("works", id, name));

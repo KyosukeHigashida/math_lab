@@ -1,17 +1,19 @@
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { permanent } from "./permanent.mjs";
+import { exhibitions, groupExhibitions } from "./exhibitions.mjs";
+import { slugPattern, workSlugs } from "./work-scope.mjs";
+import { normalizeWorkMetadata, validateWorkReading, STATUS, AI, AUTHOR } from "./work-metadata.mjs";
+import { concepts, selectedTheme, themes, validateArtDirection } from "./art-direction.mjs";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-import { permanent } from "./permanent.mjs";
 const atelier = process.argv.length === 3 && process.argv[2] === "--atelier";
 const workspace = atelier ? join(root, ".atelier") : root;
 const worksDir = join(workspace, "works");
 if (atelier) mkdirSync(worksDir, { recursive: true });
 const catalog = atelier ? "index.html" : "archive.html";
 const catalogTitle = atelier ? "アトリエ" : "収蔵庫";
-import { exhibitions, groupExhibitions } from "./exhibitions.mjs";
-import { slugPattern, workSlugs } from "./work-scope.mjs";
 
 const args = process.argv.slice(2);
 const scoped = !atelier && args.length > 0;
@@ -19,13 +21,12 @@ if (scoped && args[0] !== "--works") throw new Error("Expected --works followed 
 const ids = scoped ? workSlugs(args.slice(1)) : [];
 const output = scoped ? process.env.MATH_LAB_SCOPED_DIST : join(workspace, "dist");
 if (!output) throw new Error("Run a scoped build through npm run check:work.");
-import { normalizeWorkMetadata, validateWorkReading, STATUS, AI, AUTHOR } from "./work-metadata.mjs";
-
-import { concepts, selectedTheme, themes, validateArtDirection } from "./art-direction.mjs";
 
 const theme = process.env.MATH_LAB_THEME ?? selectedTheme;
 if (!themes.has(theme)) throw new Error("Unknown gallery theme: " + theme);
 const referenceTheme = theme === "salon" ? "legacy" : "salon";
+const assetsDir = join(root, "assets");
+const previewsDir = join(assetsDir, "gallery-previews");
 const requiredFiles = ["model.js", "view.js", "style.css"];
 const byText = (a, b) => a.localeCompare(b, "ja");
 const escape = (value) => value.replace(/[&<>"']/g, (char) =>
@@ -44,12 +45,11 @@ const tours = [
 ];
 const tourFor = id => tours.find(tour => Object.hasOwn(tour.works, id));
 
-function loadWork({ name: id }, selected) {
+function loadWork({ name: id }) {
   const dir = join(worksDir, id);
   if (!slugPattern.test(id))
     throw Error(`作品ディレクトリ名が不正です: ${id}`);
   const metadata = JSON.parse(readFileSync(join(dir, "work.json"), "utf8"));
-  if (!selected) return { id, title: metadata.title, exhibition: metadata.exhibition };
   const work = normalizeWorkMetadata(metadata, id);
   validateWorkReading(work, id);
   validateArtDirection(work.artDirection, id);
@@ -61,6 +61,7 @@ function loadWork({ name: id }, selected) {
   return {
     ...work, id, dir, tone: work.tone ?? "sage",
     preview: existsSync(join(dir, "preview.png")),
+    galleryPreview: !atelier && !scoped && existsSync(join(previewsDir, id + ".jpg")),
   };
 }
 
@@ -124,8 +125,7 @@ function card(work, prefix = "", grouped = false) {
 }
 
 function cardPreview(work, prefix) {
-  const custom = existsSync(join(root, "assets", "gallery-previews", work.id + ".jpg"));
-  const source = custom ? `${prefix}assets/gallery-previews/${work.id}.jpg`
+  const source = work.galleryPreview ? `${prefix}assets/gallery-previews/${work.id}.jpg`
     : work.preview ? `${prefix}works/${work.id}/preview.png` : "";
   return `<div class="preview ${work.tone}" aria-hidden="true">${source ? `<img src="${source}" alt="" width="640" height="400">` : ""}</div>`;
 }
@@ -153,7 +153,7 @@ function exhibitionPage(group) {
   });
 }
 
-function gallery(works, exhibition = theme) {
+function gallery({ works, groups }, exhibition = theme) {
   const overview = atelier ? "制作中の作品を、この端末で試すための場所です。" : `全${works.length}作品。気になる絵や問いからどうぞ。`;
   const fields = [...new Set(works.map(({ field }) => field))].sort(byText);
   const tags = [...new Set(works.flatMap(work => work.tags))].sort(byText);
@@ -185,15 +185,15 @@ function gallery(works, exhibition = theme) {
       <a data-tour-filter="" href="${catalog}#works" hidden>すべての問いに戻る</a>
     </nav>
     <p data-empty hidden>該当する作品がありません。キーワードを短くするか、絞り込みを解除してください。</p>
-    <ul class="work-grid">${groupExhibitions(works).map(exhibitionCard).join("\n")}${works.map(work => card(work, "", Boolean(work.exhibition))).join("\n")}</ul>
+    <ul class="work-grid">${groups.map(exhibitionCard).join("\n")}${works.map(work => card(work, "", Boolean(work.exhibition))).join("\n")}</ul>
     ${works.length ? "" : "<p>作品の準備中です。</p>"}
   </section></main>`,
   });
 }
 
-function permanentGallery(works) {
+function permanentGallery({ workById }) {
   const cards = permanent.map(([id, question], i) => {
-    const work = works.find(item => item.id === id);
+    const work = workById.get(id);
     if (!work) throw Error("常設作品が見つかりません: " + id);
     return `<li><a href="works/${id}/?from=permanent">
       <span class="folio">0${i+1} <span aria-hidden="true">↗</span></span>
@@ -215,21 +215,21 @@ function assessmentDetail(record) {
     .filter(Boolean).map(value => ` / ${escape(value)}`).join("");
 }
 
-function relatedWorks(work, works) {
+function relatedWorks(work, { workById, groupById }) {
   const tour = tourFor(work.id);
-  const group = work.exhibition && exhibitions.get(work.exhibition.id);
-  const exhibited = group ? groupExhibitions(works).find(item => item.id === work.exhibition.id).members : [];
+  const group = groupById.get(work.exhibition?.id);
+  const exhibited = group?.members ?? [];
   const touring = [...Object.entries(tour?.works ?? {}), ...exhibited.map(member => [member.id, ""])];
   const connection = work.relatedWorks ?? [];
   const choices = new Map([...touring, ...connection.filter(id => !tour || !Object.hasOwn(tour.works, id))
     .map(id => [id, ""])]);
   const items = [...choices].flatMap(([id, action]) => {
-    const next = works.find(item => item.id === id);
+    const next = workById.get(id);
     if (!next || next.id === work.id) return [];
     return [`<li><a href="../${id}/">${escape(next.title)}</a>${action ? `<span>${escape(action)}</span>` : ""}</li>`];
   });
-  return items.length || (group && !scoped) ? `<nav class="related-works" aria-label="${tour?.tag ?? "関連作品"}">
-    <h2>${tour?.title ?? "関連作品"}</h2>${group && !scoped ? `<p><a href="../../exhibitions/${work.exhibition.id}/">${escape(group.title)}</a></p>` : ""}${items.length ? `<ul>${items.join("")}</ul>` : ""}</nav>` : "";
+  return items.length || group ? `<nav class="related-works" aria-label="${tour?.tag ?? "関連作品"}">
+    <h2>${tour?.title ?? "関連作品"}</h2>${group ? `<p><a href="../../exhibitions/${work.exhibition.id}/">${escape(group.title)}</a></p>` : ""}${items.length ? `<ul>${items.join("")}</ul>` : ""}</nav>` : "";
 }
 
 function workReading(work) {
@@ -303,7 +303,7 @@ function artComparison(work) {
   });
 }
 
-function individual(work, works) {
+function individual(work, index) {
   const gallery = workGallery(work, "../../");
   return page({
     title: `${work.title} | Quivarium`, description: work.description, prefix: "../../",
@@ -319,7 +319,7 @@ function individual(work, works) {
       ${workRoot(work)}
       <p id="work-error" role="alert" hidden>作品を表示できませんでした。ページを再読み込みしてください。</p>
       ${workReading(work)}
-      ${relatedWorks(work, works)}
+      ${relatedWorks(work, index)}
       <details class="work-info"><summary>作品情報・検証と評価</summary>
         <dl><dt>制作状況</dt><dd>${STATUS[work.status]}</dd>
         <dt>タグ</dt><dd>${work.tags.map(escape).join(" · ") || "未記載"}</dd>
@@ -335,15 +335,43 @@ function individual(work, works) {
   });
 }
 
-const entries = readdirSync(worksDir, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+// A scoped build needs the same navigation as the public page, but no other
+// work's implementation. Exhibition membership lives in each sibling's work.json.
+function navigationPeers(entries, selected) {
+  const related = new Set(selected.flatMap(work => [
+    ...Object.keys(tourFor(work.id)?.works ?? {}), ...work.relatedWorks,
+  ]));
+  const exhibitionsNeeded = new Set(selected.map(work => work.exhibition?.id).filter(Boolean));
+  const peers = [];
+  for (const { name: id } of entries) {
+    if (ids.includes(id) || (!exhibitionsNeeded.size && !related.has(id))) continue;
+    if (!slugPattern.test(id)) continue;
+    let metadata;
+    try {
+      metadata = JSON.parse(readFileSync(join(worksDir, id, "work.json"), "utf8"));
+    } catch (error) {
+      // An unrelated, unfinished directory must not block a single-work check.
+      // Explicit links and full builds still report invalid metadata as errors.
+      if (related.has(id) || !(error instanceof SyntaxError || error.code === "ENOENT")) throw error;
+      console.warn("Skipping unreadable navigation metadata: " + id);
+      continue;
+    }
+    if (related.has(id) || exhibitionsNeeded.has(metadata?.exhibition?.id))
+      peers.push({ id, title: metadata.title.trim(), exhibition: metadata.exhibition });
+  }
+  return peers;
+}
+
+const entries = readdirSync(worksDir, { withFileTypes: true }).filter(entry => entry.isDirectory());
 const selected = entries.filter(entry => !scoped || ids.includes(entry.name))
-  .map(entry => loadWork(entry, true)).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
-const related = new Set(selected.flatMap(work => [
-  ...Object.keys(tourFor(work.id)?.works ?? {}), ...(work.relatedWorks ?? []),
-]));
-const works = scoped ? [...selected, ...entries.filter(entry =>
-  related.has(entry.name) && !ids.includes(entry.name),
-).map(entry => loadWork(entry, false))] : selected;
+  .map(loadWork).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+const works = scoped ? [...selected, ...navigationPeers(entries, selected)] : selected;
+const groups = groupExhibitions(works);
+const index = {
+  works, groups,
+  workById: new Map(works.map(work => [work.id, work])),
+  groupById: new Map(groups.map(group => [group.id, group])),
+};
 const temp = mkdtempSync(join(dirname(output), ".build-"));
 const publicRoot = "https://kyosukehigashida.github.io/math_lab/";
 function writePage(file, html) {
@@ -381,34 +409,40 @@ function writePage(file, html) {
 }
 
 try {
-  cpSync(join(root, "assets"), join(temp, "assets"), { recursive: true });
+  // Gallery images belong to the public works that actually use them.
+  cpSync(assetsDir, join(temp, "assets"), { recursive: true, filter: source => source !== previewsDir });
   for (const work of selected) {
+    if (work.galleryPreview) {
+      const dir = join(temp, "assets", "gallery-previews");
+      mkdirSync(dir, { recursive: true });
+      copyFileSync(join(previewsDir, work.id + ".jpg"), join(dir, work.id + ".jpg"));
+    }
     const dest = join(temp, "works", work.id);
     mkdirSync(dest, { recursive: true });
     for (const file of [...requiredFiles, ...(work.preview ? ["preview.png"] : [])])
       copyFileSync(join(work.dir, file), join(dest, file));
     const extra = join(work.dir, "media");
     if (existsSync(extra)) cpSync(extra, join(dest, "media"), { recursive: true });
-    writePage(join(dest, "index.html"), individual(work, works));
+    writePage(join(dest, "index.html"), individual(work, index));
     if (work.artDirection?.artworks) {
       mkdirSync(join(dest, "compare"));
       writePage(join(dest, "compare", "index.html"), artComparison(work));
     }
   }
   if (!scoped) {
-    for (const group of groupExhibitions(works)) {
+    for (const group of groups) {
       const destination = join(temp, "exhibitions", group.id);
       mkdirSync(destination, { recursive: true });
       writePage(join(destination, "index.html"), exhibitionPage(group));
     }
-    writePage(join(temp, catalog), gallery(works));
+    writePage(join(temp, catalog), gallery(index));
     if (!atelier) {
       const entrance = readFileSync(join(root, "entrance", "index.html"), "utf8");
       writePage(join(temp, "index.html"), entrance.replace("<!-- quivarium -->", logo));
       writePage(join(temp, "kyokusui.html"), readFileSync(join(root, "entrance", "kyokusui.html"), "utf8"));
-      writePage(join(temp, "permanent.html"), permanentGallery(works));
+      writePage(join(temp, "permanent.html"), permanentGallery(index));
     }
-    if (!atelier) writePage(join(temp, "exhibition-compare.html"), gallery(works, referenceTheme));
+    if (!atelier) writePage(join(temp, "exhibition-compare.html"), gallery(index, referenceTheme));
   }
   writeFileSync(join(temp, ".nojekyll"), "");
   if (!scoped) rmSync(output, { recursive: true, force: true });
