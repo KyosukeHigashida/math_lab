@@ -15,7 +15,7 @@ const template=`<div data-el="game" class="compare"><div class="tools"><button d
 <dialog data-el="book" aria-label="きまりと手札"><button class="close" aria-label="閉じる">×</button><article data-el="pages"></article></dialog>
 </div>`
 
-export function mount(root){
+export async function mount(root){
  const controller=new AbortController()
  root.innerHTML=template
  const $=key=>root.querySelector(`[data-el="${key}"]`)
