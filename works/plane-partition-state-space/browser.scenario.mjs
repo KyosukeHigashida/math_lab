@@ -86,4 +86,19 @@ export default async function ({ page, work, assert, width, browserName, checkBa
   assert.equal(await work.locator('[data-pin]:visible').count(), 1);
   await reset.press('Space');
   await checkBackground();
+
+  // A stale disposer must not empty a newer mount on the same host.
+  assert(await page.evaluate(async () => {
+    const { mount } = await import('./view.js');
+    const host = document.createElement('div');
+    const first = await mount(host);
+    host.querySelector('[data-node="2,2,1,0"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    first.destroy();
+    if (host.childElementCount || host.dataset.ready) return false;
+    const next = await mount(host);
+    first();
+    const intact = host.dataset.ready === 'true' && host.childElementCount > 0;
+    next();
+    return intact && !host.childElementCount && !host.dataset.ready;
+  }));
 }

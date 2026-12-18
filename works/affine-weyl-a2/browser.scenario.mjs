@@ -219,11 +219,15 @@ export default async function ({ page, work, assert, width, browserName, checkBa
     const unmount=await mount(host);
     host.querySelector('button[data-mode="growth"]').click();
     host.querySelector('[data-play]').click();
-    unmount();
+    unmount.destroy();
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    const empty=host.childElementCount===0;
+    const empty=host.childElementCount===0 && !host.dataset.ready;
+    const next=await mount(host);
+    unmount();
+    const intact=host.dataset.ready==='true' && host.childElementCount>0;
+    next();
     host.remove();
-    return empty;
+    return empty && intact && host.childElementCount===0;
   });
   assert(disposed);
 }

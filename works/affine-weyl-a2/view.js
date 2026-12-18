@@ -593,7 +593,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   observer.observe(svg);
   sizeObserver.observe(svg);
   root.dataset.ready='true';
-  return ()=>{
+  function destroy() {
+    if (disposed) return;
     disposed=true;
     cancel();
     observer.disconnect();
@@ -601,5 +602,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     events.abort();
     delete root.dataset.ready;
     root.replaceChildren();
-  };
+  }
+  // Keep the original unmount() call compatible with the shared destroy() API.
+  return Object.assign(destroy, { destroy });
 }

@@ -291,9 +291,14 @@ export async function mount(root) {
   transitionTo(initial, null, true);
   root.dataset.ready = 'true';
 
-  return () => {
+  function destroy() {
+    if (destroyed) return;
     destroyed = true;
     cancelAnimationFrame(frame);
     listeners.abort();
-  };
+    delete root.dataset.ready;
+    root.replaceChildren();
+  }
+  // Keep the original unmount() call compatible with the shared destroy() API.
+  return Object.assign(destroy, { destroy });
 }
