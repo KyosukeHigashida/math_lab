@@ -238,8 +238,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }, listener);
   reset();
   root.dataset.ready = "true";
-  return () => {
-    clearTimeout(timer);
+  function destroy() {
+    if (events.signal.aborted) return;
+    running(false);
     events.abort();
-  };
+    delete root.dataset.ready;
+    delete root.dataset.palette;
+    root.replaceChildren();
+  }
+  // Keep the original unmount() call compatible with the shared destroy() API.
+  return Object.assign(destroy, { destroy });
 }
