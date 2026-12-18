@@ -1,0 +1,123 @@
+[data-example="star-cards"] {
+  --blue:#194fbb; --red:#be321e; --ink:#21221d; --paper:#fffefa; --rule:#c8c1b2;
+  container-type:inline-size;
+  width:min(1060px,96vw); margin:0 calc(50% - min(530px,48vw)) 2em;
+  font:500 16px/1.55 system-ui,"Hiragino Sans",sans-serif;
+  text-align:center; color:var(--ink);
+  & * {box-sizing:border-box}
+  & [hidden] {display:none!important}
+  & button {cursor:pointer; font:inherit; color:inherit; background:none; padding:0; border:0; touch-action:manipulation}
+  & button:disabled {opacity:.38; cursor:default}
+  & button:focus-visible {outline:2px solid var(--blue);outline-offset:3px}
+  & svg {display:block;max-width:100%}
+  & [data-el=game] {position:relative;display:grid;grid-template-columns:100%}
+  & .tools {display:flex;justify-content:flex-end;gap:1em;padding:0 2% 10px;font-size:14px}
+  & .tools button, & [data-el=changeHand] {display:flex;align-items:center;justify-content:center;gap:.45em;min-height:40px}
+  & .tools svg {width:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+  & [aria-pressed=true] .slash {display:none}
+  & .tools button:hover, & .sub:hover {color:var(--blue)}
+  & .sun {position:absolute;width:7%;top:91px;left:46.5%}
+  & [data-el=game]:not(.compare) .sun {display:none}
+  & [data-el=thoughts] {display:flex;justify-content:space-between;margin-bottom:35px}
+  & .thinking {position:relative;isolation:isolate;width:45%;padding:9px 1.4% 12px;--who:var(--blue)}
+  & .thinking.kon {--who:var(--red)}
+  & .thinking::before, & .thinking::after {content:"";position:absolute;top:107%;left:47%;background:var(--paper);width:16px;aspect-ratio:1;border-radius:48% 52% 54% 46%}
+  & .thinking::after {width:8px;left:51%;top:121%}
+  & .caption {display:flex;justify-content:space-between;align-items:center;color:var(--who);font-size:clamp(13px,1.9cqw,18px);font-weight:700;padding:0 4% 6px}
+  & .caption::before {content:"";position:absolute;inset:-3px 0;z-index:-1;background:var(--paper);
+    clip-path:polygon(.5% 4%,14% 2%,46% 3%,80% 0,99.6% 1%,100% 28%,99.1% 56%,100% 96%,74% 97%,63% 99%,30% 98%,1% 100%,0 79%,.8% 65%,0 38%)}
+  & .kon .caption::before {transform:scaleX(-1)}
+  & .reading .caption button, & .animal[aria-pressed=true] .name {text-decoration:underline;text-underline-offset:4px}
+  & .count {font-size:.85em;font-weight:500;color:#635d51}
+  & .changed {color:var(--who);font-weight:750}
+  & .worlds {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3%}
+  & .world {position:relative;display:grid;grid-template-columns:1fr 1fr;gap:1px;justify-items:center;padding:4px;border-radius:3px}
+  & .world span {min-width:0;transition:opacity .5s}
+  & .world svg {width:100%;max-width:47px}
+  & .world small {display:block;font-size:clamp(10px,1.45cqw,13px);color:#47433c;line-height:1.35;margin-top:2px}
+  & button.world:hover, & .world[aria-pressed=true] {background:#f7efda}
+  & .gone span {opacity:.25;filter:grayscale(.65)}
+  & .gone::after {content:"";position:absolute;top:49%;width:90%;height:1px;transform:rotate(-32deg);background:#aaa698}
+  & .removed::after {height:3px;background:#c23620}
+  & .newgone::after {animation:sc-strike .48s ease-out}
+  & .observed .handcard .cut-card>path:first-child, & .observed .cut-card>path:first-child {stroke:#bd351e;stroke-width:2.5}
+  & [data-el=cast], & .air {grid-area:3/1}
+  & [data-el=cast] {display:flex;justify-content:space-between;align-items:end;padding:0 7.5%;position:relative}
+  & .animal {width:33%;font-weight:700;font-size:17px;letter-spacing:.13em}
+  & .animal svg {width:100%}
+  & .handcard:hover {filter:drop-shadow(1px 2px 2px #191a183a)}
+  & .eyes, & .head {transform-origin:center;transform-box:fill-box}
+  & .eyes {animation:sc-blink 6.7s infinite}
+  & [data-el=kon] .eyes {animation-delay:-2.8s}
+  & .talking .head {animation:sc-nod .6s}
+  & [data-el=changeHand] {position:absolute;left:50%;bottom:0;transform:translateX(-50%);font-weight:600;font-size:15px;white-space:nowrap;border:1px solid var(--rule);border-radius:3px;padding:0 1em}
+  & [data-el=changeHand]:hover {border-color:currentColor}
+  & [data-el=changeHand] svg {width:22px}
+  & .air {width:39%;align-self:center;justify-self:center;position:relative;padding-bottom:36px}
+  & [data-el=bubble] {position:relative;isolation:isolate;--who:var(--ink);font-size:clamp(14px,1.81cqw,19px);font-weight:550}
+  & [data-el=bubble].left {--who:var(--blue)}
+  & [data-el=bubble].right {--who:var(--red)}
+  & .badge {display:table;margin:0 auto 10px;color:var(--who);letter-spacing:.12em;font-size:.82em;font-weight:750}
+  & .line {line-height:1.8; text-wrap:balance}
+  & button.line {padding:.45em .62em;background:var(--paper);border-radius:55% 48% 45% 40% / 12% 8% 14% 9%;position:relative}
+  & :is(.left,.right) .line::after {content:"";position:absolute;top:54%;left:-16px;border:10px solid transparent;border-right:14px solid var(--paper);transform:skewY(-20deg)}
+  & .right .line::after {left:auto;right:-16px;transform:scaleX(-1) skewY(-20deg)}
+  & .choices {display:flex;justify-content:center;gap:5px;margin:10px auto 0;font-size:clamp(13px,1.65cqw,16px)}
+  & .choices button {display:flex;align-items:center;gap:2px;padding:3px 6px;border:1px solid var(--rule);border-radius:3px;min-height:41px}
+  & .choices svg {width:24px}
+  & .choices button.chosen {background:#ffdd83;border-color:var(--ink)}
+  & .bottom {grid-row:4;margin-top:1em;display:grid;place-items:center;grid-template-columns:100%;grid-template-rows:minmax(3.2em,auto) auto}
+  & .bottom p {margin:0 auto;font:inherit;font-size:15px;max-width:44em;text-wrap:balance}
+  & [data-el=hint] {color:#666256}
+  & [data-el=hint].detail {color:var(--ink)}
+  & [data-el=feedback]:empty, & [data-el=feedback]:not(:empty):not([hidden])+p {display:none}
+  & .controls {display:flex;align-items:center;justify-content:center;gap:clamp(6px,3cqw,38px);margin-top:8px}
+  & .controls button, & .primary {min-height:46px;padding:.4em 1.4em;font-weight:650}
+  & [data-el=next], & .primary {background:var(--ink);color:white;clip-path:polygon(0 3%,78% 0,100% 5%,99% 100%,43% 97%,.7% 100%)}
+  & [data-el=next]:focus-visible, & .primary:focus-visible {clip-path:none}
+  & [data-el=next]:hover, & .primary:hover {background:var(--blue)}
+  & [data-el=progress] {display:flex;align-items:center;gap:min(1.2cqw,10px)}
+  & [data-el=progress] svg {width:19px;color:#e39c0c}
+  & [data-el=progress] i {width:5px;aspect-ratio:1;background:#cdc8bc;border-radius:50%}
+  & [data-el=progress] i.past {background:var(--ink)}
+  & dialog {width:min(500px,94vw);max-height:90dvh;border:0;background:var(--paper);color:inherit;padding:26px;overscroll-behavior:contain}
+  & dialog::backdrop {background:#19191469}
+  & dialog h2 {margin:0 0 16px;font-size:21px;text-align:center}
+  & dialog p, & dialog details {text-align:left;line-height:1.7;margin:1em 0;font-size:15px}
+  & dialog summary {cursor:pointer}
+  & .close {position:absolute;right:6px;top:6px;font-size:23px;width:44px;height:44px}
+  & .sub {font-size:14px;text-decoration:underline;text-underline-offset:4px;margin:14px auto;display:block}
+  & .deal-picker p {text-align:center}
+  & .deal-picker .world {padding:9px 5px;background:#f1efe6}
+  & .deal-picker .world[aria-pressed=true] {background:#ffe8b1;outline:1px solid #a76926}
+  & .deal-picker .world b {grid-column:1/-1;font-size:13px;margin-top:4px}
+  @container (max-width:760px) {
+    & .tools {padding-bottom:6px}
+    & .thinking {width:49%;padding:7px 1%}
+    & .caption {padding:0 2% 5px}
+    & .world {padding:2px 0;gap:0}
+    & .sun {width:34px;top:3px;left:2%}
+    & [data-el=thoughts] {margin-bottom:18px}
+    & .thinking::before {width:10px;top:106%;left:27%}
+    & .thinking::after {width:6px;top:120%;left:25%}
+    & .kon::before {left:70%}
+    & .kon::after {left:73%}
+    & .air {grid-area:3/1;width:100%;padding:0;min-height:146px;display:grid;align-items:center}
+    & [data-el=bubble] {font-size:16px}
+    & .badge {margin-bottom:4px}
+    & [data-el=cast] {grid-area:4/1;padding:0}
+    & .animal {width:min(38%,210px);font-size:14px}
+    & [data-el=changeHand] {padding:0 .4em;font-size:13px;min-height:38px;gap:2px;bottom:-6px}
+    & [data-el=changeHand] svg {width:17px}
+    & .bottom {grid-row:5;margin-top:12px}
+    & .bottom p {font-size:13px}
+    & .controls button {font-size:14px;padding:.35em .7em}
+    & dialog {padding:24px 14px}
+  }
+  @media (prefers-reduced-motion:reduce) {
+    & *, & *::after {animation:none!important;transition:none!important}
+  }
+}
+@keyframes sc-blink {0%,45%,49%,100% {transform:scaleY(1)} 47% {transform:scaleY(.09)}}
+@keyframes sc-nod {40% {transform:translateY(4px) rotate(-3deg)}}
+@keyframes sc-strike {from {transform:rotate(-32deg) scaleX(0)} to {transform:rotate(-32deg) scaleX(1)}}
