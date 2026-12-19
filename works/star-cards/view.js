@@ -2,8 +2,31 @@ import {worlds,possible,story,reason,thought} from './model.js'
 import {sun,marker,actor,printIcon,card} from './media/art.js'
 
 const ids=['mimi','kon'],names=['ミミ','コン']
-const template=`<div data-el="game" class="compare"><div class="tools"><button data-el="compare" aria-pressed="true" aria-label="ふたりの考えを表示" title="ふたりの考えを表示"><svg viewBox="0 0 24 24"><path d="M2 12Q12-3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4L20 20"/></svg><span>考え</span></button><button data-el="rules"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20"/></svg>きまり</button><button data-el="audio" aria-label="音を出す" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path data-el="soundpaths" d="M16 10l5 5m0-5-5 5"/></svg></button></div>
-<div class="sun">${sun}</div><div data-el="thoughts" role="group" aria-label="ふたりの考え"></div>
+// Closed bubbles contain no hints about the current deal.
+const prompts=names.map((name,i)=>`
+  <button class="peek ${ids[i]}" aria-label="考えを見る（${name}の吹き出し・ふたりを表示）">
+    <svg viewBox="0 0 140 90" aria-hidden="true">
+      <path fill="currentColor" d="M14 54Q-5 38 11 23L19 20Q24 6 45 9Q63-5 85 7Q110 2 119 18C140 21 144 47 126 54Q117 68 96 64Q81 75 60 67Q39 73 29 63Z"/>
+      <g fill="#fffdf2">
+        <path d="M48 23Q49 17 54 19Q60 20 57 26Q55 30 49 27Z"/>
+        <circle cx="70" cy="22" r="4.6"/>
+        <path d="M82 24Q83 18 90 20Q94 23 91 27Q83 31 82 24Z"/>
+      </g>
+      <circle fill="currentColor" cx="63" cy="77" r="5"/>
+      <circle fill="currentColor" cx="71" cy="87" r="2.6"/>
+    </svg>
+    <span>考えを見る</span>
+  </button>`).join('')
+const template=`<div data-el="game">
+<div class="tools">
+  <button data-el="compare" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14C0 12 2 5 6 5Q10 0 15 4C22 3 25 12 19 14Q15 18 11 15Q7 17 5 14Z"/><circle cx="8" cy="19" r="1.4"/><path d="M12 22h.2" stroke-linecap="round"/></svg>
+    考えを隠す
+  </button>
+  <button data-el="rules"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20"/></svg>きまり</button><button data-el="audio" aria-label="音を出す" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path data-el="soundpaths" d="M16 10l5 5m0-5-5 5"/></svg></button></div>
+<div class="sun">${sun}</div>
+<div data-el="prompts" role="group" aria-label="ふたりの考えを開く">${prompts}</div>
+<div data-el="thoughts" role="group" aria-label="ふたりの考え" hidden></div>
 <div data-el="cast">
 <button class="animal" data-el="mimi" aria-label="ミミの考えをのぞく"></button>
 <button data-el="changeHand" aria-haspopup="dialog" aria-label="手札を変える"><svg viewBox="0 0 26 24" aria-hidden="true"><path d="M9 4l-5-1L1 19l9 2M11 2l13 2-3 18-13-2Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path fill="currentColor" d="M16 6l1 4 4 1-4 2-2 4-1-4-3-2 4-1Z"/></svg>手札を変える</button>
@@ -21,7 +44,7 @@ export async function mount(root){
  const $=key=>root.querySelector(`[data-el="${key}"]`)
  ids.forEach((id,i)=>{$(id).innerHTML=actor(i)+`<span class="name">${names[i]}</span>`})
  let w='SS'
- let lines=story(w),n=0,comparing=true,focusOn=null,pick=null,sound=false,ctx
+ let lines=story(w),n=0,comparing=false,focusOn=null,pick=null,sound=false,ctx
  const title={S:'星',M:'月','?':'まだわからない'}
  function chime(p=0){
   if(!sound)return
@@ -61,18 +84,30 @@ export async function mount(root){
   }
   return panel
  })
+ const bubbles=[...$('prompts').querySelectorAll('.peek')]
+ let lastBubble=0
  function setComparison(show){
+  const fromBubble=$('prompts').contains(document.activeElement)
+  const fromClose=document.activeElement===$('compare')
   comparing=show
   focusOn=null
   if(!pick)$('feedback').textContent=''
   $('game').classList.toggle('compare',show)
   $('thoughts').hidden=!show
-  $('compare').setAttribute('aria-pressed',show)
+  $('prompts').hidden=show
+  $('compare').hidden=!show
+  if(show&&fromBubble)$('compare').focus({preventScroll:true})
+  if(!show&&fromClose)bubbles[lastBubble].focus({preventScroll:true})
   updateNote()
  }
- $('compare').onclick=()=>{setComparison(!comparing);chime(1)}
+ bubbles.forEach((button,i)=>button.onclick=()=>{
+  lastBubble=i
+  setComparison(true)
+  chime(1)
+ })
+ $('compare').onclick=()=>{setComparison(false);chime(1)}
  function inspect(i,v=null){
-  if(!comparing)setComparison(true)
+  if(!comparing){lastBubble=i;setComparison(true)}
   focusOn=focusOn?.i===i&&focusOn.v===v?null:{i,v}
   updateNote()
   chime(i)
@@ -101,7 +136,7 @@ export async function mount(root){
    h.textContent=v?reason(w,s,i,v):names[i]+'「'+thought(w,s,i)+'」'
   }else if(n===0){
    h.textContent='星は少なくとも１枚。両方の札が見えるのはあなただけ。'
-  }else h.textContent=s.i===-2?'札を配り直すと、別の会話も試せるよ':comparing?'札の組に触れて、残った理由や消えた理由を見よう':'ふたりに触れると、考えを見比べられるよ'
+  }else h.textContent=s.i===-2?'札を配り直すと、別の会話も試せるよ':comparing?'札の組に触れて、残った理由や消えた理由を見よう':'「…」の吹き出しで、ふたりの考えを見比べられるよ'
  }
  function syncPerspective(){
   $('changeHand').setAttribute('aria-label','手札を変える。ミミは'+title[w[0]]+'、コンは'+title[w[1]])
@@ -194,8 +229,8 @@ export async function mount(root){
  $('book').querySelector('.close').onclick=()=>$('book').close()
  $('book').onclick=e=>{const r=$('book').getBoundingClientRect();if(e.target===$('book')&&(r.left>e.clientX||r.right<e.clientX||r.top>e.clientY||r.bottom<e.clientY))$('book').close()}
  $('rules').onclick=()=>{
-  page('星の森のきまり',`<p><b>あなたはふたりの札を両方見られます。</b>上の図は、ミミとコンがそれぞれ「まだありうる」と考える札の組です。手札を変えると会話は最初に戻ります。</p><p>うさぎのミミと、きつねのコン。ふたりは星か月の札を１枚ずつ持っています。自分の札は見えず、相手の札だけが見えます。</p><p><b>少なくとも１枚は星。</b>ふたりとも、次の３通りがあると知っています。</p><div class="worlds">${worlds.map(v=>pair(v).replace('<button','<div').replace('</button>','</div>')).join('')}</div><p>ふたりは同じきまりを知っていて、わかることを正しく推理し、正直に話します。</p><p>左右の吹き出しで、同じ場所にある札の組を見比べてみましょう。斜線は候補から外れた組です。今のひと言で消えた組には太い斜線が入ります。</p><p>札の組に触れると、その理由が読めます。顔に触れると、その子の考えを読めます。見えている相手の札と、図の中の同じ札に線がつきます。札に触れると配り直せます。右上の目のボタンで、考えを隠して推理することもできます。</p><button class="primary" data-el="resume">お話にもどる</button><button class="sub" data-el="again">はじめから</button>`)
-  $('resume').onclick=()=>$('book').close();$('again').onclick=()=>start(w)
+  page('星の森のきまり',`<p><b>あなたはふたりの札を両方見られます。</b>頭の上の「…」に触れると、ミミとコンがそれぞれ「まだありうる」と考える札の組が並びます。手札を変えると会話は最初に戻ります。</p><p>うさぎのミミと、きつねのコン。ふたりは星か月の札を１枚ずつ持っています。自分の札は見えず、相手の札だけが見えます。</p><p><b>少なくとも１枚は星。</b>ふたりとも、次の３通りがあると知っています。</p><div class="worlds">${worlds.map(v=>pair(v).replace('<button','<div').replace('</button>','</div>')).join('')}</div><p>ふたりは同じきまりを知っていて、わかることを正しく推理し、正直に話します。</p><p>左右の吹き出しで、同じ場所にある札の組を見比べてみましょう。斜線は候補から外れた組です。今のひと言で消えた組には太い斜線が入ります。</p><p>札の組に触れると、その理由が読めます。顔に触れると、その子の考えを読めます。見えている相手の札と、図の中の同じ札に線がつきます。札に触れると配り直せます。「考えを隠す」で、会話の続きから自分で推理できます。</p><button class="primary" data-el="resume">お話にもどる</button><button class="sub" data-el="again">はじめから</button>`)
+  $('resume').onclick=()=>$('book').close();$('again').onclick=()=>{setComparison(false);start(w)}
  }
  function deal(){
   const deals=worlds.map(v=>pair(v).replace('class="world ',`aria-pressed="${v===w}" class="world `)
