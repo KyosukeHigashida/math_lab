@@ -90,6 +90,17 @@ export default async function ({ work, page, assert, checkBackground, width, bro
   const top = await page.evaluate(() => scrollY);
   assert.equal(await solid.evaluate((el) => getComputedStyle(el).touchAction), "none");
   assert.equal(await q("#behind").count(), 0);
+  assert(
+    await q(".figure").evaluateAll((figures) =>
+      figures.every((figure) => {
+        const top = figure.querySelector(".caption").getBoundingClientRect().top;
+        return [...figure.querySelectorAll("canvas")].every(
+          (el) => el.getBoundingClientRect().bottom <= top + 1,
+        );
+      }),
+    ),
+    "the drawing surface must leave the caption and zoom control accessible",
+  );
   await solid.evaluate((el) => {
     el.beforeDrag = el.toDataURL();
     el.addEventListener("pointerup", () => (el.released = true), { once: true });
