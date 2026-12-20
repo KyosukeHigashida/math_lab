@@ -1,0 +1,964 @@
+[data-example="surface-cuts"] {
+  width: min(94vw, 1500px);
+  margin-inline: calc((100% - min(94vw, 1500px)) / 2);
+  margin-block: 1rem 2rem;
+  & {
+    --paper: #f1eee6;
+    --ink: #192635;
+    --serif: Georgia, "YuMincho", "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif;
+    --soft: color-mix(in srgb, var(--ink) 6%, transparent);
+  }
+  * {
+    box-sizing: border-box;
+  }
+  & {
+    color: var(--ink);
+    font:
+      15px/1.65 "Hiragino Sans",
+      "Yu Gothic",
+      system-ui,
+      sans-serif;
+  }
+  button,
+  input {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    white-space: nowrap;
+    line-height: 1.3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+  }
+  button:disabled {
+    opacity: 0.32;
+    cursor: default;
+  }
+  svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.65;
+  }
+  :focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 1px;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    min-height: 548px;
+    height: min(95svh, 78vw, 1080px);
+  }
+  .top,
+  .tools,
+  .bar {
+    display: grid;
+    align-items: center;
+  }
+  .top {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--hair);
+    min-height: clamp(64px, 8.5svh, 94px);
+  }
+  nav,
+  .palette,
+  .genus,
+  .nums,
+  .order,
+  .caption,
+  .slide,
+  #pairRow,
+  #stepStatus,
+  .dialogHead {
+    display: flex;
+    align-items: center;
+  }
+
+  h2,
+  h3 {
+    font: 500 24px/1.35 var(--serif);
+    margin: 0;
+    letter-spacing: 0.07em;
+  }
+
+  nav {
+    justify-content: flex-end;
+    gap: clamp(10px, 1.5vw, 32px);
+    font-size: 14px;
+  }
+  nav button {
+    min-width: 40px;
+  }
+  .palette {
+    align-self: stretch;
+    gap: clamp(18px, 2.25vw, 40px);
+  }
+  .palette button {
+    position: relative;
+    gap: 10px;
+    height: 100%;
+    font: 500 16px var(--serif);
+    letter-spacing: 0.04em;
+    color: var(--sub);
+  }
+  .palette button[aria-pressed="true"] {
+    color: var(--ink);
+    font-weight: 700;
+  }
+  .palette button:after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: currentColor;
+    transform: scaleX(0);
+    transition: transform 0.18s;
+  }
+  .palette button[aria-pressed="true"]:after {
+    transform: scaleX(1);
+  }
+  .sample {
+    width: 29px;
+    height: 29px;
+    border-radius: 50%;
+    outline: 1px solid #0001;
+    outline-offset: -1px;
+  }
+  .tools {
+    grid-template-columns: 1fr minmax(0, auto) 1fr;
+    min-height: clamp(60px, 8.2svh, 90px);
+    column-gap: 10px;
+  }
+  .genus {
+    gap: 14px;
+    white-space: nowrap;
+    font-size: 14px;
+  }
+  .genus i {
+    font: italic 18px Georgia;
+  }
+  .nums {
+    gap: 3px;
+  }
+  .nums button {
+    width: 40px;
+    min-height: 40px;
+    border-radius: 50%;
+    font:
+      20px Georgia,
+      serif;
+  }
+  .nums [aria-pressed="true"],
+  .order [aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .note {
+    max-width: 38vw;
+    text-wrap: balance;
+    font: 500 clamp(14px, 1.2vw, 18px)/1.5 var(--serif);
+    text-align: center;
+    letter-spacing: 0.035em;
+  }
+  .order {
+    justify-self: end;
+    border: 1px solid var(--hair);
+    border-radius: 30px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .order button {
+    font-size: 14px;
+    min-height: 36px;
+    padding: 0 21px;
+    border-radius: 25px;
+  }
+  .scene {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .sheet[data-g="2"] .scene {
+    grid-template-columns: 56% 44%;
+  }
+  .figure {
+    display: grid;
+    isolation: isolate;
+    min-width: 0;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    position: relative;
+  }
+  .scene canvas {
+    grid-area: 1/1;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: grab;
+    outline-offset: -4px;
+  }
+  #surface {
+    pointer-events: none;
+    z-index: -1;
+  }
+  #map {
+    cursor: crosshair;
+  }
+  .scene canvas:active {
+    cursor: grabbing;
+  }
+  #behind {
+    position: absolute;
+    bottom: 54px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    padding: 0 12px;
+    min-height: 34px;
+    background: var(--paper);
+    border: 1px solid var(--hair);
+    border-radius: 22px;
+  }
+  .caption {
+    justify-content: center;
+    gap: 13px;
+    grid-area: 2/1;
+    font-size: 13px;
+    color: var(--sub);
+    height: clamp(46px, 6.2svh, 64px);
+    padding-bottom: 6px;
+  }
+  .caption b {
+    font: 600 16px var(--serif);
+    color: var(--ink);
+    letter-spacing: 0.06em;
+  }
+  .caption span {
+    border-left: 1px solid var(--hair);
+    padding-left: 13px;
+    line-height: 1.2;
+  }
+  .zoom {
+    width: 42px;
+    margin-inline: -9px;
+    border-radius: 50%;
+  }
+  .zoom svg {
+    width: 17px;
+  }
+  #pairRow {
+    justify-content: center;
+    gap: 22px;
+    min-height: 48px;
+    border-top: 1px solid var(--hair);
+  }
+  #pairRow button {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  #pairRow svg {
+    width: 16px;
+  }
+  #stepStatus {
+    justify-content: center;
+    min-width: 280px;
+    gap: 12px;
+    white-space: nowrap;
+    font-size: 14px;
+  }
+  #pairCount {
+    font: 16px Georgia;
+    letter-spacing: 0.04em;
+  }
+  #pairName {
+    font: italic 23px Georgia;
+    border-left: 1px solid var(--hair);
+    padding-left: 14px;
+  }
+  .bar {
+    border-top: 1px solid var(--hair);
+    min-height: clamp(72px, 9.6svh, 110px);
+    grid-template-columns: auto 1fr auto;
+    gap: clamp(22px, 4vw, 75px);
+  }
+  #fold {
+    border-radius: 40px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 16px;
+    min-height: 48px;
+    width: 172px;
+    gap: 11px;
+  }
+  #fold svg,
+  #walk svg {
+    width: 14px;
+    height: 14px;
+    stroke: none;
+    fill: currentColor;
+  }
+  #walk {
+    min-width: 144px;
+    gap: 8px;
+  }
+  #walk svg {
+    width: 12px;
+    margin-left: 3px;
+  }
+  #playToken {
+    width: 20px;
+    height: 20px;
+    pointer-events: none;
+  }
+  .slide {
+    gap: 16px;
+  }
+  .slide button {
+    font-size: 14px;
+    min-width: 44px;
+  }
+  .sheet[data-order="pairs"] .slide {
+    flex-direction: row-reverse;
+  }
+  input {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 1;
+    min-width: 0;
+    height: 40px;
+    margin: 0;
+    background: linear-gradient(to right, var(--ink) var(--fill, 0%), var(--hair) 0) center/100% 2px no-repeat;
+    touch-action: pan-y;
+  }
+  input::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    background: var(--ink);
+    border: 3px solid var(--paper);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+  input::-moz-range-thumb {
+    width: 11px;
+    height: 11px;
+    background: var(--ink);
+    border: 3px solid var(--paper);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+  .sheet.enlarged .scene {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .sheet.enlarged .figure:not(.focus),
+  .sheet.enlarged[data-show="map"] :is(#fold, .slide, #pairRow, .order) {
+    display: none;
+  }
+  .sheet.enlarged[data-show="map"] .bar {
+    display: flex;
+    justify-content: center;
+  }
+  dialog {
+    width: min(660px, 93vw);
+    max-width: 96vw;
+    max-height: 88svh;
+    border: none;
+    padding: 0 30px 24px;
+    background: var(--paper);
+    color: var(--ink);
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    background: #181d2461;
+    backdrop-filter: blur(5px);
+  }
+  .dialogHead {
+    position: sticky;
+    top: 0;
+    justify-content: space-between;
+    background: var(--paper);
+    padding: 14px 0;
+    border-bottom: 1px solid var(--hair);
+  }
+  .dialogHead button {
+    width: 44px;
+    margin-right: -9px;
+    border-radius: 50%;
+    gap: 0;
+  }
+  .dialogHead svg {
+    width: 22px;
+    height: 22px;
+  }
+  article {
+    line-height: 1.95;
+  }
+  article p {
+    margin: 0.8em 0;
+  }
+  article i,
+  .formula {
+    font-family: Georgia, serif;
+    font-size: 1.12em;
+  }
+  h3 {
+    font-size: 20px;
+    margin-top: 1.4em;
+  }
+  details {
+    margin-top: 1.8em;
+    border-top: 1px solid var(--hair);
+  }
+  summary {
+    padding: 16px 0 4px;
+    cursor: pointer;
+  }
+  .formula {
+    text-align: center;
+    font-style: italic;
+  }
+  #cutDialog {
+    width: min(400px, 92vw);
+    padding-bottom: 14px;
+  }
+  #cutDialog h2 {
+    font-size: 20px;
+  }
+  .cuts button {
+    display: grid;
+    grid-template-columns: 66px 1fr 23px;
+    text-align: left;
+    width: 100%;
+    min-height: 49px;
+  }
+  .cuts button:last-child {
+    border-top: 1px solid var(--hair);
+  }
+  .cuts svg {
+    visibility: hidden;
+  }
+  .cuts [aria-pressed="true"] svg {
+    visibility: visible;
+  }
+  .cuts span {
+    font: 600 16px var(--serif);
+  }
+  .cuts small {
+    font-size: 13px;
+    color: var(--sub);
+  }
+  @media (hover: hover) {
+    .palette button:hover:after {
+      transform: scaleX(1);
+      height: 1px;
+    }
+    .zoom:hover,
+    .nums button:hover:not([aria-pressed="true"]),
+    .order button:hover:not([aria-pressed="true"]),
+    .dialogHead button:hover,
+    .cuts button:hover {
+      background: var(--soft);
+    }
+    #fold:hover,
+    nav button:hover,
+    #walk:hover,
+    .slide button:hover {
+      opacity: 0.72;
+    }
+  }
+  @media (max-width: 1100px) {
+    nav {
+      gap: 12px;
+      font-size: 13px;
+    }
+    .palette {
+      gap: 20px;
+    }
+    .palette button {
+      font-size: 15px;
+    }
+    .genus {
+      gap: 8px;
+    }
+    .nums button {
+      width: 34px;
+      min-height: 34px;
+      font-size: 18px;
+    }
+    .order button {
+      padding: 0 15px;
+    }
+    .note {
+      max-width: 38vw;
+      text-wrap: balance;
+    }
+  }
+  @media (max-width: 902px) {
+    #reset span {
+      display: none;
+    }
+    .palette button {
+      gap: 7px;
+    }
+    .palette {
+      gap: 15px;
+    }
+    .sample {
+      width: 24px;
+      height: 24px;
+    }
+    .note {
+      display: none;
+    }
+    .tools {
+      grid-template-columns: 1fr auto;
+    }
+    .bar {
+      gap: 18px;
+    }
+    #fold {
+      width: 142px;
+    }
+    #walk {
+      min-width: 126px;
+    }
+  }
+  @media (max-width: 811px) {
+    nav {
+      gap: 8px;
+    }
+    .palette {
+      gap: 10px;
+    }
+    .palette button {
+      font-size: 13px;
+    }
+
+    .bar {
+      gap: 10px;
+    }
+    #fold {
+      width: 132px;
+      font-size: 14px;
+      min-height: 44px;
+    }
+    #walk {
+      min-width: 110px;
+      font-size: 13px;
+      gap: 3px;
+    }
+    .slide {
+      gap: 6px;
+    }
+    .slide button {
+      font-size: 13px;
+    }
+  }
+  @media (max-width: 700px) and (orientation: portrait), (max-width: 560px) {
+    .sheet {
+      height: min(96svh, 980px);
+      min-height: 640px;
+    }
+    .top {
+      grid-template-columns: 1fr;
+      grid-template-rows: 46px 45px;
+      justify-items: stretch;
+      min-height: 91px;
+    }
+    .palette {
+      grid-row: 2;
+      grid-column: 1/-1;
+      justify-content: space-around;
+      gap: 0;
+    }
+    .palette button {
+      font-size: 14px;
+      gap: 8px;
+      padding: 0 5px;
+    }
+    .sample {
+      width: 24px;
+      height: 24px;
+    }
+    nav {
+      gap: 7px;
+      font-size: 13px;
+      justify-content: space-around;
+    }
+    nav button {
+      gap: 4px;
+    }
+    nav svg {
+      width: 17px;
+      height: 17px;
+    }
+    .genus {
+      gap: 6px;
+      font-size: 12px;
+    }
+    .genus i {
+      display: none;
+    }
+    .nums {
+      gap: 0;
+    }
+    .nums button {
+      width: clamp(28px, 8.5vw, 38px);
+      min-height: clamp(28px, 8.5vw, 38px);
+      font-size: 17px;
+    }
+    .tools {
+      min-height: 50px;
+      gap: 4px;
+    }
+    .order {
+      padding: 2px;
+      gap: 0;
+    }
+    .order button {
+      padding: 0 clamp(8px, 2.9vw, 16px);
+      min-height: 31px;
+      font-size: 12.5px;
+    }
+    .sheet .scene,
+    .sheet[data-g="2"] .scene {
+      grid-template-columns: 1fr;
+      grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    }
+    .sheet[data-g="2"]:not(.enlarged) .scene {
+      grid-template-rows: minmax(0, 0.88fr) minmax(0, 1.12fr);
+    }
+    .caption {
+      height: 34px;
+      gap: 10px;
+      font-size: 12px;
+      padding-bottom: 2px;
+    }
+    .caption b {
+      font-size: 14px;
+    }
+    .caption span {
+      padding-left: 10px;
+    }
+    .zoom {
+      min-height: 36px;
+    }
+    .zoom svg {
+      width: 16px;
+    }
+    .bar {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 40px 46px;
+      gap: 0;
+      min-height: 94px;
+      padding-bottom: 7px;
+    }
+    .slide {
+      grid-area: 1/1/2/3;
+      gap: 12px;
+    }
+    #fold {
+      width: min(100%, 160px);
+      font-size: 15px;
+    }
+    .slide button {
+      font-size: 13px;
+    }
+    #walk {
+      justify-self: end;
+      gap: 8px;
+      font-size: 14px;
+      padding-right: 6px;
+    }
+    #behind {
+      bottom: 38px;
+    }
+    #pairRow {
+      justify-content: space-between;
+      gap: 1px;
+      height: 44px;
+      min-height: 44px;
+    }
+    #pairRow button {
+      font-size: 12px;
+      gap: 1px;
+      padding: 0 3px;
+      min-width: 42px;
+    }
+    #stepStatus {
+      font-size: 12px;
+      gap: 7px;
+      min-width: 0;
+    }
+    #pairName {
+      padding-left: 8px;
+      font-size: 19px;
+    }
+    #pairCount {
+      font-size: 13px;
+    }
+    #pairRow svg {
+      width: 14px;
+    }
+    .sheet.enlarged[data-show="map"] .bar {
+      min-height: 56px;
+    }
+    dialog {
+      padding: 0 18px 14px;
+    }
+    .dialogHead {
+      padding: 8px 0;
+    }
+    .dialogHead h2 {
+      font-size: 20px;
+    }
+    h3 {
+      font-size: 18px;
+      letter-spacing: 0.025em;
+    }
+    article {
+      font-size: 14px;
+    }
+  }
+  @media (max-width: 377px) {
+    .sheet {
+      padding-inline: 0;
+    }
+    .palette button {
+      font-size: 13px;
+      padding: 0 2px;
+      gap: 5px;
+    }
+    .genus {
+      gap: 3px;
+    }
+    .order button {
+      font-size: 12px;
+      padding: 0 8px;
+    }
+    .nums button {
+      min-height: 28px;
+      width: 28px;
+    }
+    #pairRow button {
+      padding: 0;
+      min-width: 36px;
+    }
+    #stepStatus {
+      gap: 4px;
+    }
+    #pairName {
+      padding-left: 5px;
+    }
+    .sample {
+      width: 22px;
+      height: 22px;
+    }
+  }
+  @media (max-width: 344px) {
+    .genus span {
+      display: none;
+    }
+    .order button {
+      padding: 0 6px;
+    }
+    #stepStatus {
+      font-size: 11.5px;
+    }
+    .cuts button {
+      grid-template-columns: 54px 1fr 18px;
+      gap: 3px;
+    }
+  }
+  @media (min-width: 561px) and (max-height: 540px) and (orientation: landscape) {
+    .sheet {
+      height: 96svh;
+      min-height: 345px;
+      padding-inline: 0;
+    }
+    .top,
+    .tools,
+    .bar {
+      min-height: 45px;
+    }
+    .brand,
+    .note,
+    #reset span {
+      display: none;
+    }
+    .tools {
+      grid-template-columns: 1fr auto;
+    }
+
+    .order button {
+      min-height: 28px;
+    }
+    .caption {
+      height: 30px;
+      padding: 0;
+      font-size: 12px;
+    }
+    .caption b {
+      font-size: 13px;
+    }
+    #pairRow {
+      height: 34px;
+      min-height: 34px;
+    }
+    #behind {
+      bottom: 31px;
+    }
+    #fold {
+      width: 130px;
+      min-height: 36px;
+      font-size: 14px;
+    }
+    .bar {
+      gap: 14px;
+    }
+    #walk {
+      font-size: 13px;
+    }
+    .zoom {
+      min-height: 32px;
+    }
+    .palette button {
+      font-size: 13px;
+      gap: 5px;
+    }
+    .palette {
+      gap: 14px;
+    }
+    nav {
+      gap: 3px;
+    }
+    .sample {
+      width: 21px;
+      height: 21px;
+    }
+  }
+  @media (min-width: 561px) and (max-width: 710px) and (orientation: landscape) {
+    nav button span {
+      display: none;
+    }
+    nav {
+      gap: 1px;
+    }
+    .palette {
+      gap: 9px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .palette button:after {
+      transition: none;
+    }
+  }
+  .sheet.enlarged[data-g] .scene {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  @media (max-width: 344px) {
+    .genus span {
+      display: inline;
+    }
+    .genus {
+      gap: 1px;
+    }
+    .nums button {
+      min-height: 27px;
+      width: 27px;
+    }
+  }
+  @media (max-width: 325px) {
+    .genus span {
+      display: none;
+    }
+  }
+  @media (min-width: 561px) and (max-width: 695px) and (orientation: landscape) {
+    .title .palette button {
+      font-size: 12px;
+    }
+    .palette {
+      gap: 8px;
+    }
+    .sample {
+      width: 17px;
+      height: 17px;
+    }
+  }
+  .sheet[data-order="pairs"] input {
+    background:
+      linear-gradient(to right, var(--ink) var(--fill, 0%), var(--hair) 0) center/100% 2px no-repeat,
+      repeating-linear-gradient(
+          90deg,
+          transparent 0 calc(var(--interval) - 1px),
+          var(--hair) calc(var(--interval) - 1px) var(--interval)
+        )
+        center/calc(100% - 16px) 9px no-repeat;
+  }
+
+  .top nav {
+    margin: 0;
+  }
+  .sheet nav button {
+    padding: 0;
+  }
+  .genus i svg {
+    height: auto;
+    width: auto;
+    stroke: none;
+    fill: currentColor;
+  }
+  #walk {
+    width: 144px;
+  }
+  @media (max-width: 811px) {
+    #walk {
+      width: 126px;
+    }
+  }
+  @media (max-width: 710px) and (orientation: landscape) {
+    .sheet {
+      min-height: 380px;
+    }
+  }
+  @media (max-width: 700px) and (orientation: portrait), (max-width: 560px) {
+    .sheet {
+      height: min(96svh, 940px);
+      min-height: 640px;
+    }
+    .sheet nav {
+      justify-content: space-between;
+    }
+    .sheet nav button {
+      min-width: 75px;
+    }
+    .sheet #reset span {
+      display: inline;
+    }
+  }
+}
