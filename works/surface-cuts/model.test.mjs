@@ -43,3 +43,103 @@ for (let g = 0; g <= 4; g++)
     assert.equal(vertexCount - n + 1, 2 - 2 * g);
     assert.equal(pointCopies(mesh, g, edgePoint(mesh, 0, 0, 0)).length, g ? 4 * g : 1);
   });
+
+// Include the newly joined seams, which have separate indices in the flat mesh.
+function adjacentFaces(mesh, g) {
+  const { f, n, sides } = mesh;
+  const pending = new Map(),
+    neighbors = [];
+  const key = (a, b) => Math.min(a, b) * n + Math.max(a, b);
+  for (let j = 0; j < f.length; j += 3) {
+    for (let i = 0; i < 3; i++) {
+      const id = key(f[j + i], f[j + ((i + 1) % 3)]);
+      if (pending.has(id)) neighbors.push([pending.get(id), j, 0]);
+      else pending.set(id, j);
+    }
+  }
+  sides.forEach((line, i) => {
+    const { k, mate, rev } = edgeInfo(g, i);
+    if (rev) return;
+    const other = sides[mate];
+    for (let j = 1; j < line.length; j++) {
+      neighbors.push([
+        pending.get(key(line[j - 1], line[j])),
+        pending.get(key(other.at(-j), other.at(-j - 1))),
+        k + 1,
+      ]);
+    }
+  });
+  return neighbors;
+}
+for (const g of [3, 4])
+  test("genus " + g + " | no sharp creases during folding in either direction", () => {
+    const data = gunzipSync(readFileSync(new URL("./media/genus-" + g + ".bin", import.meta.url)));
+    const mesh = makeGenus(g, decodeGeometry(Uint8Array.from(data).buffer)),
+      { f, n, sides } = mesh;
+    const neighbors = adjacentFaces(mesh, g),
+      p = new Float32Array(3 * n),
+      normal = new Float64Array(f.length);
+    function check(welded, label) {
+      for (let j = 0; j < f.length; j += 3) {
+        const a = 3 * f[j],
+          b = 3 * f[j + 1],
+          c = 3 * f[j + 2];
+        const x = p[b] - p[a],
+          y = p[b + 1] - p[a + 1],
+          z = p[b + 2] - p[a + 2];
+        const u = p[c] - p[a],
+          v = p[c + 1] - p[a + 1],
+          w = p[c + 2] - p[a + 2];
+        const X = y * w - z * v,
+          Y = z * u - x * w,
+          Z = x * v - y * u;
+        const length = Math.sqrt(X * X + Y * Y + Z * Z);
+        assert(length > 1e-8, label);
+        normal[j] = X / length;
+        normal[j + 1] = Y / length;
+        normal[j + 2] = Z / length;
+      }
+      let lowest = 1;
+      for (const [a, b, required] of neighbors)
+        if (required <= welded) {
+          lowest = Math.min(
+            lowest,
+            normal[a] * normal[b] + normal[a + 1] * normal[b + 1] + normal[a + 2] * normal[b + 2],
+          );
+        }
+      assert(lowest > 0.5, label + " | adjacent triangles turn by 60° or more");
+      // True polygon corners are intentionally excluded from the tangent bound.
+      for (const side of sides) {
+        let a = 3 * side[0],
+          dx = 0,
+          dy = 0,
+          dz = 0,
+          prev = 0;
+        for (let j = 1; j < side.length; j++) {
+          const b = 3 * side[j],
+            x = p[b] - p[a],
+            y = p[b + 1] - p[a + 1],
+            z = p[b + 2] - p[a + 2];
+          const len = Math.sqrt(x * x + y * y + z * z);
+          if (j > 1)
+            assert(
+              x * dx + y * dy + z * dz > Math.cos(Math.PI / 6) * len * prev,
+              label + " | cut turns by 30° or more",
+            );
+          dx = x;
+          dy = y;
+          dz = z;
+          prev = len;
+          a = b;
+        }
+      }
+    }
+    for (let i = 0; i <= 100; i++) {
+      mesh.at(i / 100, p);
+      check(i === 0 ? 2 * g : 0, "open " + i + "%");
+    }
+    for (let i = 0; i <= 2 * g * 20; i++) {
+      pose(mesh, g, i / 20, p);
+      check(Math.floor(i / 20), "pair " + i / 20);
+    }
+  });

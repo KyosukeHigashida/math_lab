@@ -65,6 +65,21 @@ export default async function ({ work, page, assert, checkBackground, width, bro
   await click('[data-cut="study"]');
   await click(".nums button:last-child");
   assert.equal(await q("#poly").textContent(), "十六角形");
+  // Check both handle counts on either side of the final weld.
+  for (const g of [4, 3]) {
+    await click(".nums button:nth-child(" + (g + 1) + ")");
+    await click("#pairMode");
+    await q("#openness").press("End");
+    assert.equal(await q("#openness").inputValue(), String(400 * g));
+    assert.equal(await q("#cur").textContent(), "曲面");
+    await q("#openness").press("ArrowLeft");
+    assert.equal(await q("#cur").textContent(), "変形中");
+    await click("#allMode");
+    await q("#openness").press("ArrowRight");
+    assert.equal(await q("#openness").inputValue(), "1");
+    await q("#openness").press("Home");
+    await checkBackground();
+  }
   await click("#reset");
   await checkBackground();
 }

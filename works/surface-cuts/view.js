@@ -1694,6 +1694,45 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   });
   surface.addEventListener("webglcontextrestored", setupRenderer);
   setupRenderer();
+  // A corner can belong to several welded pairs. Use the equivalence classes
+  // of the completed pairs so lighting is independent of the order of summation.
+  function cornerClasses(sides) {
+    const ids = sides.map((_, i) => i);
+    function join(a, b) {
+      const from = ids[b % ids.length],
+        to = ids[a];
+      for (let j = 0; j < ids.length; j++) if (ids[j] === from) ids[j] = to;
+    }
+    return Array.from({ length: sides.length / 2 + 1 }, (_, count) => {
+      if (count) {
+        const i = pairEdge(count - 1);
+        join(i, i + 3);
+        join(i + 1, i + 2);
+      }
+      return ids.slice();
+    });
+  }
+  let cornerIds;
+  function blendCorners(N) {
+    const count = totalPairs();
+    const done = sequential ? floor(stage) : 0;
+    const weight = sequential ? ease(clamp((stage - done - 0.86) / 0.14)) : 1 - open / 0.09;
+    const before = cornerIds[done],
+      after = cornerIds[sequential ? min(count, done + 1) : count];
+    const sides = geo.sides;
+    const sums = array("cornerSums", 2 * sides.length);
+    for (let axis = 0; axis < 3; axis++) {
+      sums.fill(0);
+      for (let i = 0; i < sides.length; i++) {
+        const value = N[3 * sides[i][0] + axis];
+        sums[2 * before[i]] += value;
+        sums[2 * after[i] + 1] += value;
+      }
+      for (let i = 0; i < sides.length; i++) {
+        N[3 * sides[i][0] + axis] = mix(sums[2 * before[i]], sums[2 * after[i] + 1], weight);
+      }
+    }
+  }
   function normals(P) {
     const { f: F, n } = geo,
       N = array("normals", n * 3).subarray(0, n * 3);
@@ -1719,6 +1758,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       }
     }
     if (sequential || open < 0.09) {
+      if (cornerIds) blendCorners(N);
       for (let i = 0; i < geo.sides.length; i++) {
         let { rev, mate, k: pair } = sideInfo(i);
         if (rev) continue;
@@ -2483,6 +2523,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     app.dataset.g = k;
     resize();
     geo = makeGenus(k, source[k]);
+    cornerIds = k >= 3 ? cornerClasses(geo.sides) : null;
     pos = new Float32Array(geo.n * 3);
     flat = new Float32Array(pos.length);
     geo.uv = new Float32Array(pos.length);
