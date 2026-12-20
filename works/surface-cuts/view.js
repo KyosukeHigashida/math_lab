@@ -87,7 +87,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
           ><canvas
             tabindex="0"
             id="solid"
-            aria-label="曲面。点をドラッグして移動。ほかの場所をドラッグするか矢印キーで回転。タップで点を移動。"
+            aria-label="曲面。点をドラッグして移動。ほかの場所をドラッグするか矢印キーで回転。Enterで視点を戻す。タップで点を移動。"
           ></canvas>
           <div class="caption">
             <b id="cur">曲面</b><span>ドラッグで回す</span
@@ -192,7 +192,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         </p>
         <h3>キーボードで触る</h3>
         <p>
-          曲面にフォーカスして矢印キーで回転、展開図では矢印キーで点を移動、Enterで次の辺を選べます。数字の1〜3で模様を替えられます。
+          曲面では矢印キーで回転し、Enterで視点だけを元に戻せます。展開図では矢印キーで点を移動し、Enterで次の辺を選べます。数字の1〜3で模様を替えられます。
         </p>
       </article>
     </dialog>`;
@@ -335,7 +335,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     drag,
     dirty = true,
     refresh = true,
-    orientation,
+    manualView = null,
     active = -1,
     hover = -1;
   let skin = document.createElement("canvas"),
@@ -420,7 +420,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       : tip;
     R.setAttribute("aria-valuetext", folded + " 組を貼り合わせ済み、全 " + n + " 組");
   }
-  function stageAt(x, autoView = true, k = null) {
+  function stageAt(x, k = null) {
     const n = totalPairs();
     x = clamp(x, 0, n);
     if (abs(x - round(x)) < 1e-9) x = round(x);
@@ -430,7 +430,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     stage = x;
     setOpen(1 - x / n);
     guidePair(k ?? pairIndex());
-    if (autoView) orientation = baseView(ease(clamp(stage / (g >= 2 ? 1.1 : n))));
     if (oldKey !== focusPair || oldDone !== floor(stage) || wasStart !== (stage === 0)) stepUI();
   }
   function stepTo(dest, delay = 0) {
@@ -475,7 +474,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (a.elapsed < a.delay) return false;
     const r = clamp((a.elapsed - a.delay) / a.duration);
     if (!a.landed) {
-      stageAt(r === 1 ? a.end : mix(a.from, a.end, r), !manualView, a.k);
+      stageAt(r === 1 ? a.end : mix(a.from, a.end, r), a.k);
       if (r < 1) return true;
       a.landed = true;
       if (a.end === a.dest) {
@@ -489,13 +488,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (a.elapsed >= a.delay + a.duration + (noMotion ? 0.04 : 0.86)) stepTo(a.dest, noMotion ? 0 : 0.44);
     return false;
   }
-  let manualView = false;
   function initSequence(play) {
     resumeStep = null;
     stage = 0;
     guide = true;
     guideKey = focusPair = -1;
-    manualView = false;
     hover = active = -1;
     trail = [];
     anim = drag = pausedTarget = null;
@@ -522,14 +519,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     else {
       walk = false;
       anim = drag = pausedTarget = null;
-      manualView = guide = false;
+      guide = false;
       hover = active = -1;
       trail = [];
       clock = 0;
       stage = 0;
       focusPair = guideKey = -1;
       setOpen(open === 1 ? 1 : 0);
-      orientation = baseView(1 - open);
       ui();
       draw();
     }
@@ -970,7 +966,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function leaf(c, map) {
     const W = map ? M.width : S.width,
       H = map ? M.height : S.height;
-    const m = viewMatrix(orientation);
+    const m = viewMatrix(currentView());
     const a = map ? 0 : -m[2] * 0.73 - m[5] * 0.42 + sin(open * PI) * 0.71;
     const shift = 0.14 * sin(a * 2.5);
     const g = c.createLinearGradient(W * (shift - 0.21), H * 0.78, W * (shift + 1.2), H * 0.22);
@@ -1927,7 +1923,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       H = S.height;
     if (sequential) stagePose(pos);
     else geo.at(open, pos);
-    const m = viewMatrix(orientation);
+    const m = viewMatrix(currentView());
     let T;
     let maxY = 0.0001,
       maxX = 0.0001;
@@ -2491,7 +2487,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     R.style.setProperty("--fill", f * 100 + "%");
     dirty = true;
   }
-  function baseView(weight = 1) {
+  // Only the automatic view follows the fold. A manual view is absolute
+  // and survives scrubbing, replay, and switching between folding modes.
+  function currentView() {
+    if (manualView) return manualView;
+    const weight = sequential ? ease(clamp(stage / (g >= 2 ? 1.1 : totalPairs()))) : 1 - open;
     const roll = [0, -0.22, -0.16, -0.17, -0.2][g] / 2,
       tilt = [0.15, 0.71, 0.63, 0.54, 0.47][g],
       tilted = rotateView([cos(roll), 0, 0, sin(roll)], 0, -tilt),
@@ -2509,7 +2509,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     flat = new Float32Array(pos.length);
     geo.uv = new Float32Array(pos.length);
     geo.at(1, geo.uv);
-    orientation = baseView();
+    manualView = null;
+    stage = 0;
     walk = !noMotion;
     anim = pausedTarget = null;
     sliding = false;
@@ -2656,8 +2657,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       to: target,
       began: performance.now(),
       duration: noMotion ? 0.28 : max(0.42, abs(target - open) * 3.65),
-      start: orientation,
-      finish: baseView(1 - target),
     };
     ui();
   }
@@ -2679,7 +2678,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       const a = anim;
       let k = ease(clamp((t - a.began) / (1000 * a.duration)));
       setOpen(mix(a.from, a.to, k));
-      orientation = blendView(a.start, a.finish, k);
       change = true;
       if (k === 1) {
         setOpen(a.to);
@@ -2805,8 +2803,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         walk = false;
         pick3(x + drag.ox, y + drag.oy, true);
       } else {
-        manualView = true;
-        orientation = rotateView(orientation, dx * drag.gain, dy * drag.gain);
+        manualView = rotateView(currentView(), dx * drag.gain, dy * drag.gain);
         dirty = true;
       }
     }
@@ -2838,15 +2835,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if (sequential) {
         pauseSequence();
         if (c === M) guide = false;
-        else manualView = true;
       }
       if (c === S) {
         if (anim) pausedTarget = anim.to;
-        if (!a) {
-          orientation = baseView();
-        } else {
-          orientation = rotateView(orientation, a[0] * 0.18, a[1] * 0.18);
-        }
+        manualView = a ? rotateView(currentView(), a[0] * 0.18, a[1] * 0.18) : null;
         dirty = true;
         anim = null;
       } else {
@@ -2940,12 +2932,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       resumeStep = null;
       hover = -1;
       const p = +R.value / 200;
-      stageAt(sliding && abs(round(p) - p) < 0.042 ? round(p) : p, !manualView);
+      stageAt(sliding && abs(round(p) - p) < 0.042 ? round(p) : p);
       ui();
       return;
     }
     setOpen(+R.value / 1000);
-    orientation = baseView(1 - open);
     ui();
   };
   let zoomed = "";

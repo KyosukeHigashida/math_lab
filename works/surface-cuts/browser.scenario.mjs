@@ -139,5 +139,25 @@ export default async function ({ work, page, assert, checkBackground, width, bro
     "drag rotates the surface",
   );
 
+  // The same pose must project to the same image after a round trip.
+  // Wait for the full-resolution redraw after pointer release and scrubbing.
+  const frame = () =>
+    solid.evaluate(async (el) => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return el.toDataURL();
+    });
+  const rotated = await frame();
+  await click("#fold");
+  await page.waitForFunction(() => document.querySelector("#cur").textContent === "展開図");
+  const net = await frame();
+  assert(net !== rotated, "the surface still unfolds while the view is fixed");
+  await click("#fold");
+  await page.waitForFunction(() => document.querySelector("#cur").textContent === "曲面");
+  assert((await frame()) === rotated, "folding preserves the dragged view");
+  await q("#openness").press("End");
+  assert((await frame()) === net, "scrubbing and playback use the same view");
+  await solid.press("Enter");
+  assert((await frame()) !== net, "Enter restores the front view of the net");
+  assert.equal(await q("#openness").inputValue(), "1000");
   await checkBackground();
 }
