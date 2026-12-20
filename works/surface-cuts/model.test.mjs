@@ -2,7 +2,18 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { decodeGeometry, makeGenus, edgeInfo, edgePoint, pointCopies, pairCount, pose } from "./model.js";
+import {
+  rotateView,
+  viewMatrix,
+  blendView,
+  decodeGeometry,
+  makeGenus,
+  edgeInfo,
+  edgePoint,
+  pointCopies,
+  pairCount,
+  pose,
+} from "./model.js";
 
 for (let g = 0; g <= 4; g++)
   test("genus " + g + " | directed edge pairs, partial welds and Euler characteristic", () => {
@@ -143,3 +154,26 @@ for (const g of [3, 4])
       check(Math.floor(i / 20), "pair " + i / 20);
     }
   });
+
+test("dragging follows the screen axes after a quarter or half turn", () => {
+  const initial = [1, 0, 0, 0];
+  for (const yaw of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+    const q = rotateView(initial, yaw, 0);
+    const front = viewMatrix(q).slice(6);
+    for (const [dx, dy] of [
+      [0, 0.15],
+      [0.15, 0],
+      [-0.1, 0.2],
+    ]) {
+      const turned = rotateView(q, dx, dy);
+      const m = viewMatrix(turned);
+      const project = (row) => front.reduce((sum, a, i) => sum + a * m[3 * row + i], 0);
+      const angle = Math.hypot(dx, dy);
+      assert(Math.abs(project(0) - (dx * Math.sin(angle)) / angle) < 1e-12);
+      assert(Math.abs(project(1) - (dy * Math.sin(angle)) / angle) < 1e-12);
+      assert(rotateView(turned, -dx, -dy).every((v, i) => Math.abs(v - q[i]) < 1e-12));
+    }
+  }
+  const fullTurn = rotateView(initial, 2 * Math.PI, 0);
+  assert(Math.abs(blendView(fullTurn, initial, 0.5)[0]) > 0.999999);
+});

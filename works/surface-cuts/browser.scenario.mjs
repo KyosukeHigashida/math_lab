@@ -81,5 +81,52 @@ export default async function ({ work, page, assert, checkBackground, width, bro
     await checkBackground();
   }
   await click("#reset");
+  // Start near the lower edge, then leave the canvas before releasing.
+  const solid = q("#solid");
+  await solid.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const { x, y, width: w, height: h } = await solid.boundingBox();
+  const startX = x + w / 2,
+    startY = y + h - 20;
+  const top = await page.evaluate(() => scrollY);
+  assert.equal(await solid.evaluate((el) => getComputedStyle(el).touchAction), "none");
+  assert.equal(await q("#behind").count(), 0);
+  await solid.evaluate((el) => {
+    el.beforeDrag = el.toDataURL();
+    el.addEventListener("pointerup", () => (el.released = true), { once: true });
+  });
+  if (width === 390 && browserName === "chromium") {
+    const session = await page.context().newCDPSession(page);
+    try {
+      await session.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+      const touch = (type, dy) =>
+        session.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: type === "touchEnd" ? [] : [{ x: startX, y: startY + dy }],
+        });
+      await touch("touchStart", 0);
+      for (let i = 1; i <= 6; i++) await touch("touchMove", i * 14);
+      await touch("touchEnd");
+    } finally {
+      await session.send("Emulation.setTouchEmulationEnabled", { enabled: false });
+      await session.detach();
+    }
+  } else {
+    await page.mouse.move(startX, startY);
+    await page.mouse.down();
+    await page.mouse.move(startX, startY + 84, { steps: 6 });
+    await page.mouse.up();
+  }
+  await page.waitForFunction(() => document.querySelector("#solid").released);
+  assert.equal(await page.evaluate(() => scrollY), top);
+  assert(
+    await solid.evaluate((el) => {
+      const changed = el.beforeDrag !== el.toDataURL();
+      delete el.beforeDrag;
+      delete el.released;
+      return changed;
+    }),
+    "drag rotates the surface",
+  );
+
   await checkBackground();
 }

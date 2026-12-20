@@ -217,6 +217,10 @@
     height: 100%;
     display: block;
     touch-action: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-user-drag: none;
     cursor: grab;
     outline-offset: -4px;
   }
@@ -229,18 +233,6 @@
   }
   .scene canvas:active {
     cursor: grabbing;
-  }
-  #behind {
-    position: absolute;
-    bottom: 54px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 12px;
-    padding: 0 12px;
-    min-height: 34px;
-    background: var(--paper);
-    border: 1px solid var(--hair);
-    border-radius: 22px;
   }
   .caption {
     justify-content: center;
@@ -695,9 +687,6 @@
       font-size: 14px;
       padding-right: 6px;
     }
-    #behind {
-      bottom: 38px;
-    }
     #pairRow {
       justify-content: space-between;
       gap: 1px;
@@ -829,9 +818,6 @@
     #pairRow {
       height: 34px;
       min-height: 34px;
-    }
-    #behind {
-      bottom: 31px;
     }
     #fold {
       width: 130px;
