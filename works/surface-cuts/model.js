@@ -211,3 +211,38 @@ export function pointCopies(geo, g, p) {
   if (j + t < 0.0001 || j + t > n - 0.0001) return g ? geo.sides.map((l, k) => edgePoint(geo, k, 0, 0)) : [p];
   return [p, edgePoint(geo, m, n - 1 - j, 1 - t)];
 }
+
+// Unit quaternions [w,x,y,z]. Left multiplication keeps the drag axes fixed
+// to the screen even after turning the surface upside down.
+function unit(q) {
+  const length = Math.hypot(...q);
+  return q.map((a) => a / length);
+}
+export function rotateView([w, x, y, z], dx, dy) {
+  const angle = Math.hypot(dx, dy);
+  if (!angle) return [w, x, y, z];
+  const c = cos(angle / 2),
+    s = sin(angle / 2) / angle,
+    a = -dy * s,
+    b = dx * s;
+  return unit([c * w - a * x - b * y, c * x + a * w + b * z, c * y + b * w - a * z, c * z + a * y - b * x]);
+}
+export function blendView(from, to, t) {
+  // q and -q describe the same view. Take the shorter path back to the net.
+  const dot = from.reduce((sum, a, i) => sum + a * to[i], 0);
+  const sign = dot < 0 ? -1 : 1;
+  return unit(from.map((a, i) => mix(a, sign * to[i], t)));
+}
+export function viewMatrix([w, x, y, z]) {
+  return [
+    1 - 2 * (y * y + z * z),
+    2 * (x * y - w * z),
+    2 * (x * z + w * y),
+    2 * (x * y + w * z),
+    1 - 2 * (x * x + z * z),
+    2 * (y * z - w * x),
+    2 * (x * z - w * y),
+    2 * (y * z + w * x),
+    1 - 2 * (x * x + y * y),
+  ];
+}

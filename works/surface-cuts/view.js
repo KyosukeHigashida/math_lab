@@ -1,4 +1,7 @@
 import {
+  rotateView,
+  blendView,
+  viewMatrix,
   decodeGeometry,
   makeGenus,
   pose,
@@ -85,8 +88,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
             tabindex="0"
             id="solid"
             aria-label="曲面。点をドラッグして移動。ほかの場所をドラッグするか矢印キーで回転。タップで点を移動。"
-          ></canvas
-          ><button id="behind" hidden>裏側の点を見る</button>
+          ></canvas>
           <div class="caption">
             <b id="cur">曲面</b><span>ドラッグで回す</span
             ><button class="zoom" data-view="solid" aria-label="曲面を拡大" aria-pressed="false">
@@ -333,12 +335,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     drag,
     dirty = true,
     refresh = true,
-    angle,
-    tilt,
-    turn,
+    orientation,
     active = -1,
-    hover = -1,
-    spinning = null;
+    hover = -1;
   let skin = document.createElement("canvas"),
     paper = document.createElement("canvas"),
     vis,
@@ -431,20 +430,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     stage = x;
     setOpen(1 - x / n);
     guidePair(k ?? pairIndex());
-    if (autoView) {
-      baseView();
-      const w = ease(clamp(stage / (g >= 2 ? 1.1 : n)));
-      angle *= w;
-      tilt *= w;
-      turn *= w;
-    }
+    if (autoView) orientation = baseView(ease(clamp(stage / (g >= 2 ? 1.1 : n))));
     if (oldKey !== focusPair || oldDone !== floor(stage) || wasStart !== (stage === 0)) stepUI();
   }
   function stepTo(dest, delay = 0) {
     resumeStep = null;
     dest = clamp(dest, 0, totalPairs());
     walk = false;
-    spinning = null;
     pausedTarget = null;
     hover = -1;
     trail = [];
@@ -506,7 +498,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     manualView = false;
     hover = active = -1;
     trail = [];
-    anim = spinning = drag = pausedTarget = null;
+    anim = drag = pausedTarget = null;
     walk = false;
     clock = 0;
     stageAt(0);
@@ -529,7 +521,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (on) initSequence(play);
     else {
       walk = false;
-      anim = spinning = drag = pausedTarget = null;
+      anim = drag = pausedTarget = null;
       manualView = guide = false;
       hover = active = -1;
       trail = [];
@@ -537,10 +529,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       stage = 0;
       focusPair = guideKey = -1;
       setOpen(open === 1 ? 1 : 0);
-      baseView();
-      angle *= 1 - open;
-      tilt *= 1 - open;
-      turn *= 1 - open;
+      orientation = baseView(1 - open);
       ui();
       draw();
     }
@@ -981,7 +970,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   function leaf(c, map) {
     const W = map ? M.width : S.width,
       H = map ? M.height : S.height;
-    const a = map ? 0 : turn * 0.73 + tilt * 0.42 + sin(open * PI) * 0.71;
+    const m = viewMatrix(orientation);
+    const a = map ? 0 : -m[2] * 0.73 - m[5] * 0.42 + sin(open * PI) * 0.71;
     const shift = 0.14 * sin(a * 2.5);
     const g = c.createLinearGradient(W * (shift - 0.21), H * 0.78, W * (shift + 1.2), H * 0.22);
     const stops = [
@@ -1796,7 +1786,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     fast = false;
   function paintCPU(P, N, W, H, T, target = cache, tiny = 0) {
     const F = geo.f,
-      moving = !!(anim || spinning || drag || sliding);
+      moving = !!(anim || drag || sliding);
     const scale =
       tiny || (moving ? min(1, 1 / ratio, sqrt(142000 / (W * H))) : min(1, sqrt(850000 / (W * H))));
     const w = round(W * scale),
@@ -1937,28 +1927,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       H = S.height;
     if (sequential) stagePose(pos);
     else geo.at(open, pos);
-    const A = angle,
-      B = tilt,
-      C = turn,
-      ca = cos(A),
-      sa = sin(A),
-      cb = cos(B),
-      sb = sin(B),
-      cc = cos(C),
-      sc = sin(C);
+    const m = viewMatrix(orientation);
     let T;
     let maxY = 0.0001,
       maxX = 0.0001;
     for (let i = 0; i < pos.length; i += 3) {
-      let x = pos[i] * ca - pos[i + 1] * sa,
-        y = pos[i] * sa + pos[i + 1] * ca,
-        z = pos[i + 2],
-        v = y * cb - z * sb,
-        w = z * cb + y * sb;
-      pos[i] = x * cc - w * sc;
-      pos[i + 1] = v;
-      pos[i + 2] = w * cc + x * sc;
-      maxY = max(abs(v), maxY);
+      const x = pos[i],
+        y = pos[i + 1],
+        z = pos[i + 2];
+      pos[i] = m[0] * x + m[1] * y + m[2] * z;
+      pos[i + 1] = m[3] * x + m[4] * y + m[5] * z;
+      pos[i + 2] = m[6] * x + m[7] * y + m[8] * z;
+      maxY = max(abs(pos[i + 1]), maxY);
       maxX = max(abs(pos[i]), maxX);
     }
     // Keep a small margin for markers. Use a smooth minimum so fitting
@@ -2363,7 +2343,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       (pts.length > 2 ? 0.84 : 1) *
       (held ? 1.23 : 1);
     const prior = [];
-    let shown = false;
     c.save();
     c.lineCap = "round";
     const len = min(trail.length, 31);
@@ -2399,14 +2378,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if (map) drawSeed(c, q, ratio * size);
       else if (drawMounted(c, v, q, ratio * size)) {
         visiblePoints.push(q);
-        shown = true;
       }
     }
     c.restore();
-    if (!map) $("behind").hidden = shown || !!anim || !!walk || !!spinning;
   }
   function hitPoint(P, x, y, touch) {
-    let r = (touch ? 24 : 16) * ratio,
+    // The net always moves the point. On the surface leave room to rotate beside it.
+    const radius = P === flat ? (touch ? 24 : 16) : touch ? 17 : 10;
+    let r = radius * ratio,
       hit = null;
     // Even a partially visible point can be picked when its centre is occluded.
     const targets = P === flat ? copies(point).map((v) => val(P, v)) : visiblePoints;
@@ -2512,10 +2491,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     R.style.setProperty("--fill", f * 100 + "%");
     dirty = true;
   }
-  function baseView() {
-    angle = [0, -0.22, -0.16, -0.17, -0.2][g];
-    tilt = [0.15, 0.71, 0.63, 0.54, 0.47][g];
-    turn = g ? 0 : 0.43;
+  function baseView(weight = 1) {
+    const roll = [0, -0.22, -0.16, -0.17, -0.2][g] / 2,
+      tilt = [0.15, 0.71, 0.63, 0.54, 0.47][g],
+      tilted = rotateView([cos(roll), 0, 0, sin(roll)], 0, -tilt),
+      home = g ? tilted : rotateView(tilted, -0.43, 0);
+    return blendView([1, 0, 0, 0], home, weight);
   }
   function choose(k) {
     last = performance.now();
@@ -2528,9 +2509,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     flat = new Float32Array(pos.length);
     geo.uv = new Float32Array(pos.length);
     geo.at(1, geo.uv);
-    baseView();
+    orientation = baseView();
     walk = !noMotion;
-    anim = spinning = pausedTarget = null;
+    anim = pausedTarget = null;
     sliding = false;
     hover = active = -1;
     trail = [];
@@ -2670,19 +2651,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       draw();
       return;
     }
-    spinning = null;
     anim = {
       from: open,
       to: target,
       began: performance.now(),
       duration: noMotion ? 0.28 : max(0.42, abs(target - open) * 3.65),
-      start: [angle, tilt, turn],
+      start: orientation,
+      finish: baseView(1 - target),
     };
-    if (target === 0) {
-      baseView();
-      anim.finish = [angle, tilt, turn];
-      [angle, tilt, turn] = anim.start;
-    } else anim.finish = [0, 0, 0];
     ui();
   }
   let last = 0,
@@ -2693,17 +2669,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     tickId = requestAnimationFrame(tick);
     if (inspecting || document.hidden) return;
     const dt = min(anim?.steps ? 0.4 : 0.12, max(0, (t - last) / 1000));
-    if (!dirty && !refresh && !anim && !spinning && (!walk || dt < 0.015)) return;
+    if (!dirty && !refresh && !anim && (!walk || dt < 0.015)) return;
     last = t;
     let change = dirty || refresh;
-    if (walk && !anim && !spinning && !drag) phase = (phase + dt * 0.201) % 1;
+    if (walk && !anim && !drag) phase = (phase + dt * 0.201) % 1;
     if (anim?.steps) {
       change = runStage(dt) || change;
     } else if (anim) {
       const a = anim;
       let k = ease(clamp((t - a.began) / (1000 * a.duration)));
       setOpen(mix(a.from, a.to, k));
-      [angle, tilt, turn] = a.start.map((x, i) => mix(x, a.finish[i], k));
+      orientation = blendView(a.start, a.finish, k);
       change = true;
       if (k === 1) {
         setOpen(a.to);
@@ -2711,15 +2687,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         ui();
       }
     }
-    if (spinning) {
-      let r = spinning;
-      r.time += dt;
-      let k = ease(clamp(r.time / 0.86));
-      [angle, tilt, turn] = r.from.map((x, i) => mix(x, r.to[i], k));
-      dirty = change = true;
-      if (k === 1) spinning = null;
-    }
-    if (walk && !drag && !anim && !spinning) {
+    if (walk && !drag && !anim) {
       travel(dt);
       change = true;
     }
@@ -2757,21 +2725,33 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       draw();
     }
   }
+  // Keep the fallback local to touches that began on the canvas. A swipe
+  // starting in the caption or margins must still scroll the document.
+  S.addEventListener(
+    "touchmove",
+    (e) => {
+      if (e.cancelable) e.preventDefault();
+    },
+    { passive: false, signal: events.signal },
+  );
   for (const c of [S, M]) {
     let coords = (e) => {
       let b = c.getBoundingClientRect();
       return [(e.clientX - b.left) * ratio, (e.clientY - b.top) * ratio];
     };
     c.onpointerdown = (e) => {
-      if (drag || e.button !== 0) return;
+      if (drag || !e.isPrimary || e.button !== 0) return;
+      e.preventDefault();
+      if (e.pointerType !== "touch") c.focus({ preventScroll: true });
       let [x, y] = coords(e);
       c.setPointerCapture(e.pointerId);
       const touch = e.pointerType !== "mouse",
         hit = hitPoint(c === M ? flat : pos, x, y, touch);
       drag = {
         c,
-        x,
-        y,
+        x: e.clientX,
+        y: e.clientY,
+        gain: clamp(2.5 / min(c.clientWidth, c.clientHeight), 0.008, 0.015),
         id: e.pointerId,
         touch,
         moved: false,
@@ -2780,7 +2760,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         oy: hit ? hit[1] - y : 0,
       };
       hover = -1;
-      spinning = null;
       if (sequential) {
         pauseSequence();
         if (c === M || hit) guide = false;
@@ -2797,7 +2776,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         draw();
       }
     };
-    c.onpointermove = (e) => {
+    function movePointer(e) {
       let [x, y] = coords(e);
       if (!drag) {
         if (e.pointerType !== "mouse") return;
@@ -2815,23 +2794,23 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         return;
       }
       if (e.pointerId !== drag.id || drag.c !== c) return;
-      const dx = (x - drag.x) / ratio,
-        dy = (y - drag.y) / ratio;
-      if (!drag.moved && hypot(dx, dy) < 3) return;
+      const dx = e.clientX - drag.x,
+        dy = e.clientY - drag.y;
+      if (!drag.moved && hypot(dx, dy) < (drag.touch ? 5 : 3)) return;
       drag.moved = true;
-      drag.x = x;
-      drag.y = y;
+      drag.x = e.clientX;
+      drag.y = e.clientY;
       if (c === M) selectMap(x + drag.ox, y + drag.oy, true);
       else if (drag.point) {
         walk = false;
         pick3(x + drag.ox, y + drag.oy, true);
       } else {
         manualView = true;
-        turn -= dx * 0.009;
-        tilt -= dy * 0.009;
+        orientation = rotateView(orientation, dx * drag.gain, dy * drag.gain);
         dirty = true;
       }
-    };
+    }
+    c.onpointermove = movePointer;
     c.onpointerleave = () => {
       hover = -1;
       draw();
@@ -2840,7 +2819,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       c.onpointerup =
       c.onpointercancel =
         (e) => {
-          if (!drag || drag.id !== e.pointerId) return;
+          if (!drag || drag.id !== e.pointerId || drag.c !== c) return;
+          if (e.type === "pointerup" && (drag.x !== e.clientX || drag.y !== e.clientY)) movePointer(e);
           if (!drag.moved && !drag.point && c === S && e.type === "pointerup") {
             walk = false;
             pick3(...coords(e), false);
@@ -2863,10 +2843,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       if (c === S) {
         if (anim) pausedTarget = anim.to;
         if (!a) {
-          baseView();
+          orientation = baseView();
         } else {
-          turn -= a[0] * 0.18;
-          tilt -= a[1] * 0.18;
+          orientation = rotateView(orientation, a[0] * 0.18, a[1] * 0.18);
         }
         dirty = true;
         anim = null;
@@ -2884,11 +2863,6 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       draw();
     };
   }
-  $("behind").onclick = () => {
-    if (sequential) manualView = true;
-    spinning = { time: 0, from: [angle, tilt, turn], to: [angle, tilt + PI, -turn] };
-    $("behind").hidden = true;
-  };
   for (let i = 0; i < 5; i++) {
     let b = document.createElement("button");
     b.textContent = i;
@@ -2961,7 +2935,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       };
   R.oninput = () => {
     walk = false;
-    anim = spinning = pausedTarget = null;
+    anim = pausedTarget = null;
     if (sequential) {
       resumeStep = null;
       hover = -1;
@@ -2971,10 +2945,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       return;
     }
     setOpen(+R.value / 1000);
-    baseView();
-    angle *= 1 - open;
-    turn *= 1 - open;
-    tilt *= 1 - open;
+    orientation = baseView(1 - open);
     ui();
   };
   let zoomed = "";
