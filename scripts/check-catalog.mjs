@@ -62,7 +62,11 @@ assert(ids.length > 0 && ids.length === new Set(ids).size);
 for (const id of ids) assert(works.includes(id));
 
 const pages = readdirSync("dist", { recursive: true }).filter(path => path.endsWith(".html"));
-const base = "https://kyosukehigashida.github.io/math_lab/";
+const base = "https://quivarium.com/";
+const listed = [];
+const missing = readFileSync("dist/404.html", "utf8");
+for (const url of ["/", "/archive.html#works", "/permanent.html", "/assets/lab.css"])
+  assert(missing.includes(`href="${url}"`), `404 needs root-relative ${url}`);
 for (const path of pages) {
   const html = readFileSync(join("dist", path), "utf8");
   if (path !== "index.html" && path !== "kyokusui.html") {
@@ -70,6 +74,26 @@ for (const path of pages) {
     assert(src && decodeURIComponent(src) === logo, path + " missing inline Quivarium logo");
   }
   const url = base + path.replace(/(^|\/)index\.html$/, "$1");
+  const hidden = ["404.html", "kyokusui.html", "exhibition-compare.html"].includes(path) || path.endsWith("/compare/index.html");
+  if (hidden) assert(html.includes('<meta name="robots" content="noindex">'), path);
+  else {
+    assert(html.includes(`<link rel="canonical" href="${url}">`), path);
+    assert(!html.includes('content="noindex"'), path);
+    listed.push(url);
+  }
+  const image = html.match(/property="og:image" content="([^"]+)"/)?.[1];
+  assert(image?.startsWith(base), path);
+  const asset = image.slice(base.length);
+  assert(existsSync(join("dist", asset)), path + " missing share image");
+  const slug = path.match(/^works\/([^/]+)\/index\.html$/)?.[1];
+  if (slug) {
+    const dir = "works/" + slug + "/";
+    const name = ["share.jpg", "preview.png"].find(file => existsSync(dir + file));
+    if (name) assert.equal(asset, dir + name);
+    const work = metadata.find(w => w.id === slug);
+    if (!work.status) assert(!html.includes("<dt>制作状況</dt>"), slug);
+    if (!work.authorReview) assert(!html.includes("<dt>著者による鑑賞・評価</dt>"), slug);
+  }
   const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
   assert(title?.endsWith("Quivarium"), path);
   for (const tag of [
@@ -77,11 +101,15 @@ for (const path of pages) {
     `property="og:url" content="${url}"`,
     `property="og:title" content="${title}"`,
     `name="twitter:title" content="${title}"`,
-    `property="og:image" content="${base}assets/quivarium-share.png"`,
-    `name="twitter:image" content="${base}assets/quivarium-share.png"`,
+    `property="og:image" content="${image}"`,
+    `name="twitter:image" content="${image}"`,
   ]) assert(html.includes(tag), path + " missing " + tag);
 }
 assert(existsSync("dist/assets/quivarium-icon.png"));
 const png = readFileSync("dist/assets/quivarium-share.png");
 assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
 console.log(`PASS Quivarium link previews: ${pages.length} pages`);
+const xml = readFileSync("dist/sitemap.xml", "utf8");
+assert.deepEqual([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]), listed.sort());
+assert.equal(readFileSync("dist/robots.txt", "utf8").trim(), "Sitemap: " + base + "sitemap.xml");
+console.log("PASS sitemap:", listed.length, "public URLs");

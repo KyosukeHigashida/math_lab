@@ -125,3 +125,11 @@ mjx-container[display="true"] { margin: .5em 0 !important; text-align: left !imp
 summary:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .catalog-filters[open] { min-inline-size: 0; }
 .catalog-controls :is(input, select) { max-width: 100%; font-size: 1rem; }
+
+/* Keep recovery actions local to the missing page or failed work. */
+.missing-page { padding-block: clamp(3rem, 13vh, 9rem); }
+.missing-page h1 { font-size: clamp(1.55rem, 5vw, 2.45rem); font-weight: 500; margin-block: .5em; }
+.missing-page nav, #work-error nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; margin-top: 1rem; }
+.missing-page nav a, #work-error a, #work-error button { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); text-underline-offset: .25em; }
+#work-error, #work-loading { padding-block: 2rem; }
+#work-error button { font: inherit; background: transparent; border: 1px solid; padding-inline: 1rem; cursor: pointer; }

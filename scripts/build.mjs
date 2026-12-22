@@ -61,6 +61,7 @@ function loadWork({ name: id }) {
   return {
     ...work, id, dir, tone: work.tone ?? "sage",
     preview: existsSync(join(dir, "preview.png")),
+    share: existsSync(join(dir, "share.jpg")),
     galleryPreview: !atelier && !scoped && existsSync(join(previewsDir, id + ".jpg")),
   };
 }
@@ -256,14 +257,50 @@ function workHead(relative, prefix) {
     <link rel="stylesheet" href="${relative}style.css"><script src="${prefix}assets/math.js" defer></script>`;
 }
 
-function mountWork(relative) {
-  return `<script type="module">
-    import { mount } from "${relative}view.js";
-    mount(document.querySelector("[data-example]")).catch(error => {
-      document.getElementById("work-error").hidden = false;
-      console.error(error);
-    });
-  </script>`;
+function mountWork(relative, prefix, work) {
+  const report = "https://github.com/KyosukeHigashida/math_lab/issues/new?title=" +
+    encodeURIComponent(work.title + "が表示されません");
+  return `<p id="work-loading" role="status" hidden>作品を読み込んでいます…</p>
+      <div id="work-error" role="alert" hidden>
+        <p>作品を読み込めませんでした。通信環境を確認して、もう一度お試しください。</p>
+        <nav aria-label="作品が開かないとき">
+          <button type="button">再読み込み</button>
+          <a href="${prefix}${catalog}#works">${catalogTitle}に戻る</a>
+          ${atelier ? "" : `<a href="${report}">不具合を報告する（GitHub）</a>`}
+        </nav>
+      </div>
+      <script type="module">
+        const loading = document.getElementById("work-loading");
+        const timer = setTimeout(() => { loading.hidden = false; }, 1200);
+        const root = document.querySelector("[data-example]");
+        try {
+          const { mount } = await import("${relative}view.js");
+          await mount(root);
+        } catch (error) {
+          root.hidden = true;
+          const notice = document.getElementById("work-error");
+          notice.querySelector("button").addEventListener("click", () => location.reload());
+          notice.hidden = false;
+          console.error(error);
+        } finally {
+          clearTimeout(timer);
+          loading.hidden = true;
+        }
+      </script>`;
+}
+
+function workInfo(work) {
+  const records = [
+    work.status !== "unspecified" && `<dt>制作状況</dt><dd>${STATUS[work.status]}</dd>`,
+    work.aiValidation.status !== "unverified" && `<dt>AIによる検証記録</dt><dd>${AI[work.aiValidation.status]}${assessmentDetail(work.aiValidation)}</dd>`,
+    work.authorReview.status !== "unreviewed" && `<dt>著者による鑑賞・評価</dt><dd>${AUTHOR[work.authorReview.status]}${assessmentDetail(work.authorReview)}</dd>`,
+  ].filter(Boolean);
+  return `<details class="work-info"><summary>作品情報</summary>
+        <dl><dt>タグ</dt><dd>${work.tags.map(escape).join(" · ") || "未記載"}</dd>
+        <dt>前提知識</dt><dd>${work.prerequisites.map(escape).join(" · ") || "未記載"}</dd></dl>
+        ${work.artDirection?.artworks ? '<p><a href="compare/">アートワークを比較する</a></p>' : ""}
+        ${records.length ? `<details class="production-record"><summary>制作・検証の記録</summary><dl>${records.join("")}</dl></details>` : ""}
+      </details>`;
 }
 
 function artComparison(work) {
@@ -287,7 +324,7 @@ function artComparison(work) {
         <output class="art-comparison-current" aria-live="polite"></output>
       </section>
       ${workRoot(work)}
-      <p id="work-error" role="alert" hidden>作品を表示できませんでした。</p>
+      ${mountWork("../", "../../../", work)}
       <details class="work-info">
         <summary>比較条件と各案の記録</summary>
         <p>${escape(art.rationale)}</p>
@@ -298,7 +335,6 @@ function artComparison(work) {
           <p>比較元 <code>${item.baseline}</code></p>
         </section>`).join("")}
       </details>
-      ${mountWork("../")}
     </main>`,
   });
 }
@@ -317,20 +353,11 @@ function individual(work, index) {
       <p class="work-introduction">${escape(work.introduction)}</p></div>
       <p class="work-action">${escape(work.action)}</p>
       ${workRoot(work)}
-      <p id="work-error" role="alert" hidden>作品を表示できませんでした。ページを再読み込みしてください。</p>
+      ${mountWork("./", "../../", work)}
       ${workReading(work)}
       ${relatedWorks(work, index)}
-      <details class="work-info"><summary>作品情報・検証と評価</summary>
-        <dl><dt>制作状況</dt><dd>${STATUS[work.status]}</dd>
-        <dt>タグ</dt><dd>${work.tags.map(escape).join(" · ") || "未記載"}</dd>
-        <dt>前提知識</dt><dd>${work.prerequisites.map(escape).join(" · ") || "未記載"}</dd>
-        <dt>AIによる検証記録</dt><dd>${AI[work.aiValidation.status]}${assessmentDetail(work.aiValidation)}</dd>
-        <dt>著者による鑑賞・評価</dt><dd>${AUTHOR[work.authorReview.status]}${assessmentDetail(work.authorReview)}</dd></dl>
-        ${work.artDirection?.artworks ? '<p><a href="compare/">アートワークを比較する</a></p>' : ""}
-        <p>ここには記録のある結果だけを載せています。AIの検証結果は、記載した時点の作品についてのものです。</p>
-      </details>
+      ${workInfo(work)}
       <noscript>作品の操作と数式の表示にはJavaScriptが必要です。</noscript>
-      ${mountWork("./")}
     </main>`,
   });
 }
@@ -373,17 +400,26 @@ const index = {
   groupById: new Map(groups.map(group => [group.id, group])),
 };
 const temp = mkdtempSync(join(dirname(output), ".build-"));
-const publicRoot = "https://kyosukehigashida.github.io/math_lab/";
-function writePage(file, html) {
+const publicRoot = "https://quivarium.com/";
+const sitemap = [];
+function writePage(file, html, { work, listed = true } = {}) {
   if (!atelier) {
     const route = relative(temp, file).split(sep).join("/").replace(/(^|\/)index\.html$/, "$1");
     const url = new URL(route, publicRoot);
     // Reuse the HTML-escaped values so cards and browser titles stay in sync.
     const [, title] = html.match(/<title>([^<]+)<\/title>/);
     const [, description] = html.match(/<meta name="description" content="([^"]+)">/);
-    const image = publicRoot + "assets/quivarium-share.png";
-    const icon = relative(dirname(file), join(temp, "assets", "quivarium-icon.png")).split(sep).join("/");
-    const metadata = `<meta name="application-name" content="Quivarium">
+    const asset = work?.share ? "share.jpg" : work?.preview ? "preview.png" : null;
+    const image = publicRoot + (asset ? `works/${work.id}/${asset}` : "assets/quivarium-share.png");
+    const alt = asset ? escape(work.title) + "の図" : "Quivarium（クイバリウム）";
+    if (listed) sitemap.push(url.href);
+    const icon = route === "404.html" ? "/assets/quivarium-icon.png" : relative(dirname(file), join(temp, "assets", "quivarium-icon.png")).split(sep).join("/");
+    const metadata = `<script>
+    if (location.protocol === "http:" && ["quivarium.com", "www.quivarium.com"].includes(location.hostname))
+      location.replace("https://quivarium.com" + location.pathname + location.search + location.hash);
+  </script>
+  ${listed ? `<link rel="canonical" href="${url}">` : '<meta name="robots" content="noindex">'}
+  <meta name="application-name" content="Quivarium">
   <meta name="apple-mobile-web-app-title" content="Quivarium">
   <link rel="icon" type="image/png" href="${icon}">
   <link rel="apple-touch-icon" href="${icon}">
@@ -394,15 +430,15 @@ function writePage(file, html) {
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${description}">
   <meta property="og:image" content="${image}">
-  <meta property="og:image:type" content="image/png">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Quivarium（クイバリウム）">
+  <meta property="og:image:type" content="${work?.share ? 'image/jpeg' : 'image/png'}">
+  ${asset === "preview.png" ? "" : `<meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">`}
+  <meta property="og:image:alt" content="${alt}">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${title}">
   <meta name="twitter:description" content="${description}">
   <meta name="twitter:image" content="${image}">
-  <meta name="twitter:image:alt" content="Quivarium（クイバリウム）">`;
+  <meta name="twitter:image:alt" content="${alt}">`;
     html = html.replace('<link rel="icon" href="data:,">', () => metadata);
   }
   writeFileSync(file, html);
@@ -421,28 +457,48 @@ try {
     mkdirSync(dest, { recursive: true });
     for (const file of [...requiredFiles, ...(work.preview ? ["preview.png"] : [])])
       copyFileSync(join(work.dir, file), join(dest, file));
+    if (work.share) copyFileSync(join(work.dir, "share.jpg"), join(dest, "share.jpg"));
     const extra = join(work.dir, "media");
     if (existsSync(extra)) cpSync(extra, join(dest, "media"), { recursive: true });
-    writePage(join(dest, "index.html"), individual(work, index));
+    writePage(join(dest, "index.html"), individual(work, index), { work });
     if (work.artDirection?.artworks) {
       mkdirSync(join(dest, "compare"));
-      writePage(join(dest, "compare", "index.html"), artComparison(work));
+      writePage(join(dest, "compare", "index.html"), artComparison(work), { work, listed: false });
     }
   }
   if (!scoped) {
     for (const group of groups) {
       const destination = join(temp, "exhibitions", group.id);
       mkdirSync(destination, { recursive: true });
-      writePage(join(destination, "index.html"), exhibitionPage(group));
+      writePage(join(destination, "index.html"), exhibitionPage(group), {
+        work: group.members.find(member => member.id === group.representative) ?? group.members[0],
+      });
     }
     writePage(join(temp, catalog), gallery(index));
     if (!atelier) {
       const entrance = readFileSync(join(root, "entrance", "index.html"), "utf8");
       writePage(join(temp, "index.html"), entrance.replace("<!-- quivarium -->", logo));
-      writePage(join(temp, "kyokusui.html"), readFileSync(join(root, "entrance", "kyokusui.html"), "utf8"));
+      writePage(join(temp, "kyokusui.html"), readFileSync(join(root, "entrance", "kyokusui.html"), "utf8"), { listed: false });
       writePage(join(temp, "permanent.html"), permanentGallery(index));
     }
-    if (!atelier) writePage(join(temp, "exhibition-compare.html"), gallery(index, referenceTheme));
+    if (!atelier) {
+      writePage(join(temp, "exhibition-compare.html"), gallery(index, referenceTheme), { listed: false });
+      writePage(join(temp, "404.html"), page({
+        title: "ページが見つかりません | Quivarium", description: "常設展や収蔵庫から作品を探せます。",
+        prefix: "/", catalogHref: "/archive.html#works",
+        content: `<main class="wrap missing-page">
+          <p class="field">404</p><h1>ページが見つかりません</h1>
+          <p>作品の場所が変わったか、展示が終了した可能性があります。</p>
+          <nav aria-label="展示へ"><a href="/permanent.html">常設展を見る</a><a href="/archive.html#works">収蔵庫で探す</a></nav>
+        </main>`,
+      }), { listed: false });
+      writeFileSync(join(temp, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/">
+${sitemap.sort().map(url => `  <url><loc>${url}</loc></url>`).join("\n")}
+</urlset>
+`);
+      writeFileSync(join(temp, "robots.txt"), `Sitemap: ${publicRoot}sitemap.xml\n`);
+    }
   }
   writeFileSync(join(temp, ".nojekyll"), "");
   if (!scoped) rmSync(output, { recursive: true, force: true });

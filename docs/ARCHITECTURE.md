@@ -37,7 +37,7 @@ slugには小文字英数字とハイフンを使用。メタデータの日付�
 |項目|型・値|省略時|
 |---|---|---|
 |tags|空でない文字列の配列。複数指定可能|既存の concepts と structures を統合。両方なければ空配列|
-|status|prototype / in-progress / complete|prototype（試作）。制作完了は承認ではない|
+|status|prototype / in-progress / complete / unspecified|unspecified（未記載）。明記された試作と区別する|
 |prerequisites|空でない文字列の配列。旧形式の文字列は一要素の配列として扱う|空配列。表示は「未記載」で、予備知識不要とは断定しない|
 |aiValidation|下記の検証記録|status: unverified|
 |authorReview|下記の著者評価|status: unreviewed|
@@ -58,7 +58,7 @@ AI検証：statusは unverified / passed / partial / failed。unverified以外�
 
 著者評価：statusは unreviewed / reviewed / approved / changes-requested。unreviewed以外は評価日 `date` が必要。任意の `note` に著者が述べた内容を記す。**著者が評価したという事実なしにAIが確定してはいけない。** 日付や形式の検証はできるが、評価者本人の認証機能は作らない。Gitの差分と著者の明示指示を根拠に管理する。
 
-一覧ではAI検証と著者評価を別表示し、各作品の折り畳み情報に日付・対象SHA・メモを表示する。未記録は未実施の断定ではない。検索（空白区切りAND）、分野、単一タグ、制作状況は組合せ可能で、URLの q / field / tag / status に保持する。タグの複数登録は可能だが、同時に選ぶタグは一つ。JavaScriptが無効でも全作品と情報は閲覧できる（作品の操作にはJavaScriptが必要）。
+作品情報の中の「制作・検証の記録」には記録のある制作状況・AI検証・著者評価だけを区別して表示する。未記録は未実施の断定ではない。検索（空白区切りAND）、分野、単一タグ、制作状況は組合せ可能で、URLの q / field / tag / status に保持する。タグの複数登録は可能だが、同時に選ぶタグは一つ。JavaScriptが無効でも全作品と情報は閲覧できる（作品の操作にはJavaScriptが必要）。
 
 ## 作品内ブラウザシナリオ
 
@@ -127,6 +127,12 @@ export default async function ({ page, work, assert }) {
 - 入口は `entrance/index.html`。縦書き版は試作 v15（コミット `c414a6e1a0e812677e74d708643bc5d9170fb03e` の `dist/tate.html`）から、展示リンクを相対化し、既存の検索転送とメタ情報を継承。魚群と波紋は試作のまま。独立した保存版 `entrance/kyokusui.html`（v13）は配信元のコミット `849a79eb4e1445e6729aa2006e2f47d6f286e49e` の `dist/kyokusui.html` と同一。SHA-256 は `1a6aa4a1f2dc3955b18e09f7663848785aeece2cabf9ef6ecf121897f095f569`。旧トップの検索URLと #works は収蔵庫へ転送する。
 - 常設展 `permanent.html` の作品・順番・問いは `scripts/permanent.mjs` で選ぶ。作品本体は収蔵庫と共有し、常設展のリンクから開いた場合は戻り先を常設展にする。
 - 収蔵庫 `archive.html` は `works/` 全作品を扱う。制作状況や著者レビューは公開範囲を決めない。
+
+## 公開URLと共有画像
+
+正規URLは `https://quivarium.com/`。公開ビルドのサイトマップには入口、常設展、収蔵庫、展示と作品の本編を含める。比較ページ・旧入口・404は noindex で直リンクを維持する。配信側の HTTPS 強制は Pages の設定で管理し、ページ内でも本番ドメインだけ HTTPS へ誘導する。
+
+作品の共有画像は同じ作品内の `share.jpg`（1200×630）、`preview.png`、サイト共通画像の順で選ぶ。連作は代表作品の画像を使う。常設3作の share.jpg は既存の一覧画像、ロゴ、常設展の問いを組版したもの。常設の選定・順番や問いを変える際に見直す。
 
 ## アトリエ（ローカル専用）
 

@@ -24,7 +24,7 @@ function affectedWorks(base) {
     }
     if (existsSync(`works/${id}/work.json`)) ids.add(id);
     else catalog = true;
-    if (parts.length === 1 && ["work.json", "preview.png"].includes(parts[0])) catalog = true;
+    if (parts.length === 1 && ["work.json", "preview.png", "share.jpg"].includes(parts[0])) catalog = true;
   }
   return {
     mode: catalog ? "catalog" : "works",

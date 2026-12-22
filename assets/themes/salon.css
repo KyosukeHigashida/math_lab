@@ -112,7 +112,7 @@
 [data-theme="salon"] .work-background section + section { margin-top: 2rem; }
 [data-theme="salon"] .work-formula { padding: .2rem 0; font-size: 1.1rem; letter-spacing: normal; }
 [data-theme="salon"] .ind > :is(.work-info, .work-background) { padding-block: .45rem; }
-[data-theme="salon"] .ind > :is(.work-background, .work-info) summary {
+[data-theme="salon"] .ind > :is(.work-background, .work-info) > summary {
   display: flex;
   align-items: center;
   justify-content: space-between;
