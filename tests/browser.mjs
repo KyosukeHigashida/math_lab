@@ -8,7 +8,7 @@ import { resolve, join } from "node:path";
 import { chromium, firefox, webkit } from "playwright";
 import { discoverScenarios, runScenario } from "../scripts/browser-scenarios.mjs";
 
-import { observeInteraction } from "./interaction-quality.mjs";
+import { installSampler, readScenarioTiming, summarizeInteraction, observeInteraction } from "./interaction-quality.mjs";
 import { checkPlayback, observePlayback } from "./playback-observation.mjs";
 import { checkWorkBackground } from "./work-background.mjs";
 import { workSlugs } from "../scripts/work-scope.mjs";
@@ -170,6 +170,7 @@ try {
         page.setDefaultTimeout(8000);
         const errors = [];
         const requests = [];
+        await page.addInitScript(installSampler, { suite: true });
         page.on("pageerror", (error) => errors.push(error.message));
         page.on("console", (msg) => { if (msg.type() === "error") errors.push(msg.text()); });
         page.on("request", (request) => requests.push(request.url()));
@@ -398,8 +399,9 @@ try {
             await checkBackground();
           };
           if (scenarios.has(id)) {
-            const timing = await observeInteraction(page, () =>
-              runScenario(scenarios.get(id), { id, page, work, baseURL: base, workURL, width, browserName: engine.name(), assert, settle, perform, checkBackground }));
+            await page.evaluate(readScenarioTiming);
+            await runScenario(scenarios.get(id), { id, page, work, baseURL: base, workURL, width, browserName: engine.name(), assert, settle, perform, checkBackground });
+            const timing = summarizeInteraction(await page.evaluate(readScenarioTiming));
             console.log(timing.review ? "REVIEW interaction" : "MEASURE interaction", context, JSON.stringify(timing));
             console.log(`PASS scenario ${id} ${engine.name()} ${width}px`);
           }

@@ -1,44 +1,65 @@
 // Playwright only. No application hooks or runtime imports are required.
 // Use a CSS selector for exactly one logical marker, not all dots in a scene.
 export async function observeInteraction(page, action, { marker, expected = 1 } = {}) {
-  const monitor = await page.evaluateHandle(({ marker, expected }) => {
-    const intervals = [], response = [];
-    let previous = performance.now(), firstInput, raf, mismatch, frames = 0;
-    function input() { firstInput ??= performance.now(); }
-    const events = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'input', 'keydown', 'wheel'];
-    for (const name of events) window.addEventListener(name, input, { capture: true, passive: true });
-    function tick() {
-      const now = performance.now();
-      if (firstInput !== undefined) {
-        response.push(now - firstInput);
-        firstInput = undefined;
-      }
-      intervals.push(now - previous);
-      previous = now;
-      frames++;
-      if (marker && !mismatch) {
-        const count = document.querySelectorAll(marker).length;
-        if (count !== expected) mismatch = { frame: frames, count, expected };
-      }
-      raf = requestAnimationFrame(tick);
-    }
-    raf = requestAnimationFrame(tick);
-    return async () => {
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      cancelAnimationFrame(raf);
-      for (const name of events) window.removeEventListener(name, input, true);
-      return { intervals, response, mismatch };
-    };
-  }, { marker, expected });
-  let samples;
+  const monitor = await page.evaluateHandle(installSampler, { marker, expected });
   try {
     await action();
-    samples = await monitor.evaluate(stop => stop());
+    const samples = await monitor.evaluate(async sampler => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return sampler.take();
+    });
+    return summarizeInteraction(samples);
   } finally {
-    if (!samples) await monitor.evaluate(stop => stop()).catch(() => {});
+    await monitor.evaluate(sampler => sampler.stop()).catch(() => {});
     await monitor.dispose();
   }
-  return summarizeInteraction(samples);
+}
+
+// Install before page scripts in the suite so reloads start a fresh sample.
+// Standalone calls get a private handle for just one uninterrupted gesture.
+export function installSampler({ marker, expected, suite } = {}) {
+  if (suite && (window !== window.top || !location.pathname.includes('/works/'))) return;
+  const nowMs = performance.now.bind(performance);
+  const next = window.requestAnimationFrame.bind(window);
+  const cancel = window.cancelAnimationFrame.bind(window);
+  const intervals = [], response = [];
+  let previous = nowMs(), firstInput, raf, mismatch, frames = 0;
+  function input() { firstInput ??= nowMs(); }
+  const events = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'input', 'keydown', 'wheel'];
+  for (const name of events) window.addEventListener(name, input, { capture: true, passive: true });
+  function tick() {
+    const now = nowMs();
+    if (firstInput !== undefined) {
+      response.push(now - firstInput);
+      firstInput = undefined;
+    }
+    intervals.push(now - previous);
+    previous = now;
+    frames++;
+    if (marker && !mismatch) {
+      const count = document.querySelectorAll(marker).length;
+      if (count !== expected) mismatch = { frame: frames, count, expected };
+    }
+    raf = next(tick);
+  }
+  raf = next(tick);
+  const sampler = {
+    take() {
+      firstInput = undefined;
+      previous = nowMs();
+      return { intervals: intervals.splice(0), response: response.splice(0), mismatch };
+    },
+    stop() {
+      cancel(raf);
+      for (const name of events) window.removeEventListener(name, input, true);
+    },
+  };
+  if (suite) window[Symbol.for('math-lab.test.sampler')] = sampler;
+  else return sampler;
+}
+
+export function readScenarioTiming() {
+  return window[Symbol.for('math-lab.test.sampler')].take();
 }
 
 export function summarizeInteraction({ intervals, response, mismatch }) {
