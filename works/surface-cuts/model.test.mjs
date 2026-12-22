@@ -1,4 +1,5 @@
 import { test } from "node:test";
+import { checkBoundary } from "../../tests/interaction-quality.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
@@ -176,4 +177,16 @@ test("dragging follows the screen axes after a quarter or half turn", () => {
   }
   const fullTurn = rotateView(initial, 2 * Math.PI, 0);
   assert(Math.abs(blendView(fullTurn, initial, 0.5)[0]) > 0.999999);
+});
+
+test("torus | each cut stays smooth through opening and closing", () => {
+  const mesh = makeGenus(1);
+  const p = new Float32Array(3 * mesh.n);
+  for (let i = 0; i <= 200; i++) {
+    mesh.at(1 - Math.abs(i - 100) / 100, p);
+    for (const side of mesh.sides) {
+      const points = side.map(k => p.subarray(3 * k, 3 * k + 3));
+      checkBoundary(points, { maxTurnDeg: 30 });
+    }
+  }
 });
