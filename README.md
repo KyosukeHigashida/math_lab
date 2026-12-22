@@ -25,7 +25,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory dist
 
 全作品の数学テストは `npm test`。ブラウザテストは `npm ci`、`npx playwright install chromium firefox` の後に `npm run test:browser`。`BROWSER=firefox npm run test:browser` でFirefoxを使います。各作品の `browser.scenario.mjs` を自動検出し、共通の画面確認と個別操作試験を実行します。
 
-一覧は題名・概念・前提知識の検索、分野・タグ・制作状況の組合せで絞り込めます。条件はURLに保持します。詳しい記録は各作品の「作品情報・検証と評価」にあります。
+一覧は題名・概念・前提知識の検索、分野・タグ・制作状況の組合せで絞り込めます。条件はURLに保持します。制作状況が未記入の作品は「未記載」です。記録のある制作状況・検証・評価は各作品の「作品情報」内にあります。
 
 [作品追加・メタデータ・テストの詳細](docs/ARCHITECTURE.md)
 

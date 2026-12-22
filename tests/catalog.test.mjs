@@ -11,7 +11,9 @@ test('旧形式を変更せず補完し、概念と構造のタグを集約す�
   const input={...legacy,concepts:['構造','保存'],structures:['保存','局所'],prerequisites:['足し算'],validation:'REPORT.md'};
   const saved=structuredClone(input),work=normalizeWorkMetadata(input,'example');
   assert.deepEqual(input,saved);assert.deepEqual(work.tags,['構造','保存','局所']);
-  assert.equal(work.status,'prototype');assert.equal(work.aiValidation.status,'unverified');assert.equal(work.authorReview.status,'unreviewed');
+  assert.equal(work.status,'unspecified');
+  assert.equal(normalizeWorkMetadata({...legacy,status:'prototype'},'explicit').status,'prototype');
+  assert.equal(work.aiValidation.status,'unverified');assert.equal(work.authorReview.status,'unreviewed');
   assert.deepEqual(normalizeWorkMetadata({...legacy,prerequisites:' 平面の座標 '},'legacy').prerequisites,['平面の座標']);
   assert.equal(work.validation,'REPORT.md');assert.deepEqual(work.prerequisites,['足し算']);
   assert.deepEqual(normalizeWorkMetadata({...input,tags:[]},'example').tags,[]);

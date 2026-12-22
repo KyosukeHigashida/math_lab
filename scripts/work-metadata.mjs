@@ -1,5 +1,5 @@
 // Normalize optional catalog fields without rewriting any work.json.
-export const STATUS = { prototype: '試作', 'in-progress': '制作中', complete: '制作完了' };
+export const STATUS = { unspecified: '未記載', prototype: '試作', 'in-progress': '制作中', complete: '制作完了' };
 export const AI = { unverified: 'AI検証：未記録', passed: 'AI検証：成功', partial: 'AI検証：一部', failed: 'AI検証：失敗' };
 export const AUTHOR = { unreviewed: '著者：未評価', reviewed: '著者：鑑賞済み', approved: '著者：承認済み', 'changes-requested': '著者：修正希望' };
 export function normalizeWorkMetadata(input, id) {
@@ -25,7 +25,7 @@ export function normalizeWorkMetadata(input, id) {
     : list(work.tags, 'tags');
   work.prerequisites = list(typeof work.prerequisites === 'string' ? (work.prerequisites.trim() ? [work.prerequisites] : []) : work.prerequisites, 'prerequisites');
   work.relatedWorks = list(work.relatedWorks, 'relatedWorks');
-  work.status = work.status ?? 'prototype';
+  if (work.status === undefined) work.status = 'unspecified';
   if (typeof work.status !== 'string' || !Object.hasOwn(STATUS, work.status)) fail('status は prototype / in-progress / complete から選んでください');
   function assessment(value, labels, fallback, key) {
     if (value === undefined) return { status: fallback };

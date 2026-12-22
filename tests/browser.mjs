@@ -1,10 +1,11 @@
+import { checkPublicNavigation } from "./public-navigation.mjs";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdtemp, mkdir, readdir, readFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve, join } from "node:path";
-import { chromium, firefox } from "playwright";
+import { chromium, firefox, webkit } from "playwright";
 import { discoverScenarios, runScenario } from "../scripts/browser-scenarios.mjs";
 
 import { checkPlayback, observePlayback } from "./playback-observation.mjs";
@@ -50,7 +51,17 @@ try {
   console.log(`Discovered ${scenarios.size} work scenarios for ${ids.length} works`);
   for (const id of ids) if (!scenarios.has(id)) console.log(`SKIP ${id}: no browser.scenario.mjs; shared smoke checks still run`);
 
-  for (const engine of engines) {
+  // WebKit checks the release path only. Individual work suites run in both other engines.
+  if (process.env.BROWSER === "webkit" && !scoped) {
+    const browser = await webkit.launch();
+    try {
+      for (const width of [375, 390, 430, 768, 1360]) {
+        context = `webkit ${width}px permanent gallery`;
+        await checkPublicNavigation(browser, base, width);
+        console.log("PASS", context);
+      }
+    } finally { await browser.close(); }
+  } else for (const engine of engines) {
     const browser = await engine.launch(engine === chromium && process.env.CHROMIUM_PATH
       ? { executablePath: process.env.CHROMIUM_PATH } : {});
     try {
@@ -126,6 +137,7 @@ try {
           await fixture.close();
         }
       }
+      if (!scoped) await checkPublicNavigation(browser, base, 375);
       for (const width of [1360, 390]) {
         context = `${engine.name()} ${width}px gallery`;
         const page = await browser.newPage({ viewport: { width, height: 960 }, reducedMotion: "reduce" });
@@ -263,7 +275,7 @@ try {
             assert.equal(await page.locator(".work-card:visible").count(), 1);
           }
           await page.getByRole("button", { name: "絞り込みを解除" }).click();
-          for (const status of ["prototype", "in-progress", "complete"]) {
+          for (const status of ["unspecified", "prototype", "in-progress", "complete"]) {
             const expected = await page.locator(".work-grid > li[data-status]").evaluateAll((cards, value) => cards.filter(card => card.dataset.status === value).length, status);
             await page.locator("select[name=status]").selectOption(status);
             assert.equal(await page.locator(".work-card:visible").count(), expected);
