@@ -31,6 +31,8 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory dist
 
 ## 検証・マージ・公開
 
+新作・改修は[操作と描画の再発防止](docs/INTERACTION_MOTION.md#操作と描画の再発防止)を設計と初稿確認に使う。ブラウザ試験の `REVIEW interaction` は、該当操作を切り出して再測定する目印。
+
 通常の制作は PR で検証し、main への反映後に Actions で対象 SHA の自動公開を確認する。検証範囲、手動公開、定期回帰は [検証・公開の正本](docs/WORK_VALIDATION.md) と [実行設定](.github/workflows/pages.yml) を参照。レビュー用 math-cycle の範囲と著者評価の扱いは [AGENTS.md](AGENTS.md) を参照。
 
 - 作品ページの導入、解題、数学的な背景の執筆とレビューは [鑑賞構造・文章制作仕様](docs/WORK_READING_EXPERIENCE.md) を参照してください。

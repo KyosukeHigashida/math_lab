@@ -8,6 +8,7 @@ import { resolve, join } from "node:path";
 import { chromium, firefox, webkit } from "playwright";
 import { discoverScenarios, runScenario } from "../scripts/browser-scenarios.mjs";
 
+import { observeInteraction } from "./interaction-quality.mjs";
 import { checkPlayback, observePlayback } from "./playback-observation.mjs";
 import { checkWorkBackground } from "./work-background.mjs";
 import { workSlugs } from "../scripts/work-scope.mjs";
@@ -86,6 +87,31 @@ try {
           await assert.rejects(checkWorkBackground(work), /background must show through/);
           await work.locator("canvas").evaluate(canvas => { canvas.dataset.workSurface = "local grid"; });
           await checkWorkBackground(work);
+
+          // Releasing the pointer erases the bug. Check the held frame as well.
+          await fixture.setContent('<div class="probe-dot"></div>');
+          const probeDrag = duplicate => observeInteraction(fixture, async () => {
+            await fixture.mouse.move(20, 20);
+            await fixture.mouse.down();
+            await fixture.evaluate(async duplicate => {
+              const dot = document.querySelector(".probe-dot");
+              const copy = dot.cloneNode();
+              if (duplicate) dot.after(copy);
+              await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+              copy.remove();
+            }, duplicate);
+            await fixture.mouse.up();
+          }, { marker: ".probe-dot" });
+          assert((await probeDrag(false)).inputToRafMs.count > 0);
+          await assert.rejects(probeDrag(true), /marker count mismatch/);
+
+          const stalled = await observeInteraction(fixture, () => fixture.evaluate(() => {
+            window.dispatchEvent(new Event("input"));
+            const until = performance.now() + 125;
+            while (performance.now() < until) { /* simulate synchronous work during input */ }
+          }));
+          assert(stalled.review && stalled.inputToRafMs.over100 > 0, JSON.stringify(stalled));
+          console.log("PASS interaction probes", engine.name(), "held duplicate and blocked input detected");
 
           async function probePlayback(change, failure) {
             await fixture.setContent(`<main><p class="work-introduction">導入</p>
@@ -372,7 +398,9 @@ try {
             await checkBackground();
           };
           if (scenarios.has(id)) {
-            await runScenario(scenarios.get(id), { id, page, work, baseURL: base, workURL, width, browserName: engine.name(), assert, settle, perform, checkBackground });
+            const timing = await observeInteraction(page, () =>
+              runScenario(scenarios.get(id), { id, page, work, baseURL: base, workURL, width, browserName: engine.name(), assert, settle, perform, checkBackground }));
+            console.log(timing.review ? "REVIEW interaction" : "MEASURE interaction", context, JSON.stringify(timing));
             console.log(`PASS scenario ${id} ${engine.name()} ${width}px`);
           }
           await checkBackground();
