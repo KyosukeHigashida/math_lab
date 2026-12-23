@@ -32,7 +32,8 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
   await leader('B');
   for (const name of ['推移', '三角図', '潮流']) await work.getByRole('button', { name, exact: true }).click();
   await el('time').fill('10');
-  assert.match(await el('tick').textContent(), /^10 /);
+  await page.waitForFunction(() => document.querySelector('[data-example] > div').shadowRoot
+    .getElementById('tick').textContent.startsWith('10 '));
 
   await el('read').click();
   assert(await el('guide').isVisible());
