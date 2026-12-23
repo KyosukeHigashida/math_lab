@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AREA, SIDE, adjacent, colour, createBoard, createStudyBoard, cut, place, rotate, remove, remaining, isIsolated } from './model.js';
+import { AREA, SIDE, adjacent, colour, createBoard, createStudyBoard, cut, place, rotate, remove, remaining, isIsolated, isStuck } from './model.js';
 
 test('全順序対で上下左右の隣接だけを許し、ドミノは白黒を一つずつ覆う', () => {
   const board = createBoard('whole');
@@ -88,4 +88,15 @@ test('見本の二枚を残したまま普通の小盤を覆えて、角を抜�
     assert(whole);
   }
   assert.deepEqual(remaining(whole), [0, 0]);
+});
+
+test('置ける場所がなくなったときだけ行き止まりになり、角を抜いた盤では黒が二マス余る', () => {
+  let board = createStudyBoard('corners', 4);
+  assert(!isStuck(board));
+  for (const [a, b] of [[5, 6], [9, 13], [10, 14], [7, 11]]) {
+    assert(!isStuck(board));
+    board = place(board, a, b);
+  }
+  assert(isStuck(board));
+  assert.deepEqual(remaining(board), [0, 2]);
 });

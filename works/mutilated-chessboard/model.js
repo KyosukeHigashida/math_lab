@@ -76,3 +76,16 @@ export function remaining(board) {
   }
   return counts;
 }
+
+// No two open cells share an edge, so another domino cannot be placed.
+export function isStuck(board) {
+  const { side } = board;
+  const covered = new Set(board.pieces.flat());
+  const open = cell => !board.holes.has(cell) && !covered.has(cell);
+  for (let cell = 0; cell < side * side; cell++) {
+    if (!open(cell)) continue;
+    if (cell % side < side - 1 && open(cell + 1)) return false;
+    if (cell + side < side * side && open(cell + side)) return false;
+  }
+  return true;
+}

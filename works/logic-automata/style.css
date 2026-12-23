@@ -1,0 +1,16 @@
+/* The plate scrolls with the page; its interior lives in the shadow tree. */
+[data-example="logic-automata"] {
+  width: min(94vw, 1180px);
+  margin-inline: calc((100% - min(94vw, 1180px)) / 2);
+  margin-block: 1rem 2rem;
+}
+[data-example="logic-automata"] > [data-work-surface] {
+  display: block;
+  color: #e5d9c0;
+  background: #121d1f;
+  border-radius: clamp(10px, 1.4vw, 20px);
+  overflow: clip;
+}
+@media (max-width: 640px) {
+  [data-example="logic-automata"] { width: 100%; margin-inline: 0; }
+}

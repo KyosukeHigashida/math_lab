@@ -1,0 +1,16 @@
+/* The plate scrolls with the page; its interior lives in the shadow tree. */
+[data-example="opinion-tides"] {
+  width: min(94vw, 1360px);
+  margin-inline: calc((100% - min(94vw, 1360px)) / 2);
+  margin-block: 1rem 2rem;
+}
+[data-example="opinion-tides"] > [data-work-surface] {
+  display: block;
+  color: #ecf3f4;
+  background: #09141e;
+  border-radius: clamp(10px, 1.4vw, 20px);
+  overflow: clip;
+}
+@media (max-width: 640px) {
+  [data-example="opinion-tides"] { width: 100%; margin-inline: 0; }
+}

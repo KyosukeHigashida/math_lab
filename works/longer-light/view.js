@@ -1,0 +1,721 @@
+import { quickestCrossing, edgeRoute, tieDistance } from './model.js';
+
+// Everything that outlives a frame is registered here, so destroy() leaves
+// no animation, observer, worker or listener behind.
+function lifetime() {
+  const controller = new AbortController(), frames = new Set(), release = [];
+  return {
+    signal: controller.signal,
+    onEnd: callback => release.push(callback),
+    requestAnimationFrame(callback) {
+      if (controller.signal.aborted) return 0;
+      const id = window.requestAnimationFrame(time => { frames.delete(id); callback(time); });
+      frames.add(id);
+      return id;
+    },
+    cancelAnimationFrame(id) { frames.delete(id); window.cancelAnimationFrame(id); },
+    end() {
+      controller.abort();
+      frames.forEach(id => window.cancelAnimationFrame(id));
+      frames.clear();
+      release.splice(0).forEach(callback => callback());
+    },
+  };
+}
+
+async function openStage(root, reason, markup) {
+  const host = document.createElement('div');
+  host.dataset.workSurface = reason;
+  root.replaceChildren(host);
+  const stage = host.attachShadow({ mode: 'open' });
+  const sheet = document.createElement('link');
+  sheet.rel = 'stylesheet';
+  sheet.href = new URL('./media/stage.css', import.meta.url);
+  const loaded = new Promise((resolve, reject) => {
+    sheet.onload = resolve;
+    sheet.onerror = () => reject(Error('Could not load ' + sheet.href));
+  });
+  const body = document.createElement('div');
+  body.className = 'body';
+  body.innerHTML = markup;
+  stage.append(sheet, body);
+  await loaded;
+  return { host, stage, body };
+}
+
+const markup = `<section id="chapters" aria-label="遠回りの光の三つの場面">
+<button data-i="0"><i>Ⅰ</i> 遠回り</button>
+<button data-i="1"><i>Ⅱ</i> 二つの道</button>
+<button data-i="2"><i>Ⅲ</i> 波の干渉</button>
+</section>
+<div id="space"><canvas id="art" tabindex="0" role="img" aria-describedby="hint" aria-label="遠回りの光。方向キーで照準を動かし、Enter キーでつかむ、離す。"></canvas></div>
+<div id="optical">
+<div id="probeArea" hidden><canvas id="phaseInk" width="408" height="92" aria-label="近くの波と、それらを足した波"></canvas><span id="probeText"></span><button id="unprobe" aria-label="波の比較を閉じる">×</button></div>
+<div id="sweep"><span id="from"></span><div class="rail"><div id="ticks"></div><input type="range" min="0" max="1000" step="1" id="tune"></div><span id="to"></span><button id="autoSweep" aria-pressed="true">自動</button></div>
+</div>
+<div class="bar"><div class="hint" id="hint" role="status"></div>
+<div class="group"><div id="read"></div><div class="tools"><div id="actions"></div><button id="play"></button><button id="reset" title="最初に戻す" aria-label="最初に戻す"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></svg></button></div></div></div>`;
+
+export async function mount(root) {
+const life=lifetime(),{requestAnimationFrame}=life;
+const {stage}=await openStage(root,'黒い層と琥珀色の層に光を走らせる盤',markup);
+const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+let px=1,py=1,posX=0,posY=0,lastFrame=0,lastPaint=0,waveDirty=false;
+const $=s=>stage.querySelector(s),art=$('#art'),PI=Math.PI,T=2*PI,{sin,cos,abs,min,max,sqrt,floor,round,exp,hypot,atan2}=Math,
+cl=(x,l=0,h=1)=>max(l,min(x,h)),mix=(x,y,t)=>x+(y-x)*t,mod=(x,n)=>(x%n+n)%n,smooth=t=>cl(t)**2*(3-2*cl(t)),seq=(n,f)=>Array.from({length:n},(_,i)=>f(i)),
+dist=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]),along=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t)),
+milk='#fffcf2';
+let c=art.getContext('2d'),time=0,dt=0,paused=false,active=null,scene,scale=1,cursor=null;
+function stroke(points,col,w=1.7,close=false,fill=null){c.beginPath();for(let p of points)c.lineTo(...p);if(close)c.closePath();if(fill){c.fillStyle=fill;c.fill('evenodd')}if(w){c.lineWidth=w;c.strokeStyle=col;c.stroke()}}
+function line(a,b,col,w){stroke([a,b],col,w)}
+function dot(p,r,col,edge,w=1.5){c.beginPath();c.arc(...p,max(.01,r),0,T);if(col){c.fillStyle=col;c.fill()}if(edge){c.lineWidth=w;c.strokeStyle=edge;c.stroke()}}
+function glow(p,r,col){let g=c.createRadialGradient(...p,0,...p,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');dot(p,r,g)}
+function layer(w,h=w){let a=document.createElement('canvas');a.width=w;a.height=h;return a}
+function say(s){if($('#read').textContent!==s)$('#read').textContent=s}
+function run(on){paused=!on;let b=$('#play');b.title=b.ariaLabel=on?'一時停止':'再生';b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" style="width:18px"><path d="'+(on?'M6 4h3v16H6zM15 4h3v16h-3z':'M6 4l14 8-14 8z')+'"/></svg>'}
+function controls(){let el=$('#actions');el.replaceChildren();for(let [txt,fn,on] of scene.buttons()){let b=document.createElement('button');b.textContent=txt;b.className=on?'on':'';b.onclick=()=>{fn();controls();paint()};el.append(b)}}
+const accent='#ffc76d',ink='#fffbef';
+function build(){
+// Store positions relative to the entire visible canvas, including portrait margins.
+let a=null,b=null,center=[.5,.513],angle=-Math.atan(.135),n=1.6,test=null,drag=null,travel=0;
+let speed=305,tailSeconds=.2;
+const white=['#fffefa','#fff3b0','#ffb541'],ice=['#efffff','#8eeaff','#27aaff'],jade=['#e1fff6','#72ffd7','#26cfa1'];
+const addV=(p,v,t)=>[p[0]+v[0]*t,p[1]+v[1]*t],proj=(p,q,v)=>(p[0]-q[0])*v[0]+(p[1]-q[1])*v[1];
+function frame(){
+ const W=art.clientWidth/scale,H=art.clientHeight/scale;
+ const O=[500-W/2,300-H/2],px=1/scale;
+ const at=([u,v])=>[O[0]+W*u,O[1]+H*v],rel=([x,y])=>[(x-O[0])/W,(y-O[1])/H];
+ if(!a){
+   const x=cl(.5-416/W,.082,.16),y=cl(.5-230/H,.105,.215);
+   a=[x,y];b=[1-x,1-y];
+ }
+ const A=at(a),B=at(b),C=at(center),t=[cos(angle),sin(angle)],v=[-t[1],t[0]];
+ const h=p=>proj(p,C,v),s=p=>proj(p,C,t),P=x=>addV(C,t,x);
+ let lo=-Infinity,hi=Infinity;
+ for(let i=0;i<2;i++)if(abs(t[i])>1e-10){
+   let x=(O[i]-C[i])/t[i],y=x+(i?H:W)/t[i];lo=max(lo,min(x,y));hi=min(hi,max(x,y))
+ }
+ const span=hi-lo,mid=P((lo+hi)/2),ends=[P(lo+span*.12),P(hi-span*.12)];
+ return {W,H,O,px,at,rel,A,B,C,t,v,h,s,P,lo,hi,mid,ends,span}
+}
+// A ray is parametrized by accumulated optical length, including paths with two bends.
+function ray(points,indices,col,w,size,palette=null){
+ let marks=[0];
+ for(let i=0;i<indices.length;i++)marks.push(marks[i]+indices[i]*dist(points[i],points[i+1]));
+ const end=marks[marks.length-1];
+ function at(u){
+   if(u<=0)return points[0];
+   for(let i=1;i<marks.length;i++)if(u<marks[i])return along(points[i-1],points[i],(u-marks[i-1])/(marks[i]-marks[i-1]));
+   return points[points.length-1]
+ }
+ function part(u,t){
+   let p=[at(u)];
+   for(let i=1;i<marks.length-1;i++)if(u<marks[i]&&marks[i]<t)p.push(points[i]);
+   p.push(at(t));return p
+ }
+ return {points,marks,indices,end,at,part,col,w,size,palette}
+}
+function paths(f){
+ const {A,B,h,s,P,lo,hi,span}=f,ha=h(A),hb=h(B),xa=s(A),xb=s(B);
+ const na=ha>0?n:1,nb=hb>0?n:1,crossing=(ha>0)!==(hb>0);
+ const via=(x,...ink)=>ray([A,P(x),B],[na,nb],...ink);
+ const blueStyle=['#a1e3ff',2.25,11.5,ice],whiteStyle=[milk,3.1,13,white];
+ let straight,fastest,edge=false;
+ if(crossing){
+   const direct=mix(xa,xb,ha/(ha-hb));
+   straight=via(direct,...blueStyle);
+   const {opt,cost}=quickestCrossing({xa,ha,xb,hb,na,nb,lo,hi});
+   if(cost(opt)<straight.end-1e-7)fastest=via(opt,...whiteStyle);
+ }else{
+   straight=ray([A,B],[na],...blueStyle);
+   // In the slow layer, also compare the limiting path along the fast side.
+   if(na>1){
+     const {x,y,sign}=edgeRoute({xa,ha,xb,hb,n,lo,hi});
+     if((y-x)*sign>0){
+       let route=ray([A,P(x),P(y),B],[n,1,n],...whiteStyle);
+       if(route.end<straight.end-1e-7){fastest=route;edge=true}
+     }
+   }
+ }
+ const same=!fastest;
+ if(same)fastest=ray(straight.points,straight.indices,...whiteStyle);
+ const chosen=test==null?null:via(lo+span*test,'#78f4ed',2.4,9,jade);
+ const candidates=seq(12,i=>via(lo+span*(i+.85)/12.7,'#ffda8c86',1.25,3.4));
+ return {fastest,straight,chosen,candidates,same,edge,crossing}
+}
+function surface(f){
+ const {W,H,C,t,v,px,ends,span,lo,hi,P}=f;
+ const R=W+H,l=P(-R),r=P(R);
+ const g=c.createLinearGradient(...C,...addV(C,v,max(260,H*.55)));
+ g.addColorStop(0,'#9c4007');g.addColorStop(1,'#c5660d');
+ stroke([l,r,addV(r,v,R),addV(l,v,R)],null,0,true,g);
+ c.save();c.shadowColor='#ffa900';c.shadowBlur=chapter===2?0:11;line(l,r,'#ffcb62',max(2,1.1*px));c.shadowBlur=0;
+ // Two narrow highlights in the light itself expose the twisting gesture.
+ for(let i=0;i<ends.length;i++){
+   const q=ends[i],lit=drag?.kind==='spin'&&drag.side===i;
+   let w=min(span*.118,px*(lit?48:33)),L=addV(q,t,-w),U=addV(q,t,w);
+   let shine=c.createLinearGradient(...L,...U);
+   shine.addColorStop(0,'#ffdd8300');shine.addColorStop(.5,'#fffbea');shine.addColorStop(1,'#ffdd8300');
+   c.shadowBlur=chapter===2?0:lit?17:8;c.shadowColor='#ffba45';line(L,U,shine,px*(lit?4:2.8));
+   glow(q,px*(lit?23:14),lit?'#ffe19698':'#ffcf665e')
+ }
+ c.restore()
+}
+
+function inside(f,p){
+ const pad=min(13*f.px,f.W*.07,f.H*.07);
+ return f.rel(p).map((x,i)=>{let e=pad/(i?f.H:f.W);return cl(x,e,1-e)})
+}
+// All paths read the same clock. Only the viewing speed near the finish changes.
+function advance(first,last,cycle){
+ const lead=last-first;
+ const rate=lead<.00001?1:cl(lead/(speed*.75),.18,1);
+ const margin=max(.001,min(46,first*.22));
+ for(let left=dt;left>0;left-=.005){
+   let near=smooth((travel-first+margin)/(margin*.85))*smooth((last+margin-travel)/(margin*.85));
+   travel=mod(travel+speed*min(left,.005)*mix(1,rate,near),cycle)
+ }
+}
+function ember(p,r,palette){
+ const [core,tone,edge]=palette;
+ let g=c.createRadialGradient(...p,0,...p,r*4.4);
+ for(let [x,col] of [[0,core],[.105,core],[.16,tone],[.24,edge+'cc'],[.39,edge+'62'],[.68,edge+'20'],[1,edge+'00']])g.addColorStop(x,col);
+ dot(p,r*4.4,g)
+}
+function pulse(r){
+ const {part,end,at,size,palette}=r,main=!!palette;
+ if(travel>=end+speed*tailSeconds)return;
+ const tint=main?palette[1]:'#fff4ca',q=at(travel);
+ c.save();
+ for(let i=0;i<15;i++){
+   let t=travel-speed*tailSeconds*i/15,u=t-speed*tailSeconds/15;
+   if(t<0||u>end)continue;
+   const strength=1-i/15;
+   c.globalAlpha=(main?.86:.65)*strength;
+   stroke(part(u,t),tint,(main?2.6:1.3)+strength*(main?4.3:2.3))
+ }
+ if(main)for(let k of [2,1]){
+   let u=travel-speed*k*.10;if(u<=0||u>=end)continue;
+   c.globalAlpha=k===1?.9:.68;ember(at(u),k===1?4.6:3.5,palette)
+ }
+ c.globalAlpha=cl(1-(travel-end)/(speed*tailSeconds));
+ if(main)ember(q,size,palette);
+ else{glow(q,size*3.6,'#ffb22c77');dot(q,size,milk)}
+ c.restore()
+}
+function arrival(r,B){
+ const age=(travel-r.end)/speed;
+ if(age<0||age>.25)return;
+ c.save();c.globalAlpha=1-smooth(age/.25);
+ glow(B,32+age*115,r.palette[2]+'78');ember(B,13+age*19,r.palette);c.restore()
+}
+let duration=1,chapter=0,spread=.56,depth=.14,seam=.36,wave=.08,auto=true,raw=false,probe=null,clock=0,roundNo=1,tween=null,fieldCache=null,bet=null;
+const rail=$('#tune'),autoButton=$('#autoSweep');
+const hints=[
+ '白と青が同時に出発します。先に着くと思うほうを選んでください。',
+ '光の玉を左右に離してみてください。青は直進、白は境目を通ります。',
+ '波長を短くすると、どの道が残るでしょう。境目をなぞると波を比べられます。'
+];
+function setHint(txt){if($('#hint').textContent!==txt)$('#hint').textContent=txt}
+function autoSet(x){auto=x;autoButton.setAttribute('aria-pressed',String(x))}
+function slider(q,description){
+ const value=round(cl(q)*1000);
+ if(rail.valueAsNumber!==value)rail.value=value;
+ rail.parentElement.style.setProperty('--pct',value/10+'%');
+ rail.setAttribute('aria-valuetext',description)
+}
+function stage(k){
+ chapter=k;drag=null;lastControl='';nextSweep=0;if(k!==2)release();travel=0;clock=0;tween=null;probe=null;raw=false;roundNo=1;
+ if(k===1){seam=.36;depth=.14;spread=.56;if(n===1)n=1.6}
+ if(k===2)wave=.08;
+ autoSet(true);if(k===0)bet=null;run(k!==0&&!reduced.matches);
+ $('#chapters').querySelectorAll('button').forEach((b,i)=>{
+   b.setAttribute('aria-pressed',String(i===k));
+   b.onclick=()=>{if(chapter!==i){stage(i);controls();fit()}}
+ });
+ $('#optical').hidden=false;autoButton.hidden=k===0;$('#probeArea').hidden=true;$('#ticks').replaceChildren();$('#ticks').dataset.d='';
+ setHint(hints[k]);
+ $('#from').textContent=['出発','近く','長い波'][k];$('#to').textContent=['到着','遠く','短い波'][k];
+ rail.setAttribute('aria-label',['出発からの時間','二点の距離','波長を短くする'][k]);
+ rail.oninput=()=>{
+   autoSet(false);tween=null;
+   if(chapter===0){run(false);travel=duration*rail.valueAsNumber/1000}
+   else if(chapter===2)wave=rail.valueAsNumber/1000;
+   else{const z=duo(frame());spread=mix(z.low,z.high,rail.valueAsNumber/1000);
+     if(seeking)for(const t of [z.entry,z.tie])if(t>z.low&&t<z.high&&abs(t-spread)<.011)spread=t;
+     travel=0}
+   requestPaint()
+ };
+ let seeking=false;
+ rail.onpointerdown=()=>{seeking=true;autoSet(false);tween=null;if(!chapter)run(false)};
+ rail.onpointerup=rail.onpointercancel=rail.onblur=()=>{seeking=false};
+ autoButton.onclick=()=>{
+   autoSet(!auto);tween=null;
+   if(auto){
+     run(true);
+     if(chapter===2){clock=0;wave=.08;raw=false;controls()}
+     else{roundNo=0;depth=.14;seam=.36;spread=example(0);travel=0}
+   }
+   paint()
+ };
+ $('#unprobe').onclick=()=>{probe=null;$('#probeArea').hidden=true;fit()};
+}
+function duo(f){
+ const {W,H,O,px}=f;
+ const h=cl(depth*W, min(25*px,.09*H),min(.32*H,.27*W));
+ const y=O[1]+cl(seam*H,.09*H,.91*H-h),cx=O[0]+W/2;
+ const low=min(.16,max(.05,38*px/W)),high=1-2*max(14*px/W,.045);
+ const D=cl(spread,low,high)*W,x=h/sqrt(n*n-1);
+ const A=[cx-D/2,y+h],B=[cx+D/2,y+h];
+ const entry=2*x/W,tie=tieDistance(h,n)/W;
+ const direct=ray([A,B],[n],'#99e3ff',2.6,12,ice);
+ const detour=D>=2*x-1e-6?ray([A,[A[0]+x,y],[B[0]-x,y],B],[n,1,n],milk,3.3,13,white):null;
+ return {A,B,y,h,D,low,high,entry,tie,direct,detour}
+}
+function example(k){
+ const z=duo(frame());
+ return cl([z.entry*.62,(z.entry+z.tie)/2,z.tie,mix(z.tie,z.high,.81)][k],z.low,z.high)
+}
+function aimTie(){
+ autoSet(false);run(true);
+ const f=frame(),z=duo(f);
+ if(z.tie>=z.high||z.tie<=z.low)depth=min(.14,.28*f.H/f.W);
+ spread=example(2);travel=0;tween=null
+}
+function drawDuo(f){
+ const {W,H,O,px}=f;
+ if(tween){
+   tween.t+=dt;spread=mix(tween.from,tween.to,smooth(tween.t/.95));
+   if(tween.t>=.95){spread=tween.to;tween=null;travel=0}
+ }
+ const {A,B,h,y,D,low,high,entry,tie,direct,detour}=duo(f);
+ const ticks=$('#ticks'),layout=[entry,tie,low,high].join(',');
+ if(ticks.dataset.d!==layout||ticks.childElementCount===0){
+   ticks.dataset.d=layout;ticks.replaceChildren();
+   for(let q of [entry,tie])if(q>low&&q<high){
+     const mark=document.createElement('i');mark.style.left=100*(q-low)/(high-low)+'%';ticks.append(mark)
+   }
+ }
+ slider((D/W-low)/(high-low),'深さの '+(D/h).toFixed(2)+' 倍');
+ speed=max(75,min(460,direct.end/2.45));
+ const last=max(direct.end,detour?.end??0),first=min(direct.end,detour?.end??Infinity);
+ const cycle=last+speed*1.16,old=travel;
+ if(!tween&&!drag)advance(first,last,cycle);
+ if(old>travel&&auto&&!drag&&!tween){
+   roundNo=(roundNo+1)%4;tween={t:0,from:spread,to:example(roundNo)}
+ }
+ surface({...f,C:[O[0],y],t:[1,0],v:[0,1],ends:[],span:W,P:x=>[O[0]+x,y]});
+ // The two faint fans are alternative approaches to the fast layer.
+ for(let i=1;i<=13;i++){
+   const d=D*i/26;
+   line(A,[A[0]+d,y],'#ffdd9452',max(1,px*.58));line(B,[B[0]-d,y],'#ffdd9452',max(1,px*.58))
+ }
+ for(let r of [direct,detour])if(r){
+   if(r===direct)c.setLineDash([7,6]);stroke(r.points,r.col,max(r.w,1.35*px));c.setLineDash([]);
+   if(!tween){pulse(r);arrival(r,B)}
+ }
+ // Two equal-scale traces show progress in optical time.
+ const x0=O[0]+W*.115,len=.77*W,base=O[1]+H*.84;
+ if(y+h<base-22*px){
+   for(let [r,k,colors] of [[direct,0,ice],[detour,1,white]])if(r){
+     let yy=base+k*15*px,right=x0+len*r.end/last,now=tween?0:cl(travel/r.end);
+     let q=[mix(x0,right,now),yy];line([x0,yy],[right,yy],colors[1]+'70',px);
+     line([x0,yy],q,colors[1],1.35*px);ember(q,4*px,colors)
+   }
+ }
+ ember(A,14,white);ember(B,11,white);
+ const delta=detour?detour.end-direct.end:0;
+ if(!detour)say('まだ境目を走る区間がありません');
+ else if(abs(delta)<1e-5)say('同着  ·  二つの道がともに最速');
+ else say((delta>0?'青の直進':'白の遠回り')+'が '+(100*abs(delta)/last).toFixed(1)+'％ 短い時間で到着');
+}
+function duoMove(p){
+ const {f,kind}=drag,z=duo(f);
+ if(kind==='line'){
+   seam=cl((p[1]-f.O[1])/f.H,.09,.9);
+   depth=cl((z.A[1]-p[1])/f.W,.035,.26)
+ }else{
+   if(kind==='point')depth=cl((p[1]-z.y)/f.W,.035,.26);
+   const r=cl(2*abs(p[0]-f.O[0]-f.W/2)/f.W,z.low,z.high),goal=duo(f).tie;
+   spread=goal>=z.low&&goal<=z.high&&abs(r-goal)*f.W<10*f.px?goal:r
+ }
+ travel=0
+}
+// A boundary integral, evaluated without the minimum-time solver.
+// Equal-amplitude samples. The observation window is Hann tapered.
+// Its width scales as sqrt(lambda * aperture), the Fresnel scale.
+// Keep the optical distances, trigonometric tables and scratch arrays between frames.
+// The integral still uses every one of the original samples and Hann weights.
+function release(){plate?.remove();plate=null;plateKey='';fieldCache=bank=null}
+let bank=null,plate=null,plateKey='',lastControl='',nextSweep=0;
+function waveBank(f){
+ const {A,B,lo,span,s,h}=f;
+ const key=[...A,...B,...f.C,angle,n,span,f.px,f.W,f.H].join(',');
+ if(bank?.key===key)return bank;
+ const xa=(s(A)-lo)/span,xb=(s(B)-lo)/span,ha=h(A)/span,hb=h(B)/span;
+ const na=ha>0?n:1,nb=hb>0?n:1;
+ const path=u=>na*sqrt((u-xa)**2+ha*ha)+nb*sqrt((u-xb)**2+hb*hb);
+ const ref=path(.5),M=cl(round(span/f.px*.68),288,596);
+ const rays=seq(M+1,i=>{
+   const u=i/M,p=f.P(lo+span*u),length=path(u)*span,first=dist(A,p)*na;
+   return {p,u,length,first,x:0,y:0,m:0,
+     dx:(p[0]-A[0])/max(first,1e-9),dy:(p[1]-A[1])/max(first,1e-9),
+     ex:(B[0]-p[0])/max(length-first,1e-9),ey:(B[1]-p[1])/max(length-first,1e-9)}
+ });
+ if(!bank){
+   const sine=new Float64Array(10241);
+   for(let j=0;j<sine.length;j++)sine[j]=sin(T*j/8192);
+   bank={sine,re:new Float64Array(29169),im:new Float64Array(29169),
+     weights:new Float64Array(1025),lengths:new Float64Array(29169)}
+ }
+ Object.assign(bank,{key,na,nb,M,rays,path,ref,reflection:ha*hb>0,previousN:0});
+ return bank
+}
+function interference(f,q){
+ const g=waveBank(f),{re,im,weights,sine,rays,lengths,path,ref}=g;
+ const rel=.30*Math.pow(.00048/.30,q),lambda=f.span*rel;
+ const N=max(2048,Math.ceil(14/rel)),radius=max(4,round(.32*sqrt(rel)*N));
+ if(g.previousN!==N){
+   for(let j=0;j<=N;j++)lengths[j]=path(j/N)-ref;
+   g.previousN=N
+ }
+ const k0=8192/rel;
+ for(let j=0;j<=N;j++){
+   const x=lengths[j]*k0,k=floor(x),i=k&8191,t=x-k;
+   im[j]=sine[i]+t*(sine[i+1]-sine[i]);
+   re[j]=sine[i+2048]+t*(sine[i+2049]-sine[i+2048])
+ }
+ if(g.radius!==radius){
+   for(let i=-radius;i<=radius;i++)weights[i+radius]=.5+.5*cos(PI*i/radius)
+ }
+ function local(u,out={}){
+   const k=round(u*N),l=max(0,k-radius),r=min(N,k+radius);
+   let x=0,y=0,z=0;
+   for(let j=l;j<=r;j++){
+     const w=weights[j-k+radius];x+=re[j]*w;y+=im[j]*w;z+=w
+   }
+   out.x=x/z;out.y=y/z;out.m=sqrt(x*x+y*y)/z;
+   if(out.u===undefined){out.k=k;out.l=l;out.r=r}
+   return out
+ }
+ let peak=rays[0];
+ for(let i=0;i<rays.length;i++){
+   const r=rays[i];local(r.u,r);if(r.m>peak.m)peak=r
+ }
+ return Object.assign(g,{N,lambda,radius,local,peak})
+}
+function inspectWave(g,f){
+ const {re,im,weights,radius,N}=g;
+ // A fingertip can be wider than the last bright fringe.
+ const peak=g.peak;
+ const selected=peak.m>.4&&abs(probe-peak.u)*f.span<9*f.px?peak.u:probe;
+ const {x,y,k,l,r,m}=g.local(selected);
+ const p=f.P(f.lo+selected*f.span);
+ stroke([f.A,p,f.B],'#99e6ffac',max(1.1*f.px,1.7));ember(p,8*f.px,ice);
+ const screen=$('#phaseInk'),ctx=screen.getContext('2d'),W=screen.width,H=screen.height;
+ ctx.clearRect(0,0,W,H);
+ const phase=time*2.4;
+ // Sum of a representative family of sinusoidal waves. The cyan trace
+ // is the exact weighted mean over ALL samples, not a selected ray.
+ function trace(a,b,color,w){
+   ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=w;
+   const inc=T*2.35*6/W,cs=cos(inc),sn=sin(inc);
+   let y0=b*cos(phase)-a*sin(phase),y1=a*cos(phase)+b*sin(phase);
+   for(let i=0;i<=W;i+=6){
+     ctx.lineTo(i,H*.5+H*.405*y0);
+     const y2=y0*cs+y1*sn;y1=y1*cs-y0*sn;y0=y2
+   }
+   ctx.stroke()
+ }
+ for(let i=0;i<30;i++){
+   const j=round(mix(l,r,(i+.5)/30));
+   ctx.globalAlpha=.24*weights[j-k+radius];trace(re[j],im[j],'#ffcb72',1.65)
+ }
+ ctx.globalAlpha=1;trace(x,y,'#8eeaff',3.2);
+ const message='重なり '+round(m*100)+'％\n'+(m>.78?'強め合う':m<.22?'打ち消し合う':'一部が残る');
+ if($('#probeText').textContent!==message)$('#probeText').textContent=message
+}
+// Paint the slow interference envelope only when one of its inputs changes.
+function inkField(f,g){
+ const {A,B,px,span}=f,{rays,M}=g;
+ surface(f);
+ c.save();
+ const spacing=span/M;
+ const mist=cl(1.7*spacing,px,4.5*px);
+ // Group adjacent threads when the envelope is broad. At short wavelengths
+ // keep the original sampling around the narrow surviving peak.
+ const step=raw||wave<.40?(M>420?4:2):wave<.67?2:1;
+ const back=max(1,round(M/96));
+ c.globalAlpha=.046+.072*(1-wave);
+ c.beginPath();c.strokeStyle='#ffcd82';c.lineWidth=max(.65*px,1);
+ for(let i=0;i<=M;i+=back){
+   const p=rays[i].p;c.moveTo(A[0],A[1]);c.lineTo(p[0],p[1]);c.lineTo(B[0],B[1])
+ }
+ c.stroke();
+ const bundle=(width,color,alpha,stepSize=step)=>{
+   c.lineWidth=width;c.strokeStyle=color;
+   for(let i=0;i<=M;i+=stepSize){
+     const r=rays[i],energy=raw?1:r.m*r.m;
+     if(energy<.002)continue;
+     c.globalAlpha=min(1,alpha*energy);c.beginPath();c.moveTo(A[0],A[1]);
+     c.lineTo(r.p[0],r.p[1]);c.lineTo(B[0],B[1]);c.stroke()
+   }
+ };
+ bundle(mist*step,'#ffb05f',.043+.045*wave);
+ bundle(max(.57*px,1.15),'#fff5d9',(.14+.30*wave)*max(1,step/2),max(2,step));
+ // Bin only the drawn glow along the seam, independently of the integral.
+ const skip=wave<.55||raw?max(1,round(M/76)):wave<.80?2:1;
+ const stride=span*skip/M;
+ for(let i=0;i<M;i+=skip){
+   const r=rays[i],m=raw?1:r.m;
+   if(m<.06)continue;
+   const p=rays[min(M,i+skip)].p;
+   const width=px*(7+13*m);
+   c.globalAlpha=cl(.18*m*m*(width+spacing)/(width+stride)*skip);
+   line(r.p,p,'#ffc36d',width);
+   c.globalAlpha=cl(.52*m*m);line(r.p,p,milk,max(2*px,2.5))
+ }
+ c.restore();
+ if(!raw&&g.peak.m>.06){
+   const center=g.peak.p,spread=cl(.45*sqrt(g.lambda*span),5*px,170*px);
+   c.save();c.translate(...center);c.rotate(angle);c.scale(1,min(.5,11*px/spread));
+   c.globalAlpha=g.peak.m*g.peak.m;
+   glow([0,0],spread,'#fff7d9f0');glow([0,0],spread*.52,'#fffef5f8');c.restore()
+ }
+ ember(A,16,white);ember(B,14,white)
+}
+function drawWaves(f){
+ if(auto&&!drag){
+   clock=mod(clock+dt,23);
+   if(time>=nextSweep){
+     nextSweep=time+.047;
+     wave=.08+.92*(smooth((clock-1.2)/10.6)-smooth((clock-15.9)/6.2))
+   }
+ }
+ const {A,B,span,px}=f,q=round(wave*1000),geometry=waveBank(f);
+ const key=geometry.key+'|'+q;
+ if(fieldCache?.stamp!==key){
+   fieldCache=interference(f,q/1000);fieldCache.stamp=key
+ }
+ const g=fieldCache,{rays,M,lambda}=g;
+ if(lastControl!==key||rail.valueAsNumber!==q){
+   slider(wave,'境界の長さの約 '+(lambda/span*100).toPrecision(2)+' パーセント');lastControl=key
+ }
+ const paintKey=key+'|'+raw+'|'+art.width+'|'+art.height+'|'+(drag?.kind==='spin'?drag.side:'');
+ if(plateKey!==paintKey){
+   if(!plate){
+     plate=layer(art.width,art.height);
+     plate.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+     plate.setAttribute('aria-hidden','true');art.before(plate)
+   }
+   if(plate.width!==art.width||plate.height!==art.height){plate.width=art.width;plate.height=art.height}
+   const main=c;
+   try{
+     c=plate.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,plate.width,plate.height);
+     c.setTransform(main.getTransform());c.lineCap=c.lineJoin='round';inkField(f,g);
+     plateKey=paintKey
+   }finally{c=main}
+ }
+
+ // Join neighbouring samples on each equal-time wavefront.
+ // Short strokes preserve isolated contributions near the stationary path.
+ const period=span*.32,offset=mod(time*.896,1)*period;
+ c.save();c.strokeStyle='#fff3d0';c.lineWidth=px*(1.15+1.22*wave);
+ let longest=0;
+ for(const r of rays)longest=max(longest,r.length);
+ for(let l=0,d=offset;l<18&&d<=longest;l++,d+=period){
+   let level=0;
+   for(let i=0;i<=M;i+=2){
+     const r=rays[i],v=d>r.length?0:raw?8:round(8*r.m*r.m);
+     if(!v&&!level)continue;
+     const u=d-r.first;
+     const x=u<=0?A[0]+r.dx*d:r.p[0]+r.ex*u;
+     const y=u<=0?A[1]+r.dy*d:r.p[1]+r.ey*u;
+     if(level&&d<=r.length)c.lineTo(x,y);
+     if(v!==level){
+       if(level)c.stroke();
+       if(v){c.globalAlpha=(.62+.22*wave)*v/8;c.beginPath();c.moveTo(x,y);c.lineTo(x+.01,y)}
+       level=v
+     }
+   }
+   if(level)c.stroke()
+ }
+ c.restore();
+ if(probe!=null)inspectWave(g,f);
+ const m=raw?'全経路を同じ重みで表示':g.reflection?'同じ層の二点  ·  反射の道を観察中':wave<.29?'長い波  ·  広い範囲で強め合う':wave<.72?'波がずれた道から暗くなる':'短い波  ·  波がそろう道だけが明るい';
+ say(m)
+}
+
+return {stage,release,current:()=>chapter,bounds(){let f=frame();return [f.O,[f.O[0]+f.W,f.O[1]+f.H]]},draw(){
+ const f=frame(),{A,B}=f;
+ if(chapter===1)return drawDuo(f);
+ if(chapter===2)return drawWaves(f);
+ const {fastest,straight,chosen,candidates,same,edge,crossing}=paths(f);
+ speed=305*cl(hypot(f.W,f.H)/1380,.85,1.55);
+ const cycle=max(straight.end,fastest.end,chosen?.end??0,...candidates.map(r=>r.end))+speed*.30;
+ advance(fastest.end,straight.end,cycle);
+ duration=max(1,cycle-speed*.30);
+ slider(travel/duration,'到着までの '+round(100*cl(travel/duration))+' パーセント');
+ const ticks=$('#ticks'),layout='time'+fastest.end+'/'+straight.end+'/'+duration;
+ if(ticks.dataset.d!==layout||!ticks.childElementCount){
+   ticks.dataset.d=layout;ticks.replaceChildren();
+   for(const r of [fastest,straight]){
+     const mark=document.createElement('i');mark.style.left=100*r.end/duration+'%';
+     mark.style.background=r===straight?'#8eeaff':'#fff4c4';ticks.append(mark)
+   }
+ }
+ surface(f);
+ for(let r of candidates){stroke(r.points,r.col,r.w);pulse(r)}
+ if(chosen){stroke(chosen.points,chosen.col,chosen.w);ember(chosen.points[1],8,jade);pulse(chosen)}
+ if(!same){c.setLineDash([7,7]);line(A,B,straight.col,straight.w);c.setLineDash([])}
+ stroke(fastest.points,fastest.col,fastest.w);
+ ember(A,drag?.kind==='start'?19:14,white);ember(B,drag?.kind==='finish'?18:11,white);
+ pulse(fastest);arrival(fastest,B);
+ if(!same){pulse(straight);arrival(straight,B)}
+ const extra=r=>fastest.end>1e-6?max(0,(r.end/fastest.end-1)*100):0;
+ const gap=extra(straight);
+ const delay=r=>extra(r)<.05?'ほぼ同時':extra(r).toFixed(1)+'％ 遅れ';
+ let msg;
+ if(!bet&&travel===0)msg='青は近道、白は遠回り';
+ else if(dist(A,B)<1e-5)msg='出発点と行き先が同じです';
+ else if(same)msg=travel<fastest.end?'白と青は同じ道を進みます':'白と青が同時に到着';
+ else if(travel<fastest.end)msg=travel>=fastest.end-46?'ゴール直前':'白と青が同時に出発';
+ else if(travel<straight.end)msg='白が到着　青はまだ途中';
+ else{
+   msg=gap<.05?'白と青はほぼ同時に到着':'白が先着　青は '+delay(straight);
+   if(bet&&bet!=='seen'){
+     const right=bet==='white'&&gap>=.05;
+     setHint((right?'予想どおり、遠回りした白が先でした。':'先に着いたのは、遠回りした白でした。')+'光の玉や境目を動かして、青が追いつく置き方を探せますか。');
+     root.dataset.prediction=right?'right':'surprised';bet='seen'
+   }
+ }
+ if(same&&bet==='seen'&&!drag&&travel>=fastest.end){
+   setHint('同着です。近道がいちばん速くなるのは、光の玉と境目がどんな位置にあるときでしょう。');
+   root.dataset.prediction='matched'
+ }
+ if(edge&&travel<fastest.end-46)msg='白は黒い層の縁を進みます';
+ if(chosen&&fastest.end>1e-6)msg='直進は'+(same?'最速':delay(straight))+'　選んだ道は'+delay(chosen);
+ if(drag?.moved)msg=({spin:'境目を回転',shift:'境目を移動',start:'出発点を移動',finish:'行き先を移動'})[drag.kind]??msg;
+ say(msg)},
+resume(){bet??='seen'},
+buttons:()=>chapter===1?[
+ ['屈折率 '+n.toFixed(1),()=>{n=n===1.3?1.6:n===1.6?2:1.3;travel=0;tween=null;autoSet(false);run(true)}],
+ ['同着',aimTie],['もう一度',()=>{travel=0;tween=null;autoSet(false);run(true)}]
+ ]:chapter===2?[
+ ['屈折率 '+n.toFixed(1),()=>{n=({1:1.3,1.3:1.6,1.6:2,2:1})[n]}],
+ [raw?'干渉':'全経路',()=>{raw=!raw;autoSet(false)},raw],
+ ['最初から',()=>{wave=.08;clock=0;probe=null;$('#probeArea').hidden=true;raw=false;autoSet(true);run(true)}]
+ ]:!bet?[
+ ['青が先',()=>{bet='blue';travel=0;run(true)}],['白が先',()=>{bet='white';travel=0;run(true)}]
+ ]:[['屈折率 '+n.toFixed(1),()=>{n=({1:1.3,1.3:1.6,1.6:2,2:1})[n];travel=0;run(true)}],['もう一度',()=>{travel=0;run(true)}]],
+down(p){
+ const f=frame(),{px,span,s,lo,h,A,B,mid,ends}=f;
+ if(chapter===1){
+   const z=duo(f);
+   const kind=min(dist(p,z.A),dist(p,z.B))<29*px?'point':abs(p[1]-z.y)<20*px?'line':'space';
+   drag={f,kind,p};autoSet(false);tween=null;
+   if(kind==='space')duoMove(p);return
+ }
+ const da=dist(p,A),db=dist(p,B),edgeDist=min(dist(p,ends[0]),dist(p,ends[1]));
+ const u=(s(p)-lo)/span,band=21*px;
+ let kind,side=u<.5?0:1;
+ if(min(da,db)<31*px&&min(da,db)<=edgeDist+7*px)kind=da<db?'start':'finish';
+ else if(abs(h(p))<band&&(u<.24||u>.76))kind='spin';
+ else if(abs(h(p))<band)kind='line';
+ else kind='field';
+ if(chapter===2&&kind==='line'){
+   kind='probe';probe=cl(u);autoSet(false);$('#probeArea').hidden=false
+ }
+ drag={f,p,kind,side,angle,moved:false};
+},
+move(p){
+ if(!drag)return;
+ if(chapter===1){duoMove(p);return}
+ if(drag.kind==='probe'){const f=drag.f;probe=cl((f.s(p)-f.lo)/f.span);return}
+ const d=drag,f=d.f,{px,W,H,O,rel,t,v,P,lo,span,s,mid}=f;
+ const dx=p[0]-d.p[0],dy=p[1]-d.p[1],du=proj(p,d.p,t),dv=proj(p,d.p,v);
+ if(!d.moved&&hypot(dx,dy)<4*px)return;
+ d.moved=true;
+ if(d.kind==='line')d.kind=abs(du)>abs(dv)*1.15?'route':'shift';
+ if(d.kind==='field')d.kind='shift';
+ if(d.kind==='start'||d.kind==='finish'){
+   let q=d.kind==='start'?f.A:f.B;
+   const next=inside(f,[q[0]+dx,q[1]+dy]);
+   if(d.kind==='start')a=next;else b=next
+ }else if(d.kind==='route'){
+   test=cl((s(p)-lo)/span,.005,.995)
+ }else if(d.kind==='spin'){
+   if(dist(p,mid)>16*px){
+     angle=d.angle+atan2(p[1]-mid[1],p[0]-mid[0])-atan2(d.p[1]-mid[1],d.p[0]-mid[0]);
+     center=rel(mid)
+   }
+ }else{
+   // Move by the finger's displacement without snapping the seam to the finger.
+   let inset=min(32*px,W*.14,H*.14);
+   const reach=(W/2-inset)*abs(v[0])+(H/2-inset)*abs(v[1]);
+   const dist0=proj(f.C,f.at([.5,.5]),v),k=cl((dist0+dv)/reach,-1,1);
+   center=rel(f.at([.5+k*Math.sign(v[0])*(.5-inset/W),.5+k*Math.sign(v[1])*(.5-inset/H)]))
+ }
+},
+up(p){
+ if(!drag)return;
+ if(chapter===1){drag=null;travel=0;return}
+ const {kind,f,moved}=drag;
+ if(!moved&&p){
+   if(kind==='field')b=inside(f,p);
+   else if(chapter===2&&kind==='spin'){probe=cl((f.s(p)-f.lo)/f.span);autoSet(false);$('#probeArea').hidden=false}
+   else if(kind==='line'||kind==='spin'){
+     const u=cl((f.s(p)-f.lo)/f.span,.005,.995);
+     test=test!==null&&abs(test-u)*f.span<20*f.px?null:u
+   }
+ }
+ drag=null;if(!paused)travel=0
+},
+cancel(){drag=null}
+}}
+function fit(){
+ const w=art.clientWidth,h=art.clientHeight;
+ if(!w||!h)return;
+ const ratio=min(window.devicePixelRatio||1,scene.current()===2?1.6:2.5);
+ art.width=round(w*ratio);art.height=round(h*ratio);px=art.width/w;py=art.height/h;
+ scale=w<660&&h/w>.8?min(w/996,h/610):min(w/1020,h/614);
+ posX=w/2-500*scale;posY=h/2-300*scale;paint()
+}
+function paint(){
+ waveDirty=false;
+ c.setTransform(px,0,0,py,0,0);c.clearRect(0,0,art.clientWidth,art.clientHeight);
+ c.save();c.translate(posX,posY);c.scale(scale,scale);c.lineCap='round';c.lineJoin='round';scene.draw();
+ if(cursor){dot(cursor,11,null,accent,2);dot(cursor,4,ink)}
+ c.restore();dt=0
+}
+function requestPaint(){if(scene.current()===2)waveDirty=true;else paint()}
+function frames(t){
+ if(waveDirty&&paused)paint();
+ const delta=cl((t-lastFrame)/1000,0,.06);lastFrame=t;
+ if(!paused&&!document.hidden){
+  dt+=delta;
+  if(waveDirty||t-lastPaint>=1000/60-.7){lastPaint=t;time+=dt;paint()}
+ }
+ requestAnimationFrame(frames)
+}
+function open(chapter=0){
+ scene?.release();active=cursor=null;time=dt=0;delete root.dataset.prediction;
+ scene=build();scene.stage(chapter);controls();fit()
+}
+function point(e){const b=art.getBoundingClientRect();return [(e.clientX-b.left-posX)/scale,(e.clientY-b.top-posY)/scale]}
+art.onpointerdown=e=>{if(active!=null)return;cursor=null;active=e.pointerId;art.setPointerCapture(active);scene.down?.(point(e));controls();paint()};
+art.onpointermove=e=>{if(active===e.pointerId){scene.move?.(point(e));requestPaint()}};
+art.onpointerup=art.onpointercancel=e=>{if(active===e.pointerId){if(e.type==='pointercancel'&&scene.cancel)scene.cancel();else scene.up?.(point(e));active=null;controls();paint()}};
+art.onkeydown=e=>{if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(e.key))return;e.preventDefault();cursor??=[500,300];let step=e.shiftKey?5:24;if(e.key==='Enter'){if(active==='key'){scene.up?.(cursor);active=null}else{active='key';scene.down?.(cursor)}}else{let [low,high]=scene.bounds?.()??[[0,0],[1000,600]];cursor=[cl(cursor[0]+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),low[0],high[0]),cl(cursor[1]+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0),low[1],high[1])];if(active==='key')scene.move?.(cursor)}controls();paint()};
+art.onblur=()=>{if(active==='key'){scene.up?.(cursor);active=null}cursor=null;paint()};
+$('#play').onclick=()=>{if(paused)scene.resume?.();run(paused);controls();paint()};
+$('#reset').onclick=()=>open(scene.current());
+
+life.onEnd(()=>scene?.release());
+open();
+const observer=new ResizeObserver(fit);
+observer.observe(art);life.onEnd(()=>observer.disconnect());
+requestAnimationFrame(frames);
+root.dataset.ready='true';
+return {destroy(){life.end();root.replaceChildren();delete root.dataset.ready}};
+}

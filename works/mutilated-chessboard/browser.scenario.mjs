@@ -100,6 +100,21 @@ export default async function ({ page, work, assert, browserName, width }) {
   assert.equal(await work.locator('.mc-target').count(), 1);
   assert.equal(await work.locator('.mc-isolated').count(), 0);
 
+  // Reaching a dead end opens the tally and names what is left.
+  await stage('corners').click();
+  await reset.click();
+  await colour.click();
+  assert(await record.isHidden());
+  await tapPair(5, 6);
+  await tapPair(9, 13);
+  await tapPair(10, 14);
+  assert(await record.isHidden());
+  await tapPair(7, 11);
+  assert.equal(await counts(), '0,2');
+  assert(await record.isVisible());
+  assert.match(await message(), /もう置けない。残ったのは黒 2 マス/);
+  assert.equal(await unmatched.count(), 2);
+
   await stage('whole').click();
   assert.equal(await counts(), '5,5');
   await work.locator('[data-size]').selectOption('8');

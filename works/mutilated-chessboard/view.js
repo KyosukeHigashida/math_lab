@@ -1,4 +1,4 @@
-import { SIDE, colour, createStudyBoard, pieceAt, adjacent, isIsolated, place, rotate, remove, cut, remaining } from './model.js';
+import { SIDE, colour, createStudyBoard, pieceAt, adjacent, isIsolated, place, rotate, remove, cut, remaining, isStuck } from './model.js';
 
 const STEP = 60;
 const label = ['白', '黒'];
@@ -183,6 +183,14 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (message) announce.textContent = message;
   }
 
+  function deadEnd() {
+    const [white, black] = remaining(board);
+    const rest = [white && `白 ${white} マス`, black && `黒 ${black} マス`].filter(Boolean).join('と');
+    return white === black
+      ? `もう置けない。残ったのは${rest}。ドミノを外して並べ直すと、埋まるだろうか。`
+      : `もう置けない。残ったのは${rest}。別の並べ方なら、${white > black ? '白' : '黒'}の余りは減るだろうか。`;
+  }
+
   function showConsumption(pair) {
     if (reduced.matches || !colourOpen) return;
     const base = stage.getBoundingClientRect();
@@ -281,7 +289,12 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         selected = null;
         const turning = oldPiece && !reduced.matches;
         const message = oldPiece ? '直角に回した。' : colourOpen ? '白と黒を一マスずつ覆った。' : 'ドミノを一枚置いた。';
-        render(!remaining(board).some(Boolean) ? 'すべてのマスを覆いました。' : message, turning ? pieceAt(board, anchor) : null);
+        const covered = !remaining(board).some(Boolean);
+        const stuck = !covered && isStuck(board);
+        // The first dead end opens the tally: from then on, both rows shrink
+        // together while the unmatched beads stay where they are.
+        if (stuck) colourOpen = comparing = true;
+        render(covered ? 'すべてのマスを覆いました。' : stuck ? deadEnd() : message, turning ? pieceAt(board, anchor) : null);
         if (turning) showTurn(oldPiece, anchor, to);
         if (!oldPiece) showConsumption([anchor, to]);
       } else {
