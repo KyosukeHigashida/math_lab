@@ -1167,7 +1167,6 @@ function selectHyd(mode,linked=false){
  }
  m.auto=false;state.medium='water';state.tab='mill';state.paused=false;renderAll();
 }
-function chooseMill(full){selectHyd(full?1:0,true)}
 function moveHandle(el,value){
  const m=machine,k=el.dataset.key,mask=1<<Number(el.dataset.place);
  const open=value===undefined?!(m[k]&mask):value;
@@ -1233,7 +1232,7 @@ function renderAll(){
   wakeWater();
  }
  state.previousInputs=null}
-function applyAction(el){if(!el)return;let ds=el.dataset;if('act'in ds)return moveHandle(el);if('feed'in ds)return supplyChange(el);if('input'in ds){state.previousInputs=[state.a,state.b,state.c];const key=ds.input==='I'?'c':ds.input.toLowerCase();state[key]=1-state[key];}else if('medium'in ds){state.medium=ds.medium;if(state.tab==='chain')train.pressure=[0,0];}else if('gate'in ds){state.gate=ds.gate;}else if('target'in ds){state.target=ds.target;state.selected=null;}else if('truth'in ds){state.previousInputs=[state.a,state.b,state.c];state.a=+ds.truth[0];if(state.gate!=='NOT')state.b=+ds.truth[1];}else if('node'in ds){state.selected=ds.node;}else return;if(state.tab==='nand'&&state.medium==='water'&&state.target.endsWith('加算器')){let full=state.target==='全加算器';state.target='XOR';return chooseMill(full)}const focused=stage.activeElement===el;const match=Object.entries(ds).find(([k,v])=>['input','medium','gate','target','truth','node'].includes(k));renderAll();if(focused&&match){let [k,v]=match;let candidates=[...stage.querySelectorAll(`[data-${k}]`)].filter(e=>e.getAttribute(`data-${k}`)===v&&!e.closest('.hidden'));let same=candidates.find(e=>e.tagName===el.tagName)||candidates[0];if(same)same.focus({preventScroll:true});}}
+function applyAction(el){if(!el)return;let ds=el.dataset;if('act'in ds)return moveHandle(el);if('feed'in ds)return supplyChange(el);if('input'in ds){state.previousInputs=[state.a,state.b,state.c];const key=ds.input==='I'?'c':ds.input.toLowerCase();state[key]=1-state[key];}else if('medium'in ds){state.medium=ds.medium;if(state.tab==='chain')train.pressure=[0,0];}else if('gate'in ds){state.gate=ds.gate;}else if('target'in ds){state.target=ds.target;state.selected=null;}else if('truth'in ds){state.previousInputs=[state.a,state.b,state.c];state.a=+ds.truth[0];if(state.gate!=='NOT')state.b=+ds.truth[1];}else if('node'in ds){state.selected=ds.node;}else return;const focused=stage.activeElement===el;const match=Object.entries(ds).find(([k,v])=>['input','medium','gate','target','truth','node'].includes(k));renderAll();if(focused&&match){let [k,v]=match;let candidates=[...stage.querySelectorAll(`[data-${k}]`)].filter(e=>e.getAttribute(`data-${k}`)===v&&!e.closest('.hidden'));let same=candidates.find(e=>e.tagName===el.tagName)||candidates[0];if(same)same.focus({preventScroll:true});}}
 listen('click',e=>{const el=e.target.closest('[data-pattern],[data-tank],[data-feed],[data-input],[data-medium],[data-gate],[data-target],[data-truth],[data-node]');if(el)applyAction(el)});listen('keydown',e=>{let el=e.target.closest('svg [role="button"]');if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();applyAction(el)}});
 $('chainTab').onclick=()=>{state.tab='chain';if(!['water','air'].includes(state.medium))state.medium='water';train.pressure=[0,0];renderAll()};
  $('replay').onclick=()=>{state.paused=false;train.pressure=[0,0];train.feeds=[1,1,1];renderAll()};

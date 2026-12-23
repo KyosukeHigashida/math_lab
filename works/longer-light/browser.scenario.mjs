@@ -20,6 +20,7 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
   assert.equal(await work.getAttribute('data-prediction'), 'right');
 
   // Moving the goal changes both paths.
+  await el('art').scrollIntoViewIfNeeded();
   const art = await el('art').boundingBox();
   assert(art.width >= 240 && art.height >= 180);
   const before = await el('read').textContent();

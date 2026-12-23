@@ -32,6 +32,7 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
   assert(await el('networkPanel').isVisible());
   await el('targetStrip').getByRole('button', { name: '全加算器' }).click();
   assert((await el('networkFormula').textContent()).includes('2C'));
+  assert(await el('networkPanel').isVisible());
   await el('millTab').click();
   await sum('15,1');
   await carries(4);

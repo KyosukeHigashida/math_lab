@@ -16,6 +16,7 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
   await leader('B');
   await example('三派の逆転');
   await leader('A');
+  await map.scrollIntoViewIfNeeded();
   const ring = await el('marker').boundingBox();
   await page.mouse.move(ring.x + ring.width / 2, ring.y + ring.height / 2);
   await page.mouse.down();
