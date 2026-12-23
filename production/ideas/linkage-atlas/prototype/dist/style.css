@@ -1,0 +1,278 @@
+:root{
+ color-scheme:dark;
+ --base:#091920;--hair:#badad631;--warm:#f6cc8c;--sea:#abc6c5;--ivory:#f1eee3;
+ --scene:radial-gradient(ellipse 62% 84% at 30% 46%,#183844 0%,#0d222c 50%,transparent 95%),var(--base);
+ --serif:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;
+ background:var(--base);color:var(--ivory)
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;font:16px/1.65 "Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;-webkit-font-smoothing:antialiased}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--scene)}
+header,main{width:min(93.8%,1464px);margin:auto}
+button,nav,.viewTools,.cinemaTop,.filmLine,.chapters,.row,#examples,#modify,.lab{display:flex;align-items:center}
+button{font:inherit;font-size:14px;color:inherit;cursor:pointer;border:0;background:transparent;gap:8px;justify-content:center;padding:6px 10px;min-height:42px;letter-spacing:.035em;white-space:nowrap;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default}
+button svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+button:focus-visible,canvas:focus-visible,summary:focus-visible,input:focus-visible{outline:1px solid var(--warm);outline-offset:-2px}
+@media(hover:hover){
+ :is(header,main) button:not(:disabled):hover{background:#e5fffe0c;color:white}
+}
+h1,h2,h3,h4,p{margin:0}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:66px;border-bottom:1px solid var(--hair)}
+header h1{font:500 clamp(21px,2.15vw,32px)/1.3 var(--serif);letter-spacing:.14em}
+#read{justify-self:end;color:#cbdcda;padding-right:4px;font-size:13px}
+nav{display:grid;grid-template-columns:repeat(6,1fr);border-bottom:1px solid var(--hair)}
+nav button{position:relative;min-width:0;min-height:55px;color:var(--sea);font-size:15px;gap:11px}
+nav button svg{width:30px;height:25px;stroke-width:2}
+nav button[aria-pressed=true]{color:#fff6dd}
+nav button[aria-pressed=true] svg{color:var(--warm)}
+nav button[aria-pressed=true]:after{content:"";position:absolute;left:12%;right:12%;height:2px;background:var(--warm);bottom:-1px}
+.stage{display:grid;grid-template-columns:1.23fr 1fr;padding:1.4svh 0 1.75svh}
+.stage section{position:relative;min-width:0;display:grid;grid-template-rows:auto 1fr}
+.atlasLink:before{content:"";position:absolute;top:12%;bottom:13%;left:0;width:1px;background:linear-gradient(transparent,#c0d5cf49 22%,#c0d5cf49 78%,transparent)}
+.stage h2{font:500 clamp(20px,2vw,30px)/1.3 var(--serif);letter-spacing:.12em;display:grid;place-items:center;min-height:44px}
+canvas{display:block;touch-action:none;cursor:grab;outline:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+canvas:active{cursor:grabbing}
+.stage canvas{margin:auto;min-width:0;width:96%;height:clamp(285px,calc(100svh - 372px),640px)}
+main .atlasTools{padding:10px 0;border-block:1px solid var(--hair)}
+#play{color:#10252b;background:#f3ddb4;font-weight:600;min-width:115px;min-height:44px;border-radius:24px}
+#play:disabled{display:none}
+#play svg{width:17px}
+#play:not(:disabled):hover{background:#fff0d0}
+#explore{color:var(--warm)}
+#edit{padding:10px 1.15% 12px}
+.row{min-height:40px;gap:22px;flex-wrap:wrap;margin-bottom:6px}
+.row h3{font:500 18px/1.4 var(--serif);letter-spacing:.08em}
+.row button{color:var(--sea);font-size:13px;padding-inline:8px}
+#examples:empty,#modify:empty{display:none}
+#examples button[aria-pressed=true]{color:var(--warm);box-shadow:inset 0 -1px var(--warm)}
+#examples svg{width:22px}
+#modify{margin-left:auto}
+#modify button{color:#dce6de}
+#sliders{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));column-gap:4%;row-gap:7px}
+label{--clr:#e6bd82;min-width:0;display:block}
+.lab{font:500 13px/1.25 system-ui,sans-serif;gap:4px;color:var(--ivory)}
+.lab i{display:inline-block;width:21px;height:1.5px;background:#cadaCE}
+output{font:normal 14px/1.3 "Helvetica Neue",Arial,sans-serif;font-variant-numeric:tabular-nums;color:#ccded7;margin-left:auto}
+label:is(:hover,:focus-within) :is(.lab,output){color:var(--warm)}
+label:is(:hover,:focus-within) .lab i{background:var(--warm)}
+input{margin:0;width:100%;display:block;appearance:none;-webkit-appearance:none;height:38px;background:transparent;cursor:pointer;--bg:linear-gradient(to right,var(--clr) var(--val),#456265 var(--val))}
+input::-webkit-slider-runnable-track{height:2px;background:var(--bg)}
+input::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:14px;height:14px;background:#f3ddb4;border-radius:50%;margin-top:-6px}
+input::-moz-range-track{height:2px;background:var(--bg)}
+input::-moz-range-thumb{width:14px;height:14px;background:#f3ddb4;border:0;border-radius:50%}
+input:active::-webkit-slider-thumb{box-shadow:0 0 0 6px #f6cc8c23}
+article{border-top:1px solid var(--hair);margin:6px auto 0;padding:50px 0 90px;scroll-margin-top:8px}
+article>*{max-width:740px;margin-inline:auto}
+.edition{color:var(--warm);letter-spacing:.09em;font-size:13px;margin-bottom:12px}
+article h2{font:500 clamp(22px,2vw,30px)/1.5 var(--serif);letter-spacing:.08em}
+article p{color:#cfdedb;margin-top:16px;line-height:2;letter-spacing:.025em}
+details{margin-top:28px;border-block:1px solid var(--hair);padding:17px 0}
+summary{cursor:pointer;color:var(--warm);letter-spacing:.045em}
+h4{margin-top:25px;font-weight:500;color:#ffebc5}
+.key{font-size:14px;color:var(--sea)}
+@media(max-width:1020px){
+ nav button{font-size:14px;gap:7px;padding:5px 2px}
+ nav button svg{width:25px}
+ .row{gap:9px}
+ .row button{padding-inline:5px;gap:4px}
+ #examples svg{width:18px}
+ #sliders{grid-template-columns:repeat(min(4,var(--n)),minmax(0,1fr))}
+}
+@media(max-width:830px){
+ #reset span{display:none}
+ .stage canvas{height:clamp(250px,45svh,480px)}
+ header{min-height:54px}
+ header .signature{display:block;font-size:20px}
+ #sliders{grid-template-columns:repeat(min(3,var(--n)),minmax(0,1fr))}
+}
+@media(max-width:710px) and (orientation:portrait){
+ header,main{width:94.8%}
+ header{min-height:45px}
+ header h1{font-size:18px;letter-spacing:.055em}
+ header .signature{font-size:17px}
+ #read{font-size:12px;gap:5px;padding:4px}
+ #read svg{width:16px}
+ nav{grid-template-columns:repeat(3,1fr)}
+ nav button{font-size:13px;gap:6px;min-height:39px}
+ nav button svg{height:21px;width:23px}
+ nav button[aria-pressed=true]:after{left:8%;right:8%;bottom:0}
+ .stage{grid-template-columns:1fr;grid-template-rows:auto auto;padding:0 0 3px}
+ .stage section{grid-template-rows:auto auto;grid-template-columns:minmax(0,1fr);align-items:center;min-height:0;padding-block:4px}
+ .stage h2{min-height:32px;justify-items:start;font-size:17px;letter-spacing:.05em;padding-left:4px}
+ .stage canvas{grid-column:1/-1;width:96%;height:clamp(154px,calc(50svh - 151px),320px)}
+ .stage #right{height:clamp(176px,calc(50svh - 130px),340px)}
+ .atlasLink:before{top:0;left:8%;width:84%;height:1px;background:linear-gradient(90deg,transparent,var(--hair),transparent)}
+ main .atlasTools{padding:6px 0;gap:2px;justify-content:space-evenly}
+ main .atlasTools button{font-size:12px;gap:5px;padding:5px}
+ main #play{font-size:12px;min-width:81px;min-height:42px;padding-inline:9px}
+ #play svg{width:14px}
+ #edit{padding:8px 4px 18px}
+ .row{gap:4px;min-height:38px;margin-bottom:10px}
+ .row h3{font-size:16px}
+ #examples{order:3;width:100%;justify-content:space-between}
+ #examples button{gap:4px;font-size:12px;padding:4px 2px}
+ #modify button{font-size:12px;padding:4px}
+ #sliders{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8%}
+ article{padding:32px 6px 70px;font-size:15px}
+ article h2{font-size:21px}
+ .edition{font-size:12px}
+}
+@media(max-width:360px){
+ header .signature{font-size:15px}
+ header h1{font-size:16px}
+ nav button{font-size:12px}
+ .stage h2{font-size:15px}
+ #assemble svg,#examples svg{display:none}
+ #modify button{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ header{min-height:40px}
+ header h1{font-size:18px}
+ nav button{min-height:37px;font-size:12px;gap:4px}
+ nav button svg{width:19px}
+ .stage{padding-block:1px}
+ .stage canvas{height:clamp(155px,calc(100svh - 178px),360px)}
+ .stage h2{font-size:16px;min-height:27px}
+ main .atlasTools{padding:2px 0}
+}
+@media(orientation:landscape) and (max-width:670px){nav button svg{display:none}}
+.opening-surface,.opening-surface body{background:#091920}
+.opening-surface :is(header,main){visibility:hidden}
+.movie{overflow:hidden}
+.switch button:active,nav button:active{transform:none}
+nav button{-webkit-tap-highlight-color:transparent}
+#theater{
+ color:var(--ivory);background:var(--scene);
+ max-width:none;max-height:none;margin:0;width:100%;height:100vh;height:100dvh;border:0;padding:0;overscroll-behavior:contain
+}
+#theater::backdrop{background:#091920}
+.theater-body{max-width:1560px;height:100%;min-height:302px;display:flex;flex-direction:column;margin:auto;padding:max(env(safe-area-inset-top),6px) 3.1% max(env(safe-area-inset-bottom),10px)}
+#theater :is(canvas,button){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#theater :focus-visible{outline:1px solid #e5d8b879}
+#theater button{min-height:44px;border-radius:0;letter-spacing:.04em}
+.cinemaTop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;border-bottom:1px solid var(--hair);color:#cbdcda;min-height:60px}
+.signature{font:normal 24px Georgia,serif;letter-spacing:.01em;color:#f4eedf}
+#exit{justify-self:end;font-size:13px;padding-right:4px}
+#exit svg{width:16px}
+.switch{display:flex;gap:30px;align-self:stretch}
+.switch button{border-bottom:2px solid transparent;color:var(--sea);font-size:15px;padding:0 8px;gap:11px}
+.switch button[aria-pressed=true]{color:#fff6dd;border-color:var(--warm);cursor:default}
+.switch button[aria-pressed=true] svg{color:var(--warm)}
+.switch svg{height:22px;width:22px}
+.duo{display:flex;min-height:0;flex:1;position:relative;margin:1.1vh 0 2vh}
+.object,.mechanism{display:flex;min-height:0;min-width:0;flex-direction:column;align-items:center;flex:1 1 0}
+.object{position:relative;flex-grow:1.23}
+.mechanism{position:relative;margin-top:44px}
+.mechanism:before{content:"";position:absolute;top:12%;bottom:13%;left:0;width:1px;background:linear-gradient(transparent,#c0d5cf49 22%,#c0d5cf49 78%,transparent)}
+.surfaceTitle{display:flex;align-items:center;justify-content:center;height:44px;flex:none;width:100%;position:relative}
+#surfaceName{font:500 clamp(20px,2vw,30px)/1.3 "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.14em}
+#front{position:absolute;right:0;top:0;color:#ffd38e;font-size:13px;background:#102932;gap:5px;padding-inline:9px}
+#theater canvas{display:block;flex:1 1 0;min-width:0;min-height:0;height:0;width:100%;touch-action:none}
+#partner{cursor:default;max-width:95%}
+#shell:active,#partner:active{cursor:grabbing}
+.live .movieCaption,.live .filmLine,.live .chapters,#theater:not(.live) :is(.mechanism,.surfaceTitle,#wander,#backFold,#enlarge){display:none}
+.large .object{flex-grow:2}
+.viewTools{display:flex;align-items:center;justify-content:center;flex:none;gap:clamp(12px,2.5vw,46px);border-top:1px solid var(--hair);padding:12px 0 2px;color:#dce6de}
+.viewTools button{font-size:14px;gap:9px;padding-inline:10px}
+.viewTools svg{width:20px;height:20px;stroke-width:1.6}
+#theater #wander,#theater #motion{background:#f3ddb4;color:#10252b;border-radius:24px;padding:5px 18px;min-width:115px;font-weight:600;gap:8px}
+#wander svg{width:16px;fill:currentColor;stroke:none}
+#wander[aria-pressed=true] .go,#wander[aria-pressed=false] .wait,#enlarge[aria-pressed=true] .expand,#enlarge[aria-pressed=false] .shrink{display:none}
+.viewTools button[aria-pressed=true]{color:var(--warm)}
+#stitches[aria-pressed=false] svg{opacity:.47}
+@media(hover:hover){
+ #theater button:not(:disabled):hover{color:white;background-color:#e5fffe10}
+ #theater #wander:hover,#theater #motion:hover{color:#10252b;background:#fff0d0}
+}
+.movieCaption{text-align:center;margin:12px auto 0;max-width:760px;text-wrap:balance}
+.movieCaption h2{display:block;font:500 clamp(21px,2vw,32px)/1.45 "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.08em}
+.movieCaption p{font-size:15px;line-height:1.65;letter-spacing:.02em;margin-top:5px;color:#cedad4}
+#theater:not(.live) .viewTools{padding:0;border:0;gap:10px}
+#theater:not(.live) .duo{margin:0}
+.filmLine,.chapters{flex:none;width:min(100%,760px);margin:0 auto;gap:18px}
+.filmLine{border-top:1px solid var(--hair);padding-top:9px}
+#pairs{font-size:14px;min-width:78px;color:#e4d4ad;text-align:right;font-variant-numeric:tabular-nums}
+#position{--clr:#e6bd82;--bg:linear-gradient(to right,#e6bd82 var(--val),#456265 var(--val));min-width:0;flex:1}
+#position::-webkit-slider-thumb{background:#e8d6aa}
+.chapters{justify-content:center;color:#ccd6cd;gap:16px;margin-top:3px}
+.chapters [aria-current=step]{color:var(--warm);box-shadow:inset 0 -1px var(--warm)}
+@media(max-width:830px){
+ #theater .signature{display:none}
+ .cinemaTop{display:flex;min-height:48px}
+ .switch{gap:16px}
+ .switch button{padding-inline:5px;gap:7px;font-size:14px}
+ #exit{padding:4px;gap:5px}
+ #resetView span,#enlarge span{display:none}
+ .viewTools{gap:6px}
+ .viewTools button{padding:6px;min-width:43px}
+ .viewTools svg{width:18px}
+ #front{font-size:12px}
+}
+@media(orientation:portrait){
+ :root{--scene:radial-gradient(ellipse 85% 48% at 47% 31%,#173945,#0e232c 62%,transparent),var(--base)}
+ .theater-body{padding:max(env(safe-area-inset-top),2px) 2.6% max(env(safe-area-inset-bottom),6px)}
+ .duo{flex-direction:column;margin:0 0 6px}
+ .object{flex-grow:1.42}
+ .mechanism{margin-top:6px;padding-top:4px}
+ .mechanism:before{top:0;left:10%;width:80%;height:1px;background:linear-gradient(90deg,transparent,var(--hair),transparent)}
+ .large .object{flex-grow:2.25}
+ .viewTools{padding-top:7px}
+ .surfaceTitle{height:40px}
+ #surfaceName{font-size:19px;letter-spacing:.1em}
+ #front{padding:0 3px;font-size:11px}
+ #front svg{width:14px}
+}
+@media(max-width:600px){
+ .viewTools{justify-content:space-evenly;gap:0}
+ .viewTools button{font-size:12px;letter-spacing:0!important;gap:4px;padding-inline:4px}
+ #theater #wander,#theater #motion{font-size:12px;min-width:80px;padding-inline:9px;gap:4px}
+ #wander svg{width:14px}
+ .movieCaption p{font-size:13px;min-height:3.3em}
+ .chapters{gap:0;justify-content:space-around}
+ .chapters button{font-size:12px;padding-inline:4px}
+ #pairs{font-size:12px;min-width:64px}
+ .filmLine{gap:9px}
+}
+@media(max-width:355px){
+ .switch{gap:8px}
+ #backFold svg,.switch svg{display:none}
+ #front svg{display:none}
+ #theater .viewTools button{padding-inline:3px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ .theater-body{padding-block:0 3px}
+ .cinemaTop{min-height:42px}
+ #theater .signature{display:none}
+ .cinemaTop{display:flex}
+ .duo{margin:0}
+ .surfaceTitle{height:30px}
+ #surfaceName{font-size:16px}
+ #front{top:0;min-height:30px!important;font-size:11px}
+ .mechanism{margin-top:30px}
+ .viewTools{padding:3px 0 0}
+ #theater .viewTools button{min-height:38px}
+ .movieCaption{margin-top:1px}
+ .movieCaption h2{font-size:17px}
+ .movieCaption p{font-size:12px;min-height:0;margin-top:0}
+ #theater:not(.live) .viewTools{position:absolute;bottom:1px;right:2%;z-index:1}
+ #theater:not(.live) .viewTools button{font-size:12px;padding-inline:4px}
+ #theater:not(.live) #resetView span{display:none}
+ .chapters{justify-content:start;gap:10px}
+ .chapters button{font-size:12px;padding:2px 5px}
+ .filmLine{padding-top:3px}
+}
+#linkName{position:absolute;top:-44px;height:44px;display:grid;place-items:center;font:500 clamp(20px,2vw,30px)/1.3 "Yu Mincho","Hiragino Mincho ProN",serif;letter-spacing:.14em}
+@media(orientation:portrait){
+ #linkName{display:none}
+ .live:not(.large) .object{flex-grow:1.52}
+ .live .surfaceTitle{height:33px}
+ .live .mechanism{margin-top:3px;padding-top:1px}
+ .live .duo{margin-bottom:4px}
+ .live .surfaceTitle{justify-content:flex-start;padding-inline:4px}
+ #front{min-height:33px!important}
+}
+@media(orientation:landscape) and (max-height:550px){
+ #linkName{top:-30px;height:30px;font-size:16px}
+}

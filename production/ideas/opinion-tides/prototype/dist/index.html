@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>世論の潮目 | Quivarium</title>
+<meta name="theme-color" content="#09141e"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<img src="quivarium.svg" alt="Quivarium" width="146">
+<nav><button id="reset"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg>初期化</button>
+<button id="read"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg>しくみ</button></nav>
+</header>
+<main>
+<section class="title"><div><h1>世論の潮目</h1><p>3人ずつで話し合うと、どの声が広がるだろう。</p></div>
+<div class="count"><span>意見の数</span><div id="numbers" class="switch" aria-label="意見の数" role="group"></div></div></section>
+<div class="work">
+<section id="stage">
+<div class="tools"><div class="switch" id="views" role="group" aria-label="表示方法">
+<button data-mode="wave"><svg viewBox="0 0 24 24"><path d="M2 7Q7 3 12 7T22 7M2 12Q7 8 12 12T22 12M2 17Q7 13 12 17T22 17"/></svg>潮流</button>
+<button data-mode="line"><svg viewBox="0 0 24 24"><path d="M2 17C8 17 12 6 22 6M2 7C10 7 13 19 22 19"/></svg>推移</button>
+<button data-mode="tri"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM7 11.5h10l-5 8.5z"/></svg>三角図</button></div>
+<label class="horizon"><select id="limit" aria-label="話し合いの回数"><option value="20">20回</option><option selected value="40">40回</option><option value="80">80回</option><option value="160">160回</option></select></label>
+</div>
+<div id="scores"></div>
+<div id="plot"><canvas id="base"></canvas><canvas id="live" aria-label="支持率の時間変化"></canvas></div>
+<div class="player">
+<button class="round" id="play" aria-label="一時停止"></button>
+<button id="back" aria-label="1回戻る"><svg viewBox="0 0 24 24"><path d="M7 5v14M18 5 9 12l9 7z"/></svg></button>
+<button id="next" aria-label="1回進む"><svg viewBox="0 0 24 24"><path d="M17 5v14M6 5l9 7-9 7z"/></svg></button>
+<input type="range" min="0" max="40" step="1" value="0" id="time" aria-label="話し合いの回数を指定">
+<output id="tick"></output></div>
+<div class="caption" id="cap"></div>
+</section>
+<aside>
+<div id="tabs"><button data-tab="phase">相図</button><button data-tab="types">人の割合</button><button data-tab="support">初期支持率</button></div>
+<section id="phase">
+<div class="phasetop"><span>バランサー <b id="bval"></b></span><span id="endLabel"></span></div>
+<div id="map" tabindex="0" role="group" aria-label="相図。左右キーで天邪鬼、上下キーでバランサーを調整" aria-describedby="readout">
+  <canvas id="field"></canvas>
+  <div id="readout"><strong id="winner"></strong><span id="finalShare"></span></div>
+  <div id="marker"><i></i></div>
+</div>
+<div class="phasebottom"><span id="free"></span><span>天邪鬼 <b id="cval"></b></span></div>
+<p id="hint">色は最終回の首位、灰色は同率。白い輪を動かすと、世論の推移が変わります。</p>
+</section>
+<div id="settings"></div>
+</aside></div>
+<section class="examples"><h2>条件を試す</h2><div id="cases">
+<button>三派の逆転</button><button>BとCが同率</button><button>Bへ0.1ポイント</button><button>天邪鬼の振動</button><button>四派の攻防</button><button>バランサー30%</button>
+</div></section>
+<article id="essay"><h2>ひとつの卓で起こること</h2>
+<p>たとえば、三派の社会で、Aの固定支持者とBを支持する二人が同じ卓を囲んだとしよう。多数派はBだ。ここでBの一人が天邪鬼なら、Bを避けてAかCに移る。バランサーなら、同席した固定支持者のAを避けて、Bに残るかCに移る。</p>
+<p>「三派の逆転」と「バランサー30%」では、固定支持者も天邪鬼も同じ割合だ。日和見主義者のうち、人口の14%に当たる人がバランサーに変わる。40回後に一番厚い帯はどれだろう。</p>
+<p>「BとCが同率」と「Bへ0.1ポイント」では、固定支持者の人数はまったく同じだ。BとCが競り合う間に、誰が少しずつ支持を集めるのか。二つの条件で天邪鬼とバランサーを同じだけ増やしたとき、結末の違いは残るだろうか。</p>
+<details><summary>数学的背景と計算方法</summary>
+<p>毎回、無限に大きな集団から無作為に3人を選び、全員が同時に意見を更新する。表示はすべての卓の組み合わせを確率で重みづけした平均場で、有限人数の標本誤差は含まない。</p>
+<p>全体に占める意見 i の支持率を pᵢ、そのうちの固定支持者が全体に占める割合を aᵢ とする。固定支持者の総割合を A とすると、他の全員が多数派に従う場合の更新は</p>
+<div class="eq">pᵢ′ − pᵢ = (1 − A) pᵢ² − (pᵢ − aᵢ) ∑ⱼ pⱼ²</div>
+<p>となる。自分以外の二人が同じ意見なら、その意見が多数派になる。二人が異なる意見なら、自分を含めて多数派になるか、三者が割れるので、どちらでも自分の意見が残る。</p>
+<p>天邪鬼がいる場合は、まず卓で意見 i が多数になる確率を求める。天邪鬼のうち i を支持する割合を yᵢ とすると、天邪鬼本人から見てこの確率は pᵢ² + 2 yᵢ pᵢ (1 − pᵢ)。これを他のすべての派へ均等に分ける。三者が割れた分は元の意見に残す。</p>
+<p>バランサーの場合は、同席者の二人ともが固定支持者でない場合に限って通常の多数決を行う。それ以外は、同席する固定支持者の意見をすべて除き、残った意見に等分する。候補がなければ元の意見を保つ。反対先を等分するのは、この試作で多意見に拡張するために置いた仮定で、卓にいない派も候補に含む。</p>
+<p>「毎回抽選」では固定支持者を除いて役割を意見と独立に割り当て直す。二派で固定支持者がゼロ、天邪鬼の割合が c なら、更新は (1 − 2c)(3p² − 2p³) + c。「各人で固定」では初回だけ役割を独立に割り当て、以後は役割別の支持率を別々に更新する。どちらも卓の組み合わせは毎回変わる。</p>
+<p>相図は選んだ回数だけ話し合った結果を示します。たとえば「天邪鬼の振動」では奇数回と偶数回で首位が入れ替わり、永続的な勝者は決まりません。地図の色は格子上で計算した近似で、白い輪の結果はその位置で直接計算します。首位との差が支持率の比で10⁻¹⁰未満なら同率とみなします。</p>
+<p>曲線は各回の値を滑らかにつないだもの。読み取り値と次の計算には整数回の結果を使う。表示は小数第1位に丸めるため、合計が100%とわずかに異なることがある。</p>
+<p>参考文献<br><a href="https://arxiv.org/abs/2612.22744" target="_blank" rel="noopener">Critical values in multi-opinion dynamics</a><br><a href="https://arxiv.org/abs/1507.07339" target="_blank" rel="noopener">Balancer effects in opinion dynamics</a></p>
+</details></article>
+</main>
+<dialog id="guide"><form method="dialog"><button class="close" aria-label="閉じる"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button></form>
+<h2>3人の話し合い</h2>
+<p>毎回、組み合わせを変えて3人で話す。色は支持する意見、帯の厚みはその支持率。帯を横になぞると、その回の数字を読めます。</p>
+<p>相図の横軸は天邪鬼、縦軸はバランサーの割合です。各派の固定支持者と初期支持率はそのままに、残りを日和見主義者と分け合います。斜辺では日和見主義者がゼロになります。</p>
+<p>色は選んだ最終回で首位の派。明るいほど2位との差が大きく、灰色は同率です。白い輪は矢印キーで1ポイントずつ、Shiftを押しながらなら0.1ポイントずつ動かせます。</p>
+<dl>
+<dt>日和見主義者</dt><dd>卓で2人以上が支持した意見に合わせる。</dd>
+<dt>固定支持者（頑固者）</dt><dd>何度話しても自分の意見を変えない。</dd>
+<dt>天邪鬼</dt><dd>卓の多数派を避け、他の派から均等に選ぶ。</dd>
+<dt>バランサー</dt><dd>ふだんは多数決に従う。固定支持者が同席したら、その人たちの意見を避け、残りから均等に選ぶ。</dd></dl>
+<p>多数派が決まらないときは元の意見を保ちます。バランサーは固定支持者がいればそちらを優先し、選べる派がないときだけ元の意見を保ちます。</p>
+<p>「人の割合」を動かすと、同じ初期支持率から再計算します。固定支持が初期支持率を超えた場合は、初期支持率も連動します。「初期支持率」で各派の固定支持を個別に指定できます。</p><p>天邪鬼やバランサーを増やすと、まず日和見主義者が減ります。日和見主義者を直接動かすと、他の3種類が比率を保ちながら増減します。合計は常に100%です。</p>
+</dialog>
+<script src="model.js"></script><script src="phase.js"></script><script src="view.js"></script>
+</body></html>

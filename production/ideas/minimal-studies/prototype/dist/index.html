@@ -1,0 +1,595 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>十の小品 — Quivarium</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:var(--bg,#faf6ed);color:var(--ink,#20201f);font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;--edge:clamp(18px,4vw,76px);--hair:color-mix(in srgb,currentColor 19%,transparent);-webkit-tap-highlight-color:transparent}button{color:inherit;background:none;cursor:pointer;border:0;font:inherit;font-size:14px;letter-spacing:.045em;min-height:40px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;gap:7px;touch-action:manipulation}button:active{opacity:.6}button:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round;stroke-linecap:round}
+main{height:100vh;height:100dvh;min-height:510px;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;padding:env(safe-area-inset-top) var(--edge) max(14px,env(safe-area-inset-bottom));max-width:2300px;margin:auto}
+header,.bar,.buttons,.brand,nav,.opts,.by{display:flex;align-items:center}header,.bar{justify-content:space-between}header{height:clamp(64px,9vh,94px)}.brand{gap:17px}.brand b{font:normal 30px/1 Georgia,"Times New Roman",serif;letter-spacing:-1.3px}.brand small{font:14px Georgia,"Yu Mincho",serif;letter-spacing:.19em;border-left:1px solid var(--hair);padding-left:17px}.buttons button{width:44px;padding:0;border-radius:50%}#info{width:auto;border-radius:30px;border:1px solid var(--hair);padding:0 18px;margin-left:12px}.stage{position:relative;margin:0 calc(-1 * var(--edge));overflow:hidden}#art{width:100%;height:100%;position:absolute;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#art:active{cursor:grabbing}
+.bar{gap:18px;padding:16px 0 21px}.by{gap:18px}h1,h2{font:500 clamp(22px,2.2vw,38px)/1.35 "Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif;letter-spacing:.06em;margin:0}#num{font:italic 22px Georgia,serif;color:var(--accent);font-variant-numeric:tabular-nums}#hint{font-size:14px;line-height:1.7;margin:6px 0 0;opacity:.8;letter-spacing:.025em}.opts{gap:9px;flex-wrap:wrap;justify-content:end}.opts button, .opts label{padding:0 16px;border:1px solid var(--hair);border-radius:30px}.opts label{display:flex;align-items:center;gap:9px;height:40px;font-size:14px}input{width:104px;accent-color:var(--accent)}.opts button[aria-pressed=true]{color:var(--bg);background:var(--ink)}
+nav{border-top:1px solid var(--hair);padding:16px 0 5px;justify-content:center;gap:clamp(6px,1.4vw,22px)}nav button{padding:0;display:block;position:relative;aspect-ratio:1.65;min-width:0;flex:1;max-width:142px;min-height:0}nav canvas{display:block;width:100%;height:100%;box-shadow:0 0 0 1px #84848430}nav button[aria-current=true]{outline:1.8px solid currentColor;outline-offset:4px}nav button:after{content:attr(data-no);position:absolute;left:0;right:0;bottom:-19px;font:12px Georgia;letter-spacing:.08em;opacity:.55}nav button[aria-current=true]:after{opacity:1}nav{margin-bottom:16px}dialog{border:none;background:var(--bg);color:inherit;width:min(520px,92vw);padding:32px;max-height:86dvh}dialog::backdrop{background:#09060b80;backdrop-filter:blur(6px)}dialog p{line-height:1.95;font-size:16px}dialog h3{color:var(--accent);font-size:15px;margin-top:26px}dialog button{float:right;margin:-8px -10px 0 0}dialog small{font-size:14px;opacity:.8}dialog h2{font-size:24px}.caption{pointer-events:none;position:absolute;bottom:0;left:0;width:100%;text-align:center;font-size:14px;letter-spacing:.05em}
+@media(hover:hover){button:hover{background:var(--hair)}nav button:hover{transform:translateY(-3px)}}
+@media(max-width:920px){.bar{flex-direction:column;align-items:flex-start;gap:10px;padding:14px 0}.opts{justify-content:start}.brand b{font-size:26px}nav{gap:10px}#hint{margin-top:3px}.opts button,.opts label{padding:0 12px}.by{gap:12px}h1{font-size:24px}}
+@media(max-width:670px){.brand small{display:none}header{height:56px}#info{margin-left:5px;padding:0 13px;min-height:36px}.buttons button{width:39px}nav{display:grid;grid-template-columns:repeat(5,1fr);gap:12px 11px;margin:0;padding:12px 0 3px}nav button{aspect-ratio:1.75;width:100%;max-width:none}nav button:after{display:none}nav button[aria-current=true]{outline-offset:2px}.opts{gap:6px}input{width:78px}h1{font-size:22px}.bar{gap:8px}#hint{min-height:3.25em;line-height:1.6}.opts button,.opts label{padding:0 11px;min-height:38px}.caption{font-size:13px}main{min-height:560px}dialog{padding:24px}}
+@media(max-height:540px) and (orientation:landscape){main{min-height:320px;padding-bottom:8px;grid-template-columns:minmax(0,1fr) 214px;grid-template-rows:48px minmax(0,1fr) auto;gap:4px 10px;--edge:16px}header,nav{grid-column:1/-1}nav{display:flex;margin:0;padding:10px 0 0}nav button{max-width:82px;aspect-ratio:2}nav button:after{display:none}header{height:48px}.stage{margin:0}.bar{flex-direction:column;align-items:start;justify-content:center;padding:0}.opts{gap:5px;justify-content:start}h1{font-size:18px}#hint{min-height:0}.brand small{display:block}.opts button,.opts label{padding:0 9px;min-height:34px;height:34px}}
+@media(max-width:670px) and (orientation:portrait){
+main{--edge:17px}.bar{padding:9px 0 12px;gap:7px}#hint{min-height:0}.opts button,.opts label{padding:0 10px}
+#opts:has(button:nth-of-type(3)) input{width:61px}
+nav button{height:auto;min-height:33px}#note{bottom:4px}nav button:after{display:none}
+}
+@media(max-width:670px) and (orientation:portrait){#opts:has(button:nth-of-type(3)):has(input) button{padding-inline:8px}#opts:has(button:nth-of-type(3)) label{padding-inline:7px;gap:4px}#opts:has(button:nth-of-type(3)) input{width:51px}}
+body:is([data-piece="10"],[data-piece="07"]) #hint{min-height:3.4em}
+body[data-piece="10"] .opts button:first-child{min-width:6.6em}
+@media(max-width:670px){
+body[data-piece="10"] .opts button:first-child{min-width:5.9em}
+body:is([data-piece="10"],[data-piece="04"],[data-piece="07"]) .opts{width:100%;gap:4px;justify-content:space-between}
+body:is([data-piece="10"],[data-piece="04"],[data-piece="07"]) .opts button,body:is([data-piece="10"],[data-piece="04"],[data-piece="07"]) .opts label{padding-inline:6px!important;letter-spacing:0}
+body:is([data-piece="10"],[data-piece="04"],[data-piece="07"]) .opts input{width:52px!important;margin:0}
+}
+
+button:disabled{opacity:.32;cursor:default}
+#note{font-variant-numeric:tabular-nums;letter-spacing:.015em}
+#hint{max-width:43em;line-break:strict;text-wrap:pretty}
+dialog p{white-space:pre-line} .bar>div:first-child{flex:1 1 auto}
+@media(min-width:921px){.bar>div:first-child{min-width:40%}.opts{flex-shrink:0;max-width:54%}}
+@media(max-width:670px){.opts{gap:5px}.opts button,.opts label{padding-inline:8px;font-size:13px}#note{font-size:12px}}
+dialog{padding:0;width:min(584px,93vw);max-height:88dvh;overflow:hidden;--pad:clamp(21px,5vw,36px);--hair:color-mix(in srgb,currentColor 19%,transparent)}
+dialog[open]{display:flex;flex-direction:column}
+.essay-head{padding:18px var(--pad) 14px;display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1px solid var(--hair)}
+dialog h2{font-size:clamp(18px,5.1vw,25px);letter-spacing:.04em}
+dialog .essay-head button{float:none;margin:0 -9px 0 0;padding:0;flex:none;width:40px;border-radius:50%}
+.essay-scroll{overflow-y:auto;overscroll-behavior:contain;padding:0 var(--pad) 22px;line-break:strict}
+dialog p{line-height:1.9;font-size:16px;margin:1em 0;letter-spacing:.015em}
+#essay p:first-child{margin-top:1.25em}
+#math-note{margin-top:23px;border-block:1px solid var(--hair)}
+summary{display:flex;align-items:center;gap:14px;min-height:58px;padding:10px 0;cursor:pointer;list-style:none;line-height:1.6}
+summary::-webkit-details-marker{display:none}
+summary span{font-size:14px;opacity:.76;white-space:nowrap}
+summary strong{font-size:16px;font-weight:550}
+summary:after{content:"";flex:none;width:9px;height:9px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-4px 5px 0 auto}
+details[open] summary:after{transform:rotate(225deg);margin-top:4px}
+summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#reason p:first-child{margin-top:2px}
+dialog small{display:block;font-size:13px;opacity:.68;margin-top:16px}
+@media(max-width:550px),(pointer:coarse){dialog small{display:none}summary{column-gap:10px;display:grid;grid-template-columns:1fr auto;row-gap:2px;padding:12px 0}summary:after{grid-area:1/2/3/3}.essay-head{padding-block:10px}dialog p{line-height:1.8}}
+@media(max-height:500px){dialog{max-height:94dvh}.essay-head{padding-block:5px}}
+</style></head><body>
+<main><header><div class="brand"><b>Quivarium</b><small>十の小品</small></div><div class="buttons"><button id="play"></button><button id="reset" title="はじめに戻す" aria-label="はじめに戻す"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.2 8.2 0 1 1 .8 6"/></svg></button><button id="info">解説</button></div></header>
+<div class="stage"><canvas id="art" tabindex="0" aria-describedby="hint"></canvas><div class="caption" id="note" aria-live="polite"></div></div>
+<section class="bar"><div><div class="by"><span id="num"></span><h1 id="title"></h1></div><p id="hint"></p></div><div class="opts" id="opts"></div></section>
+<nav id="nav" aria-label="作品を選ぶ"></nav></main>
+<dialog id="dialog" aria-labelledby="essay-title">
+  <div class="essay-head"><h2 id="essay-title"></h2><button aria-label="閉じる" onclick="this.closest('dialog').close()" autofocus><svg viewBox="0 0 24 24"><path d="M5 5L19 19M5 19L19 5"/></svg></button></div>
+  <div class="essay-scroll">
+    <div id="essay"></div>
+    <details id="math-note"><summary><span>数学の背景</span><strong id="topic"></strong></summary><div id="reason"></div></details>
+    <small>数字キーで作品を選択　·　スペースで再生と停止</small>
+  </div>
+</dialog>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),canvas=$('art'),ctx=canvas.getContext('2d'),PI=Math.PI,T=2*PI,{sin,cos,abs,hypot,sqrt,atan2}=Math;
+const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i)),mod=(n,k)=>(n%k+k)%k,clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,ease=t=>t*t*(3-2*t),mix=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t)),dist=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]),polar=(r,t,x=0,y=0)=>[x+r*cos(t),y+r*sin(t)],ang=([x,y])=>atan2(y,x),near=(arr,p)=>arr.reduce((k,a,i)=>dist(a,p)<dist(arr[k],p)?i:k,0),num=i=>String(i+1).padStart(2,'0');
+let g=ctx,work,index=0,scale=1,hold=null,playing=true,thumb=false,ink,bg,accent,dt=0,clock=0,dirty=true,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function dot(x,y,r,c,s=0){g.beginPath();g.arc(x,y,r,0,T);paint(c,s)}
+function paint(c,s){if(s){g.strokeStyle=c;g.lineWidth=s;g.stroke()}else{g.fillStyle=c;g.fill()}}
+function line(p,c,s=1,close=false){if(!p.length)return;g.beginPath();g.moveTo(...p[0]);for(let i=1;i<p.length;i++)g.lineTo(...p[i]);if(close)g.closePath();paint(c,s)}
+function rect(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+function trans(x,y,a,f){g.save();g.translate(x,y);g.rotate(a);f();g.restore()}
+function button(text,fn){let b=document.createElement('button');b.textContent=text;b.onclick=()=>{fn(b);dirty=true};$('opts').append(b);return b}
+function slider(name,a,b,val,fn){let l=document.createElement('label'),s=document.createElement('input');s.type='range';s.min=a;s.max=b;s.step=(b-a)/300;s.value=val;l.textContent=name;l.append(s);s.oninput=()=>{fn(+s.value);dirty=true};$('opts').append(l);return s}
+function msg(s=''){if(!thumb&&$('note').textContent!==s)$('note').textContent=s}
+function play(b){playing=b;let p=$('play');p.innerHTML='<svg viewBox="0 0 24 24">'+(b?'<path d="M8 5V19 M16 5V19" stroke-width="2.6"/>':'<path d="M6 4L20 12L6 20Z" fill="currentColor"/>')+'</svg>';p.title=b?'一時停止':'再生';p.setAttribute('aria-label',p.title);dirty=true}
+const pieces=[];
+function piece(meta,build){pieces.push({meta,build})}
+
+piece(["三つの影を持つ彫刻","「裏返す」で四つの立方体が一斉に動きます。三つの影のうち、どれが変わるでしょう。","離散トモグラフィー","立方体を置ける八か所のうち、半分は空いています。「裏返す」を押すと、四つの立方体が、今まで空いていた四か所に移ります。\n\n「影だけ」で見比べると、三つの影はどれも同じままです。影の一マスに映るのは、手前と奥に並ぶ二か所。どちらに立方体があっても、一個なら同じ濃さに映ります。最初の配置では、三方向のどれから見ても、一マスに一個ずつ映ります。\n\n「影だけ」をもう一度押して彫刻を表示し、立方体を一つ外してから裏返してみましょう。今度は、影のどこに違いが現れるでしょうか。","一マスの濃さは、奥行き方向に並ぶ立方体の個数を表します。こうした個数の情報から、もとの配置を復元する問題を扱うのが離散トモグラフィーです。\n\n各方向の位置を 0 と 1 で表すと、最初の四か所は三つの座標の和が偶数、残る四か所は奇数です。一方向だけ座標を変えると偶奇が入れ替わるため、どの列にも偶数の場所と奇数の場所が一つずつあります。三方向の個数をすべて知っても、配置が一通りに決まるとは限りません。","#faf6ee","#212124","#214ee6"],()=>{
+let hide=false,focus=true,a=.72, on=[1,0,0,1,0,1,1,0],sel=3,auto=true,elapsed=0,slots=[],turn=0;
+let bits=i=>[i&1,(i>>1)&1,i>>2];
+function flip(){on=on.map((_,i)=>on[i^1]);sel^=1;focus=false;turn=playing?.68:0}
+return {size:[910,718],init(){button('裏返す',()=>{auto=false;flip()});button('影だけ',b=>{hide=!hide;auto=false;b.setAttribute('aria-pressed',hide)})},draw(){
+if(!hold&&auto){a=.72+.12*sin(clock*.64);elapsed+=dt;if(elapsed>5.8){elapsed=0;flip()}if(elapsed>1.5&&elapsed<4.8)focus=true;if(elapsed>=4.8)focus=false}
+turn=Math.max(0,turn-dt);let u=cos(a),v=sin(a),P=([x,y,z])=>[u*x-v*y,.47*(v*x+u*y)-.883*z-34];
+slots=seq(8,i=>P(bits(i).map(z=>z*134-67)));
+for(let d=0;d<3;d++)for(let i=0;i<8;i++)if(!(i&(1<<d))){
+let n=on[i]+on[i|(1<<d)],k=bits(i),axes=[0,1,2].filter(j=>j!==d),Q=(x,y)=>P(k.map((h,j)=>j===d?-362:(h-.5)*85+(j===axes[0]?x:y)*41));
+let hot=focus&&!hide&&(sel&~(1<<d))===i&&on[sel],q=Q(0,0);
+line([Q(-1,-1),Q(-1,1),Q(1,1),Q(1,-1)],n?(hot?(n===1?accent:'#152986'):n===1?'#c5c2be':'#76736f'):'#ebe7df',0,true);
+if(hot&&!hide&&!turn)line([q,slots[sel]],accent+'ac',1.3)}
+if(hide)return;
+let pos=seq(8,i=>bits(i).map((h,j)=>(h-.5)*134*(j===0?cos(PI*turn/.68):1)));
+let order=seq(8,i=>i),depth=([x,y,z])=>.88*(v*x+u*y)+.47*z;
+order.sort((i,j)=>depth(pos[i])-depth(pos[j]));
+for(let i of order){let m=pos[i];if(!on[i]){if(!turn)dot(...slots[i],7,'#888480',1.6);continue}
+for(let d of [0,1,2]){let face=[[1,1],[1,-1],[-1,-1],[-1,1]].map(pair=>P(m.map((z,j)=>z+47*(j===d?1:pair[j<d?j:j-1]))));let c=(focus&&sel===i?['#1636ac','#2451ed','#597cff']:['#222225','#424245','#696969'])[d];line(face,c,0,true);line(face,c,.7,true)}
+}},
+down(p){auto=false;turn=0;this.x=a},move(p,start){a=clamp(this.x+(p[0]-start[0])*.003,.47,1.10)},up(p,start){if(dist(p,start)>12||hide)return;let i=near(slots,p);if(dist(slots[i],p)<73){on[i]^=1;sel=i;focus=true}},key(k){if(k==='Enter')flip();else a=clamp(a+(k==='ArrowLeft'?-.05:.05),.47,1.10)}
+};
+});
+piece(["仮面舞踏会","仮面の赤い印を一つ選んで目で追いながら、下の赤い点で白い点のまわりを一周してみましょう。","三次方程式のモノドロミー","「左を一周」で赤い点が中央に戻ると、三つの仮面も見覚えのある場所に並びます。ところが、赤い印を見比べると、二つの仮面が席を交換しています。\n\n下の赤い点が決まると、上の三つの席が決まります。二つの白い点は特別です。赤い点を白い点に近づけると、上では二つの席が近づきます。白い点をぐるりと回るあいだに、その二つは互いのまわりを半回転して入れ替わります。\n\n「左を一周」を二度続けると元の並びに戻ります。二度目を「右を一周」に変えると、今度はどの仮面がどこへ移るでしょう。","下の点を複素数 w とし、方程式 z³ − 3z = w の三つの解を上の仮面で表しています。道に沿って解を追い、一周したときに起こる入れ替わりをモノドロミーと呼びます。\n\n例えば w = −2 では、z = 1 に二つの解が重なります。z = 1 + u とおくと、w + 2 = u²(3 + u)。この近くで二つの解は平方根の二つの値のように動きます。w = 2 では z = −1 に別の二つが重なるので、左右を回る順番によって最後の並びが変わります。","#380307","#ffebce","#ff6243"],()=>{
+let w=[0,0],roots=[[-sqrt(3),0],[0,0],[sqrt(3),0]],paths=[[],[],[]],phase=0,mode=1,manual=false;
+const project=([x,y])=>[x*163,-113-y*131];
+function jump(b){
+let a=w,n=1+Math.ceil(dist(a,b)*28);
+for(let k=1;k<=n;k++){let [u,v]=mix(a,b,k/n);for(let h of [-2,2]){let r=hypot(u-h,v);if(r<.12){let prev=atan2(w[1],w[0]-h),t=prev+clamp(mod(atan2(v,u-h)-prev+PI,T)-PI,-.32,.32);u=h+.12*cos(t);v=.12*sin(t)}}
+w=[u,v];roots=roots.map(([x,y])=>{for(let l=0;l<5;l++){let p=x*(x*x-3*y*y-3)-u,q=y*(3*x*x-y*y-3)-v,A=3*(x*x-y*y-1),B=6*x*y,D=A*A+B*B||.00001;x-=(p*A+q*B)/D;y-=(q*A-p*B)/D}return [x,y]})}
+roots.forEach((z,i)=>{let ps=paths[i],p=project(z);if(!ps.length||dist(p,ps.at(-1))>2){ps.push(p);if(ps.length>300)ps.shift()}})
+}
+function loop(s){jump([0,0]);phase=0;mode=s;manual=false;once=true;play(true)}
+let once=false;function drag([x,y]){manual=true;jump([clamp(x/88,-3.95,3.95),clamp((179-y)/72,-1.48,1.48)])}
+return {size:[960,614],init(){button('左を一周',()=>loop(-1));button('右を一周',()=>loop(1))},draw(){
+if(!manual){phase=Math.min(T,phase+dt*1.08);jump([mode*1.89*(1-cos(phase)),1.32*sin(phase)]);if(phase===T){phase=0;mode*=-1;if(once)manual=true}}
+for(let s of [-1,1]){line(seq(101,i=>[s*166*(1-cos(i*T/100)),179-95*sin(i*T/100)]),'#ff432f',2.6);dot(s*176,179,7,ink)}
+dot(0,179,12,ink+'77',1);dot(w[0]*88,179-w[1]*72,16,'#ff3119');
+paths.forEach((ps,i)=>line(ps,ink+'80',1.5));roots.forEach(([x,y],i)=>{let p=project([x,y]);trans(...p,.19*x+.29*y,()=>{
+g.beginPath();g.moveTo(0,-90);g.bezierCurveTo(102,-90,53,90,0,90);g.bezierCurveTo(-53,90,-102,-90,0,-90);g.closePath();paint(ink);g.clip();
+for(let s of [-1,1]){g.beginPath();g.ellipse(s*27,-10,14,3.7,-s*.12,0,T);paint(bg)}
+if(i===0)line([[-11,-95],[19,95]],'#ff351b',6);
+if(i===1)dot(0,-51,9,'#ff351b');
+if(i===2){g.beginPath();g.arc(24,5,20,.08,PI-.08);g.quadraticCurveTo(25,27,44,7);paint('#ff351b')}
+})})},down:drag,move:drag,up(p){if(hypot(w[0],w[1])<.45)jump([0,0])},key(k){loop(k==='ArrowLeft'?-1:1)}}
+});
+piece(["切ってはいけない刺繍","糸に触れると一本の輪が赤くなります。枠の中の二本を「縫い替え」でつなぎ直せます。","輪が一本ずつ増減する理由","枠の中の二本の糸を見てください。二本とも赤ければ、枠の外をたどると一本の輪につながっています。赤と黒なら、それぞれ別の輪です。\n\n「輪の数」を表示して、縫い替える前に一本増えるか、一本減るかを予想してみましょう。二本とも赤いときは、一つの輪が二つに分かれます。赤と黒のときは、二つの輪が一つにつながります。\n\n枠の中で変えるのは、ほんの短い二本の糸だけです。それでも遠くまで色が変わるのは、同じ輪に属する糸をすべて赤く染めているからです。","枠の上・右・下・左に糸の端が一つずつあります。交差させずに結ぶ方法は「上と右、下と左」か「上と左、下と右」の二通りです。枠の外でも、四つの端はこのどちらかの組み合わせでつながっています。\n\n内と外が同じ組み合わせなら、端を二つずつ通る輪が二本。違う組み合わせなら、四つの端をすべて通る輪が一本。縫い替えるたびにこの二つの状態が入れ替わり、枠を通らない輪はそのまま残ります。","#faf5e7","#151515","#f23916"],()=>{
+let nx=12,ny=8,N=nx*ny,s=69,A=seq(N,i=>sin(i*72.519+sin(i*1.08)*43)>0),sel=0,arcs,group,loops,show=false,flash=-1,age=0,first=true;
+function build(){
+arcs=[];let adj={};
+function edge(x,y,a,b){let r=s/2,pts=seq(17,k=>polar(r,a+b*k/16,x,y)),id=arcs.length;arcs.push(pts);for(let p of [pts[0],pts.at(-1)])(adj[p.map(x=>Math.round(2*x))]??=[]).push(id)}
+for(let i=0;i<N;i++){let x=i%nx*s,y=Math.floor(i/nx)*s;if(A[i]){edge(x,y,0,PI/2);edge(x+s,y+s,PI,PI/2)}else{edge(x+s,y,PI/2,PI/2);edge(x,y+s,-PI/2,PI/2)}}
+for(let i=1;i<nx;i+=2){edge(i*s,0,PI,PI);edge(i*s,ny*s,0,PI)}
+for(let i=1;i<ny;i+=2){edge(0,i*s,PI/2,PI);edge(nx*s,i*s,-PI/2,PI)}
+group=[];loops=[];
+arcs.forEach((ps,i)=>{if(group[i]!=null)return;let stack=[i],loop=[],p=ps[0];while(stack.length){let j=stack.pop();if(group[j]!=null)continue;group[j]=loops.length;let q=arcs[j];if(dist(q[0],p)>1)q=q.slice().reverse();loop.push(...q);p=q.at(-1);stack.push(...adj[p.map(x=>Math.round(2*x))])}loops.push(loop)});
+if(first){let m=Math.max(...loops.map(q=>q.length));sel=group.indexOf(loops.findIndex(q=>q.length===m));first=false}
+}
+build();
+let cell=Math.floor(sel/2),history=[],undoBtn,blocked=false;
+function flip(i){
+  const anchor=arcs[sel][0];
+  history.push([i,sel,cell]);if(history.length>128)history.shift();
+  A[i]=!A[i];flash=i;age=.65;build();
+  if(Math.floor(sel/2)===i)sel=arcs[2*i].some(p=>dist(p,anchor)<1)?2*i:2*i+1;
+  if(undoBtn)undoBtn.disabled=false
+}
+function undo(){
+  if(!history.length)return;
+  let i;[i,sel,cell]=history.pop();A[i]=!A[i];build();age=0;undoBtn.disabled=!history.length
+}
+function select(p){
+  let q=[p[0]+nx*s/2,p[1]+ny*s/2],best=Math.min(17,13/scale),hit=-1;
+  arcs.forEach((a,k)=>a.forEach(v=>{let d=dist(v,q);if(d<best){best=d;hit=k}}));
+  if(hit<0)return;
+  sel=hit;age=0;
+  if(hit>=N*2){
+    let ends=[arcs[hit][0],arcs[hit].at(-1)],end=ends[near(ends,q)];
+    sel=arcs.findIndex(a=>a.some(v=>dist(v,end)<1))
+  }
+  cell=Math.floor(sel/2)
+}
+return {size:[950,685],init(){
+  button('縫い替え',()=>flip(cell));undoBtn=button('戻す',undo);undoBtn.disabled=true;
+  button('輪の数',b=>{show=!show;b.setAttribute('aria-pressed',show)});
+  button('別の模様',()=>{A=A.map(()=>Math.random()<.5);first=true;build();cell=Math.floor(sel/2);history=[];undoBtn.disabled=true;age=0})
+},draw(){
+trans(-nx*s/2,-ny*s/2,0,()=>{g.lineCap='round';g.lineJoin='round';
+let x=cell%nx*s,y=Math.floor(cell/nx)*s;
+if(!thumb)rect(x,y,s,s,'#ffd78088');
+loops.forEach((q,j)=>{if(j!==group[sel])line(q,ink,7.2,true)});let q=loops[group[sel]];line(q,accent,9,true);
+let p=q[Math.floor(clock*52)%q.length];dot(...p,10,accent);dot(...p,4,bg);
+if(!thumb){
+  g.strokeStyle=ink;g.lineWidth=Math.max(1.7,1.15/scale);g.strokeRect(x,y,s,s);
+  if(age>0){age=Math.max(0,age-dt);g.globalAlpha=age/.65;dot(x+s/2,y+s/2,13+(1-age)*28,accent,2.5);g.globalAlpha=1}
+}
+});msg(show?'閉じた輪　'+loops.length+' 本':'')},
+down(){blocked=false},move(p,start){if(dist(p,start)*scale>9)blocked=true},
+up(p,start){if(!blocked&&dist(p,start)*scale<=9)select(p)},
+key(k){if(k==='Enter')flip(cell);else{cell=mod(cell+(k==='ArrowLeft'?-1:1),N);sel=cell*2;age=0}}}
+});
+
+piece(["花はどこから枯れるのか","花の縁を引くと形が変わります。「尖る瞬間」で止めて、金の輪の中を左右に引いてみましょう。","平行曲線と曲率半径","花の縁に沿って、内側に向かう針をすき間なく並べたと想像してください。針はどれも縁に垂直で、同じ長さです。先端を順につないだのが白い線で、赤い線はそこまでの途中の形です。\n\n丸い花びらの先を、小さな円の一部だと思ってみてください。円の縁から内側へ垂直に伸ばした針は、すべて中心に集まります。小さな円なら、針がまだ短いうちに先端が出会います。\n\nだから、外へ張り出したところのうち、いちばん急に曲がったところから白い線が尖ります。「尖る瞬間」を押し、拡大図を少し右へ引くと、針の先が互いを追い越し、白い線に小さな輪ができます。","曲線のある点で、接する向きも曲がり具合も一致する円を接触円といい、その半径を曲率半径と呼びます。内向きに針を伸ばして届く接触円の中心のうち、縁からの道のりが最も短いものに金の印をつけました。\n\nもとの縁を弧長 s で表し、内向きの単位法線に沿って距離 t だけ移した曲線を考えます。内向きを正とした曲率を κ とすると、移した曲線の s による微分は、もとの単位接ベクトルの 1 − tκ 倍です。\n\nこの係数が初めてゼロになる距離が、正の曲率半径 1/κ の最小値です。図では縁を細かく分けてこの値を近似し、係数が負になって向きが反転した部分も描き続けています。","#140613","#ffe4ca","#ff5546"],()=>{
+let bumps=[],depth=182,phase=1.2,auto=true,sliderEl,cache=null,skew=0,guide=true,limit,peak,handle=null,guideBtn,lens=false;
+function rad(t){let r=253+31*cos(3*t+.6)+19*sin(5*t+.5)+14*cos(4*t-1)+9*cos(7*t-.1+skew);for(let [a,v] of bumps)r+=v*Math.exp(13*(cos(t-a)-1));return r>320?320+36*Math.tanh((r-320)/36):r<172?172+38*Math.tanh((r-172)/38):r}
+function shape(){
+  const M=1080,h=.0007,point=t=>{let r=rad(t);return [1.38*r*cos(t),r*sin(t)]};
+  limit=Infinity;
+  cache=seq(M,i=>{
+    let t=T*i/M,[x,y]=point(t),[a,b]=point(t-h),[c,d]=point(t+h);
+    let u=(c-a)/(2*h),v=(d-b)/(2*h),l=hypot(u,v);
+    let k=(u*(d-2*y+b)-v*(c-2*x+a))/(h*h*l*l*l);
+    if(k>0&&1/k<limit){limit=1/k;peak=i}
+    return [x,y,-v/l,u/l]
+  })
+}
+function at(i,v){let [x,y,u,w]=cache[mod(i,cache.length)];return [x+v*u,y+v*w]}
+function visibleLens(){return lens&&guide&&hypot(...at(peak,limit))>171&&abs(depth-limit)<Math.max(20,limit*.4)}
+function magnify(center,unit,gold){
+  const radius=136,zoom=radius/Math.max(22,limit*.45),focus=at(peak,limit);
+  let [x,y]=center,angle=ang(center);
+  line([polar(radius,angle),polar(-9*unit,angle,x,y)],gold+'a0',unit);
+  g.save();
+  dot(0,0,radius,bg);g.clip();
+  const pos=(j,v)=>at(peak+j,v).map((n,i)=>(n-focus[i])*zoom);
+  for(let j=-22;j<=22;j+=2){
+    line([pos(j,0),pos(j,depth)],'#ef795e88',unit*.84)
+  }
+  let path=seq(121,k=>pos(k-60,depth));
+  line(path,bg,4.4*unit);line(path,ink,1.6*unit);
+  for(let j of [-18,-12,-6,0,6,12,18])dot(...pos(j,depth),2*unit,gold);
+  g.restore();dot(0,0,radius,gold,1.35*unit)
+}
+function wave(v,c,width){g.beginPath();for(let [x,y,u,w] of cache)g.lineTo(x+u*v,y+w*v);g.closePath();paint(c,width)}
+function toggle(on){guide=on;if(auto)phase=Math.asin(clamp(guide?(depth-limit-62)/(Math.min(limit*.83,70)+62):(depth-148)/62,-1,1));guideBtn.setAttribute('aria-pressed',guide)}
+function cusp(){if(!cache)shape();auto=false;lens=true;play(false);toggle(true);depth=limit;sliderEl.value=depth}
+function resume(){lens=false;if(!cache)shape();phase=Math.asin(clamp(guide?(depth-limit-62)/(Math.min(limit*.83,70)+62):(depth-148)/62,-1,1));auto=true;play(true)}
+return {size:[1020,786],onPlay(){if(!auto)resume()},init(){
+  sliderEl=slider('距離',0,320,depth,x=>{depth=x;auto=false;play(false)});sliderEl.step='0.1';
+  button('尖る瞬間',cusp);guideBtn=button('補助線',()=>toggle(!guide));toggle(true);
+  button('往復',resume);button('別の花',()=>{lens=false;skew+=1.4;bumps=[[Math.random()*T,46],[Math.random()*T,-40]];cache=null})
+},draw(){
+  if(!cache)shape();
+  if(auto&&!handle){
+    phase+=dt*.50;
+    depth=guide?limit+62+(Math.min(limit*.83,70)+62)*sin(phase):148+62*sin(phase);
+    if(sliderEl)sliderEl.value=depth
+  }
+  g.save();g.lineJoin='round';g.globalCompositeOperation='lighter';
+  let layers=Math.min(30,Math.max(1,Math.round(depth/4)));
+  for(let j=0;j<=layers;j++)wave(depth*j/layers,j===0?'#fb3528':'rgba(228,22,35,'+(.98-j/layers*.15)+')',j===0?2.1:Math.max(1.5,.83/scale));
+  g.restore();
+  if(guide&&!thumb){
+    let gold='#ffd778',unit=clamp(1/scale,1,2.7);
+    wave(depth,ink,1.38*unit);
+    for(let j of [-23,-15,-8,0,8,15,23]){
+      let a=at(peak+j,0),b=at(peak+j,depth);
+      line([a,b],bg+'a0',2.9*unit);line([a,b],ink,1.2*unit);
+      dot(...a,3.6*unit,ink);dot(...b,3*unit,ink)
+    }
+    let center=at(peak,limit);
+    dot(...center,8*unit,bg,3.6*unit);dot(...center,8*unit,gold,1.9*unit);
+    let diff=depth-limit;
+    if(visibleLens())magnify(center,unit,gold);
+    msg(visibleLens()?'拡大図を左右に引いて、線が折り返す瞬間を探せます':abs(diff)<.35?'金の印で、最初の折り返しが生まれる':diff<0?'白い線が内へ進むにつれ、針の先が近づきます':'金の印を通り過ぎると、白い線が折り返します')
+  }else{dot(...at(Math.floor(clock*36+960),0),7.6,ink);msg()}
+},
+down(p){
+  if(!cache)shape();
+  if(visibleLens()&&hypot(...p)<150){handle={zoom:true,p,depth};return}
+  let i=near(cache,p);
+  if(dist(cache[i],p)>Math.min(62,25/scale))return;
+  lens=false;handle={t:T*i/cache.length,p}
+},move(p){
+  if(!handle)return;
+  if(handle.zoom){
+    let span=Math.max(19,limit*.38);
+    depth=clamp(handle.depth+(p[0]-handle.p[0])*span/126,Math.max(0,limit-span),limit+span);
+    sliderEl.value=depth;return
+  }
+  let {t,p:q}=handle;
+  if(!handle.bump){
+    if(dist(p,q)*scale<3)return;
+    if(bumps.length>=24)bumps.shift();
+    handle.bump=[t,0];bumps.push(handle.bump)
+  }
+  handle.bump[1]=clamp((p[0]-q[0])/1.38*cos(t)+(p[1]-q[1])*sin(t),-105,100);cache=null
+},up(){handle=null},cancel(){handle=null},key(k){if(k==='Enter')return cusp();auto=false;play(false);depth=clamp(depth+(k==='ArrowLeft'?-3:3),0,320);sliderEl.value=depth}}
+});
+piece(["すれ違う生き物","左の玉から順に、右の最初の空きマスへ。「一粒」で一つずつ、「一手」で残りの玉がすべて動きます。","箱玉系とソリトン","最初の配置で左端の緑の玉を見てください。右に四粒が並んでいるので、最初の空きは五マス先。白い輪がその行き先です。\n\n玉が動くと、出発したマスが空き、着いたマスが埋まります。次の玉も、その時点で右にある最初の空きへ。左から順にすべての玉を一度ずつ動かすと、一手が終わります。\n\n前が十分に空いていれば、五粒の群れは一手で五マス、二粒の群れは二マス進みます。五粒が追い越したあと、後ろに残る二粒は何色でしょう。\n\n点線の輪は一手の出発点です。玉や空きマスに触れると、玉を増やしたり減らしたりできます。","一つのマスに入る玉は一粒まで。この規則で玉を移す仕組みを箱玉系と呼びます。色は一粒ずつの行方を追うための印で、動き方には影響しません。\n\n最初の配置から三手目。左から二粒の緑の玉がすき間を埋めると、次の緑の玉は橙の二粒も飛び越えます。一手が終わると左に緑二粒、右に緑三粒と橙二粒が並びます。\n\n追い越す前と後で、群れの長さと速さは同じです。玉の顔ぶれが入れ替わっても形と速さを取り戻すこの振る舞いは、衝突したあとも進み続ける波、ソリトンに似ています。","#03142a","#f5f3d9","#30e3b6"],()=>{
+let balls,after,time,steps,cursor,repeat=true,unit,origin,visual=[],holdEnd=0,shiftTime=0,prior;
+const c=['#18eaae','#ffbc8d'];
+function plan(){
+  let used=new Set(balls.map(b=>b.x));
+  after=balls.map(b=>{let x=b.x;used.delete(x);do x++;while(used.has(x));used.add(x);return {...b,x}});
+  time=0;cursor=0;holdEnd=0
+}
+function camera(){
+  if(!balls.length)return [0,54];
+  let left=balls[0].x,right=Math.max(...after.map(b=>b.x)),size=Math.min(60,852/Math.max(1,right-left));
+  return [-(left+right)*size/2,size]
+}
+function restart(){balls=[0,1,2,3,4,13,14].map((x,i)=>({x,k:i<5?0:1}));steps=0;repeat=true;plan();shiftTime=0;[origin,unit]=camera()}
+function step(){
+  prior=[origin,unit];balls=after.slice().sort((a,b)=>a.x-b.x);steps++;plan();shiftTime=playing?.66:0
+}
+function next(){
+  play(false);repeat=false;shiftTime=0;
+  if(!balls.length)return;
+  if(cursor===balls.length)step();
+  cursor++;time=0
+}
+function whole(){play(false);repeat=false;shiftTime=0;if(!balls.length)return;if(cursor===balls.length)step();cursor=balls.length;time=0}
+function edit([x,y]){
+  let j=Math.round((x-origin)/unit),hit=visual.length?near(visual,[x,y]):-1;
+  if(hit<0||dist(visual[hit],[x,y])>unit*.58)hit=-1;
+  if(hit===-1&&abs(y)>unit*.7)return;
+  play(false);repeat=false;shiftTime=0;
+  balls=balls.map((b,i)=>i<cursor?after[i]:b);
+  let i=hit>=0?hit:balls.findIndex(b=>b.x===j);
+  if(i>=0)balls.splice(i,1);else balls.push({x:j,k:1});
+  balls.sort((a,b)=>a.x-b.x);steps=0;plan()
+}
+restart();
+function fish(l,x,color){
+  let u=unit*.55;g.beginPath();g.moveTo(l-u*2.1,-u*.37);g.bezierCurveTo(l-u*1.1,-u*.22,l-u,-u,l,-u);g.lineTo(x,-u);g.arc(x,0,u,-PI/2,PI/2);g.lineTo(l,u);g.bezierCurveTo(l-u,u,l-u*1.1,u*.22,l-u*2.1,u*.37);paint(color,Math.max(1.4,.85/scale))
+}
+return {size:[1000,410],init(){
+  button('一粒',next);button('一手',whole);button('衝突を再生',()=>{restart();play(true)})
+},draw(){
+  if(!balls.length&&playing&&!thumb)play(false);
+  if(dt&&balls.length&&!hold){
+    if(shiftTime>0)shiftTime=Math.max(0,shiftTime-dt);
+    else if(cursor===balls.length){
+      holdEnd+=dt;
+      if(holdEnd>(repeat&&steps===4?3.2:steps===2?1.9:1.18)){
+        if(repeat&&steps===4)restart();else step()
+      }
+    }else{
+      time+=dt/(steps===2?.86:.65);
+      if(time>=1){cursor++;time=0}
+    }
+  }
+  let cam=camera();[origin,unit]=shiftTime>0?mix(prior,cam,ease(1-shiftTime/.66)):cam;
+  let X=k=>k*unit+origin,done=cursor===balls.length;
+  let t=ease(clamp((time-(cursor===0?.46:.25))/(cursor===0?.53:.74),0,1));
+  let lw=Math.max(1.7,1/scale);
+  for(let j=Math.ceil((-490-origin)/unit);X(j)<=490;j++)dot(X(j),0,Math.min(unit*.11,5.6),'#4689b6');
+  if(cursor||t>0){
+    g.save();g.setLineDash([5,6]);
+    for(let b of balls)dot(X(b.x),0,unit*.41,'#6393bc99',lw);
+    g.restore()
+  }
+  if(!done&&!thumb&&shiftTime===0){
+    let a=X(balls[cursor].x),b=X(after[cursor].x),h=Math.min(160,unit*.93+(b-a)*.19);
+    let arc=u=>[lerp(a,b,u),-sin(PI*u)*h];
+    line(seq(51,k=>arc(k/50)),ink+'9e',lw);
+    dot(b,0,unit*.44,ink,lw*1.38);
+    if(!t)dot(a,0,unit*.59,ink,lw*1.3)
+  }
+  visual=balls.map((b,i)=>{
+    let u=i<cursor?1:i===cursor?t:0,a=X(b.x),z=X(after[i].x);
+    return [lerp(a,z,u),-sin(PI*u)*Math.min(160,unit*.93+(z-a)*.19)]
+  });
+  let order=seq(balls.length,i=>i);if(!done)order.push(...order.splice(cursor,1));
+  for(let i of order){let [x,y]=visual[i];dot(x,y,unit*.455,c[balls[i].k]);dot(x+unit*.255,y,unit*.062,bg)}
+  if(done||cursor===0&&!t){
+    let sorted=visual.map(([x],i)=>[x,i]).sort((a,b)=>a[0]-b[0]),k=0;
+    sorted.forEach(([x,i],j)=>{if(j+1<sorted.length&&sorted[j+1][0]-x<unit*1.1)return;
+      fish(sorted[k][0],x,c[balls[sorted[k][1]].k]);k=j+1})
+  }
+  msg(!balls.length?'空いた点に触れて玉を置く':(steps+1)+' 手目　'+(done?(repeat&&steps===2?'追い越した五粒の中に、何色が見えますか':repeat&&steps===4?'五粒と二粒が、再び離れていく':'すべての玉が一度ずつ動きました'): (cursor+1)+' / '+balls.length+' 粒　右の空きまで '+(after[cursor].x-balls[cursor].x)+' マス'))
+},up(p,s){if(dist(p,s)*scale<7)edit(p)},key(k){k==='Enter'?whole():next()}}
+});
+piece(["最後の晩餐","「赤を二等分」を押して線の端を回します。赤を半分に保ったまま、紺も半分にできるでしょうか。","ハムサンドイッチの定理","一度だけナイフを入れて、赤も紺も二人で等しく分けます。重なった部分は、赤の面積にも紺の面積にも数えます。\n\n両隅の印は、二人の取り分です。赤い半円が細い円の枠にぴったり合えば、赤は半分。紺の半円も枠に合うと、二色が同時に半分になります。\n\n「赤を二等分」を押すと、線を回しても赤の取り分は変わりません。線の片側に一人が立っていると想像してください。その人が線と一緒に半回転すると、線はもとの位置に戻り、人は反対側に移ります。最初は紺を多くもらっていた人の取り分は、半分より少なくなります。その途中に、二人の取り分が等しくなる向きがあります。","平面上で面積が有限の二つの領域は、一本の直線でそれぞれの面積を二等分できます。これが平面でのハムサンドイッチの定理です。\n\nこの図の赤い領域では、直線の向きを決めると、赤を二等分する位置が一つに決まります。向きを少しずつ回すとその位置も連続的に動き、紺の取り分の差も連続的に変わります。半回転で差の符号が反転するので、中間値の定理から差がゼロになる向きが存在します。\n\n「両方を二等分」では、二色の輪郭をそれぞれ多角形で近似し、面積の差がほぼゼロになる向きを数値計算で探します。","#fff1d8","#101638","#c11721"],()=>{
+let shapes=[[-168,-80],[168,85]],polys=[],angle=.52,offset=0,auto=true,lock=false,handle,kind,origin,lockBtn,seed=.2;
+function generate(){polys=shapes.map((p,i)=>seq(320,k=>{let t=k*T/320,r=(i?152:177)*(1+.19*sin(5*t+seed+i*1.7)+.12*cos(3*t+i)+.08*sin(8*t+seed));return [r*1.31*cos(t),r*.94*sin(t)]}))}generate();
+function area(p){let s=0;for(let i=0;i<p.length;i++){let a=p[i],b=p[(i+1)%p.length];s+=a[0]*b[1]-a[1]*b[0]}return abs(s)/2}
+function val([x,y]){return y*cos(angle)-x*sin(angle)}
+function ratio(i,d=offset){let u=d-val(shapes[i]),p=polys[i],q=[];for(let k=0;k<p.length;k++){let a=p[k],b=p[(k+1)%p.length],v=val(a)-u,w=val(b)-u;if(v>=0)q.push(a);if((v>=0)!==(w>=0))q.push(mix(a,b,v/(v-w)))}return area(q)/area(p)}
+function bisect(){let l=-800,h=800;for(let i=0;i<24;i++){let m=(l+h)/2;if(ratio(0,m)>.5)l=m;else h=m}offset=(l+h)/2}
+function solve(){auto=false;let a=angle,b=a+PI;bisect();let pos=ratio(1)>.5;for(let i=0;i<28;i++){angle=(a+b)/2;bisect();if((ratio(1)>.5)===pos)a=angle;else b=angle}}
+function gauge(x,y,v,w){for(let i=0;i<2;i++){let a=i?PI/2:-PI/2,r=55*sqrt(2*(i?w:v));g.beginPath();g.moveTo(x,y);g.arc(x,y,r,a,a+PI);g.closePath();paint(i?ink:accent)}dot(x,y,55,'#71513e88',1.6)}
+return {size:[1000,680],init(){lockBtn=button('赤を二等分',b=>{auto=false;lock=!lock;b.setAttribute('aria-pressed',lock);if(lock)bisect()});button('両方を二等分',solve);button('染みを変える',()=>{seed+=1.7;generate()})},draw(){
+if(auto){angle=.51+.23*sin(clock*.7);offset=26*sin(clock*.55)}
+if(lock)bisect();
+let x=-offset*sin(angle),y=offset*cos(angle);let points=[polar(-1200,angle,x,y),polar(1200,angle,x,y)];
+line(points,ink,1.7);
+shapes.forEach(([x,y],i)=>trans(x,y,0,()=>{let p=polys[i];line(p,i?ink:accent,0,true);g.clip();line(points.map(([u,v])=>[u-x,v-y]),bg,4)}));
+let ends=[];for(let s of [-1,1]){for(let t=0;t<2;t++){let v=t?sin(angle):cos(angle);if(abs(v)<.0001)continue;let a=polar((s*(t?303:465)-(t?y:x))/v,angle,x,y);if(abs(a[0])<466&&abs(a[1])<304)ends.push(a)}}
+handle=ends;for(let p of ends){dot(...p,10,ink);dot(...p,11,bg,2)}let r=ratio(0),b=ratio(1);if(val([-407,242])<0){r=1-r;b=1-b}gauge(-407,242,r,b);gauge(407,-242,1-r,1-b);if(!thumb)msg(abs(r-.5)+abs(b-.5)<.009?'ふたつとも半分':'')},
+down(p){auto=false;let h=nearestShape(p);kind=handle.some(q=>dist(p,q)<54)||abs(val(p)-offset)<32&&hypot(...p)>270?'rotate':abs(val(p)-offset)<35?'line':h;origin={a:angle,o:offset,pos:shapes.map(q=>q.slice())};if(kind==='line'&&lock)kind='rotate'},
+move(p,s){if(kind==='rotate'){let center=polar(origin.o,origin.a+PI/2),angleOf=q=>ang([q[0]-center[0],q[1]-center[1]]);angle=origin.a+angleOf(p)-angleOf(s);offset=val(center)}
+else if(kind==='line')offset=clamp(origin.o+val(p)-val(s),-245,245);
+else shapes[kind]=origin.pos[kind].map((v,j)=>clamp(v+p[j]-s[j],j?-125:-233,j?125:233))},key(k){auto=false;angle+=k==='ArrowLeft'?-.05:.05}}
+function nearestShape([x,y]){for(let i of [1,0]){let p=polys[i],u=x-shapes[i][0],v=y-shapes[i][1],inside=false;
+for(let j=0;j<p.length;j++){let [a,b]=p[j],[c,d]=p[(j+1)%p.length];if((b>v)!==(d>v)&&u<(c-a)*(v-b)/(d-b)+a)inside=!inside}if(inside)return i}return 'line'}
+});
+
+piece(["丸くない車輪","板を横に引いて、赤い車輪を転がします。黒い点が次の角に移る瞬間、白い線はどう変わるでしょう。","ルーロー多角形と定幅曲線","赤い車輪の黒い点に、コンパスの針を置いてみましょう。白い線のもう一端に鉛筆をつけ、コンパスを回すと描けるのが、向かい側の太い円弧です。\n\n片方の板は黒い点に、もう片方は円弧に触れています。円弧が板に触れるところで、半径と板は直角に交わります。つまり白い線の長さが、そのまま板の間隔です。\n\n車輪が回って次の角に役目が移っても、コンパスの開きは同じです。図形の中心を示す小さな白い輪は上下するのに、二枚の板の間隔は変わりません。","平行な二本の直線で図形をぴったり挟んだときの間隔を、その方向の幅といいます。どの方向でも幅が等しい図形の輪郭が定幅曲線です。\n\n正三角形の各頂点を中心に、残りの二頂点を結ぶ円弧を描くと、ルーローの三角形ができます。三つの円弧の半径はどれも正三角形の一辺の長さです。正五角形や正七角形でも、各頂点から最も遠い二頂点を円弧で結べば、同じ仕組みが働きます。\n\n「滑らかな曲線」では、中心から一方の板までの距離を h(θ) = R + a cos(nθ) としています。n が奇数なら、反対側の距離は h(θ + π) = R − a cos(nθ)。二つを足すと、どの向きでも幅は 2R です。","#fcf6e8","#151412","#df381a"],()=>{
+let theta=.2,strength=.98,base,r=135,ns=[3,5,7],circle=true,smooth=false,guide=true,sliderEl;
+function radial(t,n,a,f){let q=n*(t-f),h=r+a*cos(q),d=-a*n*sin(q);return [h*cos(t)-d*sin(t),h*sin(t)+d*cos(t)]}
+function geometry(n,f){
+  const half=PI/(2*n),R=r/cos(half),delta=mod(PI/2-f+2*half,4*half)-2*half;
+  const side=abs(delta)<=half?1:-1;
+  const d=side===1?delta:delta-Math.sign(delta)*2*half;
+  let h=R*cos(d),x=-side*(R*sin(d)-r*d),y=-side*(h-r);
+  let angle=side*PI/2-d,vertex=polar(R,angle,x,y);
+  return {x,y,vertex,half,angle,side,R}
+}
+function controls(){
+  $('opts').replaceChildren();
+  button(smooth?'ルーロー':'滑らかな曲線',()=>{smooth=!smooth;controls()});
+  if(smooth)sliderEl=slider('角の強さ',0,1,strength,v=>strength=v);
+  button(circle?'七角形':'円に戻す',b=>{circle=!circle;b.textContent=circle?'七角形':'円に戻す'});
+  button('補助線',b=>{guide=!guide;b.setAttribute('aria-pressed',guide);instructions()}).setAttribute('aria-pressed',guide);
+  instructions()
+}
+function instructions(){
+  $('hint').textContent=!guide?'板を横に引いてみましょう。どの車輪も上下の板に触れたまま転がるでしょうか。':smooth?'中心の白い輪から上下の板までの距離を比べましょう。片方が伸びると、もう片方は？':pieces[6].meta[1]
+}
+function roller(n,f,color,disc){
+  let {x,y,vertex,half,angle,side,R}=geometry(n,f);
+  let a=(disc?0:strength*.984*r/(n*n-1)),u=n*(PI/2-f);
+  if(smooth||disc){x=-a/n*sin(u);y=-a*cos(u)}
+  if(smooth||disc)line(seq(420,j=>{let [p,q]=radial(j*T/420,n,a,f);return [x+p,y+q]}),color,0,true);
+  else{
+    g.beginPath();
+    for(let j=0;j<n;j++){
+      let t=f+j*T/n;
+      g.arc(...polar(R,t,x,y),2*r,t+PI-half,t+PI+half)
+    }
+    g.closePath();paint(color)
+  }
+  let lw=clamp(1/scale,1,2.5),show=guide&&!thumb;
+  if(show){
+    let X=vertex[0];
+    if(!smooth&&!disc){
+      g.beginPath();g.arc(...vertex,2*r,angle+PI-half,angle+PI+half);paint(ink,3.6*lw);
+      for(let sign of [-1,1])line([vertex,polar(2*r,angle+PI+sign*half,...vertex)],bg+'9c',1.12*lw)
+    }else X=x+radial(PI/2,n,a,f)[0];
+    line([[X,-r],[X,r]],bg,2.75*lw);
+    for(let s of [-1,1]){
+      let solid=!smooth&&!disc&&s===side;
+      dot(X,s*r,(solid?6.1:5)*lw,ink);
+      if(!solid)dot(X,s*r,3*lw,bg)
+    }
+    if(smooth&&!disc){
+      g.save();g.setLineDash([4*lw,4*lw]);line([[-r+13,y],[r-13,y]],ink+'b0',1.25*lw);g.restore()
+    }
+    dot(x,y,5.6*lw,color);dot(x,y,5.6*lw,bg,1.9*lw)
+  }
+  dot(...polar(68,f+.72,x,y),10,bg)
+}
+return {size:[1000,448],init:controls,draw(){
+  if(!hold)theta+=dt*.32;
+  for(let s of [-1,1]){line([[-484,s*r],[484,s*r]],ink,2.5);for(let j=0;j<5;j++)dot(-460+mod(j*184-s*theta*r+395,920),s*(r+18),3.5,ink)}
+  ns.forEach((n,i)=>trans((i-1)*315,0,0,()=>roller(n,theta+[-.54,-.25,.7][i],['#ed3916','#1242c4','#ecaa08'][i],i===2&&circle)));
+  msg(!guide?'':smooth?'中心から上下の板までの距離の和は一定です':'白い線の長さが、二枚の板の間隔です')
+},down(){base=theta},move(p,s){theta=base+(p[0]-s[0])*(s[1]<0?1:-1)/r},key(k){theta+=k==='ArrowLeft'?-.12:.12}}
+});
+piece(["終わらない戴冠式","朱の点を外側の楕円に沿って動かします。「ずれ」を少し変えて、七本目の線の行き先を見比べてください。","ポンスレの閉形定理","朱の点から、内側の楕円にそっと触れるように、外側の楕円まで線を引きます。着いたところから、同じ回り方でもう一本。こうして七本引くと、最後の線が出発点に戻ります。\n\n出発点をずらすと、七つの辺は伸びたり縮んだりします。それでも、最後の一本は朱の点を外しません。七本目も、ほかの六本とまったく同じ規則で引いた線です。\n\n「ずれ」を動かすと、内側の楕円の大きさが変わり、終点を示す朱の輪が出発点から離れます。「七辺で閉じる」を押し、今度は二つの楕円をそのままにして、出発点だけを動かしてみましょう。","一方がもう一方の内側にある二つの楕円を固定します。外側の楕円上のある点から出発し、内側の楕円に接する辺を同じ向きにたどって閉じるなら、外側のどの点から始めても同じ本数で閉じます。これがポンスレの閉形定理です。\n\nこの作品では、まず二つの円を使い、一つの出発点から七本で一周するように内円の半径を数値計算で求めます。図全体を横に引き伸ばしても、直線と円が接していた関係は保たれます。内側の輪を動かすと、新しい中心に合わせて基準の半径を求め直します。","#0a0627","#fff0d5","#ff532d"],()=>{
+let center=[.098,-.06],theta=-.87,r,detune=0,what,sld,off=[0,0];const X=445,Y=281;
+function walk(t,r){let q=[t];for(let j=0;j<7;j++){let x=cos(t)-center[0],y=sin(t)-center[1],u=atan2(y,x);t+=mod(2*(u+Math.acos(clamp(r/hypot(x,y),-1,1))-t),T);q.push(t)}return q}
+function tune(){let a=.1,b=1-hypot(...center)-.0000001;for(let k=0;k<49;k++){let m=(a+b)/2;if(walk(0,m)[7]>T)a=m;else b=m}r=(a+b)/2}tune();
+const pos=t=>[X*cos(t),Y*sin(t)];
+function drag([x,y]){x/=X;y/=Y;if(what){x+=off[0];y+=off[1];let l=Math.max(1,hypot(x,y)/.39);center=[x/l,y/l];tune()}else theta=atan2(y,x)}
+return {size:[995,665],init(){sld=slider('ずれ',-0.13,.13,0,v=>detune=v);button('七辺で閉じる',()=>{detune=0;sld.value=0})},draw(){
+if(!hold)theta+=dt*.235;let rad=r+detune*(detune>0?(1-hypot(...center)-r)*6:1);
+for(let i=0;i<2;i++){let f=i?rad:1;g.beginPath();g.ellipse(i?X*center[0]:0,i?Y*center[1]:0,f*X,f*Y,0,0,T);paint('#e9b257',1.4)}
+for(let j=1;j<=17;j++)line(walk(theta-j*.021,rad).slice(0,2).map(pos),'rgba(240,176,74,'+(.47-j*.019)+')',.9);
+let points=walk(theta,rad).map(pos);line(points,ink,2.6);points.slice(1,7).forEach(p=>dot(...p,7.6,ink));dot(...points[0],15,accent);if(abs(detune)>.00001)dot(...points.at(-1),10,accent,2);dot(center[0]*X,center[1]*Y,4,'#e9b257')
+},down(p){let x=p[0]/X,y=p[1]/Y;what=hypot(x,y)<.7||abs(hypot(x-center[0],y-center[1])-r)<.038&&hypot(x,y)<.96;off=[center[0]-x,center[1]-y];drag(p)},move:drag,key(k){theta+=k==='ArrowLeft'?-.08:.08}}
+});
+piece(["空白の行進","枠のついた空白を一つ選びます。板が滑り込むたびに、空白のほうはどちらへ進むでしょう。","ジュ・ド・タカンとヤング盤","板には一枚ずつ番号があります。黄色から橙、赤、深い紫へと色が変わるにつれて、番号が大きくなります。板に触れると番号を確かめられます。\n\n空白のすぐ右とすぐ下にある板を比べ、小さい番号の板を空白へ滑らせます。最初の盤でいちばん下の枠を選ぶと、右は 4、下は 8。板の 4 が左へ滑り、空白は右へ一歩進みます。候補が一枚なら、その板を動かします。\n\n空白が外へ抜けたら、次は枠のある空白をどれでも選べます。自動では毎回いちばん上の候補を選びます。「逆順と比較」を押すと、毎回いちばん下を選んだときの完成図が小さな丸で重なります。最後に丸と板の色を見比べてください。","右へも下へも番号が大きくなるように、左上が欠けた階段状の図形に 1 から順に番号を並べたものを、標準斜めヤング盤といいます。\n\n隣り合う二枚から小さいほうを選ぶのは、移した板の右や下に、それより小さな番号が残るのを防ぐためです。この規則で空白を外へ送り出す操作をジュ・ド・タカンと呼びます。\n\n空白を選ぶ順序によって、途中の景色は変わります。それでも、この操作を最後まで続けて得られる盤は、形だけでなく一枚ずつの番号の位置まで一致します。","#fff8ed","#351321","#bc2d16"],()=>{
+const outer=[8,8,7,6,5,4],inner=[3,2,2,1,0,0],initial={},key=(x,y)=>y*10+x,ids=[],S=100,xy=k=>[(k%10-3.5)*S,(Math.floor(k/10)-2.5)*S];
+outer.forEach((n,y)=>{for(let x=inner[y];x<n;x++)ids.push(key(x,y))});
+ids.sort((a,b)=>(a%10+Math.floor(a/10)*1.19+.42*sin(a*3))-(b%10+Math.floor(b/10)*1.19+.42*sin(b*3)));
+ids.forEach((k,i)=>initial[k]=i+1);
+const pal=['#ffef91','#ffbd0a','#fc6a0a','#dc2710','#a90538','#43082a'];
+function color(v){let a=(v-1)/(ids.length-1)*4.999,k=Math.floor(a),f=a-k;return 'rgb('+seq(3,j=>Math.round(lerp(parseInt(pal[k].slice(j*2+1,j*2+3),16),parseInt(pal[k+1].slice(j*2+1,j*2+3),16),f))).join(',')+')'}
+const corners=m=>m.flatMap((v,y)=>v>(m[y+1]||0)?[key(v-1,y)]:[]);
+function route(board,k){let path=[k];while(board[k+1]||board[k+10]){k+=(board[k+1]||999)<(board[k+10]||999)?1:10;path.push(k)}return path}
+function push(b,from,to){b[to]=b[from];delete b[from]}
+function final(){let b={...initial},m=inner.slice();while(corners(m).length){let h=corners(m).at(-1),p=route(b,h);m[Math.floor(h/10)]--;for(let i=1;i<p.length;i++)push(b,p[i],p[i-1])}return b}
+const compare=final();let b={...initial},m=inner.slice(),history=[],path=[],time=0,delay=2.2,auto=true,selected=0,overlay=false;
+function choose(k){history.push([{...b},m.slice()]);m[Math.floor(k/10)]--;path=route(b,k);time=0;selected=0}
+function undo(){if(history.length){[b,m]=history.pop();path=[];time=0;auto=false;selected=0}}
+function tile(k,v,alpha=1){let p=Array.isArray(k)?k:xy(+k);g.globalAlpha=alpha;rect(p[0]-48.8,p[1]-48.8,97.6,97.6,color(v));g.globalAlpha=1;if(v===selected){g.font='28px Georgia';g.textAlign='center';g.fillStyle=v>12?bg:ink;g.fillText(v,p[0],p[1]+9)}}
+return {size:[930,715],init(){button('一手戻す',undo);button('自動整形',()=>{auto=true;delay=0;play(true)});button('逆順と比較',e=>{overlay=!overlay;e.setAttribute('aria-pressed',overlay)})},draw(){
+let hs=corners(m);
+if(path.length>1){time+=dt*3.1;if(time>=1){push(b,path[1],path[0]);path.shift();time=0;delay=.78}}
+if(path.length<=1){path=[];delay-=dt;if(auto&&delay<0&&hs.length&&!hold)choose(hs[0])}
+for(let [k,v] of Object.entries(b))if(+k!==path[1])tile(k,v);
+if(path.length>1)tile(mix(xy(path[1]),xy(path[0]),ease(time)),b[path[1]]);
+if(!path.length)for(let k of hs){let [x,y]=xy(k);g.strokeStyle='#b75b2b';g.lineWidth=1.6;g.strokeRect(x-45,y-45,90,90);dot(x,y,5+1.6*cos(clock*4),accent)}
+if(overlay)for(let [k,v] of Object.entries(compare)){let [x,y]=xy(+k);dot(x,y,23,bg);dot(x,y,21,color(v))}
+let done=!path.length&&!hs.length;msg(done?'完成　·　'+(Object.keys(compare).every(k=>compare[k]===b[k])?'逆順でも同じ並びです':'照合中'):overlay?'丸の色は、下の空白から選んだときの完成図':'')},
+down(p){if(path.length>1)return;let h=corners(m).find(k=>dist(xy(k),p)<66);if(h!=null){auto=false;play(true);choose(h)}else{selected=b[Object.keys(b).find(k=>dist(xy(+k),p)<55)]||0;auto=false}},key(){let h=corners(m);if(h.length&&!path.length){auto=false;choose(h[0]);play(true)}}}
+});
+
+let audio;
+piece(["誰も休まない輪唱","青い輪を反時計回りに一目盛り。九時の位置で重なっていた二つの音が、どう分かれるか見てみましょう。","巡回群の敷き詰め","一つの輪が一人分の楽譜です。目標は、十二拍すべてに一音ずつ鳴らすこと。時計の針が色の帯の真ん中を通ると、その人の出番。四人とも一周に三音、同じリズムで歌います。輪を回すと、その人の三音が一緒に動きます。\n\n外側の白丸は誰も歌わない拍、黒い点は一人だけが歌う拍、朱の輪は声が重なる拍です。最初は九時の方向で青と緑が重なっています。青い輪を反時計回りに一目盛り動かすと、青の一音が八時の空いていた拍に移ります。残る二音の行き先も追ってみてください。\n\n「音を出す」で輪ごとに違う高さの音が鳴ります。「音型」を選んで輪の空いた拍に触れると、その輪のいちばん近い音が移り、ほかの三人も同じようにリズムを変えます。","十二時を 0 として、時計回りに 11 まで数えます。最初の赤い輪で鳴るのは 0、1、5 の三か所です。「整える」を押すと、この三音を青は 3 拍、黄は 6 拍、緑は 9 拍ずらして歌います。\n\n0、1、5 をそれぞれ 3 で割ると、余りは 0、1、2 とすべて違います。3 拍ずつずらせば、最初の音は 0、3、6、9 を、次の音は 1、4、7、10 を、最後の音は 5、8、11、2 を受け持ちます。\n\n三つの組は重ならず、合わせると十二拍がちょうど埋まります。このように、同じ型をずらして一周を重なりも隙間もなく覆うことを、巡回群の敷き詰めといいます。","#fcf7e9","#181715","#cf3916"],()=>{
+let A=[0,1,5],B=[0,4,6,9],beat=0,row=-1,prev,shift=0,sound=false,tempo=84,editing=false,selected=1,first=true,moved=false,editBtn;
+let colors=['#ef4015','#1546bc','#eba006','#007569'],unit=T/12,theta=n=>n*unit-PI/2,R=i=>98+58*i;
+function beep(i){if(!sound||!audio)return;let osc=audio.createOscillator(),gain=audio.createGain(),now=audio.currentTime;osc.frequency.value=[523.25,392,329.63,261.63][i];osc.type='sine';gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.15,now+.009);gain.gain.exponentialRampToValueAtTime(.0001,now+.52);osc.connect(gain);gain.connect(audio.destination);osc.start();osc.stop(now+.56)}
+function hint(){
+  $('hint').textContent=editing?'空いた拍に触れると、四人のリズムが一緒に変わります。「音型」をもう一度押すと輪を回せます。':first?pieces[9].meta[1]:'輪を回して歌い出しをずらし、外側の十二拍をすべて黒い点にしましょう。'
+}
+function mode(v){editing=v;editBtn.setAttribute('aria-pressed',editing);hint()}
+function move(p,s){
+  if(row<0)return;
+  if(dist(p,s)*scale>6)moved=true;
+  if(editing||hypot(...p)<44)return;
+  let diff=ang(p)-prev;shift+=mod(diff+PI,T)-PI;prev=ang(p)
+}
+function cancel(){row=-1;shift=0;moved=false}
+function tally(){
+  let hits=seq(12,()=>[]);
+  for(let i=0;i<4;i++)for(let a of A)hits[mod(a+B[i]+(i===row?Math.round(shift/unit):0),12)].push(i);
+  return hits
+}
+return {size:[772,750],init(){
+  button('音を出す',b=>{try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();sound=!sound;b.textContent=sound?'消音':'音を出す';b.setAttribute('aria-pressed',sound);if(sound){play(true);beep(selected)}}catch{b.textContent='音声なし'}});
+  button('混ぜる',()=>{B=B.map(()=>Math.floor(Math.random()*12));first=false;mode(false)});
+  button('整える',()=>{A=[0,1,5];B=[0,3,6,9];first=false;mode(false)});
+  editBtn=button('音型',()=>mode(!editing));editBtn.setAttribute('aria-pressed',false);
+  slider('速さ',52,150,tempo,x=>tempo=x)
+},draw(){
+  let last=beat;beat+=dt*tempo/60;let hits=tally(),lw=clamp(1/scale,1,2.45);
+  hits.forEach((v,i)=>{
+    let p=polar(325,theta(i)),n=v.length;
+    if(!thumb){
+      line([polar(70,theta(i)),polar(304,theta(i))],n>1?'#da5b343f':'#44301b1a',lw*(n>1?3:1));
+      if(!n)dot(...p,7.2*lw,'#786c58',1.4*lw);
+      else{dot(...p,4.7*lw,ink);if(n>1)dot(...p,9.2*lw,accent,2.2*lw)}
+    }else dot(...p,6,ink)
+  });
+  for(let i=0;i<4;i++){
+    let r=R(i),active=i===row&&!editing;
+    dot(0,0,r,active?colors[i]:'#b8ad97',lw*(active?2:1.1));
+    for(let j=0;j<12;j++)dot(...polar(r,theta(j)),2.1*lw,editing?colors[i]:'#a69a81');
+    for(let a of A){
+      let t=theta(a+B[i])+(active?shift:0);
+      g.beginPath();g.arc(0,0,r,t-.215,t+.215);paint(colors[i],active?27:21);
+      if(editing)dot(...polar(r,t),5.6,bg)
+    }
+  }
+  let tick=Math.floor(beat)%12;
+  for(let i of hits[tick]){
+    if(Math.floor(beat)!==Math.floor(last))beep(i);
+    let d=beat%1;if(d<.54){g.globalAlpha=1-d/.54;dot(...polar(R(i),theta(tick)),15+d*37,ink,1.4*lw);g.globalAlpha=1}
+  }
+  line([[0,0],polar(298,theta(beat))],ink,1.65*lw);dot(0,0,5*lw,ink);
+  let solved=hits.every(v=>v.length===1);
+  msg(solved?'十二拍すべてに、一音ずつ':editing?'音型を編集中　·　四声が一緒に変わります':'○ 休み　　● 一音　　◉ 重なり');
+},down(p){
+  let r=hypot(...p);if(r<67||r>304)return;
+  selected=row=clamp(Math.round((r-98)/58),0,3);prev=ang(p);shift=0;moved=false
+},move,cancel,up(p,start){
+  if(row<0)return;move(p,start);
+  if(editing&&!moved){
+    let n=mod(Math.round((ang(p)+PI/2)/unit)-B[row],12);
+    let i=near(A.map(a=>polar(1,theta(a))),polar(1,theta(n)));
+    if(A[i]!==n){A[i]=n;first=false;hint()}
+    beep(row)
+  }else if(!editing){
+    let steps=Math.round(shift/unit);B[row]=mod(B[row]+steps,12);
+    if(steps){first=false;hint()}else if(!moved)beep(row)
+  }
+  cancel()
+},key(k){if(k==='Enter'){selected=(selected+1)%4;beep(selected);return}B[selected]=mod(B[selected]+(k==='ArrowLeft'?-1:1),12);first=false;mode(false)}}
+});
+function theme(m){[bg,ink,accent]=m.slice(5)}
+function mount(i){
+hold=null;document.body.dataset.piece=num(i);index=i;clock=0;dt=0;ctx.clearRect(0,0,canvas.width,canvas.height);let {meta:m,build}=pieces[i];theme(m);let style=document.body.style;for(let [key,v] of Object.entries({bg,ink,accent}))style.setProperty('--'+key,v);
+$('num').textContent=num(i);$('title').textContent=m[0];$('hint').textContent=m[1];canvas.setAttribute('aria-label',m[0]);document.title=m[0]+'　·　Quivarium';$('opts').replaceChildren();msg();work=build();work.init();play(!reduce);for(let [j,b] of [...$('nav').children].entries())b.setAttribute('aria-current',j===i);
+$('essay-title').textContent=m[0];$('topic').textContent=m[2];$('math-note').open=false;
+for(let [id,copy] of [['essay',m[3]],['reason',m[4]]]){
+  $(id).replaceChildren(...copy.split('\n\n').map(text=>{let p=document.createElement('p');p.textContent=text;return p}))
+}
+resize()
+}
+function resize(){
+let r=canvas.getBoundingClientRect(),d=Math.min(2.5,devicePixelRatio||1);canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);let [w,h]=work.size;scale=Math.min(r.width/w,(r.height-22)/h);scale=Math.max(.01,scale);ctx.setTransform(d*scale,0,0,d*scale,canvas.width/2,canvas.height/2-7*d);dirty=true
+}
+function pick(i){if(location.hash!=='#'+num(i))location.hash=num(i);else mount(i)}
+function which(){return clamp((parseInt(location.hash.slice(1),10)||1)-1,0,9)}
+function thumbs(){
+thumb=true;
+pieces.forEach(({meta,build},i)=>{let b=document.createElement('button'),c=document.createElement('canvas');b.title=num(i)+'　'+meta[0];b.setAttribute('aria-label',b.title);b.dataset.no=num(i);b.onclick=()=>pick(i);b.append(c);$('nav').append(b);c.width=330;c.height=200;g=c.getContext('2d');theme(meta);rect(0,0,330,200,bg);let demo=build(),[w,h]=demo.size;g.translate(165,100);let z=Math.min(318/w,191/h);g.scale(z,z);clock=1;demo.draw()});g=ctx;thumb=false
+}
+$('reset').onclick=()=>mount(index);function togglePlay(){let next=!playing;if(next)work.onPlay?.();play(next)};$('play').onclick=togglePlay;$('info').onclick=()=>{
+  $('dialog').showModal();
+  $('dialog').querySelector('.essay-scroll').scrollTop=0
+};
+$('math-note').ontoggle=()=>{
+  if(!$('dialog').open||!$('math-note').open)return;
+  let box=$('dialog').querySelector('.essay-scroll');
+  let top=$('math-note').getBoundingClientRect().top-box.getBoundingClientRect().top;
+  if(top+$('math-note').offsetHeight>box.clientHeight)box.scrollTop+=top-12
+};
+$('dialog').onclick=e=>{if(e.target===$('dialog')){let b=e.target.getBoundingClientRect();if(e.clientX<b.left||e.clientY<b.top||e.clientY>b.bottom||e.clientX>b.right)e.target.close()}};
+function coords(e){let r=canvas.getBoundingClientRect();return [(e.clientX-r.left-r.width/2)/scale,(e.clientY-r.top-r.height/2+7)/scale]}
+canvas.onpointerdown=e=>{if(hold||e.button!==0||!e.isPrimary)return;let p=coords(e);hold={id:e.pointerId,p};canvas.setPointerCapture(e.pointerId);work.down?.(p);dirty=true};
+canvas.onpointermove=e=>{if(hold?.id!==e.pointerId)return;work.move?.(coords(e),hold.p);dirty=true};
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(hold?.id!==e.pointerId)return;work.cancel?.();hold=null;dirty=true};
+canvas.onpointerup=e=>{if(hold?.id!==e.pointerId)return;work.up?.(coords(e),hold.p);hold=null;dirty=true};
+onkeydown=e=>{if($('dialog').open||e.target.tagName==='INPUT')return;if(/^[0-9]$/.test(e.key))pick((+e.key+9)%10);else if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();togglePlay()}else if(['ArrowLeft','ArrowRight','Enter'].includes(e.key)&&e.target===canvas){e.preventDefault();work.key?.(e.key);dirty=true}else if(e.key==='ArrowRight'||e.key==='ArrowLeft')pick(mod(index+(e.key==='ArrowRight'?1:-1),10))};
+let last=0;function frame(now){let run=playing&&!$('dialog').open&&!document.hidden;dt=run?Math.min((now-last)/1000,.045):0;last=now;
+if(run||dirty){clock+=dt;dirty=false;g.save();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);g.restore();work.draw()}requestAnimationFrame(frame)}
+thumbs();mount(which());onhashchange=()=>mount(which());new ResizeObserver(resize).observe(canvas);requestAnimationFrame(frame);
+</script></body></html>

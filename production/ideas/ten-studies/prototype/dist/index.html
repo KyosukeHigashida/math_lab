@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>かたちの余韻 ｜ Quivarium</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#060d32;color:#fff;font-family:"Helvetica Neue","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;-webkit-font-smoothing:antialiased;--ser:Georgia,"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;--pad:clamp(18px,4vw,76px);--hair:color-mix(in srgb,currentColor 21%,transparent);--shade:color-mix(in srgb,currentColor 7%,transparent)}
+button{border:none;cursor:pointer;color:inherit;font:inherit;font-size:14px;padding:0;background:transparent;touch-action:manipulation;white-space:nowrap}button:focus-visible,canvas:focus-visible{outline:2px solid var(--a);outline-offset:2px}button:active{opacity:.7}svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+main{height:100svh;min-height:540px;display:flex;flex-direction:column;position:relative}
+header,.bar,.row,nav,.group,.title,.hint,header button,.tools,.tools button{display:flex;align-items:center}
+header{padding:0 var(--pad);height:clamp(65px,9vh,98px);justify-content:space-between;flex:none;z-index:1}
+.logo{font:500 clamp(23px,2vw,32px)/1 var(--ser);letter-spacing:-.04em;display:flex;align-items:center;gap:10px}
+.logo svg{width:1.27em;height:1.27em;stroke-width:1.2}
+.logo small{font:400 14px var(--ser);letter-spacing:.18em;border-left:1px solid var(--hair);padding-left:21px;margin-left:12px}
+header button{gap:9px;height:44px;letter-spacing:.09em}header button svg{width:17px}
+#space{flex:1;min-height:0;position:relative}
+#art{display:block;position:absolute;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#art:active{cursor:grabbing}
+.bar{justify-content:space-between;gap:16px;padding:10px var(--pad) 22px;flex:none}
+.caption{min-width:0}.title{gap:15px;margin-bottom:10px}
+h1{font:500 clamp(26px,2.4vw,42px)/1.34 var(--ser);letter-spacing:.09em;margin:0}
+#plate{font:italic 21px Georgia;color:var(--a);letter-spacing:.03em}
+#help{display:flex;align-items:center;gap:5px;padding:6px 5px;opacity:.85}
+#help svg{width:17px}
+.hint{font-size:15px;letter-spacing:.04em;line-height:1.7;opacity:.83}
+.group{gap:12px;flex-direction:column;align-items:flex-end}
+#read{font-size:14px;letter-spacing:.06em;font-variant-numeric:tabular-nums;color:var(--a);min-height:18px}
+.tools{gap:8px;justify-content:flex-end}
+.tools button,#actions button{border:1px solid var(--hair);justify-content:center;height:42px;min-width:42px;border-radius:24px;line-height:1}
+#actions{display:flex;align-items:center;gap:7px}
+#actions button{padding:0 16px;letter-spacing:.035em}#actions button.on{color:var(--bg);background:var(--ink)}#actions:empty{display:none}
+.tools button:hover,header button:hover,#help:hover{color:var(--a)}
+nav{justify-content:center;padding:19px var(--pad) max(22px,env(safe-area-inset-bottom));border-top:1px solid var(--hair);flex:none}
+#strip{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));width:min(100%,1080px);gap:clamp(10px,1.25vw,22px)}
+.mini{position:relative;aspect-ratio:1.58;display:block;overflow:visible}
+.mini img,#index img{display:block;width:100%;height:100%;object-fit:cover;border-radius:3px}
+.mini img{opacity:.76;transition:opacity .2s,transform .2s}
+.mini:hover img,.mini[aria-current=true] img{opacity:1}
+.mini:hover img{transform:translateY(-2px)}
+.mini[aria-current=true]:after{content:"";position:absolute;inset:-5px;border:1.5px solid var(--a);border-radius:6px}
+dialog{background:var(--bg);color:inherit;border:1px solid var(--hair);padding:clamp(20px,4vw,48px);width:min(92vw,660px);max-height:88svh;overscroll-behavior:contain;border-radius:10px}
+dialog::backdrop{background:#06091490;backdrop-filter:blur(10px)}
+.row{justify-content:space-between;margin-bottom:22px;gap:10px}
+h2{margin:0;font:500 clamp(22px,3vw,31px) var(--ser);letter-spacing:.07em}
+dialog p,details{font-size:16px;line-height:1.95;letter-spacing:.03em}
+dialog b{color:var(--a);font-weight:500;letter-spacing:.08em}
+details{border-top:1px solid var(--hair);padding:15px 0 0}
+summary{cursor:pointer;color:var(--a);font-size:15px}
+.close{width:40px;height:40px;border:1px solid var(--hair);border-radius:50%;display:grid;place-items:center}
+#index{width:min(95vw,1100px)}
+#grid{display:grid;grid-template-columns:repeat(5,1fr);gap:26px 16px}
+#grid button{font:500 15px var(--ser);white-space:normal;letter-spacing:.035em}
+#grid img{aspect-ratio:1.55;height:auto;margin-bottom:10px}
+#grid button:hover,#grid button[aria-current=true]{color:var(--a)}
+@media(max-width:900px){.bar{flex-direction:column;align-items:stretch;gap:12px;padding-bottom:16px}.group{flex-direction:row;align-items:center;justify-content:space-between}.title{margin-bottom:5px}#grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:680px){header{height:60px}.logo{gap:7px}.logo small{font-size:12px;padding-left:10px;margin-left:4px;letter-spacing:.08em}header button{font-size:13px;gap:5px}nav{display:block;overflow-x:auto;padding:14px var(--pad) max(16px,env(safe-area-inset-bottom));scrollbar-width:none}#strip{width:max-content;grid-template-columns:repeat(10,clamp(52px,14.6vw,83px));gap:12px}.bar{gap:9px;padding-top:4px}.title{gap:10px}#help{margin-left:auto;font-size:13px}h1{font-size:clamp(20px,5.9vw,29px);letter-spacing:.04em}.hint{font-size:14px;letter-spacing:0;line-height:1.55;min-height:2.95em}#plate{font-size:17px}.tools,#actions{gap:6px}.tools button,#actions button{height:39px;min-width:39px}#actions button{padding:0 11px;font-size:13px}.group{flex-direction:column;align-items:stretch;gap:7px}#read{font-size:13px;letter-spacing:.03em}.tools{justify-content:start}#play{margin-left:auto}#grid{grid-template-columns:repeat(2,1fr);gap:16px 12px}#grid button{font-size:13px}dialog{padding:20px}#index{padding:16px}.row{margin-bottom:12px}}
+@media(max-height:550px) and (orientation:landscape){main{min-height:335px}header{height:42px}.logo{font-size:20px}nav{display:none}.bar{flex-direction:row;padding:0 3vw 9px;gap:5px}.group{flex-direction:column;gap:3px;align-items:end}.hint{font-size:12px;min-height:0}.title{margin:0}h1{font-size:18px}#actions button,.tools button{height:32px;min-width:32px;padding:0 9px;font-size:12px}#read{font-size:12px}}
+@media(max-width:365px){.title{gap:6px}h1{font-size:18px;letter-spacing:0}#help{font-size:12px;padding:3px 0}.logo small{display:none}.tools button,#actions button{padding:0 7px;font-size:12px;min-width:35px;height:36px}.tools,#actions{gap:4px}.hint{font-size:13px}}
+@media(min-width:681px) and (max-width:1050px){.hint{font-size:14px}.group{flex-shrink:0}}
+@media(max-width:680px){#grid img{outline:1px solid var(--hair)}.mini img{outline:1px solid var(--hair)}}
+#chapters:not([hidden]),#sweep,#probeArea:not([hidden]){display:flex;align-items:center;justify-content:center}
+#chapters{gap:clamp(25px,4.6vw,76px);margin:0 auto;flex:none}
+#chapters button{padding:9px 3px 12px;font:500 16px var(--ser);letter-spacing:.08em;color:#c2b9ad;position:relative}
+#chapters i{font:italic 15px Georgia;color:#c59c65;margin-right:.35em}
+#chapters [aria-pressed=true],#chapters [aria-pressed=true] i{color:#ffe1a7}
+#chapters [aria-pressed=true]::after{content:"";position:absolute;height:1px;bottom:1px;left:0;right:0;background:linear-gradient(90deg,transparent,#ffce7b,transparent);box-shadow:0 1px 10px #f88b2044}
+body.optics header{height:62px}
+body.optics nav{padding-top:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+body.optics .bar{padding-top:5px;padding-bottom:13px}
+body.optics .title{margin-bottom:4px}
+body.optics #read{font-size:14px;letter-spacing:.025em}
+#optical{width:min(780px,100%);padding:3px var(--pad) 0;margin:0 auto;flex:none}
+#sweep{gap:14px;font-size:14px;color:#ecd8ba;white-space:nowrap}
+#sweep button{padding:6px 9px;line-height:1.5;color:#d8cdbc}
+#sweep button[aria-pressed=true]{color:#ffcc7f}
+#sweep button:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 7px 2px 0;background:#665f53}
+#sweep button[aria-pressed=true]:before{background:#ffdc9b;box-shadow:0 0 9px #ffc871}
+.rail{flex:1;position:relative;min-width:40px;display:flex;height:40px;align-items:center}
+.rail:before{position:absolute;content:"";height:2px;left:6px;right:6px;background:linear-gradient(to right,#faba5f var(--pct),#635243 var(--pct))}
+#ticks{position:absolute;inset:0 7px;pointer-events:none}#ticks i{position:absolute;height:10px;top:15px;width:1px;background:#e8be80}
+#tune{width:100%;height:100%;appearance:none;-webkit-appearance:none;background:transparent;z-index:1;margin:0;cursor:ew-resize;touch-action:none}
+#tune::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff0cd;box-shadow:0 0 6px #ffca68,0 0 15px #ffa433ab}
+#tune::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#fff0cd;box-shadow:0 0 10px #ffca68;border:0}
+#probeArea{gap:12px;font-size:14px;line-height:1.55}
+#probeArea span{min-width:105px;white-space:pre-line;color:#9ce8ff}
+#phaseInk{width:min(50%,220px);height:45px}
+#unprobe{font-size:22px;width:32px;height:36px;color:#eedab9}
+@media(max-width:680px){
+ body.optics header{height:48px}#chapters{gap:clamp(14px,5vw,32px)}
+ #chapters button{padding:6px 0 10px;font-size:14px;letter-spacing:.03em}
+ #chapters i{font-size:13px;margin-right:2px}
+ #sweep{gap:8px;font-size:13px}#sweep button{padding:4px 1px 4px 5px}
+ body.optics .bar{gap:4px}body.optics .group{gap:4px}
+ body.optics .hint{min-height:0}body.optics #read{font-size:13px}
+ body.optics .tools,body.optics #actions{gap:5px}body.optics #actions button{padding:0 10px}
+ body.optics #strip{grid-template-columns:repeat(10,clamp(43px,13vw,65px))}
+ #probeArea{gap:5px;font-size:13px}
+}
+@media(max-height:680px){body.optics nav{display:none}body.optics header{height:42px}body.optics .bar{padding-bottom:6px}}
+@media(max-height:490px) and (orientation:landscape){
+ body.optics main{min-height:360px}#chapters{position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:2;gap:15px;white-space:nowrap}#chapters button{font-size:13px}
+ body.optics header small{display:none}body.optics .logo{font-size:0;gap:0}body.optics .logo svg{width:25px;height:25px}
+ body.optics .hint{font-size:12px}body.optics #optical{max-width:520px}
+}
+
+#optical{position:relative}
+#probeArea{position:absolute;bottom:calc(100% + 6px);padding:5px 9px;left:50%;transform:translateX(-50%);width:min(95vw,415px);background:#110d0ae8;border:1px solid #ffdda533;border-radius:8px;pointer-events:none}
+#unprobe{pointer-events:auto}
+@media(max-width:369px){body.optics #actions button{padding:0 7px}body.optics .tools{gap:4px}}
+</style>
+<main>
+<header><div class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.8"/><path fill="currentColor" stroke="none" d="M8 28Q7 12 23 5Q28 5 30 11L24 14L30 19L21 19Q18 26 27 30L32 27L31 33L25 32Q14 30 14 20L9 22L12 14Q8 19 8 28"/></svg>Quivarium<small>かたちの余韻</small></div>
+<button id="list"><svg viewBox="0 0 18 18"><path d="M1 1h6v6H1zM11 1h6v6h-6zM1 11h6v6H1zM11 11h6v6h-6z"/></svg>作品一覧</button></header>
+<section id="chapters" hidden aria-label="遠回りの光の三つの場面">
+<button data-i="0"><i>Ⅰ</i> 遠回り</button>
+<button data-i="1"><i>Ⅱ</i> 二つの道</button>
+<button data-i="2"><i>Ⅲ</i> 波の干渉</button>
+</section>
+<div id="space"><canvas id="art" tabindex="0" aria-describedby="hint"></canvas></div>
+<div id="optical" hidden>
+<div id="probeArea" hidden><canvas id="phaseInk" width="408" height="92" aria-label="近くの波と、それらを足した波"></canvas><span id="probeText"></span><button id="unprobe" aria-label="波の比較を閉じる">×</button></div>
+<div id="sweep"><span id="from"></span><div class="rail"><div id="ticks"></div><input type="range" min="0" max="1000" step="1" id="tune"></div><span id="to"></span><button id="autoSweep" aria-pressed="true">自動</button></div>
+</div>
+<div class="bar"><div class="caption"><div class="title"><span id="plate"></span><h1 id="name"></h1><button id="help"><svg viewBox="0 0 22 22"><circle cx="11" cy="11" r="9"/><path d="M11 10v5m0-9v.6"/></svg>解説</button></div><div class="hint" id="hint"></div></div>
+<div class="group"><div id="read"></div><div class="tools"><div id="actions"></div><button id="play"></button><button id="reset" title="最初に戻す" aria-label="最初に戻す"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></svg></button></div></div></div>
+<nav aria-label="作品を切り替える"><div id="strip"></div></nav>
+</main>
+<dialog id="info"><div class="row"><h2></h2><button class="close" aria-label="閉じる"></button></div><section></section></dialog>
+<dialog id="index"><div class="row"><h2>かたちの余韻</h2><button class="close" aria-label="閉じる"></button></div><div id="grid"></div></dialog>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),art=$('#art'),PI=Math.PI,T=2*PI,{sin,cos,abs,min,max,sqrt,floor,round,exp,hypot,atan2}=Math,
+cl=(x,l=0,h=1)=>max(l,min(x,h)),mix=(x,y,t)=>x+(y-x)*t,mod=(x,n)=>(x%n+n)%n,smooth=t=>cl(t)**2*(3-2*cl(t)),seq=(n,f)=>Array.from({length:n},(_,i)=>f(i)),
+rng=seed=>()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),dist=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]),along=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t)),
+paper='#fbf6ed',ink='#201f1c',red='#e33a19',blue='#103faf',gold='#ffcc56',milk='#fffcf2';
+let c=art.getContext('2d'),time=0,dt=0,paused=false,active=null,scene,index=-1,thumb=false,scale=1,cursor=null;
+function stroke(points,col,w=1.7,close=false,fill=null){c.beginPath();for(let p of points)c.lineTo(...p);if(close)c.closePath();if(fill){c.fillStyle=fill;c.fill('evenodd')}if(w){c.lineWidth=w;c.strokeStyle=col;c.stroke()}}
+function line(a,b,col,w){stroke([a,b],col,w)}
+function dot(p,r,col,edge,w=1.5){c.beginPath();c.arc(...p,max(.01,r),0,T);if(col){c.fillStyle=col;c.fill()}if(edge){c.lineWidth=w;c.strokeStyle=edge;c.stroke()}}
+function glow(p,r,col){let g=c.createRadialGradient(...p,0,...p,r);g.addColorStop(0,col);g.addColorStop(1,col.slice(0,7)+'00');dot(p,r,g)}
+function label(p,s,col=ink,size=20,align='center'){c.textAlign=align;c.textBaseline='middle';c.font=size+'px Georgia,"Hiragino Sans",sans-serif';c.fillStyle=col;c.fillText(s,...p)}
+function rect(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
+function layer(w,h=w){let a=document.createElement('canvas');a.width=w;a.height=h;return a}
+function nearest(pts,p,metric=dist){return pts.reduce((j,q,i)=>metric(q,p)<metric(pts[j],p)?i:j,0)}
+function say(s){if(!thumb&&$('#read').textContent!==s)$('#read').textContent=s}
+function run(on){if(thumb)return;paused=!on;let b=$('#play');b.title=b.ariaLabel=on?'一時停止':'再生';b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" style="width:18px"><path d="'+(on?'M6 4h3v16H6zM15 4h3v16h-3z':'M6 4l14 8-14 8z')+'"/></svg>'}
+function controls(){let el=$('#actions');el.replaceChildren();for(let [txt,fn,on] of scene.buttons()){let b=document.createElement('button');b.textContent=txt;b.className=on?'on':'';b.onclick=()=>{fn();controls();paint()};el.append(b)}}
+const works=[];
+function add(name,bg,fg,accent,hint,field,desc,math,build){works.push({name,bg,fg,accent,hint,field,desc,math,build})}
+
+add('骨のある布',paper,ink,red,'マスを押すと筋交いが入り、もう一度押すと外れます。黒い関節を引いてみてください。','格子の剛性と二部グラフ','黒い棒の長さは決まっていますが、つなぎ目の角度は変えられます。赤い棒を入れたマスは直角のままです。離れた場所も一緒に固まるのは、同じ段や列にあるマスが辺の傾きを共有するためです。<br><br>「あと一本」にすると、全体を固めるのに必要な筋交いが一本だけ欠けた状態になります。「つながり」で、左右の点を二つの集まりに分けている隙間を探しましょう。','縦の棒の傾きは段ごと、横の棒の傾きは列ごとに共通です。筋交いを入れると、その段と列の回転角が等しくなります。段と列を頂点、筋交いを辺とした二部グラフが連結なら、全体の回転を除いて角度は固定されます。',()=>{
+const n=8,m=5,u=96;let bars=new Set([0,6,10,27,31,37]),a=Array(n+m).fill(0),G,from,old,graph=false,pick=-1,touched=-10,root;
+function group(){root=seq(n+m,i=>i);for(let k of bars){let x=root[k%n],y=root[n+floor(k/n)];root=root.map(t=>t===y?x:t)}}
+function geom(){let X=[[0,0]],Y=[[0,0]];for(let i=0;i<n+m;i++){let z=i<n?X:Y,[x,y]=z.at(-1),q=a[i]+(i<n?0:PI/2);z.push([x+u*cos(q),y+u*sin(q)])}
+let [x,y]=[0,1].map(j=>(max(...X.map(v=>v[j]))+min(...X.map(v=>v[j]))+max(...Y.map(v=>v[j]))+min(...Y.map(v=>v[j])))/2);
+G=Y.map(([v,w])=>X.map(([s,t])=>[500+s+v-x,300+t+w-y]))}
+const A=i=>[210,60+i*480/(n-1)],B=i=>[790,60+i*480/(m-1)];
+function draw(){group();let roots=[...new Set(root)],count=roots.length;
+if(!active&&time-touched>1.7){let angles=root.map((j,i)=>.23*sin(time*1.1+1.6*j)*(i>=n&&!root.slice(0,n).includes(j)?1:.29)),mid=angles.slice(0,n).reduce((a,b)=>a+b)/n;a=angles.map((q,i)=>mix(a[i],q-mid,thumb?1:1-exp(-dt*5)))}
+geom();say(count===1?'整いました　全体が固定されています':'筋交い '+bars.size+' 本　·　自由に動く角度 '+(count-1)+' つ')
+if(graph){for(let k of bars)line(A(k%n),B(floor(k/n)),red,2)
+for(let i=0;i<m+n;i++){let p=i<n?A(i):B(i-n);dot(p,13,ink);dot(p,5,root[i]===root[0]?'#ffab77':milk);label([p[0]+(i<n?-50:50),p[1]],(i<n?i+1:i-n+1)+(i<n?'列':'段'))}return}
+for(let j=0;j<=m;j++){line([116,60+u*j],[884,60+u*j],'#ad896039',1.2);stroke(G[j],ink,1.9)}
+for(let i=0;i<=n;i++){line([116+i*u,60],[116+i*u,540],'#ad896039',1.2);stroke(G.map(r=>r[i]),ink,1.9)}
+for(let k of bars){let i=k%n,j=floor(k/n),s=(i+j)%2;line(G[j][i+s],G[j+1][i+1-s],red,6)}
+G.flat().forEach((p,i)=>{dot(p,9,'#35190010');dot(p,5.5,ink);if(i===pick)dot(p,14,null,red,2)})}
+return {draw,buttons:()=>[[graph?'格子':'つながり',()=>graph=!graph,graph],['あと一本',()=>{bars=new Set([0,1,2,3,8,16,28,29,30,31,36]);a.fill(0);graph=false;touched=-9;run(true)}],['全部外す',()=>{bars.clear();graph=false}]],
+down(p){if(graph){graph=false;return}let P=G.flat();pick=nearest(P,p);from=p;old=a.slice();if(dist(P[pick],p)>cl(12/scale,17,32)){pick=-1;for(let j=0;j<m;j++)for(let i=0;i<n;i++){let q=new Path2D();[G[j][i],G[j][i+1],G[j+1][i+1],G[j+1][i]].forEach(v=>q.lineTo(...v));let k=j*n+i;c.save();c.resetTransform();let hit=c.isPointInPath(q,...p);c.restore();if(hit){bars.has(k)?bars.delete(k):bars.add(k);group();let b=a.slice();a=root.map(r=>{let L=b.filter((_,j)=>root[j]===r);return L.reduce((s,x)=>s+x,0)/L.length});return}}}},
+move(p){if(pick<0)return;let x=pick%(n+1),y=floor(pick/(n+1)),L=root.map((r,i)=>(i<n?(i<x?1:-1)*(p[1]-from[1]):(i<y+n?-1:1)*(p[0]-from[0]))/350);a=root.map((r,i)=>{let v=L.filter((_,j)=>root[j]===r);return cl(old[i]+v.reduce((s,t)=>s+t,0)/v.length,-.34,.34)});let h=a.slice(0,n).reduce((s,x)=>s+x,0)/n;a=a.map(x=>(x-h)*.69);touched=time},up(){pick=-1}}})
+add('湖の死亡証明書','#040933',milk,'#ffda72','湖を上下になぞって水位を変えます。右の金の線に触れると、その湖の生涯をたどれます。','湖の寿命とパーシステントホモロジー','水位を下げ、青い湖がいくつかに分かれるところを探してください。そこから水を増やすと、低いくぼみから順に水がたまり、二つの湖がつながります。合流では先に生まれた湖の名前を残します。<br><br>金の線は、一つの湖が独立していた水位の範囲です。左端が誕生、右端が合流を表します。最後まで残る一本だけは、図の上限まで伸ばしています。「地形を彫る」では押した場所がくぼみます。','三角形に分けた地形の頂点を低い順に加え、辺でつながる成分を記録します。成分が合わさるときは誕生値の大きい方の区間を閉じます。これは 0 次のパーシステンスです。ごく短い区間は省いて表示します。',()=>{
+const n=132,m=108,N=n*m,U=5.25,ox=12,oy=18,X=i=>ox+i%n*U,Y=i=>oy+floor(i/n)*U;
+let hills=[[43,33,.96,19,15],[82,72,1.04,22,17],[19,68,.52,9,8],[89,23,.58,10,9],[110,50,.41,7,9],[53,89,.49,8,6],[67,13,.3,5,5],[113,87,.38,7,6],[17,18,.36,7,6],[35,81,.31,5,6]],z,life,all,land,level=.53,edit=false,lock=false,sel=-1,hold,phase=0,tour=0;
+function contour(ctx,h,color,width,fill=false){
+if(fill){
+let segments=new Map();
+function triangle(a,b,d){
+let u=z[a]<h,v=z[b]<h,w=z[d]<h;if(u===v&&u===w)return;
+let first=-1,second=-1;
+function side(i,j){let k=min(i,j)*N+max(i,j);if(z[i]<h)first=k;else second=k}
+if(u!==v)side(a,b);if(v!==w)side(b,d);if(w!==u)side(d,a);segments.set(first,second)}
+for(let j=0;j<m-1;j++)for(let i=0;i<n-1;i++){let a=j*n+i,b=a+1,d=a+n,e=d+1;if((z[a]<h)===(z[b]<h)&&(z[b]<h)===(z[d]<h)&&(z[d]<h)===(z[e]<h))continue;triangle(a,b,e);triangle(e,d,a)}
+ctx.beginPath();
+for(let k of segments.keys()){let cur=k;do{let a=floor(cur/N),b=cur%N,t=(h-z[a])/(z[b]-z[a]),x=mix(X(a),X(b),t),y=mix(Y(a),Y(b),t);if(cur===k)ctx.moveTo(x,y);else ctx.lineTo(x,y);let next=segments.get(cur);segments.delete(cur);cur=next}while(segments.has(cur));ctx.closePath()}
+ctx.fillStyle=color;ctx.fill('evenodd');if(h===level){ctx.strokeStyle='#72acff';ctx.lineWidth=1.5;ctx.stroke()}return}
+ctx.beginPath();for(let j=0;j<m-1;j++)for(let i=0;i<n-1;i++){let a=j*n+i,b=a+1,d=a+n,e=d+1;
+if(!fill&&(z[a]<h)===(z[b]<h)&&(z[b]<h)===(z[d]<h)&&(z[d]<h)===(z[e]<h))continue;
+if(fill&&z[a]>=h&&z[b]>=h&&z[d]>=h&&z[e]>=h)continue;
+tri(a,b,e);tri(e,d,a)}
+if(fill){ctx.fillStyle=color;ctx.fill()}else{ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()}
+function tri(a,b,d){let start=true;function emit(x,y){if(start)ctx.moveTo(x,y);else ctx.lineTo(x,y);start=false}
+function edge(a,b){if(fill&&z[a]<h)emit(X(a),Y(a));if((z[a]<h)!==(z[b]<h)){let t=(h-z[a])/(z[b]-z[a]);emit(mix(X(a),X(b),t),mix(Y(a),Y(b),t))}}
+edge(a,b);edge(b,d);edge(d,a);if(fill&&!start)ctx.closePath()}}
+function compute(){z=seq(N,k=>{let x=k%n,y=floor(k/n),v=1+.000075*((x-66)**2+(y-54)**2)+.034*sin(x*.23+y*.1)+.028*cos(y*.33-x*.1);
+for(let [a,b,h,u,w] of hills)v-=h*exp(-.5*(((x-a)/u)**2+((y-b)/w)**2));return v});
+z=z.map((v,k)=>min(k%n,n-1-k%n,floor(k/n),m-1-floor(k/n))===0?20:v+.45*cl(1-min(k%n,n-1-k%n,floor(k/n),m-1-floor(k/n))/10)**2);let order=seq(N,i=>i).sort((a,b)=>z[a]-z[b]),base=z[order[0]];z=z.map(v=>(v-base)/(1.45-base));life=[];all=[];
+let parent=new Int32Array(N).fill(-1);function find(i){while(i!==parent[i])i=parent[i]=parent[parent[i]];return i}
+for(let k of order){parent[k]=k;for(let j of [k-1,k+1,k-n,k+n,k-n-1,k+n+1]){if(parent[j]==null||parent[j]<0||abs(j%n-k%n)>1)continue;let a=find(k),b=find(j);if(a===b)continue;if(z[a]>z[b])[a,b]=[b,a];if(z[k]>z[b])all.push([z[b],z[k]]);if(z[k]-z[b]>.014&&z[b]<.92)life.push([z[b],min(.98,z[k]),b,k]);parent[b]=a}}
+life.push([0,1,order[0],-1]);life.sort((a,b)=>a[0]-b[0]);life=life.slice(0,14);land=layer(1400,1200);let l=land.getContext('2d');l.scale(2,2);l.save();l.rect(ox,oy,U*(n-1),U*(m-1));l.clip();for(let h=.08;h<1.05;h+=.037)contour(l,h,'#90adff'+(h>.9?'59':'9f'),.82);
+l.globalCompositeOperation='destination-in';let g=l.createRadialGradient(350,300,140,350,300,348);g.addColorStop(0,'#fff');g.addColorStop(.63,'#fffe');g.addColorStop(1,'#fff0');l.translate(350,300);l.scale(1,.82);l.translate(-350,-300);l.fillStyle=g;l.fillRect(-10,-100,725,900);l.restore()}
+compute();let saddle=life[1]?.[1]||.58;level=saddle-.012;
+function row(i){return 72+456*i/max(1,life.length-1)}
+function change(p){if(edit){let h=hills.at(-1);h[0]=cl((p[0]-ox)/U,12,120);h[1]=cl((p[1]-oy)/U,10,97);compute();saddle=life[1]?.[1]||.58;return}level=cl(hold[1]+(hold[0]-p[1])/520,.008,.94)}
+return {draw(){
+if(!active&&!edit&&!lock){phase+=dt;if(sel>=0&&life[sel]){let [a,b]=life[sel];tour+=dt;level=cl(mix(a-.04,b+.04,smooth(tour/5)),.001,.95);if(tour>6){sel=-1;phase=0;run(false)}}else level=cl(saddle-.012+.152*sin(phase*.48),.04,.9)}
+let narrow=vertical();c.save();if(narrow){c.translate(500,172);c.scale(1.29,1.29);c.translate(-350,-300)}c.drawImage(land,0,0,700,600);
+for(let [off,col] of [[0,'#1552ff'],[.038,'#103bef'],[.08,'#1028d7'],[.16,'#0d1dbc']])if(level>off)contour(c,level-off,col,0,true);
+
+c.restore();let count=1+all.filter(([a,b])=>level>=a&&level<b).length;c.save();if(narrow){c.translate(100,554);c.scale(3.45,.43);c.translate(-740,0)}for(let i=0;i<life.length;i++){let [a,b]=life[i],live=level>=a&&level<b,y=row(i),x=740+a*221,end=740+b*221,col=sel===i?milk:gold;line([x,y],[end,y],col+(live||i===sel?'ff':'a8'),(narrow?5:2.1)*(i===sel?1.7:1));if(live){c.save();c.translate(740+level*221,y);if(narrow)c.scale(.4,3.2);dot([0,0],4.7,col);c.restore()}}c.restore();for(let i=0;i<life.length;i++){let [a,b,k,s]=life[i],live=level>=a&&level<b,y=row(i),x=740+a*221,end=740+b*221,col=sel===i?milk:gold;
+if(live){for(let j=0;j<3;j++){let t=mod(time*.32+j/3+i*.07,1);c.globalAlpha=(1-t)*.63;dot([X(k),Y(k)],t*min(52,6+(level-a)*160),null,'#87d6ff',1.3)}c.globalAlpha=1}
+if(s!==-1&&abs(level-b)<.044){let p=[X(s),Y(s)];glow(p,24,'#ffc541aa');dot(p,5,gold)}
+if(sel===i){dot([X(k),Y(k)],10,null,gold,2);dot([X(k),Y(k)],3,gold);if(s>=0)dot([X(s),Y(s)],6,gold)}
+}
+say(edit?'指先で谷を掘る':sel>=0?'選んだ湖　·　'+(level<life[sel][0]?'誕生前':level<life[sel][1]?'水がたまる': '合流'):'水位 '+round(level*100)+'　·　湖 '+count+' つ')},
+buttons:()=>[[edit?'水位に戻る':'地形を彫る',()=>{edit=!edit;lock=!edit;sel=-1;run(false)},edit],['合流を見る',()=>{edit=lock=false;sel=life.length>1?1:0;tour=0;run(true)}]],
+down(p){if(vertical())p=p[1]>560?[800,(p[1]-554)/.43]:[(p[0]-500)/1.29+350,(p[1]-172)/1.29+300];if(p[0]>=710){sel=cl(round((p[1]-72)*(life.length-1)/456),0,life.length-1);tour=0;lock=edit=false;hold=null;run(true);return}
+hold=[p[1],level];sel=-1;lock=true;run(false);if(edit){if(hills.length>16)hills.splice(10,1);hills.push([0,0,.68,9,8]);change(p)}},move(p){if(hold)change(vertical()?[(p[0]-500)/1.29+350,(p[1]-172)/1.29+300]:p)},resume(){edit=lock=false;phase=Math.asin(cl((level-saddle+.012)/.152,-1,1))/.48}}})
+
+add('三人でなければ',paper,ink,red,'輪を引いて、重なりを確かめます。好きな輪を一つ押してみてください。','ボロミアン環','朱は青の手前、青は黒の手前、黒は朱の手前を通ります。どの二色を選んでも、二か所の交差で同じ色が手前にあります。だから三色目を外すと、一方の輪を手前に持ち上げて離せます。<br><br>三つが揃うと、この手前と奥の関係が一周します。どれから外すときも、ほかの輪が行く手をふさぎます。','ボロミアン環は全体としてほどけず、どの一成分を取り除いても残りはほどけます。この平面図では交差の上下を保ちます。引ける距離は図の交差を見失わないよう制限してあり、物理的なひもの挙動を計算したものではありません。',()=>{
+let P=[],R=160,w=44,pick=-1,from,hide=-1,sep=0,shift=[0,0],moved=false;const colors=[red,'#093acc','#15151a'];
+function ring(i){let p=P[i],v=colors[i];dot(p,R,null,paper,w+7);dot(p,R,null,v,w);dot(p,R-w/2+3,null,'#1105003a',6);dot(p,R+3,null,'#fff6e0ca',1.2);dot(p,R+9,null,'#fff6e0ca',1.15);dot([p[0]+R*cos(time*.26+i*2),p[1]+R*sin(time*.26+i*2)],3.4,paper)}
+function toggle(i){if(hide<0)hide=i;else hide=-1;run(true)}
+let gone=-1;
+return {draw(){if(hide>=0)gone=hide;sep=mix(sep,hide>=0?1:0,1-exp(-dt*4));if(pick<0)shift=shift.map(t=>t*exp(-dt*6));
+let t=smooth(sep),s=1-smooth(sep*3),other=seq(3,i=>i).filter(i=>i!==gone);
+P=seq(3,i=>{let a=-PI/2-i*T/3+.092*sin(time*.56),r=133+3*sin(time*.95+i);let p=[500+r*cos(a)+(pick===i?shift[0]:0),322+r*sin(a)+(pick===i?shift[1]:0)];
+if(i!==gone&&gone>=0){let horizontal=gone===0||gone===1;let x=other[0]===i?(horizontal?292:708):(horizontal?708:292);p=along(p,[x,300],smooth((t-.23)/.77))}return p});
+for(let i=0;i<3;i++){c.globalAlpha=i===gone?s:1;ring(i)}c.globalAlpha=1;
+for(let i=0;i<3;i++){let j=(i+1)%3;if((i===gone||j===gone)&&s<.99)continue;
+let a=P[i],b=P[j],d=dist(a,b);if(d>=R*2){if(t>0&&d<2*R+w)ring(i);continue}
+if(t>.23&&i!==gone&&j!==gone){ring(i);continue}
+let mid=along(a,b,.5),h=sqrt(R*R-d*d/4);for(let sign of [-1,1]){let x=mid[0]+sign*(b[1]-a[1])*h/d,y=mid[1]-sign*(b[0]-a[0])*h/d;c.save();c.beginPath();c.arc(x,y,49,0,T);c.clip();ring(i);c.restore()}}
+say(hide<0?'三つの輪　·　六つの交差':['朱','青','黒'][hide]+'の輪を外しました')},
+buttons:()=>hide<0?['朱','青','黒'].map((s,i)=>[s+'を外す',()=>toggle(i)]):[['三つに戻す',()=>toggle(0)]],
+down(p){from=p;moved=false;let a=P.map(q=>abs(dist(p,q)-R));pick=a.indexOf(min(...a));if(a[pick]>55)pick=-1},move(p){if(pick<0||hide>=0)return;let d=dist(p,from);if(d>6)moved=true;shift=p.map((x,i)=>(x-from[i])*min(1,39/(d+.01)))},up(){if(!moved&&(pick>=0||hide>=0))toggle(pick);pick=-1}}})
+add('インクは覚えている',paper,ink,red,'紙に指で絵を描き、「混ぜる」を押します。形が見えなくなったら「逆回し」で戻せます。','アーノルドの猫写像','横にずらし、次に縦にずらす。紙からはみ出したインクは反対側から現れます。繰り返すと一本の線がいくつもの細い筋に分かれます。<br><br>逆回しでは、縦のずれを先に戻し、その後で横のずれを戻します。粒がどんなに散っても、操作の順番さえ守れば元の位置を取り戻せます。','256 × 256 の格子を使い、中心を原点にして、まず x を x+y に、続いて y を y+x に置き換えます。各座標は 256 で割った余りです。行列式は 1 で、各格子点の行き先はすべて異なります。横と縦の移動を半歩ずつ補間しています。',()=>{
+let n=256,bits=new Uint8Array(n*n),points=[],t=4.62,dir=1,demo=true,last=null,step=0,cleared=false;
+function dab(x,y,r){for(let j=max(0,floor(y-r));j<=min(n-1,y+r);j++)for(let i=max(0,floor(x-r));i<=min(n-1,x+r);i++)if((i-x)**2+(j-y)**2<=r*r&&!bits[j*n+i]){bits[j*n+i]=1;points.push([i-128,j-128])}}
+function clear(){bits.fill(0);points=[];t=step=0;demo=false;dir=1;cleared=true;run(false)}
+dab(128,128,46);
+function shift(d){let h=mod(step-(d<0?1:0),2);for(let p of points)p[h]=mod(p[h]+d*p[1-h]+128,n)-128;step+=d}
+function drawLine(p){if(p[0]<218||p[0]>782||p[1]<18||p[1]>582){last=null;return}if(!cleared||t>0)clear();let a=[(p[0]-218)/564*n,(p[1]-18)/564*n];if(last)for(let j=0;j<dist(last,a);j+=2)dab(...along(last,a,j/dist(last,a)),4);dab(...a,4);last=a}
+return {draw(){if(!active){t=cl(t+dir*dt*1.55,0,32);if(t>= (demo?16:32))dir=-1;if(t<=0&&dir<0){dir=1;if(!demo)run(false)}}
+while(step<floor(t))shift(1);while(step>floor(t))shift(-1);
+let f=smooth(t-step),h=step%2;rect(218,18,564,564,'#fffaf2');c.save();c.beginPath();c.rect(218,18,564,564);c.clip();c.translate(500,300);c.scale(564/n,564/n);c.fillStyle='#f33819';for(let p of points){let a=mod(p[h]+f*p[1-h]+128,n)-128;c.fillRect(h?p[0]:a,h?a:p[1],1.19,1.19);if(a>127)c.fillRect(h?p[0]:a-256,h?a-256:p[1],1.19,1.19)}c.restore();
+for(let i of [-1,1])for(let j of [-1,1]){let x=500+i*285,y=300+j*285;stroke([[x-i*13,y],[x,y],[x,y-j*13]],'#996e53aa',1.5)}
+say((t===0?'原画':dir>0?'混合':'復元')+'　·　'+floor(t/2)+' 回'+(step%2?' ＋ 半歩':''))},buttons:()=>[['混ぜる',()=>{dir=1;demo=false;run(true)}],['逆回し',()=>{dir=-1;demo=false;run(true)}],['白紙',clear]],down(p){run(false);drawLine(p)},move:drawLine,up(){last=null}}})
+add('消しながら歩く','#080a0e',milk,'#ffbc49','黒い余白を押すと、そこから歩き始めます。金色の道が自分の足跡にぶつかる瞬間を探してください。','ループ除去ランダムウォーク','上下左右の進める方向から、毎回くじ引きで一歩を選びます。自分の道にぶつかったときは、ぐるりと一周した部分だけを消します。白い道に着くと、残った道がそのまま新しい白い枝になります。<br><br>「ゆっくり」では一歩ずつ動きを追えます。「種だけ」で左下の一点から作り直せます。','ウィルソンのアルゴリズムでは、既存の木に着くまでのランダムウォークからループを消し、残った道を加えます。有限連結な無向グラフで、毎回隣を等確率で選び、全頂点を含むまで続けると一様全域木が得られます。ここでは出発点を選び直すと、未確定の道を取り消します。',()=>{
+let W=145,H=85,N=W*H,rand=rng(749),tree=new Set([W*(H-3)+3]),edges=[],trail=[],map=new Map(),ghost=[],slow=false,budget=0,wait=0;
+const xy=k=>[36+k%W*6.45,29+floor(k/W)*6.45];
+function start(k){if(tree.has(k))return;trail=[k];map=new Map([[k,0]]);wait=0}
+function step(fast){if(!trail.length){if(tree.size===N)return;let v=floor(rand()*N);while(tree.has(v))v=(v+1)%N;start(v);return}
+let i=trail.at(-1),near=[i-1,i+1,i-W,i+W].filter(v=>v>=0&&v<N&&abs(i%W-v%W)<=1),j=near[floor(rand()*near.length)];
+if(tree.has(j)){trail.push(j);for(let t=1;t<trail.length;t++){tree.add(trail[t-1]);edges.push([trail[t-1],trail[t]])}trail=[];map.clear();if(!fast)wait=.14}
+else if(map.has(j)){let l=map.get(j);if(!fast&&trail.length-l>2){ghost.push([trail.slice(l).concat(j),time]);if(ghost.length>18)ghost.shift()}while(trail.length>l+1)map.delete(trail.pop())}
+else{map.set(j,trail.length);trail.push(j)}}
+for(let i=0;i<52;i++){start(floor(rand()*N));while(trail.length)step(true)}
+start(8*W+138);for(let j=0;j<180&&trail.length;j++)step(false);
+return {draw(){if(wait>0)wait-=dt;else if(!active){budget+=dt*(slow?7:155);while(budget>=1&&wait<=0){step(false);budget--}}
+c.beginPath();for(let [i,j] of edges){c.moveTo(...xy(i));c.lineTo(...xy(j))}c.strokeStyle='#e6edf4';c.lineWidth=1.65;c.stroke();dot(xy(W*(H-3)+3),5,milk);ghost=ghost.filter(g=>time-g[1]<1.35);c.setLineDash([2.5,4]);for(let [p,t] of ghost){c.globalAlpha=.82*(1-(time-t)/1.35);stroke(p.map(xy),'#ffb446',2)}c.globalAlpha=1;c.setLineDash([]);if(trail.length){stroke(trail.map(xy),'#ffb130',2.6);let p=xy(trail.at(-1));glow(p,25,'#ffa72788');dot(p,7.5,'#ffbe43');dot(p,2,milk)}say(tree.size===N?'すべての点がつながりました':'白い道 '+edges.length+' 歩　·　金の道 '+max(0,trail.length-1)+' 歩')},
+buttons:()=>[[slow?'通常の速さ':'ゆっくり',()=>{slow=!slow;run(true)},slow],['種だけ',()=>{tree=new Set([W*(H-3)+3]);edges=[];ghost=[];trail=[];start(3*W+99);run(true)}]],
+down(p){let i=cl(round((p[0]-36)/6.45),0,W-1)+W*cl(round((p[1]-29)/6.45),0,H-1);if(tree.size<N){while(tree.has(i))i=(i+1)%N;start(i);run(true)}}}})
+
+add('十五人の合唱',paper,ink,blue,'一番長い列を下へ引いてみてください。「組を作る」で二列の粒からやり直せます。','表現の積とクレブシュ–ゴルダン分解','上の列から一つ、横の列から一つ。どの組も一度ずつ作ると、3個と5個から 15 個の組ができます。二つの粒の位置を足して、同じ和を縦に重ねると、真ん中がいちばん高い山になります。<br><br>下から一段ずつ引き出すと、7 個、5 個、3 個。二列の長さを変えても、隣の段との差はどうなるでしょう。','sl₂ の既約表現のウェイトは 2 刻みで左右対称に並びます。横位置をウェイト、縦の個数を重複度とすると、山はテンソル積の指標です。幅 m と n の二列からできる各段は m+n−1, m+n−3, …, |m−n|+1。これは指標の分解で、個々の粒が特定の既約部分空間の基底を表すわけではありません。',()=>{
+let m=3,n=5,phase=thumb?5.4:0,auto=true,target=0,peel=0,drag,pts=[],L=3;const pal=['#1034ac','#458ac1','#efa91c','#cb461b','#285d57'];
+function reset(){phase=peel=target=0;auto=false;L=min(m,n);run(true)}
+function space(){return min(127,887/(m+n-1),475/L)}
+return {draw(){let pitch=space(),r=pitch*.411,dx=min(pitch,385/max(n,m)),xx=i=>500+dx*(i-(n-1)/2),yy=j=>300+dx*(j-(m-1)/2);
+if(!active){phase+=dt;if(auto&&phase>5)target=cl((phase-5)/1.55,0,L);if(auto&&phase>8+L*1.55){phase=0;peel=target=0}peel=mix(peel,target,1-exp(-dt*8))}
+let f=smooth((phase-1.65)/2.65);function bead(p,r,col){dot([p[0],p[1]+r*.055],r,'#160c0944');dot(p,r,col);dot(p,.917*r,null,'#fffce084',1.15)}
+if(f<1){c.globalAlpha=1-f;for(let i=0;i<n;i++){line([xx(i),yy(0)-dx],[xx(i),yy(m-1)],'#122f5840',1);bead([xx(i),yy(0)-dx*.87],dx*.23,blue)}
+for(let j=0;j<m;j++){line([xx(0)-dx,yy(j)],[xx(n-1),yy(j)],'#122f5840',1);bead([xx(0)-dx*.87,yy(j)],dx*.23,'#e8a422')}c.globalAlpha=1}
+let y=k=>300+pitch*((L-1)/2-k)+min(76,105/L*2)*cl(peel-k)-min(38,105/L)*cl(peel),x=h=>500+pitch*(h-(n+m-2)/2);
+if(f>.98){c.setLineDash([2,6]);for(let h=1;h<n+m-2;h++)line([x(h),y(0)],[x(h),y(min(h,L-1,n+m-2-h))],'#47598062',1.5);c.setLineDash([]);
+for(let k=0;k<L;k++)line([x(k)-pitch*.52,y(k)],[x(n+m-2-k)+pitch*.52,y(k)],pal[k],2.8)}
+pts=[];for(let i=0;i<n;i++)for(let j=0;j<m;j++){let k=min(j,n-1-i),h=i+j,p=along([xx(i),yy(j)],[x(h),y(k)],f);
+pts.push({p,k});let t=cl((phase-(i*m+j)/m/n*1.15)/.4);bead(p,mix(dx*.24,r,f)*smooth(t),pal[k])}
+say(m+' × '+n+' ＝ '+(f===1?seq(L,k=>m+n-1-2*k).join(' ＋ '):m*n))},
+buttons:()=>[['組を作る',reset],['縦 '+m,()=>{m=m%5+1;reset()}],['横 '+n,()=>{n=n%7+1;reset()}]],
+down(p){auto=false;if(phase<4.3){phase=4.4;return}let a=pts[nearest(pts,p,(q,v)=>dist(q.p,v))];drag=[p[1],a.k,peel]},move(p){if(drag){let [s,k,v]=drag;peel=cl(v+(p[1]-s)/85,0,L);target=peel}},up(p){if(drag){let [s,k,v]=drag;target=abs(s-p[1])<8?(v>=k+1?k:k+1):round(peel);drag=null;run(true)}}}})
+add('遠回りの光','#100c09','#fffbef','#ffc76d','背景をタップして行き先を移動。境目の両端で傾け、中央でずらせます。','フェルマーの原理',
+'白と青の光を同時に出発させます。青は距離がいちばん短い直線を進みます。白は、目的地までの時間がいちばん短い道を進みます。<br><br>琥珀色の層では、屈折率が大きいほど光が遅くなります。光の尾は、同じ時間に進んだ距離を表します。境目を越える瞬間、黒から琥珀色へ進むと尾が縮み、逆向きなら伸びます。黒い層を長く進んで琥珀色の層を短く通ると、遠回りでも先に着くことがあります。<br><br>この作品では、画面の中でいちばん早く着く道を白で描きます。青や金、緑の光は、ほかの道も試したらどうなるかを比べるためのものです。到着の差が見えるよう、ゴールの手前ではすべての光を同じ割合でスロー再生します。表示する遅れは、再生速度を変える前の所要時間で比べています。<br><br><b>屈折率を身近なものに置き換えると</b><br>黒い層はいつも 1.0 です。琥珀色の層は、ボタンで次の四つの値に切り替えられます。<br><br><b>1.0</b>　真空と同じです。空気も約 1.0003 で、ほとんど変わりません。どちらの層も同じ速さになり、白と青は重なって進みます。<br><br><b>1.3</b>　氷（約 1.31）や水（約 1.33）に近い値です。<br><br><b>1.6</b>　眼鏡のレンズにも使うポリカーボネート（約 1.58）に近い値です。琥珀色の層での速さは黒い層の 62.5％ です。<br><br><b>2.0</b>　普通の窓ガラス（約 1.52）よりずっと大きな値です。特殊な光学ガラスには約 2.003 のものがあり、ダイヤモンドは約 2.42 に達します。<br><br>値は黄色い光での目安です。光の色や温度によっても少し変わります。画面の色は道や層を見分けるためのものです。<br><br><b>指で試す</b><br>出発点も行き先も、光の玉をつかんで境目を越えられます。背景をタップすると、そこが新しい行き先になります。<br><br>境目の両端で金色が明るくなっている部分をつかんで回します。背景をドラッグすると、傾きを保ったまま境目が動きます。<br><br>境目をタップすると、そこを通る緑の光が加わります。境目の中央付近から線に沿ってなぞると通過点が動きます。緑の光の通過点をもう一度タップすると消えます。<br><br><b>同じ層の中なら？</b><br>黒い層に両方を置くと、まっすぐ進むのがいちばん速くなります。今度は二つとも琥珀色の層で境目のすぐ近くに置き、左右に離してみてください。黒い層の縁を走る道が、直線に勝つことがあります。',
+'光が黒い層を進む距離を a、琥珀色の層を進む距離を b、琥珀色の層の屈折率を n とします。琥珀色の層での速さは黒い層の 1/n なので、所要時間は a + nb に比例します。この二層では、境目を横切る位置を動かして、この値が最小になる道を探せます。垂直に入るときは、両側の速さが違っても光は曲がりません。<br><br>両端が琥珀色の層にあるときは、境目を黒い側からぎりぎりに通る極限の道も比べます。境目に沿う部分の屈折率は 1 とします。画面外を通る経路は比較に含めません。<br><br>一般のフェルマーの原理では、光路をわずかに変えたとき光路長の一次の変化がゼロになる、と考えます。この作品では光の色による速さの違いを省いています。<br><br>屈折率の資料　<a style="color:inherit" href="https://faculty.sites.iastate.edu/tec/files/inline-files/L3%20-%20Index%20of%20Refraction%2C%20Snell%E2%80%99s%20Law%2C%20Dispersion%2C%20Polarization%2C%20Lenses.pdf#page=6" target="_blank" rel="noopener noreferrer">アイオワ州立大学の一覧</a> ／ <a style="color:inherit" href="https://oharacorp.com/glass/s-lah79/" target="_blank" rel="noopener noreferrer">オハラ S-LAH79</a>',()=>{
+// Store positions relative to the entire visible canvas, including portrait margins.
+let a=null,b=null,center=[.5,.513],angle=-Math.atan(.135),n=1.6,test=null,drag=null,travel=thumb?558:0;
+let speed=305,tailSeconds=.2;
+const white=['#fffefa','#fff3b0','#ffb541'],ice=['#efffff','#8eeaff','#27aaff'],jade=['#e1fff6','#72ffd7','#26cfa1'];
+const addV=(p,v,t)=>[p[0]+v[0]*t,p[1]+v[1]*t],proj=(p,q,v)=>(p[0]-q[0])*v[0]+(p[1]-q[1])*v[1];
+function frame(){
+ const W=thumb?1000:art.clientWidth/scale,H=thumb?620:art.clientHeight/scale;
+ const O=thumb?[0,0]:[500-W/2,300-H/2],px=thumb?1:1/scale;
+ const at=([u,v])=>[O[0]+W*u,O[1]+H*v],rel=([x,y])=>[(x-O[0])/W,(y-O[1])/H];
+ if(!a){
+   const x=cl(.5-416/W,.082,.16),y=cl(.5-230/H,.105,.215);
+   a=[x,y];b=[1-x,1-y];
+ }
+ const A=at(a),B=at(b),C=at(center),t=[cos(angle),sin(angle)],v=[-t[1],t[0]];
+ const h=p=>proj(p,C,v),s=p=>proj(p,C,t),P=x=>addV(C,t,x);
+ let lo=-Infinity,hi=Infinity;
+ for(let i=0;i<2;i++)if(abs(t[i])>1e-10){
+   let x=(O[i]-C[i])/t[i],y=x+(i?H:W)/t[i];lo=max(lo,min(x,y));hi=min(hi,max(x,y))
+ }
+ const span=hi-lo,mid=P((lo+hi)/2),ends=[P(lo+span*.12),P(hi-span*.12)];
+ return {W,H,O,px,at,rel,A,B,C,t,v,h,s,P,lo,hi,mid,ends,span}
+}
+// A ray is parametrized by accumulated optical length, including paths with two bends.
+function ray(points,indices,col,w,size,palette=null){
+ let marks=[0];
+ for(let i=0;i<indices.length;i++)marks.push(marks[i]+indices[i]*dist(points[i],points[i+1]));
+ const end=marks[marks.length-1];
+ function at(u){
+   if(u<=0)return points[0];
+   for(let i=1;i<marks.length;i++)if(u<marks[i])return along(points[i-1],points[i],(u-marks[i-1])/(marks[i]-marks[i-1]));
+   return points[points.length-1]
+ }
+ function part(u,t){
+   let p=[at(u)];
+   for(let i=1;i<marks.length-1;i++)if(u<marks[i]&&marks[i]<t)p.push(points[i]);
+   p.push(at(t));return p
+ }
+ return {points,marks,indices,end,at,part,col,w,size,palette}
+}
+function paths(f){
+ const {A,B,h,s,P,lo,hi,span}=f,ha=h(A),hb=h(B),xa=s(A),xb=s(B);
+ const na=ha>0?n:1,nb=hb>0?n:1,crossing=(ha>0)!==(hb>0);
+ const via=(x,...ink)=>ray([A,P(x),B],[na,nb],...ink);
+ const blueStyle=['#a1e3ff',2.25,11.5,ice],whiteStyle=[milk,3.1,13,white];
+ let straight,fastest,edge=false;
+ if(crossing){
+   const direct=mix(xa,xb,ha/(ha-hb));
+   straight=via(direct,...blueStyle);
+   // The weighted sum of distances is convex along the interface.
+   let l=lo,r=hi;
+   const cost=x=>na*hypot(x-xa,ha)+nb*hypot(x-xb,hb);
+   for(let i=0;i<58;i++){let u=l+(r-l)/3,v=r-(r-l)/3;if(cost(u)<cost(v))r=v;else l=u}
+   let opt=n===1?direct:(l+r)/2;
+   if(cost(opt)<straight.end-1e-7)fastest=via(opt,...whiteStyle);
+ }else{
+   straight=ray([A,B],[na],...blueStyle);
+   // In the slow layer, also compare the limiting path along the fast side.
+   if(na>1){
+     let sign=xb>=xa?1:-1,k=sqrt(n*n-1);
+     const x=cl(xa+sign*ha/k,lo,hi),y=cl(xb-sign*hb/k,lo,hi);
+     if((y-x)*sign>0){
+       let route=ray([A,P(x),P(y),B],[n,1,n],...whiteStyle);
+       if(route.end<straight.end-1e-7){fastest=route;edge=true}
+     }
+   }
+ }
+ const same=!fastest;
+ if(same)fastest=ray(straight.points,straight.indices,...whiteStyle);
+ const chosen=test==null?null:via(lo+span*test,'#78f4ed',2.4,9,jade);
+ const candidates=seq(12,i=>via(lo+span*(i+.85)/12.7,'#ffda8c86',1.25,3.4));
+ return {fastest,straight,chosen,candidates,same,edge,crossing}
+}
+function surface(f){
+ const {W,H,C,t,v,px,ends,span,lo,hi,P}=f;
+ const R=W+H,l=P(-R),r=P(R);
+ const g=c.createLinearGradient(...C,...addV(C,v,max(260,H*.55)));
+ g.addColorStop(0,'#9c4007');g.addColorStop(1,'#c5660d');
+ stroke([l,r,addV(r,v,R),addV(l,v,R)],null,0,true,g);
+ c.save();c.shadowColor='#ffa900';c.shadowBlur=chapter===2?0:11;line(l,r,'#ffcb62',max(2,1.1*px));c.shadowBlur=0;
+ // Two narrow highlights in the light itself expose the twisting gesture.
+ for(let i=0;i<ends.length;i++){
+   const q=ends[i],lit=drag?.kind==='spin'&&drag.side===i;
+   let w=min(span*.118,px*(lit?48:33)),L=addV(q,t,-w),U=addV(q,t,w);
+   let shine=c.createLinearGradient(...L,...U);
+   shine.addColorStop(0,'#ffdd8300');shine.addColorStop(.5,'#fffbea');shine.addColorStop(1,'#ffdd8300');
+   c.shadowBlur=chapter===2?0:lit?17:8;c.shadowColor='#ffba45';line(L,U,shine,px*(lit?4:2.8));
+   glow(q,px*(lit?23:14),lit?'#ffe19698':'#ffcf665e')
+ }
+ c.restore()
+}
+
+function inside(f,p){
+ const pad=min(13*f.px,f.W*.07,f.H*.07);
+ return f.rel(p).map((x,i)=>{let e=pad/(i?f.H:f.W);return cl(x,e,1-e)})
+}
+// All paths read the same clock. Only the viewing speed near the finish changes.
+function advance(first,last,cycle){
+ const lead=last-first;
+ const rate=lead<.00001?1:cl(lead/(speed*.75),.18,1);
+ const margin=max(.001,min(46,first*.22));
+ for(let left=dt;left>0;left-=.005){
+   let near=smooth((travel-first+margin)/(margin*.85))*smooth((last+margin-travel)/(margin*.85));
+   travel=mod(travel+speed*min(left,.005)*mix(1,rate,near),cycle)
+ }
+}
+function ember(p,r,palette){
+ const [core,tone,edge]=palette;
+ let g=c.createRadialGradient(...p,0,...p,r*4.4);
+ for(let [x,col] of [[0,core],[.105,core],[.16,tone],[.24,edge+'cc'],[.39,edge+'62'],[.68,edge+'20'],[1,edge+'00']])g.addColorStop(x,col);
+ dot(p,r*4.4,g)
+}
+function pulse(r){
+ const {part,end,at,size,palette}=r,main=!!palette;
+ if(travel>=end+speed*tailSeconds)return;
+ const tint=main?palette[1]:'#fff4ca',q=at(travel);
+ c.save();
+ for(let i=0;i<15;i++){
+   let t=travel-speed*tailSeconds*i/15,u=t-speed*tailSeconds/15;
+   if(t<0||u>end)continue;
+   const strength=1-i/15;
+   c.globalAlpha=(main?.86:.65)*strength;
+   stroke(part(u,t),tint,(main?2.6:1.3)+strength*(main?4.3:2.3))
+ }
+ if(main)for(let k of [2,1]){
+   let u=travel-speed*k*.10;if(u<=0||u>=end)continue;
+   c.globalAlpha=k===1?.9:.68;ember(at(u),k===1?4.6:3.5,palette)
+ }
+ c.globalAlpha=cl(1-(travel-end)/(speed*tailSeconds));
+ if(main)ember(q,size,palette);
+ else{glow(q,size*3.6,'#ffb22c77');dot(q,size,milk)}
+ c.restore()
+}
+function arrival(r,B){
+ const age=(travel-r.end)/speed;
+ if(age<0||age>.25)return;
+ c.save();c.globalAlpha=1-smooth(age/.25);
+ glow(B,32+age*115,r.palette[2]+'78');ember(B,13+age*19,r.palette);c.restore()
+}
+let duration=1,chapter=0,spread=.56,depth=.14,seam=.36,wave=.08,auto=true,raw=false,probe=null,clock=0,roundNo=1,tween=null,fieldCache=null;
+const rail=$('#tune'),autoButton=$('#autoSweep');
+const hints=[
+ '白と青、先に着くのはどちらでしょう。両端の光と境目を動かせます。',
+ '光の玉を左右に離してみてください。青は直進、白は境目を通ります。',
+ '波長を短くすると、どの道が残るでしょう。境目をなぞると波を比べられます。'
+];
+function setHint(txt){if($('#hint').textContent!==txt)$('#hint').textContent=txt}
+function autoSet(x){auto=x;autoButton.setAttribute('aria-pressed',String(x))}
+function slider(q,description){
+ const value=round(cl(q)*1000);
+ if(rail.valueAsNumber!==value)rail.value=value;
+ rail.parentElement.style.setProperty('--pct',value/10+'%');
+ rail.setAttribute('aria-valuetext',description)
+}
+function stage(k){
+ chapter=k;drag=null;lastControl='';nextSweep=0;if(k!==2)release();travel=0;clock=0;tween=null;probe=null;raw=false;roundNo=1;
+ if(k===1){seam=.36;depth=.14;spread=.56;if(n===1)n=1.6}
+ if(k===2)wave=.08;
+ autoSet(true);run(true);
+ $('#chapters').querySelectorAll('button').forEach((b,i)=>{
+   b.setAttribute('aria-pressed',String(i===k));
+   b.onclick=()=>{if(chapter!==i){stage(i);controls();fit()}}
+ });
+ $('#optical').hidden=false;autoButton.hidden=k===0;$('#probeArea').hidden=true;$('#ticks').replaceChildren();$('#ticks').dataset.d='';
+ setHint(hints[k]);
+ $('#from').textContent=['出発','近く','長い波'][k];$('#to').textContent=['到着','遠く','短い波'][k];
+ rail.setAttribute('aria-label',['出発からの時間','二点の距離','波長を短くする'][k]);
+ rail.oninput=()=>{
+   autoSet(false);tween=null;
+   if(chapter===0){run(false);travel=duration*rail.valueAsNumber/1000}
+   else if(chapter===2)wave=rail.valueAsNumber/1000;
+   else{const z=duo(frame());spread=mix(z.low,z.high,rail.valueAsNumber/1000);
+     if(seeking)for(const t of [z.entry,z.tie])if(t>z.low&&t<z.high&&abs(t-spread)<.011)spread=t;
+     travel=0}
+   requestPaint()
+ };
+ let seeking=false;
+ rail.onpointerdown=()=>{seeking=true;autoSet(false);tween=null;if(!chapter)run(false)};
+ rail.onpointerup=rail.onpointercancel=rail.onblur=()=>{seeking=false};
+ autoButton.onclick=()=>{
+   autoSet(!auto);tween=null;
+   if(auto){
+     run(true);
+     if(chapter===2){clock=0;wave=.08;raw=false;controls()}
+     else{roundNo=0;depth=.14;seam=.36;spread=example(0);travel=0}
+   }
+   paint()
+ };
+ $('#unprobe').onclick=()=>{probe=null;$('#probeArea').hidden=true;fit()};
+}
+function duo(f){
+ const {W,H,O,px}=f;
+ const h=cl(depth*W, min(25*px,.09*H),min(.32*H,.27*W));
+ const y=O[1]+cl(seam*H,.09*H,.91*H-h),cx=O[0]+W/2;
+ const low=min(.16,max(.05,38*px/W)),high=1-2*max(14*px/W,.045);
+ const D=cl(spread,low,high)*W,x=h/sqrt(n*n-1);
+ const A=[cx-D/2,y+h],B=[cx+D/2,y+h];
+ const entry=2*x/W,tie=2*h*sqrt((n+1)/(n-1))/W;
+ const direct=ray([A,B],[n],'#99e3ff',2.6,12,ice);
+ const detour=D>=2*x-1e-6?ray([A,[A[0]+x,y],[B[0]-x,y],B],[n,1,n],milk,3.3,13,white):null;
+ return {A,B,y,h,D,low,high,entry,tie,direct,detour}
+}
+function example(k){
+ const z=duo(frame());
+ return cl([z.entry*.62,(z.entry+z.tie)/2,z.tie,mix(z.tie,z.high,.81)][k],z.low,z.high)
+}
+function aimTie(){
+ autoSet(false);run(true);
+ const f=frame(),z=duo(f);
+ if(z.tie>=z.high||z.tie<=z.low)depth=min(.14,.28*f.H/f.W);
+ spread=example(2);travel=0;tween=null
+}
+function drawDuo(f){
+ const {W,H,O,px}=f;
+ if(tween){
+   tween.t+=dt;spread=mix(tween.from,tween.to,smooth(tween.t/.95));
+   if(tween.t>=.95){spread=tween.to;tween=null;travel=0}
+ }
+ const {A,B,h,y,D,low,high,entry,tie,direct,detour}=duo(f);
+ const ticks=$('#ticks'),layout=[entry,tie,low,high].join(',');
+ if(ticks.dataset.d!==layout||ticks.childElementCount===0){
+   ticks.dataset.d=layout;ticks.replaceChildren();
+   for(let q of [entry,tie])if(q>low&&q<high){
+     const mark=document.createElement('i');mark.style.left=100*(q-low)/(high-low)+'%';ticks.append(mark)
+   }
+ }
+ slider((D/W-low)/(high-low),'深さの '+(D/h).toFixed(2)+' 倍');
+ speed=max(75,min(460,direct.end/2.45));
+ const last=max(direct.end,detour?.end??0),first=min(direct.end,detour?.end??Infinity);
+ const cycle=last+speed*1.16,old=travel;
+ if(!tween&&!drag)advance(first,last,cycle);
+ if(old>travel&&auto&&!drag&&!tween){
+   roundNo=(roundNo+1)%4;tween={t:0,from:spread,to:example(roundNo)}
+ }
+ surface({...f,C:[O[0],y],t:[1,0],v:[0,1],ends:[],span:W,P:x=>[O[0]+x,y]});
+ // The two faint fans are alternative approaches to the fast layer.
+ for(let i=1;i<=13;i++){
+   const d=D*i/26;
+   line(A,[A[0]+d,y],'#ffdd9452',max(1,px*.58));line(B,[B[0]-d,y],'#ffdd9452',max(1,px*.58))
+ }
+ for(let r of [direct,detour])if(r){
+   if(r===direct)c.setLineDash([7,6]);stroke(r.points,r.col,max(r.w,1.35*px));c.setLineDash([]);
+   if(!tween){pulse(r);arrival(r,B)}
+ }
+ // Two equal-scale traces show progress in optical time.
+ const x0=O[0]+W*.115,len=.77*W,base=O[1]+H*.84;
+ if(y+h<base-22*px){
+   for(let [r,k,colors] of [[direct,0,ice],[detour,1,white]])if(r){
+     let yy=base+k*15*px,right=x0+len*r.end/last,now=tween?0:cl(travel/r.end);
+     let q=[mix(x0,right,now),yy];line([x0,yy],[right,yy],colors[1]+'70',px);
+     line([x0,yy],q,colors[1],1.35*px);ember(q,4*px,colors)
+   }
+ }
+ ember(A,14,white);ember(B,11,white);
+ const delta=detour?detour.end-direct.end:0;
+ if(!detour)say('まだ境目を走る区間がありません');
+ else if(abs(delta)<1e-5)say('同着  ·  二つの道がともに最速');
+ else say((delta>0?'青の直進':'白の遠回り')+'が '+(100*abs(delta)/last).toFixed(1)+'％ 短い時間で到着');
+}
+function duoMove(p){
+ const {f,kind}=drag,z=duo(f);
+ if(kind==='line'){
+   seam=cl((p[1]-f.O[1])/f.H,.09,.9);
+   depth=cl((z.A[1]-p[1])/f.W,.035,.26)
+ }else{
+   if(kind==='point')depth=cl((p[1]-z.y)/f.W,.035,.26);
+   const r=cl(2*abs(p[0]-f.O[0]-f.W/2)/f.W,z.low,z.high),goal=duo(f).tie;
+   spread=goal>=z.low&&goal<=z.high&&abs(r-goal)*f.W<10*f.px?goal:r
+ }
+ travel=0
+}
+// A boundary integral, evaluated without the minimum-time solver.
+// Equal-amplitude samples. The observation window is Hann tapered.
+// Its width scales as sqrt(lambda * aperture), the Fresnel scale.
+// Keep the optical distances, trigonometric tables and scratch arrays between frames.
+// The integral still uses every one of the original samples and Hann weights.
+function release(){plate?.remove();plate=null;plateKey='';fieldCache=bank=null}
+let bank=null,plate=null,plateKey='',lastControl='',nextSweep=0;
+function waveBank(f){
+ const {A,B,lo,span,s,h}=f;
+ const key=[...A,...B,...f.C,angle,n,span,f.px,f.W,f.H].join(',');
+ if(bank?.key===key)return bank;
+ const xa=(s(A)-lo)/span,xb=(s(B)-lo)/span,ha=h(A)/span,hb=h(B)/span;
+ const na=ha>0?n:1,nb=hb>0?n:1;
+ const path=u=>na*sqrt((u-xa)**2+ha*ha)+nb*sqrt((u-xb)**2+hb*hb);
+ const ref=path(.5),M=cl(round(span/f.px*.68),288,596);
+ const rays=seq(M+1,i=>{
+   const u=i/M,p=f.P(lo+span*u),length=path(u)*span,first=dist(A,p)*na;
+   return {p,u,length,first,x:0,y:0,m:0,
+     dx:(p[0]-A[0])/max(first,1e-9),dy:(p[1]-A[1])/max(first,1e-9),
+     ex:(B[0]-p[0])/max(length-first,1e-9),ey:(B[1]-p[1])/max(length-first,1e-9)}
+ });
+ if(!bank){
+   const sine=new Float64Array(10241);
+   for(let j=0;j<sine.length;j++)sine[j]=sin(T*j/8192);
+   bank={sine,re:new Float64Array(29169),im:new Float64Array(29169),
+     weights:new Float64Array(1025),lengths:new Float64Array(29169)}
+ }
+ Object.assign(bank,{key,na,nb,M,rays,path,ref,reflection:ha*hb>0,previousN:0});
+ return bank
+}
+function interference(f,q){
+ const g=waveBank(f),{re,im,weights,sine,rays,lengths,path,ref}=g;
+ const rel=.30*Math.pow(.00048/.30,q),lambda=f.span*rel;
+ const N=max(2048,Math.ceil(14/rel)),radius=max(4,round(.32*sqrt(rel)*N));
+ if(g.previousN!==N){
+   for(let j=0;j<=N;j++)lengths[j]=path(j/N)-ref;
+   g.previousN=N
+ }
+ const k0=8192/rel;
+ for(let j=0;j<=N;j++){
+   const x=lengths[j]*k0,k=floor(x),i=k&8191,t=x-k;
+   im[j]=sine[i]+t*(sine[i+1]-sine[i]);
+   re[j]=sine[i+2048]+t*(sine[i+2049]-sine[i+2048])
+ }
+ if(g.radius!==radius){
+   for(let i=-radius;i<=radius;i++)weights[i+radius]=.5+.5*cos(PI*i/radius)
+ }
+ function local(u,out={}){
+   const k=round(u*N),l=max(0,k-radius),r=min(N,k+radius);
+   let x=0,y=0,z=0;
+   for(let j=l;j<=r;j++){
+     const w=weights[j-k+radius];x+=re[j]*w;y+=im[j]*w;z+=w
+   }
+   out.x=x/z;out.y=y/z;out.m=sqrt(x*x+y*y)/z;
+   if(out.u===undefined){out.k=k;out.l=l;out.r=r}
+   return out
+ }
+ let peak=rays[0];
+ for(let i=0;i<rays.length;i++){
+   const r=rays[i];local(r.u,r);if(r.m>peak.m)peak=r
+ }
+ return Object.assign(g,{N,lambda,radius,local,peak})
+}
+function inspectWave(g,f){
+ const {re,im,weights,radius,N}=g;
+ // A fingertip can be wider than the last bright fringe.
+ const peak=g.peak;
+ const selected=peak.m>.4&&abs(probe-peak.u)*f.span<9*f.px?peak.u:probe;
+ const {x,y,k,l,r,m}=g.local(selected);
+ const p=f.P(f.lo+selected*f.span);
+ stroke([f.A,p,f.B],'#99e6ffac',max(1.1*f.px,1.7));ember(p,8*f.px,ice);
+ const screen=$('#phaseInk'),ctx=screen.getContext('2d'),W=screen.width,H=screen.height;
+ ctx.clearRect(0,0,W,H);
+ const phase=time*2.4;
+ // Sum of a representative family of sinusoidal waves. The cyan trace
+ // is the exact weighted mean over ALL samples, not a selected ray.
+ function trace(a,b,color,w){
+   ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=w;
+   const inc=T*2.35*6/W,cs=cos(inc),sn=sin(inc);
+   let y0=b*cos(phase)-a*sin(phase),y1=a*cos(phase)+b*sin(phase);
+   for(let i=0;i<=W;i+=6){
+     ctx.lineTo(i,H*.5+H*.405*y0);
+     const y2=y0*cs+y1*sn;y1=y1*cs-y0*sn;y0=y2
+   }
+   ctx.stroke()
+ }
+ for(let i=0;i<30;i++){
+   const j=round(mix(l,r,(i+.5)/30));
+   ctx.globalAlpha=.24*weights[j-k+radius];trace(re[j],im[j],'#ffcb72',1.65)
+ }
+ ctx.globalAlpha=1;trace(x,y,'#8eeaff',3.2);
+ const message='重なり '+round(m*100)+'％\n'+(m>.78?'強め合う':m<.22?'打ち消し合う':'一部が残る');
+ if($('#probeText').textContent!==message)$('#probeText').textContent=message
+}
+// Paint the slow interference envelope only when one of its inputs changes.
+function inkField(f,g){
+ const {A,B,px,span}=f,{rays,M}=g;
+ surface(f);
+ c.save();
+ const spacing=span/M;
+ const mist=cl(1.7*spacing,px,4.5*px);
+ // Group adjacent threads when the envelope is broad. At short wavelengths
+ // keep the original sampling around the narrow surviving peak.
+ const step=raw||wave<.40?(M>420?4:2):wave<.67?2:1;
+ const back=max(1,round(M/96));
+ c.globalAlpha=.046+.072*(1-wave);
+ c.beginPath();c.strokeStyle='#ffcd82';c.lineWidth=max(.65*px,1);
+ for(let i=0;i<=M;i+=back){
+   const p=rays[i].p;c.moveTo(A[0],A[1]);c.lineTo(p[0],p[1]);c.lineTo(B[0],B[1])
+ }
+ c.stroke();
+ const bundle=(width,color,alpha,stepSize=step)=>{
+   c.lineWidth=width;c.strokeStyle=color;
+   for(let i=0;i<=M;i+=stepSize){
+     const r=rays[i],energy=raw?1:r.m*r.m;
+     if(energy<.002)continue;
+     c.globalAlpha=min(1,alpha*energy);c.beginPath();c.moveTo(A[0],A[1]);
+     c.lineTo(r.p[0],r.p[1]);c.lineTo(B[0],B[1]);c.stroke()
+   }
+ };
+ bundle(mist*step,'#ffb05f',.043+.045*wave);
+ bundle(max(.57*px,1.15),'#fff5d9',(.14+.30*wave)*max(1,step/2),max(2,step));
+ // Bin only the drawn glow along the seam, independently of the integral.
+ const skip=wave<.55||raw?max(1,round(M/76)):wave<.80?2:1;
+ const stride=span*skip/M;
+ for(let i=0;i<M;i+=skip){
+   const r=rays[i],m=raw?1:r.m;
+   if(m<.06)continue;
+   const p=rays[min(M,i+skip)].p;
+   const width=px*(7+13*m);
+   c.globalAlpha=cl(.18*m*m*(width+spacing)/(width+stride)*skip);
+   line(r.p,p,'#ffc36d',width);
+   c.globalAlpha=cl(.52*m*m);line(r.p,p,milk,max(2*px,2.5))
+ }
+ c.restore();
+ if(!raw&&g.peak.m>.06){
+   const center=g.peak.p,spread=cl(.45*sqrt(g.lambda*span),5*px,170*px);
+   c.save();c.translate(...center);c.rotate(angle);c.scale(1,min(.5,11*px/spread));
+   c.globalAlpha=g.peak.m*g.peak.m;
+   glow([0,0],spread,'#fff7d9f0');glow([0,0],spread*.52,'#fffef5f8');c.restore()
+ }
+ ember(A,16,white);ember(B,14,white)
+}
+function drawWaves(f){
+ if(auto&&!drag){
+   clock=mod(clock+dt,23);
+   if(time>=nextSweep){
+     nextSweep=time+.047;
+     wave=.08+.92*(smooth((clock-1.2)/10.6)-smooth((clock-15.9)/6.2))
+   }
+ }
+ const {A,B,span,px}=f,q=round(wave*1000),geometry=waveBank(f);
+ const key=geometry.key+'|'+q;
+ if(fieldCache?.stamp!==key){
+   fieldCache=interference(f,q/1000);fieldCache.stamp=key
+ }
+ const g=fieldCache,{rays,M,lambda}=g;
+ if(lastControl!==key||rail.valueAsNumber!==q){
+   slider(wave,'境界の長さの約 '+(lambda/span*100).toPrecision(2)+' パーセント');lastControl=key
+ }
+ const paintKey=key+'|'+raw+'|'+art.width+'|'+art.height+'|'+(drag?.kind==='spin'?drag.side:'');
+ if(plateKey!==paintKey){
+   if(!plate){
+     plate=layer(art.width,art.height);
+     plate.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+     plate.setAttribute('aria-hidden','true');art.before(plate)
+   }
+   if(plate.width!==art.width||plate.height!==art.height){plate.width=art.width;plate.height=art.height}
+   const main=c;
+   try{
+     c=plate.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,plate.width,plate.height);
+     c.setTransform(main.getTransform());c.lineCap=c.lineJoin='round';inkField(f,g);
+     plateKey=paintKey
+   }finally{c=main}
+ }
+
+ // Join neighbouring samples on each equal-time wavefront.
+ // Short strokes preserve isolated contributions near the stationary path.
+ const period=span*.32,offset=mod(time*.896,1)*period;
+ c.save();c.strokeStyle='#fff3d0';c.lineWidth=px*(1.15+1.22*wave);
+ let longest=0;
+ for(const r of rays)longest=max(longest,r.length);
+ for(let l=0,d=offset;l<18&&d<=longest;l++,d+=period){
+   let level=0;
+   for(let i=0;i<=M;i+=2){
+     const r=rays[i],v=d>r.length?0:raw?8:round(8*r.m*r.m);
+     if(!v&&!level)continue;
+     const u=d-r.first;
+     const x=u<=0?A[0]+r.dx*d:r.p[0]+r.ex*u;
+     const y=u<=0?A[1]+r.dy*d:r.p[1]+r.ey*u;
+     if(level&&d<=r.length)c.lineTo(x,y);
+     if(v!==level){
+       if(level)c.stroke();
+       if(v){c.globalAlpha=(.62+.22*wave)*v/8;c.beginPath();c.moveTo(x,y);c.lineTo(x+.01,y)}
+       level=v
+     }
+   }
+   if(level)c.stroke()
+ }
+ c.restore();
+ if(probe!=null)inspectWave(g,f);
+ const m=raw?'全経路を同じ重みで表示':g.reflection?'同じ層の二点  ·  反射の道を観察中':wave<.29?'長い波  ·  広い範囲で強め合う':wave<.72?'波がずれた道から暗くなる':'短い波  ·  波がそろう道だけが明るい';
+ say(m)
+}
+
+function explain(){
+ if(chapter===1)return [
+ '二つの道が同着するまで',
+ '二つの光を同じ深さに置きました。青はまっすぐ、白は黒い層の縁を通ります。光の玉を左右に動かすと二点が離れ、上下に動かすと深さが変わります。<br><br>近いところから少しずつ離してください。最初の目盛りで、境目を走る道が生まれます。まだ青のほうが早く着きます。そこから離していくと、二つ目の目盛りで同着します。さらに離すと、今度は白が先です。<br><br>下の二本の線は、光が着くまでの時間を同じ縮尺で表します。短いほうが先に着きます。「同着」で、二つの光が同時に届く位置を試せます。<br><br>白が境目に沿って進む部分は、速い層のすぐ内側を通る道の極限です。波の伝わり方には側方波という対応があります。図は到着時間のモデルで、光が線に閉じ込められる様子や、届く光の強さを表してはいません。',
+ '二点の間隔を L、境目からの深さを h、琥珀色の屈折率を n とします。時間を真空で光が進む距離に換算すると、直進では nL です。斜めの片道で水平に x 進むなら、境目経由では 2n√(h² + x²) + L − 2x です。<br><br>この式を最小にする x は h / √(n² − 1)。斜めの道と境目の法線のなす角は臨界角です。L が 2x を超えると、境目に沿う区間が生まれます。直進と同着するのはもう少し先、L = 2h√((n + 1)/(n − 1)) の位置です。ここでは異なる二つの最短時間の道が共存します。'
+ ];
+ if(chapter===2)return [
+ '波を重ねると、どの道が残る？',
+ '光の波には山と谷があります。山に山を重ねれば高くなり、山に同じ高さの谷を重ねれば平らになります。<br><br>金色の糸は境目の違う場所を経由する道です。同時に出した波が行き先でどれくらいずれるかを計算し、近くの道どうしで足し合わせました。強め合う束ほど明るく光ります。<br><br><b>境目をなぞってみてください。</b><br>金の細い波は、その近くの道から届く波の一部です。水色の線は束全体の平均です。明るいところと暗いところで、水色の線の振れ幅を比べてみてください。<br><br>波長が短くなると、わずかな道の違いでも山と谷がずれます。ところが、境目を通る位置を少し動かしても到着時間がほとんど変わらない場所があります。そこでは波がそろい、光の道が浮かびます。この道を「停留光路」と呼びます。<br><br>波長のつまみを右に動かすと波が短くなります。「全経路」で干渉を外し、「干渉」で戻せます。第一場面と出発点・行き先・境目を共有しています。第一場面に戻り、白い光の道と比べてみてください。<br><br>両端を同じ層に移すと、境目で一度反射する道の候補だけを比べます。この場合は直進や境目に沿う道を足していません。',
+ '境目の位置 s を経由する道の光路長を S(s) = n₁ |A−P(s)| + n₂ |P(s)−B| とします。真空波長 λ に対し、到着時の位相は 2π S(s)/λ です。共通の位相は省けます。<br><br>境目を 2,048〜約29,200 区間に刻み、各点で exp(2πi S/λ) を計算します。近くの波に中心ほど大きい重みをつけて平均し、絶対値を「重なり」、その二乗を光の束の明るさの基準にしています。窓にはハン窓を使い、半幅は境界の表示長 D に対して 0.32√(λD) としています。<br><br>λ が小さくなると、窓は狭まりつつも波長に比べて広くなります。S′ ≠ 0 なら窓の中で位相が何周も回り、寄与が相殺されます。S′ = 0 なら変化は二次から始まり、寄与が残ります。これが停留位相法の考え方です。<br><br>これは局所的な位相のそろい方を描くスカラー波の模型です。各経路に光の強度を割り当てた実測図ではありません。反射率、透過率、偏光、距離による振幅の減衰は省いています。糸の上を進む光の粒は向きを示す演出です。境目の端や光源が境目に重なる場合は、端点の寄与も残りえます。'
+ ];
+ const w=works[6];return [w.field,w.desc+'<br><br>下のつまみで時間を進めたり戻したりできます。白と青の目盛りは、それぞれの到着時刻です。',w.math]
+}
+return {stage,explain,release,current:()=>chapter,bounds(){let f=frame();return [f.O,[f.O[0]+f.W,f.O[1]+f.H]]},draw(){
+ const f=frame(),{A,B}=f;
+ if(chapter===1)return drawDuo(f);
+ if(chapter===2)return drawWaves(f);
+ const {fastest,straight,chosen,candidates,same,edge,crossing}=paths(f);
+ speed=305*cl(hypot(f.W,f.H)/1380,.85,1.55);
+ const cycle=max(straight.end,fastest.end,chosen?.end??0,...candidates.map(r=>r.end))+speed*.30;
+ advance(fastest.end,straight.end,cycle);
+ if(!thumb){
+   duration=max(1,cycle-speed*.30);
+   slider(travel/duration,'到着までの '+round(100*cl(travel/duration))+' パーセント');
+   const ticks=$('#ticks'),layout='time'+fastest.end+'/'+straight.end+'/'+duration;
+   if(ticks.dataset.d!==layout||!ticks.childElementCount){
+     ticks.dataset.d=layout;ticks.replaceChildren();
+     for(const r of [fastest,straight]){
+       const mark=document.createElement('i');mark.style.left=100*r.end/duration+'%';
+       mark.style.background=r===straight?'#8eeaff':'#fff4c4';ticks.append(mark)
+     }
+   }
+ }
+ surface(f);
+ for(let r of candidates){stroke(r.points,r.col,r.w);pulse(r)}
+ if(chosen){stroke(chosen.points,chosen.col,chosen.w);ember(chosen.points[1],8,jade);pulse(chosen)}
+ if(!same){c.setLineDash([7,7]);line(A,B,straight.col,straight.w);c.setLineDash([])}
+ stroke(fastest.points,fastest.col,fastest.w);
+ ember(A,drag?.kind==='start'?19:14,white);ember(B,drag?.kind==='finish'?18:11,white);
+ pulse(fastest);arrival(fastest,B);
+ if(!same){pulse(straight);arrival(straight,B)}
+ const extra=r=>fastest.end>1e-6?max(0,(r.end/fastest.end-1)*100):0;
+ const gap=extra(straight);
+ const delay=r=>extra(r)<.05?'ほぼ同時':extra(r).toFixed(1)+'％ 遅れ';
+ let msg;
+ if(dist(A,B)<1e-5)msg='出発点と行き先が同じです';
+ else if(same)msg=travel<fastest.end?'白と青は同じ道を進みます':'白と青が同時に到着';
+ else if(travel<fastest.end)msg=travel>=fastest.end-46?'ゴール直前':'白と青が同時に出発';
+ else if(travel<straight.end)msg='白が到着　青はまだ途中';
+ else msg=gap<.05?'白と青はほぼ同時に到着':'白が先着　青は '+delay(straight);
+ if(edge&&travel<fastest.end-46)msg='白は黒い層の縁を進みます';
+ if(chosen&&fastest.end>1e-6)msg='直進は'+(same?'最速':delay(straight))+'　選んだ道は'+delay(chosen);
+ if(drag?.moved)msg=({spin:'境目を回転',shift:'境目を移動',start:'出発点を移動',finish:'行き先を移動'})[drag.kind]??msg;
+ say(msg)},
+buttons:()=>chapter===1?[
+ ['屈折率 '+n.toFixed(1),()=>{n=n===1.3?1.6:n===1.6?2:1.3;travel=0;tween=null;autoSet(false);run(true)}],
+ ['同着',aimTie],['もう一度',()=>{travel=0;tween=null;autoSet(false);run(true)}]
+ ]:chapter===2?[
+ ['屈折率 '+n.toFixed(1),()=>{n=({1:1.3,1.3:1.6,1.6:2,2:1})[n]}],
+ [raw?'干渉':'全経路',()=>{raw=!raw;autoSet(false)},raw],
+ ['最初から',()=>{wave=.08;clock=0;probe=null;$('#probeArea').hidden=true;raw=false;autoSet(true);run(true)}]
+ ]:[['屈折率 '+n.toFixed(1),()=>{n=({1:1.3,1.3:1.6,1.6:2,2:1})[n];travel=0;run(true)}],['もう一度',()=>{travel=0;run(true)}]],
+down(p){
+ const f=frame(),{px,span,s,lo,h,A,B,mid,ends}=f;
+ if(chapter===1){
+   const z=duo(f);
+   const kind=min(dist(p,z.A),dist(p,z.B))<29*px?'point':abs(p[1]-z.y)<20*px?'line':'space';
+   drag={f,kind,p};autoSet(false);tween=null;
+   if(kind==='space')duoMove(p);return
+ }
+ const da=dist(p,A),db=dist(p,B),edgeDist=min(dist(p,ends[0]),dist(p,ends[1]));
+ const u=(s(p)-lo)/span,band=21*px;
+ let kind,side=u<.5?0:1;
+ if(min(da,db)<31*px&&min(da,db)<=edgeDist+7*px)kind=da<db?'start':'finish';
+ else if(abs(h(p))<band&&(u<.24||u>.76))kind='spin';
+ else if(abs(h(p))<band)kind='line';
+ else kind='field';
+ if(chapter===2&&kind==='line'){
+   kind='probe';probe=cl(u);autoSet(false);$('#probeArea').hidden=false
+ }
+ drag={f,p,kind,side,angle,moved:false};
+},
+move(p){
+ if(!drag)return;
+ if(chapter===1){duoMove(p);return}
+ if(drag.kind==='probe'){const f=drag.f;probe=cl((f.s(p)-f.lo)/f.span);return}
+ const d=drag,f=d.f,{px,W,H,O,rel,t,v,P,lo,span,s,mid}=f;
+ const dx=p[0]-d.p[0],dy=p[1]-d.p[1],du=proj(p,d.p,t),dv=proj(p,d.p,v);
+ if(!d.moved&&hypot(dx,dy)<4*px)return;
+ d.moved=true;
+ if(d.kind==='line')d.kind=abs(du)>abs(dv)*1.15?'route':'shift';
+ if(d.kind==='field')d.kind='shift';
+ if(d.kind==='start'||d.kind==='finish'){
+   let q=d.kind==='start'?f.A:f.B;
+   const next=inside(f,[q[0]+dx,q[1]+dy]);
+   if(d.kind==='start')a=next;else b=next
+ }else if(d.kind==='route'){
+   test=cl((s(p)-lo)/span,.005,.995)
+ }else if(d.kind==='spin'){
+   if(dist(p,mid)>16*px){
+     angle=d.angle+atan2(p[1]-mid[1],p[0]-mid[0])-atan2(d.p[1]-mid[1],d.p[0]-mid[0]);
+     center=rel(mid)
+   }
+ }else{
+   // Move by the finger's displacement without snapping the seam to the finger.
+   let inset=min(32*px,W*.14,H*.14);
+   const reach=(W/2-inset)*abs(v[0])+(H/2-inset)*abs(v[1]);
+   const dist0=proj(f.C,f.at([.5,.5]),v),k=cl((dist0+dv)/reach,-1,1);
+   center=rel(f.at([.5+k*Math.sign(v[0])*(.5-inset/W),.5+k*Math.sign(v[1])*(.5-inset/H)]))
+ }
+},
+up(p){
+ if(!drag)return;
+ if(chapter===1){drag=null;travel=0;return}
+ const {kind,f,moved}=drag;
+ if(!moved&&p){
+   if(kind==='field')b=inside(f,p);
+   else if(chapter===2&&kind==='spin'){probe=cl((f.s(p)-f.lo)/f.span);autoSet(false);$('#probeArea').hidden=false}
+   else if(kind==='line'||kind==='spin'){
+     const u=cl((f.s(p)-f.lo)/f.span,.005,.995);
+     test=test!==null&&abs(test-u)*f.span<20*f.px?null:u
+   }
+ }
+ drag=null;if(!paused)travel=0
+},
+cancel(){drag=null}
+}})
+
+add('一筆の秤',paper,ink,red,'余白に一筆で輪を描きます。指を離すと線が閉じます。逆向きになぞると、右の目盛りはどう動くでしょう。','グリーンの定理と符号付き面積','朱色の支点から黒いペン先まで、一本の糸を張ったつもりで見てください。糸が動くたびに細い三角形ができます。左回りなら面積を足し、右回りなら引きます。<br><br>八の字では左右の輪を反対向きに回るため、片方の面積がもう片方を打ち消します。描き終えたあとに朱の点をずらしても、ひと回りした合計は変わりません。','支点を原点にして測った隣り合う点を (x, y) と (u, v) とすると、三角形の符号付き面積は (xv−yu)/2 です。閉じた折れ線全体で足すと支点による差が相殺されます。表示は方眼の一辺を 1 とした面積です。',()=>{
+let O=[485,300],P=seq(361,i=>{let t=i*T/360;return [485-370*sin(t)*(1+.18*sin(t)),300+192*sin(t*2)*(.93+.23*sin(t))]}),progress=.37,writing=false,drag=false,grid=false,dir=1;
+function measure(a,b){return ((a[1]-O[1])*(b[0]-O[0])-(a[0]-O[0])*(b[1]-O[1]))/20000}
+return {draw(){
+if(grid){for(let x=85;x<900;x+=100)line([x,15],[x,585],'#8e76512b',1);for(let y=0;y<=600;y+=100)line([10,y],[895,y],'#8e76512b',1)}
+if(!writing&&!active&&P.length>1)progress=mod(progress+dt*.11,1.22);
+let N=P.length-1,k=writing?N:floor(cl(progress)*N),sum=0,total=0,R=1,S=[0];
+for(let i=1;i<=N;i++){total+=measure(P[i-1],P[i]);if(i<=k)sum=total;S.push(total);R=max(R,abs(total))}
+for(let j=1;j<=k;j++){let d=S[j]-S[j-1];stroke([O,P[j-1],P[j]],null,0,true,d>=0?'#f4432227':'#3266be23')}
+if(!writing)stroke(P,'#23171150',1.6);stroke(P.slice(0,k+1),ink,2.6);
+if(k>0){let t=measure(P[k-1],P[k])>=0?red:blue;
+for(let j=0;j<6;j++){let a=k-floor(N*j/108),b=k-floor(N*(j+1)/108);if(b<0)break;c.globalAlpha=(6-j)/11;stroke([O,...P.slice(b,a+1)],null,0,true,t);line(O,P[a],t,1.4)}c.globalAlpha=1;dot(P[k],7,ink)}
+dot(O,6,red);dot(O,15,null,'#e7461b55',1.6);
+let y=300-229*sum/R;line([935,65],[935,535],'#bbb6af',3);line([921,300],[949,300],ink,2);line([935,300],[935,y],sum<0?blue:red,4);dot([935,y],7,sum<0?blue:red);
+say('途中の和 '+sum.toFixed(2)+(writing?'':'　·　一周 '+total.toFixed(2)))},
+buttons:()=>[['逆向き',()=>{P.reverse();progress=0;run(true)}],['一周',()=>{progress=0;run(true)}],['方眼',()=>grid=!grid,grid]],
+down(p){drag=dist(p,O)<29;if(!drag){writing=true;P=[[cl(p[0],10,890),cl(p[1],10,590)]];progress=1}},move(p){let q=[cl(p[0],10,890),cl(p[1],10,590)];if(drag)O=q;else if(dist(P.at(-1),q)>2)P.push(q)},up(){if(writing){if(P.length>1)P.push(P[0]);writing=false;progress=1;run(false)}drag=false}}})
+add('共犯者の版画','#f9f8f3',ink,blue,'白黒の版を横にずらし、二枚の印を合わせます。「絵を描く」で自分の絵も隠せます。','秘密分散と排他的論理和','版を一枚だけにすると、白と黒の粒がばらばらに見えます。二枚が重なると、同じ色の組は白に、違う色の組は黒になります。ほんの一粒ぶんのずれで絵が消えるのは、組み合わせが変わるからです。<br><br>絵を描くと、「隠す」を押すと二枚の版に分かれます。左右の青い印を重ねて絵を探してください。','元の絵を M、各画素が独立に白黒をとる版を R とし、もう一枚を M ⊕ R とします。二枚を XOR 合成すると R ⊕ M ⊕ R ＝ M。これは仕組みを見るための擬似乱数を使ったデモです。',()=>{
+const w=256,h=156,s=3.35,y=42,mask=layer(w,h),pen=mask.getContext('2d'),pic=layer(w,h),pc=pic.getContext('2d'),img=pc.createImageData(w,h),data=img.data;
+let rand=rng(482),A=seq(w*h,()=>rand()<.5?1:0),B,dx=0,auto=true,show=0,drawing=false,last,from,t=0,old;
+pen.save();pen.translate(130,76);pen.rotate(.98);pen.scale(.84,.84);pen.translate(-5,2);
+pen.fill(new Path2D('M0 -123 C18 -122 22 -79 29 -58 Q34 -40 62 -13 Q71 -4 68 6 Q41 2 24 16 L13 38 L21 57 L10 52 Q8 77 -10 101 Q-15 116 -8 131 L-20 117 L-28 121 L-17 99 Q1 72 -6 50 L-18 54 L-12 35 L-24 16 Q-45 3 -68 6 Q-70 -3 -61 -15 Q-34 -39 -28 -59 C-22 -80 -17 -119 0 -123Z'));pen.restore();
+function code(){A=seq(w*h,()=>rand()<.5?1:0);let d=pen.getImageData(0,0,w,h).data;B=A.map((v,i)=>v^+(d[i*4+3]>128))}
+code();function mark(p){let a=[(p[0]-500)/s+w/2,(p[1]-y)/s];pen.lineWidth=4;pen.lineCap='round';pen.beginPath();pen.moveTo(...(last||a));pen.lineTo(...a);pen.stroke();last=a}
+return {draw(){
+if(auto&&!active){t+=dt;dx=t%9<3?0:round(30*sin((t%9-3)*PI/3))}
+let x=500-w*s/2,shift=round(dx)*s;
+c.imageSmoothingEnabled=false;
+if(drawing){rect(x,y,w*s,h*s,'#fff');c.drawImage(mask,x,y,w*s,h*s)}
+else{for(let i=0;i<A.length;i++){let j=i%w-dx,b=j<0||j>=w?0:B[i-dx],v=show===1?A[i]:show===2?B[i]:A[i]^b;let g=v?13:252;data[i*4]=g;data[i*4+1]=g;data[i*4+2]=g;data[i*4+3]=255}
+pc.putImageData(img,0,0);let a=show?x:x-shift/2;c.drawImage(pic,a,y,w*s,h*s);
+if(!show&&shift!==0){let d=abs(dx),e=dx>0?w-d:0;for(let j=0;j<h;j++)for(let k=e;k<e+d;k++)if(B[j*w+k])rect(a+shift+s*k,y+s*j,s+.3,s+.3,ink)}
+for(let q of show?[a]:[a,a+shift]){c.strokeStyle='#22242b';c.lineWidth=1.4;c.strokeRect(q,y,w*s,h*s);line([q+w*s/2,y-16],[q+w*s/2,y-3],blue,3);line([q+w*s/2,y+h*s+3],[q+w*s/2,y+h*s+16],blue,3)}}
+c.imageSmoothingEnabled=true;say(drawing?'描き終えたら「隠す」':show?'一枚目と二枚目を見比べましょう':dx?'ずれ '+abs(dx)+' 粒':'二枚が重なりました')},
+buttons:()=>drawing?[['隠す',()=>{code();drawing=false;dx=31}],['消す',()=>pen.clearRect(0,0,w,h)]]:[[show?'重ねる':'一枚ずつ',()=>{auto=false;show=show?0:1;dx=0;run(false)}],...(show?[[show===1?'二枚目':'一枚目',()=>show=3-show]]:[['合わせる',()=>{auto=false;dx=0;run(false)}]]),['絵を描く',()=>{auto=false;drawing=true;show=0;pen.clearRect(0,0,w,h);run(false)}]],
+down(p){auto=false;run(false);if(drawing)mark(p);else{show=0;from=p;old=dx}},move(p){if(drawing)mark(p);else{dx=cl(round(old+2*(p[0]-from[0])/s),-38,38);if(abs(dx)<=3)dx=0}},up(){last=null},resume(){if(drawing){drawing=false;code();dx=29}auto=true;show=0;t=dx===0?0:3+Math.asin(cl(dx/30,-1,1))*3/PI+(dx<0?6:0)}}})
+add('橋を壊す日',paper,ink,red,'中央の赤い橋を押して、閉じたり開いたりします。橋を渡る車が増えると、所要時間はどうなるでしょう。','ブライスのパラドックス','左から右へ 4,000 台が向かいます。左上と右下の道は混むほど遅くなり、ほかの二本はいつも 45 分。中央は上から下へ進む、所要時間ゼロの近道です。<br><br>橋を閉じると上下に半分ずつ分かれ、20 ＋ 45 ＝ 65 分。橋が開くと、自分だけでも近道を使う方が早いので、次第に全員が中央を通ります。混み合う道を二本通る結果、40 ＋ 40 ＝ 80 分になります。','橋を選ぶ割合を p とすると、残りは対称に二分されます。各混雑路の時間は台数を 100 で割った 20(1+p) 分。近道は 40(1+p) 分、外回りは 65+20p 分。画面の平均は各経路を選ぶ割合で重みをつけています。粒は流量を示し、橋の通過は見えるように時間を延ばしています。',()=>{
+let open=true,p=.55,t=0,auto=true,detail=false,blink=1;
+let A=[75,300],B=[500,69],C=[500,531],D=[925,300];
+function switcher(){open=!open;t=0;if(!open)p=0;blink=0;run(true)}
+function path(a,b,f,s,bridge,variable,offset){let d=dist(a,b),th=atan2(b[1]-a[1],b[0]-a[0]),color=bridge?red:ink;
+c.save();c.translate(...a);c.rotate(th);if(bridge&&!open)c.setLineDash([7,10]);for(let j of [-1,1])line([0,8*j],[d,8*j],bridge&&!open?'#bf695d99':color,1.5);c.setLineDash([]);
+if(f>0){let n=max(1,round(5*f+f*f*23)),v=s?min(.24,3.8/s):.35;for(let i=0;i<n;i++){let x=mod(i/n+time*v+offset,1)*(d-40)+20;
+c.beginPath();c.roundRect(x-6,-4.3,12,8.6,4);c.fillStyle=variable&&f>.51||bridge?red:ink;c.fill()}}c.restore()}
+return {draw(){if(auto&&(t+=dt)>9.3)switcher();if(open)p=min(1,p+dt*.19);blink=cl(blink+dt*2);
+let L=(1+p)/2,F=1-L,s=40*L;
+for(let [x,y] of [A,B,C,D]){c.save();c.translate(x,y);c.rotate(x===925||y>500?PI:0);c.strokeStyle='#b5a6844c';c.lineWidth=1.2;c.stroke(new Path2D('M-104 -40H22Q49 -40 49 -67V-108M-31 88V-27Q-31 -74 9 -74H118M-90 38H92'));c.restore()}
+path(A,B,L,s,false,true,0);path(B,D,F,45,false,false,.1);path(A,C,F,45,false,false,.3);path(C,D,L,s,false,true,.4);path(B,C,p,0,true,false,0);
+for(let v of [A,B,C,D])dot(v,15,ink);if(!open){dot([500,300],23,paper,red,2);line([489,300],[511,300],red,3)}
+if(detail){for(let [x,y,v] of [[265,137,s],[735,137,45],[265,467,45],[735,467,s]])label([x,y],round(v)+' 分',ink,24);label([585,300],open?'0 分':'閉鎖',red,22)}
+say((open?'開通':'閉鎖')+'　·　平均 '+((1-p)*(s+45)+p*2*s).toFixed(1)+' 分')},
+buttons:()=>[['橋を切り替える',()=>{auto=false;switcher()}],['内訳',()=>detail=!detail,detail]],
+down(q){if(abs(q[0]-500)<108){auto=false;switcher()}else detail=!detail},resume(){auto=true;t=0}}})
+
+function vertical(){return !thumb&&art.clientWidth<680&&art.clientHeight/art.clientWidth>.97}
+const cache=[],miniatures=[];let posX=0,posY=0,px=1,py=1,lastFrame=0,lastPaint=0;
+function fit(){let w=art.clientWidth,h=art.clientHeight,ratio=min(devicePixelRatio||1,scene?.current?.()===2?1.6:2.5);
+art.width=round(w*ratio);art.height=round(h*ratio);px=art.width/w;py=art.height/h;
+scale=min(w/1020,h/614);posX=w/2-500*scale;posY=h/2-300*scale;
+if(w<660&&h/w>.8){scale=min(w/996,h/610);if(index===3||index===2)scale=min(w/(index===3?623:843),h/644);posX=w/2-500*scale;posY=h/2-300*scale}if(index===1&&vertical()){scale=min(w/925,h/1000);posX=w/2-500*scale;posY=h/2-280*scale}if(index===1)$('#hint').textContent=works[index].hint.replace('右の',vertical()?'下の':'右の');paint()}
+function paint(){
+waveDirty=false;
+if(index<0||!scale||!scene)return;
+c.setTransform(px,0,0,py,0,0);c.clearRect(0,0,art.clientWidth,art.clientHeight);c.save();c.translate(posX,posY);c.scale(scale,scale);c.lineCap='round';c.lineJoin='round';scene.draw();
+if(cursor){dot(cursor,11,null,works[index].accent,2);dot(cursor,4,works[index].fg)}
+c.restore();dt=0}
+function select(i,reset=false,wanted=null){let oldStage=scene?.current?.();scene?.release?.();scene?.cancel?.();if(index>=0&&!reset)cache[index]={scene,time,paused};index=i;
+let w=works[i],el=document.body,prev=reset?null:cache[i];active=cursor=null;time=prev?.time??0;dt=0;scene=prev?.scene??w.build();
+el.style.background=w.bg;el.style.color=w.fg;el.style.setProperty('--a',w.accent);el.style.setProperty('--ink',w.fg);el.style.setProperty('--bg',w.bg);$('#plate').textContent=String(i+1).padStart(2,'0');$('#name').textContent=w.name;$('#hint').textContent=w.hint;art.ariaLabel=w.name+'。方向キーで照準を移動、Enter キーで押す、離す。';document.title=w.name+' ｜ Quivarium';run(!(prev?.paused??false));
+document.body.classList.toggle('optics',i===6);
+$('#chapters').hidden=i!==6;$('#optical').hidden=true;
+if(i===6)scene.stage(wanted??(reset?oldStage:prev?.scene?.current())??0);
+controls();
+for(let k of ['strip','grid'])Array.from($('#'+k).children).forEach((v,j)=>v.setAttribute('aria-current',j===i));
+let item=$('#strip').children[i];if(item){let rect=item.getBoundingClientRect();if(rect.right>innerWidth-10||rect.left<10)$('nav').scrollBy({left:rect.left+rect.width/2-innerWidth/2,behavior:'smooth'})}
+fit()}
+let waveDirty=false;
+function requestPaint(){if(scene?.current?.()===2)waveDirty=true;else paint()}
+function frames(t){if(waveDirty&&paused)paint();let delta=cl((t-lastFrame)/1000,0,.06);lastFrame=t;if(!paused&&!document.querySelector('dialog[open]')&&!document.hidden){dt+=delta;let fps=index===1?32:60;if(waveDirty||t-lastPaint>=1000/fps-.7){lastPaint=t;time+=dt;paint()}}
+requestAnimationFrame(frames)}
+function point(e){let b=art.getBoundingClientRect();return [(e.clientX-b.left-posX)/scale,(e.clientY-b.top-posY)/scale]}
+art.onpointerdown=e=>{if(active!=null)return;cursor=null;active=e.pointerId;art.setPointerCapture(active);scene.down?.(point(e));controls();paint()};
+art.onpointermove=e=>{if(active===e.pointerId){scene.move?.(point(e));requestPaint()}};
+art.onpointerup=art.onpointercancel=e=>{if(active===e.pointerId){if(e.type==='pointercancel'&&scene.cancel)scene.cancel();else scene.up?.(point(e));active=null;controls();paint()}};
+art.onkeydown=e=>{if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(e.key))return;e.preventDefault();cursor??=[500,300];let step=e.shiftKey?5:24;if(e.key==='Enter'){if(active==='key'){scene.up?.(cursor);active=null}else{active='key';scene.down?.(cursor)}}else{let [low,high]=scene.bounds?.()??[[0,0],[1000,600]];cursor=[cl(cursor[0]+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),low[0],high[0]),cl(cursor[1]+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0),low[1],high[1])];if(active==='key')scene.move?.(cursor)}controls();paint()};
+art.onblur=()=>{if(active==='key'){scene.up?.(cursor);active=null}cursor=null;paint()};
+$('#play').onclick=()=>{if(paused)scene.resume?.();run(paused);controls();paint()};
+$('#reset').onclick=()=>select(index,true);
+$('#list').onclick=()=>$('#index').showModal();$('#help').onclick=()=>{let w=works[index],info=scene.explain?.()??[w.field,w.desc,w.math];$('#info h2').textContent=w.name;$('#info section').innerHTML='<b>'+info[0]+'</b><p>'+info[1]+'</p><details><summary>数学の背景</summary><p>'+info[2]+'</p></details>';$('#info').showModal()};
+for(let d of document.querySelectorAll('dialog')){let b=d.querySelector('.close');b.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></svg>';b.onclick=()=>d.close();d.onclick=e=>{if(e.target===d&&!(e.clientX>=d.getBoundingClientRect().left&&e.clientX<=d.getBoundingClientRect().right&&e.clientY>=d.getBoundingClientRect().top&&e.clientY<=d.getBoundingClientRect().bottom))d.close()}}
+document.onkeydown=e=>{if(document.querySelector('dialog[open]'))return;if(e.target.tagName==='INPUT')return;if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('#play').click()}else if(e.target!==art&&['ArrowLeft','ArrowRight'].includes(e.key))select(mod(index+(e.key==='ArrowLeft'?-1:1),10))};
+function previews(){thumb=true;let save=c;
+works.forEach((w,i)=>{let a=layer(360,220);c=a.getContext('2d');c.scale(.36,.36);c.lineCap=c.lineJoin='round';rect(0,0,1000,620,w.bg);time=i===0?1.15:0;dt=0;let o=w.build();o.draw();let url=a.toDataURL();
+for(let id of ['strip','grid']){let b=document.createElement('button');b.title=b.ariaLabel=w.name;b.className=id==='strip'?'mini':'';let pic=new Image();pic.src=url;pic.alt='';b.append(pic);if(id==='grid')b.append(w.name);b.onclick=()=>{$('#index').close();select(i)};$('#'+id).append(b)}});thumb=false;c=save}
+function goLight(){let k=['#light','#light-tie','#light-wave'].indexOf(location.hash);if(k>=0)select(6,false,k);else if(index<0)select(1)}
+previews();goLight();addEventListener('hashchange',goLight);new ResizeObserver(fit).observe(art);requestAnimationFrame(frames)
+</script></html>

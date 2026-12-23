@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#091920">
+<script>
+  // Set the initial backdrop before the atlas can paint on deep links.
+  if (['#surface', '#torus', '#fold'].includes(location.hash)) {
+    document.documentElement.classList.add('opening-surface')
+  }
+</script>
+<meta name="robots" content="noindex,nofollow">
+<link rel="modulepreload" href="./chart.js">
+<link rel="modulepreload" href="./fold.js">
+<title>かたちの通り道 ｜ Quivarium</title>
+<link rel="stylesheet" href="style.css">
+<header>
+ <div class="signature">Quivarium</div>
+ <h1>かたちの通り道</h1>
+ <button id="read"><svg viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20"/></svg>解説</button>
+</header>
+<main>
+<nav aria-label="リンクの種類"></nav>
+<div class="stage">
+ <section class="atlasMap">
+  <h2 id="type" aria-live="polite"></h2>
+  <canvas id="right" tabindex="0" aria-label="形の地図。位置を選択。左右キーで移動、上下キーで別の道を選択"></canvas>
+ </section>
+ <section class="atlasLink">
+  <h2 id="desc"></h2>
+  <canvas id="left" tabindex="0" aria-label="リンク機構。金色の関節をドラッグ。左右キーで動かす"></canvas>
+ </section>
+</div>
+<div class="viewTools atlasTools">
+ <button id="play"></button>
+ <button id="explore" hidden><svg viewBox="0 0 24 24"><path d="M14 3h7v7M21 3 10 14M9 5H4a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5"/></svg><span>曲面を開く</span></button>
+ <button id="assemble" hidden><svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg><span>貼り合わせ</span></button>
+ <button id="feature"><svg viewBox="0 0 24 24"><path d="M12 2 22 9 18 21H6L2 9Z"/></svg>種数4の例</button>
+ <button id="reset" aria-label="初期状態に戻す" title="初期状態に戻す"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1.5 7"/></svg><span>初期状態に戻す</span></button>
+</div>
+<div id="edit"><div class="row"><h3>棒の長さ</h3><div id="examples" role="group" aria-label="長さの組み合わせ"></div><div id="modify"></div></div><div id="sliders"></div></div>
+<article id="story"><div class="edition">幾何学　/　リンク機構のモジュライ空間</div><h2>一つの形を、一つの点に。</h2>
+<p>棒をつないでできる形を、一つずつ地図の上の点に置き換えました。棒を外さずに形を変えていけるとき、地図の上でも点から点まで道がつながります。この地図を数学では「モジュライ空間」と呼びます。</p><p id="guide"></p><p id="more"></p>
+<details id="math"><summary>数学的な背景と、この図の読み方</summary>
+<p>関節に名前をつけ、各棒の両端の距離を指定した長さに保ちます。この条件を満たす平面上の配置を、全体の平行移動と回転で重ねられるもの同士でまとめた空間が、ここでいうモジュライ空間です。鏡映は区別します。棒の交差や関節の重なりは許し、交差しただけの場所に関節はできません。</p>
+<h4>なぜ単体複体で表せるのか</h4><p>正の長さの棒を1本選び、始点を原点、終点を横軸の正の側に固定すれば、各形の代表が一意に決まります。残る条件は関節の座標についての二次方程式です。有限でつながった機構なら、固定した点からの距離は棒の長さの総和以下です。したがってこの解集合はコンパクトな半代数集合で、半代数的三角形分割定理により有限単体複体の幾何学的実現と同相です。</p>
+<p>表示には折れ方ごとに区間や多角形を用います。同じ両端をもつ弧が何本もあるときは、途中にそれぞれ別の頂点を入れると単体複体になります。図の線の長さや曲がり具合は、実際の運動の距離や速さを表していません。</p><h4 id="specific"></h4><p id="proof"></p>
+<p id="gluingNote" hidden>この例で、七角形の辺は2本ずつ、角は4個ずつ重なります。貼った後の辺は 8 × 7 ÷ 2 ＝ 28 本、頂点は 8 × 7 ÷ 4 ＝ 14 個。三つの三角形の向きをそれぞれ反転できるので、8枚はひと続きです。閉じた向き付け可能な曲面の公式 2 − 2g ＝ 14 − 28 ＋ 8 から、種数 g は 4 になります。アニメーションでは貼る相手と辺上の点の対応を保ったまま、各面を伸び縮みさせています。金色はその段階で貼る辺を示します。</p><p id="motionNote" hidden>曲面の上で縫い目を一つ横切ると、三角形の一つがいったん一直線になり、反対向きに開きます。五角形の図では ●■ をいつも水平に置き、棒の長さを一定に保っています。</p>
+<p class="key">キーボード操作　図にフォーカスして左右キーで移動、上下キーで枝や第2の角度を選択。五角形では矢印キーで対角線を調整し、スペースで別の面を選びます。</p></details>
+</article>
+</main>
+<dialog id="theater" aria-labelledby="foldTitle">
+<div class="theater-body">
+<div class="cinemaTop">
+ <div class="signature">Quivarium</div>
+ <div class="switch" role="group" aria-label="表示するリンク">
+  <button id="toFive"><svg viewBox="0 0 24 24"><path d="M12 2 22 9 18 21H6L2 9Z"/></svg>五角形</button>
+  <button id="toRing"><svg viewBox="0 0 24 24"><path d="M2 18 8 6 16 18 22 6"/></svg>三節の鎖</button>
+ </div>
+ <button id="exit"><svg viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></svg>リンク一覧</button>
+</div>
+<div class="movieCaption"><h2 id="foldTitle"></h2><p id="foldText"></p></div>
+<div class="duo">
+ <div class="object">
+  <div class="surfaceTitle"><span id="surfaceName"></span><button id="front" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg>点を手前へ</button></div>
+  <canvas id="shell" tabindex="0" aria-label="曲面をなぞると点が動きます。余白で回転します"></canvas>
+ </div>
+ <div class="mechanism">
+  <div id="linkName"></div>
+  <canvas id="partner" tabindex="0" aria-label="金色の関節を動かす"></canvas>
+ </div>
+</div>
+<div class="viewTools">
+ <button id="wander"><svg viewBox="0 0 24 24"><path class="go" d="M6 3 21 12 6 21Z"/><path class="wait" d="M5 4h5v16H5zm9 0h5v16h-5z"/></svg><span>自動再生</span></button>
+ <button id="backFold"><svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></svg>貼り合わせ</button>
+ <button id="stitches" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 8Q12 1 22 8M2 14Q12 7 22 14M2 20Q12 13 22 20"/></svg><span>縫い目</span></button>
+ <button id="resetView" aria-label="視点を戻す" title="視点を戻す"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1.5 7"/></svg><span>視点を戻す</span></button>
+ <button id="enlarge" aria-pressed="false" aria-label="曲面を拡大" title="曲面を拡大"><svg viewBox="0 0 24 24"><path class="expand" d="M9 3H3v6m12-6h6v6M9 21H3v-6m18 0v6h-6"/><path class="shrink" d="M3 9h6V3m6 0v6h6M9 21v-6H3m18 0h-6v6"/></svg><span>拡大</span></button>
+</div>
+<div class="filmLine"><button id="motion">一時停止</button><input id="position" type="range" min="0" max="1000" aria-label="貼り合わせの進み具合"><span id="pairs"></span></div>
+<div class="chapters"><button data-moment="0">展開図</button><button data-moment=".41">2枚ずつ</button><button data-moment=".57">半回転</button><button data-moment=".723">外周</button><button data-moment="1">完成へ</button></div>
+</div>
+</dialog>
+<script type="module" src="./view.js"></script></html>

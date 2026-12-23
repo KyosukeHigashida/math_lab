@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四次元に触れる｜Quivarium</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f8f5ec;--ink:#162729;--red:#bf3f22;--blue:#184b9e;--line:#172d2e30;--muted:#536362;--ser:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",serif}
+body{margin:0;color:var(--ink);background:linear-gradient(121deg,#fffef84d,transparent 60%),var(--paper);font:16px/1.65 "Hiragino Sans","Yu Gothic",sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:"palt" 1}
+button,input{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;touch-action:manipulation}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-size:14px;white-space:nowrap;letter-spacing:.04em}
+button:disabled,input:disabled{opacity:.35;cursor:default}
+button:focus-visible,summary:focus-visible,canvas:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg{display:block;flex:none}
+main{width:min(1100px,93%);margin:auto;padding:0 0 max(16px,env(safe-area-inset-bottom))}
+#offline:not([hidden]) ~ *{display:none}
+main:has(#offline:not([hidden])) #read{visibility:hidden}#offline{margin:32px auto;text-align:center}#offline svg{margin:auto;width:240px}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:10px 0 8px;position:relative}
+.brand{display:flex;gap:9px;align-items:center;font:24px Georgia,serif;letter-spacing:.015em}
+.series{font:16px var(--ser);letter-spacing:.14em;position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap}
+#read{letter-spacing:.12em;padding-inline:6px}
+nav{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid var(--line)}
+nav button{min-height:76px;gap:12px;position:relative;font-size:15px;color:var(--muted);letter-spacing:.08em}
+nav button::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;transform:scaleX(0);background:var(--red);transition:transform .3s}
+nav button[aria-current]::after{transform:scaleX(1)}
+nav button[aria-current]{color:var(--ink);font-weight:600}
+nav svg{width:48px;height:36px;opacity:.67;transition:opacity .2s}
+nav button[aria-current] svg,nav button:hover svg{opacity:1}
+nav i{font:italic 13px Georgia;margin-right:.5em;font-variant-numeric:tabular-nums}
+nav button[aria-current] i{color:var(--red)}
+#stage{height:clamp(405px,calc(100svh - 276px),788px);display:flex;flex-direction:column;margin:12px 0 16px}
+#field{display:block;flex:1 1 0;height:0;width:100%;min-height:0;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#field:active{cursor:grabbing!important}
+#hint,#notice,.assist{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap;margin:0;padding:0}
+#modes,#walk,#tools,.actions,#instruments{display:flex;align-items:center;justify-content:center}
+#modes:empty,#walk:empty{display:none}
+#modes{flex:none;gap:2px;margin:2px auto 6px;padding:3px;background:#26312708;border-radius:6px}
+#modes button{gap:7px;border-radius:4px;min-width:100px;padding:0 16px;color:var(--muted);font-size:14px}
+#modes svg{width:31px;height:25px}
+#modes [aria-pressed=true]{background:#fffef9;color:var(--ink);box-shadow:0 1px 4px #22261c20,0 0 0 1px #50462213}
+#instruments{position:relative;min-height:84px;border-top:1px solid var(--line);padding:14px 0 0;gap:12px 30px;flex-wrap:wrap}
+#tools,.actions,#walk{gap:16px}
+#tools .actions:last-child{gap:6px;border-left:1px solid var(--line);padding-left:16px}
+#tools .actions:only-child{border-left:none;padding-left:0}
+#tools button,#walk.mem button{padding:0 8px}
+#tools .actions:last-child button{padding:0;width:44px;border-radius:50%}
+#run{background:var(--ink);color:var(--paper)}
+#run svg,#reset svg{width:21px;height:21px}
+#record svg,#recall svg,#mixMode svg,#compare svg,#more svg,#bridge svg,#straight svg{width:33px;height:27px}
+#bridge{color:var(--red)}
+#crossing{display:none}
+#walk .end{min-width:55px;flex-direction:column;gap:0;font-size:12px;color:var(--muted)}
+.end svg{width:54px;height:30px}
+.middle{display:flex;position:relative;width:min(23vw,295px);align-items:center;flex-direction:column}
+.middle:before{content:"";position:absolute;left:50%;top:12px;height:14px;width:1px;background:var(--ink);pointer-events:none}
+#half{min-height:26px;font:italic 19px Georgia;padding-inline:16px;margin-top:-3px}
+#half[aria-pressed=true]{color:var(--red)}
+input[type=range]{-webkit-appearance:none;appearance:none;touch-action:none;height:38px;width:100%;min-width:0;cursor:ew-resize}
+input[type=range]::-webkit-slider-runnable-track{height:1.5px;background:linear-gradient(to right,var(--ink) var(--v),#17272945 var(--v))}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;border:1.5px solid var(--paper);outline:1px solid var(--ink);background:var(--ink);margin-top:-5px}
+input[type=range]::-moz-range-track{height:1.5px;background:#21303340}
+input[type=range]::-moz-range-thumb{width:10px;height:10px;border-radius:50%;border:1px solid var(--paper);outline:1px solid var(--ink);background:var(--ink)}
+.tune{display:grid;grid-template-columns:repeat(2,185px);gap:0 26px}
+.tune.locked{grid-template-columns:repeat(3,134px);gap:16px}
+.tune.locked.circles{grid-template-columns:repeat(2,160px)}
+.tune label{display:flex;align-items:center;gap:10px;min-width:0;color:var(--ink);letter-spacing:.04em;font-size:13px;white-space:nowrap}
+.tune label span{display:flex;align-items:center;gap:8px}
+.tune label[data-current=yes] input{filter:drop-shadow(0 0 3px #756a592d)}
+.tune label.r{--ink:var(--red)}.tune label.b{--ink:var(--blue)}
+.tune input{flex:1}
+.tune.locked label{gap:0;flex-direction:column}
+.tune.locked input{flex:none}
+dialog{width:min(635px,94vw);max-height:min(86svh,800px);border:none;color:var(--ink);background:var(--paper);padding:0;box-shadow:0 20px 92px #0c17183b;overscroll-behavior:contain}
+dialog::backdrop{background:#17252852;backdrop-filter:blur(5px)}
+body:has(dialog[open]){overflow:hidden}
+article{padding:0 clamp(20px,5vw,45px) 28px}
+.booktop{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;background:var(--paper);padding:10px 0 4px;border-bottom:1px solid var(--line)}
+#page{font:italic 15px Georgia;color:var(--red)}
+#close{width:44px;margin-right:-10px}
+h1,h2{font-family:var(--ser);font-weight:500;line-height:1.52;letter-spacing:.055em}
+h1{font-size:clamp(22px,4vw,29px);margin:20px 0 10px}h2{font-size:20px;margin:20px 0 12px}
+article p{line-height:1.95;letter-spacing:.024em;margin:0 0 14px}
+#how{color:var(--muted);font-size:15px;border-bottom:1px solid var(--line);padding-bottom:17px}
+details{border-block:1px solid var(--line);margin-top:20px}summary{cursor:pointer;padding:12px 0}
+.keys,details p{color:var(--muted);font-size:14px}
+#next{display:flex;margin:12px 0 0 auto;color:var(--red)}
+@media(hover:hover){button:not(:disabled):hover{color:var(--red)}#run:hover{background:var(--blue);color:white}#reset:hover{background:#1727290c}#modes button:hover{color:var(--ink)}}
+@media(max-width:940px){
+nav button{gap:6px;font-size:14px}
+nav svg{width:41px}
+main[data-scene="3"] #instruments,main[data-scene="4"] #instruments{flex-direction:column;gap:5px}
+.middle{width:min(40vw,280px)}
+#instruments{gap:6px 12px}
+#tools,.actions,#walk{gap:9px}
+}
+@media(max-width:720px){
+main{width:93%}
+header{padding:4px 0}.brand{font-size:19px;gap:6px}.brand svg{height:24px;width:24px}
+.series{font-size:13px;letter-spacing:.08em;position:static;transform:none}
+#read{font-size:13px;padding:0 2px;gap:5px}
+nav button{min-height:73px;gap:2px;flex-direction:column;font-size:13px;letter-spacing:.025em}
+nav svg{width:39px;height:32px}
+nav i{display:none}
+#stage{height:clamp(307px,calc(100svh - 296px),550px);margin:10px auto 12px}
+main[data-scene="0"] #stage{height:clamp(295px,min(calc(100svh - 256px),112vw),565px)}
+main[data-scene="1"] #stage{height:clamp(300px,min(calc(100svh - 294px),114vw),529px)}
+main[data-scene="2"] #stage{height:clamp(240px,min(calc(100svh - 291px),86vw),480px)}
+main[data-scene="3"] #stage{height:clamp(275px,min(calc(100svh - 293px),109vw),529px)}
+main[data-scene="4"] #stage{height:clamp(298px,min(calc(100svh - 293px),120vw),570px)}
+#modes{display:grid;width:100%;grid-auto-flow:column;grid-auto-columns:1fr;margin:0 0 5px;gap:0}
+#modes button{min-width:0;padding:0;font-size:13px;gap:4px}
+main[data-scene="1"] #modes button{flex-direction:column;gap:0;line-height:1.4;padding-block:4px}
+#modes svg{width:29px;height:23px}
+#instruments{padding-top:9px;gap:4px;min-height:62px}
+#tools,.actions,#walk.mem{gap:4px}
+#tools button,#walk.mem button{font-size:14px;padding:0 6px;gap:5px}
+#tools .actions:last-child{padding-left:6px;gap:1px}
+#tools .actions:last-child button{width:40px;min-height:40px}
+#instruments:not(:has(#walk:empty)){flex-direction:column}
+main[data-scene="0"] #instruments:has(#walk.mem){flex-direction:row}
+#walk{max-width:100%;gap:6px}
+.middle{width:min(calc(93vw - 138px),310px)}
+.tune{width:min(89vw,420px);grid-template-columns:1fr 1fr;gap:0 20px}
+.tune.locked,.tune.locked.circles{width:min(89vw,422px);grid-template-columns:repeat(3,1fr);gap:12px}
+.tune.locked.circles{grid-template-columns:1fr 1fr;gap:21px}
+.tune label{gap:6px}.tune.locked label{gap:0}
+#walk:empty+#tools .actions:only-child{border:none;padding:0}
+}
+@media(max-width:403px){
+ #tools button,#walk.mem button{font-size:13px;gap:4px;padding-inline:4px}
+ #tools .actions:not(:last-child) svg,#walk.mem button svg{width:26px}
+ #tools .actions:last-child{border-left:none;padding:0}
+ .brand{font-size:18px}
+}
+@media(max-width:355px){.series{display:none}#tools button,#walk.mem button{font-size:12px;gap:2px;padding-inline:3px}#tools,.actions,#walk.mem{gap:2px}#tools .actions:last-child button{width:37px}.tune{gap:0 10px}}
+@media(max-height:545px) and (orientation:landscape){nav button{min-height:46px;flex-direction:row}nav svg{width:31px}header{padding:0}#stage,main[data-scene] #stage{height:310px;margin:4px 0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+</style>
+<main>
+<header><div class="brand"><svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle cx="12" cy="16" r="10" fill="#c54228"/><circle cx="20" cy="16" r="10" fill="#214ea1" style="mix-blend-mode:multiply"/><circle cx="16" cy="16" r="2.5" fill="#f8f6ef"/></svg>Quivarium</div><div class="series">四次元に触れる</div><button id="read" aria-haspopup="dialog" aria-controls="book"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M12 6Q8 3 2 4V19Q8 18 12 21Q16 18 22 19V4Q16 3 12 6V21"/></svg>解説</button></header>
+<section id="offline">
+<svg viewBox="0 0 260 235" aria-hidden="true">
+<path d="M29 9H245V207H29Z M29 108H245 M137 9V207" fill="none" stroke="#20282c" opacity=".24"/>
+<path d="M12 9V207 M12 73H166" fill="none" stroke="#214ea1"/>
+<path d="M29 224H245 M166 224V73" fill="none" stroke="#ca452a"/>
+<circle cx="166" cy="73" r="9" fill="#20282c"/><circle cx="12" cy="73" r="8" fill="#214ea1"/><circle cx="166" cy="224" r="8" fill="#ca452a"/>
+</svg>
+<p>図が動かないときは、ブラウザ版で全5作を操作できます。</p>
+<a href="./index.html" target="_blank" rel="noopener">ブラウザ版を開く ↗</a>
+</section>
+<nav aria-label="作品を選ぶ"></nav>
+<section id="stage">
+<div class="row" id="modes"></div>
+<canvas id="field" tabindex="0" aria-describedby="hint"></canvas>
+</section>
+<div id="instruments"><div id="walk"></div><div class="row" id="tools"></div></div>
+<p id="hint"></p><div role="status" id="notice"></div>
+<dialog id="book" aria-labelledby="heading"><article>
+<div class="booktop"><span id="page"></span><button id="close" aria-label="閉じる"><svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button></div>
+<section class="top"><h1 id="heading"></h1><p id="lead" hidden></p></section>
+<p id="how"></p>
+<h2></h2><div id="text"></div>
+<details><summary>数学の奥へ</summary><div id="math"></div><p class="keys" id="keys"></p></details>
+<button id="next"></button>
+</article></dialog>
+</main>
+<script>
+(function(){
+'use strict';
+const chapters=[
+['二つの線',"一つの点で、二つ覚える","赤い点を左右に動かすと、黒い点はどう動くでしょう。","下の赤を横に引いてみましょう。","黒い点に、何が入っていた？",
+["下の赤を動かすと、黒も同じだけ横に動きます。左の青を動かすと、今度は黒が上下に動きます。黒の横の位置は赤から、縦の位置は青からもらったものです。", "「記録」を押して、黒を好きな場所へ動かしてみましょう。黒を金色の印に戻すと、赤と青もそれぞれ元の場所に戻ります。", "黒は一つの点なのに、横と縦を別々に決められます。この「別々に決められるものが二つ」というのが、ここでいう二次元です。", "次は、赤も青も、それぞれ縦横に動けるようにします。二つの点の場所を覚えるには、いくつの値がいるでしょう。"],
+['ここで数えるのは、ほかの値をそのままにして独立に選べる連続的な座標の数です。二本の線分をそれぞれ単位区間とみなすと、位置の組の全体は二つの区間の直積、つまり正方形です。黒い点の移動と二つの点の移動は、どちら向きにも連続に対応します。'],
+'矢印キーで黒を移動。左右は赤だけ、上下は青だけを動かします。'],
+['四次元',"四つ目は、時間？","赤と青を止めた一枚の絵。そっくりに描き直すには、何を覚えればいいでしょう。","下の青い縦矢印のつまみだけを動かしてみましょう。","四つ目は、青の高さ",
+["赤の場所を決めるのに、横と縦。青にも、横と縦。試しに下のつまみを一つずつ動かすと、ほかの三つはそのままにできます。", "この四つをひとまとめにすると、赤と青の位置が決まります。二点が写った一枚の絵が、四次元の空間の一点にあたります。時間を止めても、四つとも必要です。", "「棒」を選ぶと、棒の真ん中をどこに置くかで二つ。あとはどちらへ向けるかで一つ。二点の距離はもう選べません。合わせて三つです。", "「二つの円」では、赤と青を別々の円に置きます。それぞれ円周のどこに置くかを選べば、絵は決まります。これで二つです。", "「伸び縮み」では、二つの円の面積を足した分だけ決めておきます。赤を縮めると、その分だけ青が広がります。二つの向きに、面積をどう分けるかが一つ加わりました。", "赤を中心まで引くと、赤はどの向きでも同じ一点です。反対の端では青の向きが消えます。この両端を含むすべての組み合わせを集めたものを、三次元球面と呼びます。"],
+['「四次元って時間のこと？」という疑問には、物理の時空なら、場所を表す三つの座標に時刻を加える、と答えられます。数学では、何を一つの状態として集めるかによって座標の意味が変わります。ここでの再生時間は配置の移り変わりを追うための量です。',
+'区別できる二点は重なってもよいとします。平面全体なら配置空間は二つの平面の直積で、実数四つの組と同一視できます。固定長が正なら、平面と円周の直積で局所的に三次元です。棒の向きは一周で元に戻るため、大域的には通常の三次元ユークリッド空間と異なります。',
+'二つの正の半径をそれぞれ固定すると、配置の全体は円周の直積 S¹ × S¹、つまりトーラスです。二つの半径に自由を戻し、面積の合計だけを π に固定すると、赤と青の半径は r² ＋ s² ＝ 1 を満たします。',
+'赤の座標を (x, y)、青を (z, w) とし、それぞれの中心を原点とします。面積の条件は x² ＋ y² ＋ z² ＋ w² ＝ 1 です。四次元の原点から距離 1 の点すべて、すなわち S³ です。0 ＜ r ＜ 1 の各断面はトーラスで、両端ではそれぞれ異なる円周が一点につぶれます。ここで消えるのは角度の区別で、球面そのものの次元は両端でも三です。',
+'自由と棒の画面では、正方形の一辺を10とします。棒をつけるときはその瞬間の長さを固定します。長さが2.2未満なら2.2に、9.4より大きければ9.4に調整します。回したときに端が枠から出る場合は、棒ごと内側へ動かします。'],
+'矢印キーで赤、Shiftと矢印キーで青を移動。棒を結んだ後は左右で回転、Shiftと矢印キーで平行移動します。円では左右で赤、Shiftと左右で青を回し、球面では上下で面積の配分を変えます。'],
+['すれ違い',"ぶつからずに、入れ替わる","赤と青が場所を交換します。二つが重なるのは、どこでしょう。","線の真ん中を上に引いて、道を曲げてみましょう。","途中の絵と、真ん中の絵",
+["まっすぐ進むと、赤も青も、自分の出発点と到着点のちょうど真ん中で重なります。「½」を押すと、この一枚が見られます。", "道を曲げて、もう一度半分で止めてみましょう。左右の位置はさっきと同じでも、今度は赤と青の高さが違います。二つはぶつかりません。", "では、二枚の絵の「ちょうど真ん中」はどちらでしょう。赤の横、赤の縦、青の横、青の縦。それぞれを出発と到着の平均にすると、二点が重なる絵になります。これが四次元での中点です。", "道を半分進んだときの絵は、道の選び方で変わります。出発と到着の四つの値を一つずつ平均した絵は、いつも同じです。次はこの方法を、百個の高さで使います。"],
+['通常のユークリッド距離を使います。四つの座標をそれぞれ同じ割合で出発値から到着値へ移すと、配置空間の線分が得られます。各座標の平均を取ったものが中点です。',
+'迂回路では線分の動きに、進み具合の半周分の正弦に比例する上下のずれを、赤と青で逆向きに加えます。両者の横位置が等しいのは折り返し前の片道につき一度だけ。その瞬間に上下のずれがあれば衝突しません。点の大きさは目印です。'],
+'上下で道の曲がりを変更、左右で進む割合を変更します。'],
+['百次元',"糸の上に、絵を描く","一本ずつ高さを決めて、一本の線を描いてみましょう。","赤い点を糸に沿って上下に引いてみましょう。","一本につき、一つずつ",
+["四本の糸に赤い点が一つずつあります。左端を高くしても、残りの三つはそのままです。糸を百本にしても同じ。一本ずつ別々に高さを選べるので、その並び全体が百次元の一点になります。", "「混ぜる」を押すと、あなたの赤い線に、もう一本、青い線が加わります。二つの絵のちょうど真ん中を作るには、どの糸でも赤と青の真ん中に黒を置けばいい。さっきの二点の入れ替えと同じ方法です。", "黒を一つ引くと、ほかの黒も一緒に動きます。ここでは出発と到着が決まっていて、自分で選ぶのは「どこまで進むか」だけ。百次元の中を通る、一本の道を進んでいます。", "今は隣どうしをまっすぐ結んでいます。百個の点の位置をそのままにして、点と点の間の線だけを動かせるとしたら？"],
+['横の位置はあらかじめ固定しています。糸が百本なら一つの配置は実数百個の組です。赤と青は二つの配置を指定するための見本で、それぞれが百次元の点です。',
+'どの座標でも同じ割合で二つの値を混ぜれば、二点を結ぶ線分をたどれます。黒い点を引く操作は、この線分の上を移動する操作です。線分の上では、どこまで進むか一つ決めれば全部の高さが決まります。線分そのものは一次元です。赤と青が同じ高さの糸では、進んでも黒の位置が変わりません。図の横方向に点を結ぶ細線は、同じ段階での高さの並びを読みやすくする補助線です。本数を切り替えると、編集中の二つの折れ線を等間隔で読み直します。'],
+'左右で糸を選び、上下で赤の高さを変更。二つの線を混ぜるときはShiftと上下で青の高さを変更します。'],
+['一本の波',"全部留めても、動く？","点の高さはもう決まっています。波の形も決まったでしょうか。","金色のひし形を上に引いてみましょう。","いくつ決めても、まだ選べる",
+["糸の上の点をすべて決めて、隣どうしをまっすぐ結ぶ。そう決めておけば、描ける線は一本です。ところが、線が途切れなければ自由に曲げてよいことにすると、同じ点を通る波がいくつも作れます。", "一つのすき間に山を作って、そこも留めてみてください。山の左側だけをへこませても、右側は動きません。新しく決められる高さが、また見つかりました。", "百個でも、千個でも、どんなにたくさんでも、重ならないすき間を好きな数だけ選び、一つずつ別の山を作れます。別々に変えられるものの数に、ここでは上限がありません。", "横の場所を決めると高さが一つ決まる。こういう対応を数学では「関数」と呼びます。途切れずにつながった波をすべて集めて、一本の波を一つの点と見ると、そこは無限次元の空間です。", "「比べる」で半分にしてみましょう。どこを見ても黒は赤と青のちょうど真ん中。百本の糸で使った方法が、一本の波にもそのまま使えます。"],
+['閉区間上の連続な実数値関数を考えます。互いに交わらない小区間の中でだけ正になる山をいくつでも作れます。それぞれの山に数を掛けて足した結果がどこでもゼロなら、各山の頂点で調べるとその山の係数はゼロ。いくつでも一次独立な関数を取れるので、この関数空間は無限次元です。',
+'関数を扱えば必ず無限次元になるわけではありません。たとえば直線のグラフだけなら傾きと切片の二つで足ります。画面で編集できるのも有限個の山だけです。どれほど増やしても同じ手順で次の山を作れることが、無限次元への手がかりです。',
+'この模型では各区間の両端でゼロになる滑らかな山を加えます。「留める」で、全区間の真ん中の高さを一度に固定します。画面で二等分できるのは4回までです。波の比較では、最初に留めた点を白で示します。比較中の赤は最初の波、青は編集中の波、黒は二本の波の間を移る波です。つまみを真ん中に置くと、黒い波の高さはどこでも二本の高さの平均になります。'],
+'左右で区間を選び、上下で山の高さを変えます。比較中は矢印キーで二本を混ぜる割合を変えます。']
+];
+
+const $=q=>document.querySelector(q),cv=$('#field'),c=cv.getContext('2d'),tools=$('#tools'),
+R='#d34623',B='#164eaa',K='#142528',P='#f7f4ea',M='#58605f',T=2*Math.PI,
+clamp=(x,a=0,b=1)=>Math.max(a,Math.min(x,b)),mix=(x,y,t)=>x+(y-x)*t,
+arr=(n,f)=>Array.from({length:n},(_,i)=>f(i/(n-1),i)),dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),
+motion=window.matchMedia?window.matchMedia('(prefers-reduced-motion: reduce)'):{matches:false};
+let w,h,small,index=0,run=false,seconds=0,prev=0,drag=null,s={},g={},cursor=false;
+function fit(){let d=Math.min(window.devicePixelRatio||1,2);w=cv.clientWidth;h=cv.clientHeight;small=w<610;cv.width=w*d;cv.height=h*d;c.setTransform(d,0,0,d,0,0);draw()}
+function path(pts,col=K,width=1,a=1,dash=[],fill=false){
+ c.save();c.globalAlpha*=a;c.lineJoin='round';c.lineCap='round';c.setLineDash(dash);c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=c.fillStyle=col;c.lineWidth=width;fill?c.fill():c.stroke();c.restore()
+}
+function dot([x,y],r,col,a=1,b=0){c.save();c.globalAlpha*=a;c.beginPath();c.arc(x,y,r,0,T);c.fillStyle=c.strokeStyle=col;if(b){c.lineWidth=b;c.stroke()}else c.fill();c.restore()}
+
+function label(t,x,y,col=M,size=13,align='center'){c.fillStyle=col;c.font=size+'px "Hiragino Sans","Noto Sans CJK JP",sans-serif';c.textAlign=align;c.textBaseline='middle';c.fillText(t,x,y)}
+function setRun(v){
+ if(index===4&&v){s.arrival=1;s.zoom=null}
+ s.back=null;
+ if(v&&!run&&(index===0||index===1&&!s.lock&&!roundMode()||index===4&&!s.compare)){
+  s.blend={elapsed:0,p:index===0?s.p.slice():index===1?s.p.map(p=>p.slice()):s.levels[s.levels.length-1].slice()}
+ }
+ if(!v){s.blend=null;if(index===1){s.auto=null;s.rail=-1}}
+ run=v;
+ const b=$('#run');if(!b)return;b.innerHTML=v?pauseIcon:playIcon;b.title=v?'一時停止':'再生';b.setAttribute('aria-label',b.title);
+ if($('#ratio'))syncWalk()
+}
+function stopMotion(){if(index===1){s.auto=null;s.rail=-1}if(index===4){s.arrival=1;s.zoom=null}setRun(false)}
+function ratio(t){s.t=clamp(t);s.phase=Math.acos(1-2*s.t);if($('#ratio'))$('#ratio').value=Math.round(s.t*1000)}
+function values(n,k){return (k?[.22,.72,.38,.84]:[.83,.27,.88,.33]).slice()}
+let spool=null,edition=null;
+function sampleAt(a,x){
+ const q=clamp(x)*(a.length-1),i=Math.floor(q);
+ return mix(a[i],a[Math.min(i+1,a.length-1)],q-i)
+}
+function base(x){return sampleAt(s.samples,x)}
+function bump(x,n,i){let u=x*n-i;return u<=0||u>=1?0:Math.sin(Math.PI*u)**2}
+function wave(x,last=s.levels.length){let y=base(x);for(let j=0;j<last;j++){let a=s.levels[j],i=clamp(Math.floor(x*a.length),0,a.length-1);y+=a[i]*bump(x,a.length,i)}return y}
+function pair(t){return [[.50+.286*Math.cos(.71*t+.55),.5+.36*Math.sin(.97*t+.4)],[.5+.36*Math.cos(.86*t+3.1),.5+.285*Math.sin(1.25*t+3.4)]]}
+function orbit(t){return [.5+.46*Math.sin(2*t+.19),.5+.46*Math.sin(t*3)]}
+function swap(t,side){return [side?1-t:t,(side?-1:1)*Math.sin(Math.PI*t)*s.arc]}
+function update(dt){
+ seconds+=dt;
+ let f=1;
+ if(s.blend){let u=clamp((s.blend.elapsed+=dt)/.8);f=u*u*(3-2*u);if(u>=1)s.blend=null}
+ if(index===0){s.p=orbit(seconds*.44+.28);if(s.blend)s.p=s.p.map((v,i)=>mix(s.blend.p[i],v,f))}
+ if(index===1){
+   if(roundMode()){
+    s.angles[0]+=dt*.59;s.angles[1]-=dt*.81;
+    if(s.mode==='sphere'){s.orbitPhase+=dt*.69;s.share=(1+Math.cos(s.orbitPhase))/2}
+   }else if(!s.lock){
+    if(!s.auto)s.auto={a:s.p.flat(),t:0};
+    const a=s.auto,period=1.83,k=Math.floor(a.t/period),j=[3,0,2,1][k%4];
+    a.t+=dt;
+    let v=clamp((a.t-k*period)/period*1.15);
+    const dest=a.a[j]>.5?.19+.06*Math.sin(k):.81+.06*Math.sin(k);
+    s.p[j>>1][j%2]=mix(a.a[j],dest,(1-Math.cos(v*Math.PI))/2);s.rail=j;
+    if(a.t>=(k+1)*period)a.a[j]=dest
+   }
+   else rotate(s.angle+dt*.55)
+ }
+ if(index===2||index===3&&!s.paint||index===4&&s.compare){
+   const last=s.t;
+   s.phase=(s.phase+dt*(index===2?.78:.56))%T;s.t=(1-Math.cos(s.phase))/2;
+   if(index===2&&s.first&&last<.5&&s.t>=.5){s.first=false;seek(.5)}
+   else if(index===2&&s.once&&s.phase>=Math.PI){s.once=false;seek(1)}
+ }
+ if(index===3&&s.paint)animateSketch(dt)
+ if(index===4&&!s.compare){let k=s.levels[s.levels.length-1],{start,count}=sliceOf(k.length);
+ for(let i=start;i<start+count;i++)setPeak(i,mix(s.blend?s.blend.p[i]:0,.22*Math.sin(seconds*1.15+i*1.8),f))}
+}
+function setPeak(i,val){
+ let a=s.levels[s.levels.length-1],n=a.length,lo=-.96,hi=.96;
+ for(let j=1;j<32;j++){let x=(i+j/32)/n,old=wave(x,s.levels.length-1),b=bump(x,n,i);lo=Math.max(lo,(-.001-old)/b);hi=Math.min(hi,(1.001-old)/b)}
+ a[i]=clamp(val,Math.min(0,lo),Math.max(0,hi))
+}
+function tick(now){let dt=Math.min(.115,(now-prev)/1000);prev=now;
+ if($('#book').open){requestAnimationFrame(tick);return}
+ if(s.back){let b=s.back,u=motion.matches?1:clamp((b.elapsed+=dt)/.86);s.p=b.from.map((v,i)=>mix(v,s.saved[i],u*u*(3-2*u)));if(u===1){s.back=null;mapDone()}draw()}
+ else if(index===4&&s.zoom){
+  s.zoom.time+=dt;
+  if(s.zoom.time>=1.1)s.zoom=null;
+  draw()
+ }
+ else if(index===4&&s.arrival<1){s.arrival=clamp(s.arrival+dt/1.04);draw()}
+ else if(run&&!document.hidden){update(dt);draw()}
+ requestAnimationFrame(tick)}
+function draw(){if($('#ratio'))syncWalk();c.clearRect(0,0,w,h);[mapArt,pairArt,swapArt,threadArt,waveArt][index]()}
+function rotate(theta,center=s.center){
+ s.angle=theta;let dx=s.len/2*Math.cos(theta),dy=s.len/2*Math.sin(theta);
+ let x=clamp(center[0],Math.abs(dx),1-Math.abs(dx)),y=clamp(center[1],Math.abs(dy),1-Math.abs(dy));
+ s.center=[x,y];s.p=[[x-dx,y-dy],[x+dx,y+dy]]
+}
+
+// The coloured marks are projections or samples of the same state.
+const ochre='#aa7026';
+function diamond([x,y],r,col,fill=false){
+ const pts=[[x,y-r],[x+r,y],[x,y+r],[x-r,y],[x,y-r]];
+ if(!fill)path(pts,P,0,1,[],true);
+ path(pts,col,1.45,1,[],fill)
+}
+function mark(p,col,r=10,style=0){
+ r=Math.min(5.5,r*.52);dot(p,r+1.25,P);
+ if(style===1){dot(p,r,col);dot(p,r*.46,P)}
+ else{dot(p,r,col);if(style===0)dot(p,1.05,P)}
+}
+function knots(ps,col,thick=1.65){
+ if(ps.length<2)return;
+ let n=ps.length;
+ for(let i=0;i<14;i++){
+  const a=Math.floor((n-1)*i/14),b=Math.floor((n-1)*(i+1)/14);
+  if(a===b)continue;
+  path(ps.slice(a,b+1),col,thick*(.58+i/24),.09+.059*i);
+  if(i%2===0)dot(ps[a],1.55,col,.12+.04*i)
+ }
+}
+function cross(x,y,r=4,a=.38){
+ path([[x-r,y],[x+r,y]],K,.85,a);path([[x,y-r],[x,y+r]],K,.85,a)
+}
+function plane(x,y,L){
+ for(let i=0;i<=10;i++)for(let j=0;j<=10;j++){
+  const X=x+i*L/10,Y=y+j*L/10;
+  if(i%5===0&&j%5===0)cross(X,Y,3.5,.32);else dot([X,Y],.84,K,.245)
+ }
+}
+function mapArt(){
+ const L=Math.min(w-74,h-74),x=(w-L)/2+16,y=(h-L)/2-16,Y=y+L,bar=30;
+ const project=([u,v])=>[x+L*u,Y-L*v],p=project(s.p),red=[p[0],Y+bar],blue=[x-bar,p[1]];
+ g={x,y,Y,L,red,blue,p};
+ plane(x,y,L);
+ if(run)path(arr(361,t=>project(orbit(t*T))),K,.91,.12);
+ const tr=s.trail;
+ if(tr.length&&dist(tr[tr.length-1],s.p)>.16)tr.length=0;
+ if(!tr.length||dist(tr[tr.length-1],s.p)>.001)tr.push([...s.p]);
+ if(tr.length>(run?218:38))tr.splice(0,tr.length-(run?218:38));
+ const ps=tr.map(project);
+ for(let i=0;i<ps.length;i+=5){
+  let [X,V]=ps[i],alpha=.036+.185*i/ps.length;
+  path([[X,Y+bar],[X,V]],R,.7,alpha);
+  path([[x-bar,V],[X,V]],B,.7,alpha)
+ }
+ knots(ps,K,2.15);
+ path([[x,Y+bar],[x+L,Y+bar]],R,1.35);path([[x-bar,y],[x-bar,Y]],B,1.35);
+ for(let i=0;i<=20;i++){
+  let xx=x+i*L/20,v=y+i*L/20,d=i%5?2:5;
+  path([[xx,Y+bar-d],[xx,Y+bar+d]],R,.86,.65);
+  path([[x-bar-d,v],[x-bar+d,v]],B,.86,.65)
+ }
+
+ if(s.saved){
+  let m=project(s.saved);
+  path([[m[0],Y+bar],m,[x-bar,m[1]]],ochre,1,.58,[3,4]);
+  if(dist(p,m)<6){dot(m,8,ochre,.95,1.1)}else diamond(m,5,ochre);diamond([m[0],Y+bar],5,ochre);diamond([x-bar,m[1]],5,ochre)
+ }
+ path([red,p],R,1.65);path([blue,p],B,1.65);
+ mark(red,R,10);mark(blue,B,10,1);mark(p,K,10,2);
+ if(!s.saved||!s.left){cue(red,0,R,16);cue(blue,Math.PI/2,B,16)}
+}
+function roundMode(){return s.mode==='circles'||s.mode==='sphere'}
+function chooseMode(mode){
+ if(mode===s.mode)return;
+ const was=roundMode(),playing=run;
+ stopMotion();s.mode=mode;s.rail=-1;s.lock=mode==='lock';s.trails=[[],[]];
+ if(s.lock){
+  let [a,d]=s.p;
+  s.len=clamp(dist(a,d),.22,.94);
+  rotate(Math.atan2(d[1]-a[1],d[0]-a[0]),[(a[0]+d[0])/2,(a[1]+d[1])/2])
+ }else if(roundMode()){
+  if(!was){
+   s.angles=s.p.map(([u,v])=>Math.atan2(v-.5,u-.5));
+   s.share=.61
+  }
+  if(mode==='circles'&&(s.share<.01||s.share>.99))s.share=.5;
+  s.orbitPhase=Math.acos(2*s.share-1)
+ }
+ setup();$('#'+mode).focus({preventScroll:true});
+ if(playing&&roundMode()&&!was)setRun(true)
+}
+function roundNote(){
+ if(s.mode==='circles')say('円の大きさは決まっています。選べるのは赤と青の<b>二つの向き</b>です。')
+ else if(s.share===0||s.share===1){
+  let red=s.share===0;
+  say((red?'赤':'青')+'が中心に重なって向きが消え、<b>'+(red?'青':'赤')+'の円だけ</b>が残ります。')
+ }else say('二つの向きに、<b>面積の分け方</b>が加わります。合わせて三次元です。')
+}
+function roundMove([X,Y],j){
+ if(j===2)s.share=X<g.left+7?0:X>g.left+g.W-7?1:clamp((X-g.left)/g.W);
+ else {
+  const [x,y]=g.centers[j],r=Math.hypot(X-x,Y-y);
+  if(r>Math.min(12,g.rad*.155))s.angles[j]=Math.atan2(y-Y,X-x);
+  if(s.mode==='sphere'){
+   const a=r<Math.min(12,g.rad*.155)?0:r>g.rad-4?1:(r/g.rad)**2;
+   s.share=j?1-a:a
+  }
+ }
+ s.orbitPhase=Math.acos(2*s.share-1);
+ roundNote()
+}
+function roundArt(){
+ const rad=Math.min(w*.219,(h-84)/2),cy=(h-42)/2,dx=Math.min(w*.249,rad*1.32);
+ const centers=[[w/2-dx,cy],[w/2+dx,cy]],left=w/2-dx-rad*.85,W=w-left*2,bar=cy+rad+26;
+ let p=[],values=[],sphere=s.mode==='sphere';
+ for(let j=0;j<2;j++){
+  let [x,y]=centers[j],a=s.angles[j],col=j?B:R,r=rad*Math.sqrt(j?1-s.share:s.share);
+  const point=(t,l=r)=>[x+l*Math.cos(t),y-l*Math.sin(t)];
+  const q=point(a);p.push(q);
+  dot([x,y],rad,K,.21,.85);
+  path([[x-rad,y],[x+rad,y]],K,.75,.19);path([[x,y-rad],[x,y+rad]],K,.75,.19);
+  if(r>0){
+   dot([x,y],r,col,.079);
+   // Parallel chords give the two disks a common scale for their areas.
+   const step=small?4:5;
+   for(let d=0;d<r;d+=step){
+    const l=Math.sqrt(r*r-d*d),ang=a+Math.PI/2;
+    for(let k of d?[1,-1]:[1]){
+     let u=x+k*d*Math.cos(ang),v=y-k*d*Math.sin(ang);
+     path([[u-l*Math.cos(a),v+l*Math.sin(a)],[u+l*Math.cos(a),v-l*Math.sin(a)]],col,.76,.27)
+    }
+   }
+   dot([x,y],r,col,.92,1.28);
+   path(arr(60,t=>point(a+(j?1:-1)*t*.93)),col,2.2);
+   path([[x,y],q],col,1.55);
+  }
+  cross(x,y,3,.64);mark(q,col,10,j);if(!sphere&&r>17)cue(q,Math.PI/2-a,col,13);
+  const v=a===T?1:((a/T%1)+1)%1;
+  values.push(v);
+  $('#v'+j).disabled=r===0
+ }
+ const split=left+W*s.share;
+ path([[left,bar],[split,bar]],R,3.6);path([[split,bar],[left+W,bar]],B,3.6);
+ if(sphere)diamond([split,bar],5,K,true);
+ else path([[split,bar-5],[split,bar+5]],K,1.4);
+ if(sphere)cue([split,bar],0,K,16);
+ g={p,centers,rad,bar,left,W};
+ if(sphere)values.push(s.share);
+ syncRails(values);
+ s.p=p.map(([x,y],j)=>[.5+(x-centers[j][0])/(2*rad),.5+(cy-y)/(2*rad)]);
+ roundNote()
+}
+function modes(){
+ const panel=$('#modes');
+ for(let [id,title] of [['free','自由'],['lock','棒'],['circles','二つの円'],['sphere','伸び縮み']]){
+  panel.append(control(id,title,()=>chooseMode(id),s.mode===id))
+ }
+ rails();
+ const lead={free:chapters[1][2],lock:'二点の間の長さを固定しました。棒の真ん中を止めると、どんな動きが残るでしょう。',circles:'赤と青に一つずつ円を用意しました。どちらも自分の円周から離れられません。',sphere:'今度は面積の合計だけを固定します。赤を中心へ引くと、青の円はどうなるでしょう。'};
+ $('#lead').textContent=lead[s.mode];
+ hint({free:'下の青い縦矢印のつまみだけを動かしてみましょう。',lock:'棒の中央を引くと移動。赤か青を引くと回転します。',circles:'点を内側へ引いても円周を回るだけです。次は「伸び縮み」へ。',sphere:'赤を中心まで引いて、青の円を見てみましょう。'}[s.mode]);
+ if(roundMode())roundNote();
+ else say(s.lock?'棒の長さが決まると、自由に選べるのは<b>三つ</b>。':'赤に横と縦。青にも横と縦。別々に決められるのは<b>四つ</b>です。')
+}
+
+function pairArt(){
+ if(roundMode())return roundArt();
+ let L=Math.min(h-46,w-50),x=(w-L)/2,y=(h-L)/2,Y=y+L;
+ let project=([u,v])=>[x+u*L,Y-v*L],p=s.p.map(project);
+ g={L,x,y,Y,p};plane(x,y,L);
+ for(let j=0;j<2;j++){
+  let tr=s.trails[j],col=j?B:R;
+  if(tr.length&&dist(tr[tr.length-1],s.p[j])>.16)tr.length=0;
+  if(!tr.length||dist(tr[tr.length-1],s.p[j])>.001)tr.push(s.p[j].slice());
+  if(tr.length>(run?165:34))tr.splice(0,tr.length-(run?165:34));
+  const history=tr.map(project);
+  if(!s.lock)for(let i=0;i<history.length;i+=7){
+   const [X,V]=history[i],a=.022+.068*i/history.length;
+   path([[j?x+L:x,V],[X,V],[X,j?y:Y]],col,.62,a)
+  }
+  knots(history,col,1.85)
+ }
+ if(s.lock){
+   let o=project(s.center),r=L*s.len/2;
+   c.save();c.beginPath();c.rect(x,y,L,L);c.clip();
+   dot(o,r,K,.22,.95);
+   const a=s.angle;
+   for(let j=1;j<19;j++){
+    const dx=r*Math.cos(a-.032*j),dy=-r*Math.sin(a-.032*j);
+    path([[o[0]-dx,o[1]-dy],[o[0]+dx,o[1]+dy]],K,.7,.105*(1-j/20))
+   }
+   c.restore();
+   path([[x,o[1]],o,[o[0],Y]],K,1,.38,[3,4]);path(p,K,3.35);mark(o,K,6,2)
+ }else{
+   for(let j=0;j<2;j++){
+    const [X,V]=p[j],col=j?B:R,border=j?x+L:x,bound=j?y:Y;
+    const hi=s.rail===j*2,vi=s.rail===j*2+1;
+    path([[X,bound],[X,V]],col,hi?2.6:1.13,hi?1:.7);
+    path([[border,V],[X,V]],col,vi?2.6:1.13,vi?1:.7);
+    path([[x,bound],[x+L,bound]],col,.8,.31);path([[border,y],[border,Y]],col,.8,.31);
+    dot([X,bound],hi?4.5:2.9,col);dot([border,V],vi?4.5:2.9,col)
+   }
+ }
+ if(dist(...p)<11){dot(p[1],7.2,B);dot(p[0],4.9,P);dot(p[0],3.4,R)}
+ else{mark(p[0],R,11);mark(p[1],B,11,1)}
+ if(s.lock)cue(p[0],Math.PI/2-s.angle,R,15);
+ if(s.lock)syncRails([s.center[0],s.center[1],s.angle===T?1:((s.angle/T%1)+1)%1]);else syncRails(s.p.flat())
+}
+function swapArt(){
+ let l=Math.min(w/2-32,h*1.03),H=Math.min(h*.36,l*.77),x=w/2-l,y=h*.52;
+ const pt=(t,j)=>{let [a,b]=swap(t,j);return [x+2*l*a,y-b*H]};
+ g={x,y,l,H};
+ const center=[w/2,y],a=pt(s.t,0),b=pt(s.t,1);
+ path([[x,y],[w-x,y]],K,1,.36,[3,4]);
+ path([[w/2,y-H-8],[w/2,y+H+8]],K,.9,.17);
+ if(!s.arc)for(let j of [0,1]){
+  for(let n=1;n<=7;n++){
+   let A=(j?1:-1)*H*.082*n;
+   path(arr(100,t=>[x+2*l*t,y+A*Math.sin(Math.PI*t)]),j?B:R,n===7?1.12:.72,n===7?.32:.085,n===7?[4,5]:[])
+  }
+ }
+ for(let j=0;j<2;j++){
+  let col=j?B:R;
+  if(s.arc!==0)for(let k=1;k<20;k++){
+   let f=k/20;
+   path(arr(85,t=>{let [u,v]=pt(t,j);return [u,mix(y,v,f)]}),col,.74,.11+.22*f)
+  }
+  const track=arr(120,t=>pt(t,j));
+  path(track,col,1.4,s.arc===0 ? .28 : .87,j?[4,3]:[]);
+  path(arr(120,t=>pt(t*s.t,j)),col,2.2,.91,j?[6,3]:[]);
+  for(let i=1;i<8;i++)dot(pt(i/8,j),2,col,.77);
+  dot(pt(0,j),3.6,P);dot(pt(0,j),3.6,col,1,1.4);
+  if(s.arc!==0)diamond(pt(.5,j),4.5,col)
+ }
+ diamond(center,5,ochre);
+ if(!s.arc)cue(center,Math.PI/2,K,23);
+ else path([pt(.5,0),pt(.5,1)],ochre,1.1,.75,[2,4]);
+ if(dist(a,b)<11){dot(b,8,P);dot(b,7,B);dot(a,4.9,P);dot(a,3.4,R)}
+ else {mark(a,R,10);mark(b,B,10,1)}
+ if(s.arc&&Math.abs(s.arc)*H>40)cue(pt(.5,0),Math.PI/2,R,15);
+}
+function animateSketch(dt){
+ if(!s.demo)s.demo={initial:s.a.slice(),clock:0,which:1};
+ const d=s.demo,i=d.which;
+ d.clock+=dt*.55;
+ s.i=i;
+ let t=Math.min(1,d.clock),v=d.initial[i];
+ s.a[i]=mix(v,v>.5?.19:.81,Math.sin(Math.PI*t)**2);
+ if(t===1){s.a[i]=v;d.which=(i+1)%s.a.length;d.clock=0}
+}
+function sketchArt(){
+ const {x,y,W,H,n,pt}=g;
+ const red=arr(n,(_,i)=>pt(i,0));
+ const prev=s.original.map((v,i)=>[red[i][0],y+(1-v)*H]);
+ for(let i=0;i<n;i++){
+  const X=red[i][0],active=(s.i===i)&&(run||drag||cursor);
+  path([[X,y],[X,y+H]],K,active?1.25:.8,active?.52:n===100?.14:.24);
+  path([[X,y+H],red[i]],R,.9,n===100?.46:.48);
+  if(n<20){
+   path([[X-3,y],[X+3,y]],K,1,.48);path([[X-3,y+H],[X+3,y+H]],K,1,.48)
+  }
+ }
+ // Keep the old line visible as a quiet reference for the parts that stayed still.
+ path(prev,R,1,.33,[3,4]);
+ for(let k=1;k<16;k++)path(red.map(([a,b],j)=>[a,mix(b,prev[j][1],k/16)]),R,.65,.18);
+ path(red.concat([[w-x,y+H],[x,y+H]]),R,0,.042,[],true);
+ path(red,R,1.9);
+ for(let i=0;i<n;i++){
+  if(n<20||i===s.i)mark(red[i],R,i===s.i?10:8,2);
+  else dot(red[i],small?1.18:1.86,R)
+ }
+ cue(red[s.i],Math.PI/2,R,16);
+}
+function sketchText(){
+ const n=s.a.length;
+ $('#lead').textContent=s.paint?(n===4?'赤い点を一つだけ動かすと、ほかの三つはどうなるでしょう。':'糸が '+n+' 本になりました。指でなぞって、好きな形を描いてみましょう。'):'赤い線から青い線へ。ちょうど半分まで進むと、黒はどんな形になるでしょう。';
+ hint(s.paint?(n===4?chapters[3][3]:'絵ができたら「混ぜる」を押してみましょう。'):'黒い線を上下に引いてから、「½」を押してみましょう。');
+}
+function threadTools(){
+ const panel=$('#modes');
+ for(let n of [4,12,100])panel.append(control('n'+n,n+' 本',b=>{
+   if(n===s.a.length)return;
+   stopMotion();s.demo=null;
+   [s.a,s.b]=[s.a,s.b].map(a=>arr(n,u=>sampleAt(a,u)));
+   s.original=s.a.slice();s.i=0;cursor=false;
+   for(let btn of b.parentNode.children)btn.setAttribute('aria-pressed',btn===b);
+   sketchText();noteCount();ends()
+ },n===s.a.length));
+ group(control('mixMode',s.paint?'混ぜる':'赤を描く',()=>{
+   stopMotion();s.paint=!s.paint;s.demo=null;cursor=false;
+   if(!s.paint)ratio(motion.matches?.5:0);
+   setup();
+   if(!s.paint&&!motion.matches)setRun(true);
+   $('#mixMode').focus({preventScroll:true})
+ }),control('bridge',s.paint?'波へ →':'波へ →',()=>{start(4);window.scrollTo(0,0)}));
+ sketchText();noteCount()
+}
+
+function threadArt(){
+ const n=s.a.length,x=small?19:40,W=w-2*x,y=29,H=h-59;
+ const pt=(i,t)=>[x+W*i/(n-1),y+H*(1-mix(s.a[i],s.b[i],t))];
+ g={x,W,H,y,n,pt};if(s.paint)return sketchArt();
+ for(let i=0;i<n;i++){
+  let [X]=pt(i,0);path([[X,y],[X,y+H]],K,.75,n===100 ? .105 : .21);
+  path([pt(i,0),pt(i,1)],K,n===100 ? .82 : 1.4,.38)
+ }
+ const curve=t=>arr(n,(_,i)=>pt(i,t));
+ for(let k=1;k<28;k++)path(curve(k/28),k<=14?R:B,.72,.12+.18*Math.abs(k/14-1));
+ const r=clamp(W/(n-1)*.24,1.1,4.65);
+ for(let [t,col] of [[0,R],[1,B],[s.t,K]]){
+  let ps=curve(t);
+  if(col===K)path(ps,P,4.5,.88);
+  path(ps,col,col===K?2.35:1.45,col===K?1:.84);
+  for(const p of ps){
+   if(n<=12&&col!==K){dot(p,r+1.5,P);dot(p,r,col);if(t===1)dot(p,r*.42,P)}
+   else dot(p,col===K?r*.8:r,col)
+  }
+ }
+ if(drag||cursor){
+  let a=pt(s.i,0),b=pt(s.i,1);
+  path([[a[0],y],[a[0],y+H]],K,1.35,.7);
+  mark(a,R,7);mark(b,B,7,1);dot(pt(s.i,s.t),4.2,K)
+ }
+ if(!drag&&!cursor){
+  let i=s.a.reduce((a,_,i)=>Math.abs(s.a[i]-s.b[i])>Math.abs(s.a[a]-s.b[a])?i:a,0);
+  dot(pt(i,s.t),4.1,K);cue(pt(i,s.t),Math.PI/2,K,16)
+ }
+
+}
+
+// The whole view and the detail use the same global abscissae, including after refinement.
+function sliceOf(n){
+ const count=Math.min(n,small?4:6);
+ return {count,start:clamp(Math.floor(s.focus-count/2+.5),0,n-count)}
+}
+function waveArt(){
+ const n=s.levels[s.levels.length-1].length,x=small?17:40,W=w-2*x;
+ const {start,count}=sliceOf(n),top=25,end=h*.30,y=end+35,H=h-y-22;
+ const local=t=>(start+count*t)/n,pt=(u,v)=>[x+(n*u-start)/count*W,y+(1-v)*H];
+ const overview=(u,v)=>[x+u*W,top+(1-v)*(end-top)];
+ const old=u=>wave(u,s.levels.length-1),now=u=>mix(base(u),wave(u),s.compare?s.t:1);
+ const z=s.zoom;
+ const progress=z?clamp((z.time-.17)/.73):1,amount=.5-.5*Math.cos(progress*Math.PI);
+ const first=z?mix(z.start*2,start,amount):start,span=z?mix(z.count*2,count,amount):count;
+ const left=x+first/n*W,right=x+(first+span)/n*W;
+ g={x,W,H,y,n,start,count,local,pt,end};
+ if(s.arrival<1){
+  $('#compare').disabled=true;
+  const v=clamp(s.arrival/.71),t=v*v*(3-2*v);
+  const pts=s.samples.map((value,i)=>{
+   let xx=x+i*W/n,yy=mix(29+(h-59)*(1-value),overview(i/n,value)[1],t);
+   path([[xx,top],[xx,mix(h-30,end,t)]],K,.7,(1-t)*.2);
+   return [xx,yy]
+  });
+  path(pts,s.fromRed&&v<.8?R:K,mix(2.2,1.36,t));
+  pts.forEach(p=>dot(p,n<15?3.6:small?1.15:1.9,s.fromRed&&v<.8?R:K));
+  if(v<1)return;
+  c.save();c.globalAlpha=clamp((s.arrival-.71)/.29)
+ }
+ const all=arr(1+n*Math.max(4,Math.ceil(W/n)),u=>overview(u,now(u)));
+ path([[left,top-2],[left,end+1],[right,end+1],[right,top-2]],ochre,0,.115,[],true);
+ path([[left,end+1],[x,y],[w-x,y],[right,end+1]],ochre,0,.042,[],true);
+ for(let [a,b] of [[left,x],[right,w-x]])path([[a,top-2],[a,end],[b,y]],ochre,.92,.65);
+ path(all,K,1.36);
+ for(let i=0;i<=n;i++){
+  let u=i/n,p=overview(u,now(u));
+  if((!s.compare&&n<=105)||i%(n/(s.samples.length-1))===0)dot(p,n>39?(small?1.05:1.65):2.2,K)
+ }
+ const fixed=s.compare?s.samples.length:n+1;
+ dot([x+4,11],3.25,P);dot([x+4,11],3.25,K,1,1.15);label('× '+fixed,x+13,11,K,13,'left');
+ if(count<n){
+  const a=(left+right)*.5;
+  path([[left,top-2],[right,top-2]],ochre,1.3);
+  path([[a-1,top+2],[a-1,top+10]],ochre,1.2);path([[a+2,top+2],[a+2,top+10]],ochre,1.2);
+  cue([a,top+6],0,ochre,Math.min(24,(right-left)*.5+9))
+ }
+ if(z){
+  const xy=(u,v)=>[x+(u*n-first)*W/span,y+(1-v)*H];
+  const curve=arr(Math.ceil(W)+1,t=>{const u=(first+t*span)/n;return [u,base(u),wave(u)]});
+  const fade=clamp((z.time-.65)/.45);
+  for(let i=Math.ceil(first);i<=first+span;i++){
+    const xx=xy(i/n,0)[0];path([[xx,y],[xx,y+H]],K,.78,i%2?.21*amount:.21)
+  }
+  for(let k=0;k<16;k++)path(curve.map(([u,a,b])=>xy(u,mix(a,b,k/16))),B,.66,.24);
+  path(curve.map(([u,a,b])=>xy(u,b)),K,2.1);
+  for(let i=Math.floor(first);i<=first+span;i++){
+    const u=i/n,mid=(i+.5)/n;
+    if(i>=first){
+     const p=xy(u,wave(u));
+     if(i%2&&z.time<.23){diamond(p,5,P,true);diamond(p,4.3,ochre,true)}
+     else{dot(p,3.25,P);dot(p,3.25,i%2&&z.time<.42?ochre:K,1,1.15)}
+    }
+    if(i+.5>=first&&i+.5<=first+span&&fade>0){
+     const p=xy(mid,wave(mid));c.save();c.globalAlpha=fade;diamond(p,5.4,P,true);diamond(p,4.3,ochre,true);c.restore()
+    }
+  }
+  return
+ }
+ const trace=(u,t)=>pt(u,mix(base(u),wave(u),t));
+ let lines=arr(Math.ceil(W)+1,t=>{let u=local(t);return [u,base(u),wave(u),old(u)]});
+ let blend=t=>lines.map(([u,a,b])=>pt(u,mix(a,b,t)));
+ for(let i=start;i<=start+count;i++){
+  const xx=pt(i/n,0)[0];path([[xx,y],[xx,y+H]],K,.78,.21)
+ }
+ if(s.compare){
+  for(let j=1;j<17;j++)path(blend(j/17),j<9?R:B,.72,.32);
+  path(blend(0),R,1.65);path(blend(1),B,1.65);path(blend(s.t),K,2.2)
+ }else{
+  if(s.levels.length>1){
+   for(let k=0;k<16;k++)path(lines.map(([u,a,b,d])=>pt(u,mix(a,d,k/16))),B,.66,.24)
+  }
+  for(let i=start;i<start+count;i++){
+   const pts=arr(Math.ceil(W/count)+1,v=>{let u=(i+v)/n;return [u,old(u),wave(u)]});
+   let line=t=>pts.map(([u,a,b])=>pt(u,mix(a,b,t)));
+   let color=s.levels[s.levels.length-1][i]>=0?R:B;
+   path(line(1).concat(line(0).reverse()),color,0,.075,[],true);
+   for(let j=1;j<21;j++)path(line(j/21),color,.72,.42)
+  }
+  path(lines.map(([u,a,b,d])=>pt(u,d)),K,.95,.4,[3,4]);path(blend(1),K,2.1);
+  for(let i=start;i<start+count;i++){
+   const p=trace((i+.5)/n,1);
+   const r=i===s.i&&(cursor||drag)?5.3:4.3;
+   diamond(p,r+1.1,P,true);diamond(p,r,ochre,true);if(i===clamp(s.i,start,start+count-1))cue(p,Math.PI/2,ochre,16)
+  }
+ }
+ for(let i=start;i<=start+count;i++){
+  let u=i/n;
+  if(s.compare&&i%(n/(s.samples.length-1)))continue;
+  let p=trace(u,1);dot(p,3.25,P);dot(p,3.25,K,1,1.15)
+ }
+ if(s.compare&&drag&&drag.u!==undefined){
+  let u=drag.u;path([trace(u,0),trace(u,1)],K,1,.85,[3,2]);mark(trace(u,0),R,6);mark(trace(u,1),B,6,1);mark(trace(u,s.t),K,6,2)
+ }
+ if(s.compare){
+  let j=0,best=0;
+  for(let i=0;i<lines.length;i++){let delta=Math.abs(lines[i][2]-lines[i][1]);if(delta>best){j=i;best=delta}}
+  if(best*H>18&&!drag){let p=trace(lines[j][0],s.t);mark(p,K,7,2);cue(p,Math.PI/2,K,14)}
+ }
+ else $('#compare').disabled=!s.levels.some(a=>a.some(v=>Math.abs(v)>.00001));
+ if(s.arrival<1)c.restore()
+}
+function moveLens(X){
+ s.focus=s.i=clamp(Math.floor((X-g.x)/g.W*g.n),0,g.n-1);
+ if(s.compare){
+  ends();
+  const changes=arr(41,t=>{let u=(sliceOf(g.n).start+t*g.count)/g.n;return Math.abs(wave(u)-base(u))});
+  hint(Math.max(...changes)<.0001?'ここでは二本が重なっています。上の図で、山を作ったところまで移動しましょう。':'赤と青が離れたところで、黒い波を上下に引いてみましょう。')
+ }
+ draw()
+}
+function waveTools(){
+ waveCaption();
+ hint(s.compare?'赤と青が離れたところで、黒い波を上下に引いてみましょう。':'下の金色のひし形を一つ、上下に引いてみましょう。');
+ const more=control('more','留める',b=>{
+  stopMotion();let k=s.levels[s.levels.length-1].length;
+  if(s.levels.length<5){
+   if(!motion.matches)s.zoom={...sliceOf(k),time:0};
+   s.levels.push(Array(k*2).fill(0));s.i*=2;s.focus=s.i+1;cursor=false}
+  if(s.levels.length===5){b.disabled=true;picture(b,'more','上限');b.title='この画面での分割は4回まで'}
+  pins();hint('新しい白い点の片側だけを引いてみましょう。')
+ });
+ if(s.levels.length===5){more.disabled=true;more.textContent='分割は4回まで'}
+ const compare=control('compare',s.compare?'編集に戻る':'比べる',()=>{
+  stopMotion();
+  if(!s.compare){
+   const n=s.levels[s.levels.length-1].length,{start,count}=sliceOf(n);
+   const gap=i=>Math.max(...[0,.25,.5,.75,1].map(t=>{let u=(i+t)/n;return Math.abs(base(u)-wave(u))}));
+   const best=(from,to)=>{let a=from;for(let i=from;i<to;i++)if(gap(i)>gap(a))a=i;return a};
+   if(gap(best(start,start+count))<.045)s.focus=s.i=best(0,n)
+  }
+  s.compare=!s.compare;ratio(.5);setup();$('#compare').focus({preventScroll:true})
+ },s.compare);
+ if(s.compare){group(compare);say('糸のときと同じです。どの場所でも、二本の高さを<b>半分ずつ</b>混ぜています。')}
+ else{group(more,compare);pins()}
+}
+
+function aim(p,j){
+ if(index===0){
+   if(j!==1)s.p[0]=clamp((p[0]-g.x)/g.L);if(j!==0)s.p[1]=clamp((g.Y-p[1])/g.L);
+   if(s.saved){
+    for(let k=0;k<2;k++)if(Math.abs(s.p[k]-s.saved[k])*g.L<7)s.p[k]=s.saved[k];
+    if(dist(s.p,s.saved)<.0001){if(s.left)mapDone()}
+    else {s.left=true;hint('黒を金色の印へ。赤と青はどこに戻るでしょう。');say('「戻す」でも、三つの点の動きを見られます。')}
+   }else{
+    s.seen|=[1,2,3][j];
+    hint(s.seen===3?'「記録」を押してから、黒を別の場所に動かしてみましょう。':s.seen===1?'今度は、左の青を上下に引いてみましょう。':'次は、下の赤を左右に引いてみましょう。');
+    say(s.seen===3?'黒の横と縦を<b>別々に決められる</b>。これが二次元です。':j===0?'黒が<b>横</b>に動き、青はそのままです。':'黒が<b>縦</b>に動き、赤はそのままです。')
+   }
+ }
+ if(index===1&&roundMode()){roundMove(p,j);draw();return}
+ if(index===1){
+   let u=(p[0]-g.x)/g.L,v=(g.Y-p[1])/g.L;
+   if(!s.lock&&j>=3){
+      const k=j-3,id=Math.floor(k/2);
+      s.rail=k;s.p[id][k%2]=k%2?clamp(v):clamp(u);
+      railLesson(k)
+   }else if(!s.lock){s.p[j]=[clamp(u),clamp(v)];say(j?'青の横と縦を動かしても、赤の位置は変わりません。':'赤の横と縦を動かしても、青の位置は変わりません。')}
+   else if(j===2){rotate(s.angle,[u,v]);say('真ん中を動かすと、赤と青が一緒に移動します。')}
+   else {rotate(Math.atan2(v-s.center[1],u-s.center[0])+(j?0:Math.PI));say('棒を回しても、二点の間の長さは変わりません。')}
+ }
+ if(index===2&&j>=3){let v=clamp((p[0]-g.x)/(2*g.l));seek(j===4?1-v:v)}
+ else if(index===2){s.arc=clamp((g.y-p[1])/g.H*j,-1,1);if(Math.abs(s.arc)<.05)s.arc=0;seek(.5)}
+ if(index===3&&j===2){
+   if(g.n===100)hint('「波へ」で、今の100個の高さを留めてみましょう。');
+   let v=clamp(drag.t+(p[1]-drag.y)/drag.delta);
+   if(Math.abs(v-.5)<.034)v=.5;
+   ratio(v);
+   say(v===.5?'引いた糸も、ほかの糸も、全部が<b>真ん中</b>です。':'一つを引くと、<b>'+g.n+' 個の黒い点</b>が同じ割合だけ進みます。')
+ }else if(index===3){
+   let a=j?s.b:s.a,i=Math.round(clamp((p[0]-g.x)/g.W)*(g.n-1)),v=clamp(1-(p[1]+(drag.offset||0)-g.y)/g.H);
+   if(drag.last!==undefined&&i!==drag.last){let start=a[drag.last];for(let k=drag.last;k!==i;k+=Math.sign(i-drag.last))a[k]=mix(start,v,(k-drag.last)/(i-drag.last))}
+   a[i]=v;drag.last=s.i=i;
+   if(s.paint){
+     const changed=s.a.reduce((n,y,k)=>n+(Math.abs(y-drag.start[k])>.002?1:0),0);
+     if(changed){
+      hint(g.n===4?'「100本」にして、今度は糸を横切るようになぞってみましょう。':'「混ぜる」で、あなたの線と青い線の真ん中を探せます。');
+      say(changed===1?'<b>'+ (i+1)+' 本目だけ</b>動きました。ほかの '+(g.n-1)+' 本はそのままです。':'なぞった '+changed+' 本の高さを変えました。<b>'+g.n+' 個の高さ</b>で一枚の絵が決まります。')
+     }
+     draw();return
+   }
+   ends();say(j?'青い並びを変えると、<b>到着</b>の絵も同じ形に変わります。':'赤い並びを変えると、<b>出発</b>の絵も同じ形に変わります。')
+ }
+ if(index===4&&drag.lens)return moveLens(p[0]);
+ if(index===4&&s.compare){
+   let v=clamp(drag.t+(p[1]-drag.y)/drag.delta);
+   seek(Math.abs(v-.5)<.035 ? .5 : v)
+ }
+ else if(index===4){let i=s.i=j,u=(i+.5)/g.n;
+   setPeak(i,1-(p[1]+drag.offset-g.y)/g.H-wave(u,s.levels.length-1));
+   if(Math.abs(s.levels[s.levels.length-1][i])>.008){
+    hint(s.levels.length<5?'「留める」で、すべてのすき間の真ん中を固定できます。':'「比べる」で、どちらの波も同じ点を通ることを確かめましょう。');
+    say(s.levels.length===1?(g.n+1)+' 個の点は同じまま、<b>別の波</b>が描けました。':'一つのすき間を動かしても、隣はそのまま。<b>別々に決められる高さ</b>がまた増えました。')
+   }
+ }
+ draw()
+}
+function pos(e){let r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+cv.onpointerdown=e=>{
+ if(drag||e.button!==0)return;
+ if(index===4&&(s.arrival<1||s.zoom)){s.arrival=1;s.zoom=null;draw()}
+ const [X,V]=pos(e);
+ if(index===1&&!roundMode()&&(X<g.x-18||X>g.x+g.L+18||V<g.y-18||V>g.Y+18))return;
+
+ stopMotion();
+ try{if(cv.setPointerCapture)cv.setPointerCapture(e.pointerId)}catch(err){}
+ cursor=false;
+ let p=pos(e),j=0;drag={id:e.pointerId};
+ if(index===0){
+  j=dist(p,g.p)<16?2:dist(p,g.red)<20?0:dist(p,g.blue)<20?1:p[1]>g.Y+8?0:p[0]<g.x-8?1:2;
+  if(!s.manual){s.trail=[];s.manual=true}
+ }
+ if(index===1&&roundMode()){
+   j=s.mode==='sphere'&&Math.abs(V-g.bar)<17?2:X<w/2?0:1;
+   if(j<2&&dist(p,g.p[j])<18&&dist(p,g.centers[j])>6){drag.j=j;draw();return}
+ }else if(index===1){
+   let [a,b]=g.p;j=dist(p,a)<=dist(p,b)?0:1;
+   if(dist(a,b)<4&&dist(p,b)>8)j=1;
+   if(!s.lock&&Math.min(dist(a,p),dist(b,p))>17){
+    const ds=[[a[0],g.Y],[g.x,a[1]],[b[0],g.y],[g.x+g.L,b[1]]].map(q=>dist(p,q));
+    if(Math.min(...ds)<17)j=3+ds.indexOf(Math.min(...ds))
+   }
+   if(s.lock&&dist(p,[(a[0]+b[0])/2,(a[1]+b[1])/2])<Math.min(21,dist(a,b)*.32))j=2
+ }
+ if(index===2){
+   s.first=false;s.once=false;
+   if(Math.abs(X-w/2)>Math.max(35,g.l*.14)){
+    const a=swap(s.t,0),b=swap(s.t,1);
+    const d=([u,v])=>Math.hypot(X-(g.x+2*g.l*u),V-(g.y-g.H*v));
+    j=d(b)<Math.min(24,d(a))?4:3
+   }else j=s.arc*(g.y-p[1])<0?-1:1
+ }
+ if(index===3&&s.paint){
+   j=0;s.demo=null;drag.start=s.a.slice();
+   const i=Math.round(clamp((X-g.x)/g.W)*(g.n-1));
+   if(g.n<=12&&dist(p,g.pt(i,0))<18)drag.offset=g.pt(i,0)[1]-V
+ }else if(index===3){
+   let i=Math.round(clamp((p[0]-g.x)/g.W)*(g.n-1));
+   if(g.n<100&&Math.abs(g.pt(i,0)[0]-X)>18){
+    const local=clamp((X-g.x)/g.W),ya=g.y+(1-sampleAt(s.a,local))*g.H,yb=g.y+(1-sampleAt(s.b,local))*g.H;
+    const mid=mix(ya,yb,s.t);
+    if(Math.abs(mid-V)<Math.min(22,Math.abs(ya-V)+.1,Math.abs(yb-V)+.1)&&Math.abs(yb-ya)>6){
+      drag.j=2;s.i=i;drag.y=V;drag.delta=yb-ya;drag.t=s.t;aim(p,2);return
+    }
+   }
+   const da=dist(p,g.pt(i,0)),db=dist(p,g.pt(i,1)),dk=dist(p,g.pt(i,s.t)),delta=g.pt(i,1)[1]-g.pt(i,0)[1];
+   if(dk<Math.min(24,Math.min(da,db)+.1)&&Math.abs(delta)>6){
+    j=2;s.i=i;drag.y=V;drag.delta=delta;drag.t=s.t
+   }else j=da<=db?0:1
+ }
+ if(index===4&&V<g.end+15){drag.lens=true;moveLens(X);return}
+ if(index===4&&s.compare){
+   let u=g.local(clamp((X-g.x)/g.W));
+   drag.y=V;drag.t=s.t;drag.u=u;
+   drag.delta=(base(u)-wave(u))*g.H;
+   if(Math.abs(drag.delta)<.5){say('二本が近いところです。離れているところで黒い波を引いてみましょう。');drag=null;return}
+ }
+ if(index===4&&!s.compare){
+   const node=g.start+Math.round(g.count*clamp((X-g.x)/g.W)),where=node/g.n;
+   if(dist(p,g.pt(where,wave(where)))<13){
+    hint('白い点は留めてあります。その隣の金色のひし形を引いてみましょう。');
+    drag=null;return
+   }
+   j=g.start+clamp(Math.floor((p[0]-g.x)*g.count/g.W),0,g.count-1);
+   let u=(j+.5)/g.n,u0=g.local(clamp((p[0]-g.x)/g.W));
+   drag.offset=Math.abs(p[1]-g.y-(1-wave(u0))*g.H)<24?g.y+(1-wave(u))*g.H-p[1]:0
+ }
+ drag.j=j;aim(p,j)
+};
+cv.onpointermove=e=>{
+ if(drag&&drag.id===e.pointerId){drag.moved=true;aim(pos(e),drag.j)}
+ else if(!drag&&e.pointerType==='mouse'){
+  const [x,y]=pos(e);let shape='grab';
+  if(index===0)shape=y>g.Y+8?'ew-resize':x<g.x-8?'ns-resize':'move';
+  if(index===1&&s.mode==='sphere'&&Math.abs(y-g.bar)<17)shape='ew-resize';
+  if(index===2)shape=Math.abs(x-w/2)<Math.max(35,g.l*.14)?'ns-resize':'ew-resize';
+  if(index===3)shape=s.paint&&g.n>12?'crosshair':'ns-resize';
+  if(index===4)shape=y<g.end+15?'ew-resize':'ns-resize';
+  cv.style.cursor=shape
+ }
+};
+cv.onlostpointercapture=cv.onpointerup=cv.onpointercancel=e=>{if(drag&&drag.id===e.pointerId){
+ if(e.type==='pointerup'&&drag.moved&&Number.isFinite(e.clientX))aim(pos(e),drag.j);
+ drag=null;s.rail=-1;draw()
+}};
+window.addEventListener('pointerup',cv.onpointerup);
+window.addEventListener('pointercancel',cv.onpointercancel);
+if(!window.PointerEvent){
+ const touch=(e,end)=>{let p=(end?e.changedTouches:e.touches)[0];return {pointerId:1,button:0,clientX:p.clientX,clientY:p.clientY}};
+ cv.addEventListener('touchstart',e=>{e.preventDefault();cv.onpointerdown(touch(e,false))},{passive:false});
+ cv.addEventListener('touchmove',e=>{e.preventDefault();cv.onpointermove(touch(e,false))},{passive:false});
+ for(const name of ['touchend','touchcancel'])cv.addEventListener(name,()=>cv.onpointerup({pointerId:1}));
+ cv.onmousedown=e=>cv.onpointerdown(e);
+ window.addEventListener('mousemove',e=>cv.onpointermove(e));
+ window.addEventListener('mouseup',e=>cv.onpointerup(e));
+}
+cv.onkeydown=e=>{
+ let {key:k,shiftKey:shift}=e;
+ if(!k.startsWith('Arrow'))return;
+ stopMotion();cursor=true;e.preventDefault();
+ let dx=+(k==='ArrowRight')-(k==='ArrowLeft'),dy=+(k==='ArrowUp')-(k==='ArrowDown');
+ if(index===1&&roundMode()){
+   s.angles[+shift]+=.09*dx;
+   if(s.mode==='sphere'){s.share=clamp(s.share+.025*dy);s.orbitPhase=Math.acos(2*s.share-1)}
+ }else if(index===0||index===1){
+   let a=index===0?s.p:s.p[+shift];
+   if(!s.lock){a[0]=clamp(a[0]+dx*.02);a[1]=clamp(a[1]+dy*.02);if(index===0)say("黒の横位置は赤、縦位置は青が決めています。")}
+   else if(shift)rotate(s.angle,[s.center[0]+.03*dx,s.center[1]+.03*dy]);
+   else rotate(s.angle+.08*(dx+dy))
+ }
+ if(index===2){s.arc=clamp(s.arc+dy*.05,-1,1);if(Math.abs(s.arc)<.025)s.arc=0;seek(dy ? .5 : clamp(s.t+dx*.025))}
+ if(index===4&&s.compare){seek(clamp(s.t+(dx+dy)*.025))}
+ else if(index===3||index===4){
+  s.i=clamp(s.i+dx,0,g.n-1);
+  if(index===3){s.demo=null;let a=shift&&!s.paint?s.b:s.a;a[s.i]=clamp(a[s.i]+dy*.03);ends();noteCount()}
+  else {if(s.i<g.start||s.i>=g.start+g.count)s.focus=s.i;setPeak(s.i,s.levels[s.levels.length-1][s.i]+dy*.03)}
+ }
+ draw()
+};
+const icon=body=>'<svg aria-hidden="true" viewBox="0 0 46 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg>';
+function motif(kind){
+ const line=(d,col=K,width=1.6,opacity=1)=>'<path d="'+d+'" stroke="'+col+'" stroke-width="'+width+'" opacity="'+opacity+'"/>',
+  bead=(x,y,col=R,r=2.6,ring=false)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+(ring?P:col)+'" stroke="'+col+'" stroke-width="'+(ring?1.7:.6)+'"/>',
+  thread=(n,col=K)=>Array.from({length:n},(_,i)=>line('M'+(5+36*i/(n-1))+' 5v22',col,1.1,.52)).join(''),
+  axis=line('M5 25H42',R)+line('M6 3V28',B),circle=(x,y,r,col)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" stroke="'+col+'" stroke-width="1.35"/>';
+ switch(kind){
+  case 'map':return axis+line('M31 25V9',R,1.3)+line('M6 9H31',B,1.3)+bead(31,25)+bead(6,9,B,2.3,true)+bead(31,9,K);
+  case 'free':return line('M5 7H34V27',R,1.1,.7)+line('M12 4V23H41',B,1.1,.7)+bead(34,7)+bead(12,23,B,2.4,true);
+  case 'lock':return line('M8 23L38 8',K,2.6)+bead(8,23)+bead(38,8,B,2.5,true)+bead(23,15.5,K,1.5);
+  case 'circles':return circle(12,16,9,R)+circle(34,16,9,B)+bead(18.4,9.6,R,2.3)+bead(27.6,22.4,B,2.1,true);
+  case 'sphere':return circle(14,15,11,R)+circle(36,15,6,B)+bead(22,7.5,R,2)+bead(31.7,19.3,B,2,true)+line('M3 30h26',R,2)+line('M29 30H43',B,2);
+  case 'swap':return line('M3 16Q23 -9 43 16',R)+line('M3 16Q23 41 43 16',B)+bead(15,5.5)+bead(31,26.5,B,2.4,true);
+  case 'threads':return thread(10)+line('M5 8L17 23L29 9L41 20',R)+line('M5 24L17 11L29 22L41 6',B)+line('M5 16L17 17L29 15.5L41 13',K,1.7);
+  case 'wave':return line('M3 17Q13 2 23 16T43 15',K,1.25,.3)+line('M3 17C8 17 8 4 13 4S18 16 23 16S28 28 33 28S38 15 43 15',K,1.9)+bead(3,17,K,1.8,true)+bead(23,16,K,1.8,true)+bead(43,15,K,1.8,true)+line('M13 1L16 4L13 7L10 4Z',ochre,2.1);
+  case 'record':return line('M11 11V5H17M29 5H35V11M35 21V27H29M17 27H11V21')+line('M23 10L29 16L23 22L17 16Z',ochre,2.3);
+  case 'recall':return line('M12 13H27Q35 13 35 20T27 27H22M18 6L11 13L18 20',K,2.4);
+  case 'straight':return line('M4 16H42',K,2)+bead(5,16)+bead(41,16,B,2.3,true);
+  case 'pen':return line('M3 23L13 11L22 22L38 6',R,2.4)+bead(22,22)+bead(13,11);
+  case 'more':return line('M4 16H42',K,1.25,.65)+bead(5,16,K,2.8,true)+bead(41,16,K,2.8,true)+line('M23 10L29 16L23 22L17 16Z',ochre,2.25)+line('M23 2V6M23 26V30',ochre,2);
+  case 'compare':return line('M2 23C11 23 13 6 23 6S33 23 44 23',B,2)+line('M2 23H44',R,2)+line('M2 23C11 23 13 14.5 23 14.5S33 23 44 23',K,1.5);
+  case 'back':return line('M12 16H40M20 7L11 16L20 25',K,2.5);
+  default:return thread(kind==='n100'?17:kind==='n12'?9:4,R);
+ }
+}
+function picture(b,key,text){
+ b.innerHTML=icon(motif(key))+'<span>'+text+'</span>'
+}
+function pathButton(){
+ const b=$('#straight'),key=s.arc?'straight':'swap';
+ if(b.getAttribute('data-path')===key)return;
+ b.setAttribute('data-path',key);
+ picture(b,key,s.arc?'直線に':'曲げる')
+}
+function decorate(){
+ if(index===0){
+   picture($('#record'),'record','記録');
+   picture($('#recall'),'recall','戻す')
+ }
+ if(index===1)for(let [id,t] of [['free','自由'],['lock','棒'],['circles','二つの円'],['sphere','伸び縮み']])picture($('#'+id),id,t);
+ if(index===2)pathButton();
+ if(index===3){
+  for(let n of [4,12,100])picture($('#n'+n),'n'+n,n+'本');
+  picture($('#mixMode'),s.paint?'threads':'pen',s.paint?'混ぜる':'描く');
+  picture($('#bridge'),'wave','波へ');
+ }
+ if(index===4){
+  if(!s.compare)picture($('#more'),'more',s.levels.length===5?'上限':'留める');
+  picture($('#compare'),s.compare?'back':'compare',s.compare?'編集へ':'比べる')
+ }
+}
+function cue([x,y],angle,col=K,gap=14){
+ if(drag)return;
+ const a=Math.cos(angle),b=Math.sin(angle);
+ for(let d of [1,-1]){
+  const X=x+a*d*gap,Y=y+b*d*gap;
+  if(X<5||X>w-5||Y<5||Y>h-5)continue;
+  const pts=[-1,0,1].map(t=>[X-a*d*Math.abs(t)*3.5-b*t*3.5,Y-b*d*Math.abs(t)*3.5+a*t*3.5]);
+  path(pts,P,3.6,.94);path(pts,col,1.4,.92)
+ }
+}
+function focusMark(){
+ const b=$('#recall');
+ if(!s.saved||!b)return;
+ const x=6+34*s.saved[0],y=26-21*s.saved[1];
+ b.innerHTML=icon('<path d="M6 5V26H40" opacity=".26"/><path stroke="'+B+'" d="M6 '+y+'H'+x+'"/><path stroke="'+R+'" d="M'+x+' '+y+'V26"/><path fill="'+ochre+'" stroke="none" d="M'+x+' '+y+'m-4 0 4 -4 4 4 -4 4Z"/>')+'<span>戻す</span>'
+}
+function showBook(){
+ const d=$('#book');
+ $('#how').textContent=[
+ '下の赤は左右、左の青は上下に動きます。黒い点を引くと、赤も青もついてきます。「記録」で今の位置を残し、「戻す」で呼び戻せます。',
+ '赤と青を引くか、下のつまみを一つずつ動かしてみてください。上の四つの絵で、二点の動ける範囲が変わります。棒は中央を引くと移動し、端を引くと回ります。',
+ '中央を上下に引くと道が曲がります。再生で入れ替え、左右になぞると途中のどこでも止められます。½ で半分のところへ戻ります。',
+ '赤い点を上下に引き、糸を横切るようになぞると絵が描けます。「混ぜる」で黒い線を引くと、赤い絵から青い絵へ進みます。「波へ」で今の形を次の作品に持ち込めます。',
+ '金色のひし形を上下に引くと、白い点を動かさずに波を曲げられます。「留める」を押すと、ひし形が白い点に変わります。上の図に金色の帯があるときは、左右に動かすと別の場所を拡大できます。'
+ ][index];
+ d.showModal();d.scrollTop=0
+}
+
+function control(id,t,fn,pressed){let b=document.createElement('button');b.id=id;b.textContent=t;if(pressed!==undefined)b.setAttribute('aria-pressed',pressed);b.onclick=()=>{fn(b);draw()};return b}
+function group(...nodes){let d=document.createElement('div');d.className='actions';d.append(...nodes);tools.append(d)}
+
+const walk=$('#walk'),note=$('#notice');
+const playIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4L20 12L7 20Z" fill="currentColor"/></svg>',pauseIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5V19M15 5V19" stroke="currentColor" stroke-width="2.6"/></svg>';
+function say(msg){if(s.msg!==msg){s.msg=msg;note.innerHTML='<span>'+msg+'</span>'}}
+function hint(t){$('#hint').textContent=t}
+function remember(){
+ stopMotion();s.saved=s.p.slice();s.left=false;focusMark();
+ $('#recall').disabled=false;hint('黒を動かしてから、金色の印まで戻してみましょう。');
+ say('場所を記録しました。黒い点を動かすと、金色の印が残ります。')
+}
+function mapDone(){
+ hint('今度は黒い点から、赤と青を動かしてみましょう。');
+ say('<b>黒を一つ</b>戻すと、赤と青の両方が元の場所に戻りました。')
+}
+function returnToMark(){
+ if(!s.saved)return;
+ stopMotion();s.back={from:s.p.slice(),elapsed:0};s.left=false;
+ say('黒をひとつ戻すと、<b>赤も青も</b>元の位置に戻ります。')
+}
+function sliderValue(el,v){
+ el.value=Math.round(clamp(v)*1000);
+ el.style.setProperty('--v',el.value/10+'%')
+}
+function syncRails(values){
+ for(let i=0;i<values.length;i++){
+   let r=$('#v'+i);
+   if(!r)continue;
+   sliderValue(r,values[i]);
+   if(r.parentNode)r.parentNode.setAttribute('data-current',!roundMode()&&!s.lock&&i===s.rail?'yes':'no');
+   if(roundMode()){r.setAttribute('aria-valuetext',i===2?'赤が'+Math.round(values[i]*100)+'%':r.disabled?'中心':Math.round(values[i]*360)+'度');continue}
+   r.setAttribute('aria-valuetext',s.lock&&i===2?Math.round(values[i]*360)+'度':(values[i]*10).toFixed(1))
+ }
+}
+function railLesson(i){
+ hint('「棒」を選ぶと、つまみはいくつ残るでしょう。');
+ say(i===3?'時間は止まったまま。四つ目に決めたのは<b>青の高さ</b>です。':'<b>'+['赤の横','赤の縦','青の横'][i]+'</b>だけが動きました。ほかの三つは同じです。')
+}
+function rails(){
+ let d=document.createElement('div');d.className=roundMode()?'tune locked '+s.mode:'tune'+(s.lock?' locked':'');
+ let titles=roundMode()?['赤の向き','青の向き',...(s.mode==='sphere'?['赤の取り分']:[])]:s.lock?['中央の横','中央の縦','棒の向き']:['赤の横','赤の縦','青の横','青の縦'];
+ titles.forEach((name,i)=>{
+  let l=document.createElement('label');l.className=roundMode()?['r','b',''][i]:s.lock?'':i<2?'r':'b';
+  const sign=!s.lock&&!roundMode()?(i%2?'↕':'↔'):name;
+  l.innerHTML='<span aria-hidden="true">'+sign+'</span><input aria-label="'+name+'" type="range"  min="0" max="1000" step="1" id="v'+i+'">';
+  let r=l.querySelector('input');
+  r.onpointerdown=()=>{stopMotion();s.rail=i;draw()};
+  r.oninput=()=>{
+    stopMotion();s.rail=i;let a=r.value/1000;
+    if(roundMode()){
+     if(i<2)s.angles[i]=a*T;
+     else{s.share=a;s.orbitPhase=Math.acos(2*a-1)}
+    }else if(!s.lock){
+     s.p[Math.floor(i/2)][i%2]=a;
+     railLesson(i)
+    }else if(i===2){rotate(a*T);say('棒の長さはそのまま。両端の点が一緒に回ります。')}
+    else {let O=s.center.slice();O[i]=a;rotate(s.angle,O);say('棒の向きを変えずに、二つの点が一緒に動きます。')}
+    draw()
+  };
+  r.onpointerup=r.onblur=r.onpointercancel=()=>{s.rail=-1;draw()};
+  d.append(l)
+ });
+ walk.append(d)
+}
+function thumb(t){
+ let svg='<svg viewBox="0 0 62 32" aria-hidden="true">';
+ if(index===2){
+  let x=8+46*t,u=54-46*t;
+  svg+='<path d="M8 16H54" stroke="#273338" opacity=".28"/><circle cx="'+x+'" cy="16" r="5" fill="'+R+'"/><circle cx="'+u+'" cy="16" r="4" stroke-width="2.6" stroke="'+B+'" fill="'+P+'"/>'
+ }else{
+  const vals=index===3?(t?s.b:s.a):arr(97,t0=>{let n=s.levels[s.levels.length-1].length,{start,count}=sliceOf(n),u=(start+count*t0)/n;return t?wave(u):base(u)});
+  svg+='<polyline points="'+vals.map((v,i)=>(3+56*i/(vals.length-1)).toFixed(2)+','+(29-26*v).toFixed(2)).join(' ')+'" fill="none" stroke="'+(t?B:R)+'" stroke-width="1.8" stroke-linejoin="round"/>';
+ }
+ return svg+'</svg>'
+}
+function ends(){
+ if(!$('#from'))return;
+ for(let i of [0,1]){
+  let b=$(i?'#to':'#from');
+  b.innerHTML=thumb(i);const t=index===4?(i?'今の波':'元の波'):i?'到着':'出発';b.setAttribute('aria-label',t);b.title=t
+ }
+}
+function seek(v){
+ stopMotion();ratio(v);syncWalk();
+ if(index===2){
+  s.first=false;s.once=false;pathButton();
+  hint(s.arc?'「再生」で、出発から到着まで見てみましょう。':'線の真ん中を上に引いてみましょう。');
+  if(v===.5)say(s.arc?'横は同じ。<b>高さ</b>が違うので、すれ違えます。':'二つが重なりました。ここが、赤にも青にも<b>ちょうど真ん中</b>です。')
+  else if(v===1&&s.arc){say('ぶつからずに入れ替わりました。変えたのは<b>途中の道</b>だけです。');hint('「½」で、途中の二点の高さを見比べましょう。')}
+  else say('赤は右へ、青は左へ。二つの場所を一緒に追いかけます。')
+ }else if(index===3){hint(v===.5?(s.a.length===100?'「波へ」で、この100個の高さを留めます。':'「100本」にしても、黒は全部真ん中でしょうか。'):'「½」を押して、一本ずつ見てみましょう。');say(v===.5?'すべての黒い点が、赤と青の<b>ちょうど真ん中</b>に並びます。':'一本でも百本でも、黒い点はみんな同じ割合だけ進みます。')}
+ else say(v===.5?'どこで切っても、黒い波は赤い波と青い波の<b>真ん中</b>です。':'一本の波をひとつの点として、二つの波の間を進みます。')
+}
+function syncWalk(){
+ const r=$('#ratio');if(!r)return;
+ sliderValue(r,s.t);
+ const middle=$('#half'),v=!run&&Math.abs(s.t-.5)<.000001;
+ if(String(v)!==middle.getAttribute('aria-pressed'))middle.setAttribute('aria-pressed',v);
+ r.setAttribute('aria-valuetext',Math.round(s.t*100)+'%')
+}
+function journey(){
+ const a=control('from','',()=>seek(0)),b=control('to','',()=>seek(1));
+ a.className=b.className='end';
+ const d=document.createElement('div');d.className='middle';
+ d.innerHTML='<input type="range" min="0" max="1000" step="1" aria-label="出発からどれだけ進むか" id="ratio">';
+ const r=d.querySelector('input');r.onpointerdown=stopMotion;
+ r.oninput=()=>{let v=r.value/1000;seek(r.matches(':active')&&Math.abs(v-.5)<.028 ? .5 : v);draw()};
+ const half=control('half','½',()=>seek(.5),false);half.title='半分で止める';half.setAttribute('aria-label','半分で止める');d.append(half);
+ walk.append(a,d,b);ends();syncWalk()
+}
+function noteCount(){
+ const n=s.a.length;
+ say(s.paint?'高さを '+n+' 個、別々に決められます。この絵が<b>'+n+' 次元の一点</b>です。':'赤と青の絵が決まったら、選ぶのは<b>どこまで進むか</b>の一つだけです。')
+}
+function waveCaption(){
+ let k=s.levels[s.levels.length-1].length+1;
+ $('#lead').textContent=s.compare?'どちらの波も、初めの'+s.samples.length+'個の点を通ります。二本の真ん中を通る波はどうでしょう。':s.levels.length===1?s.samples.length+'個の点を全部留めました。点を動かさずに、線の形を変えられるでしょうか。':'今度は'+k+'個の点を留めました。それでも、動かせる場所は残っていますか。'
+}
+function pins(){
+ waveCaption();
+ const n=s.levels[s.levels.length-1].length;
+ say(s.levels.length===1?'<b>'+s.samples.length+' 個の高さ</b>を決めても、その間には '+n+' か所のすき間があります。':s.levels.length===2?'元の '+(n/2+1)+' 個に、すき間の '+n/2+' 個を足しました。全部で<b>'+(n+1)+' 個</b>です。':'何度分けても、新しいすき間ができます。これが<b>無限次元</b>への手がかりです。')
+}
+function setup(){
+ $('#modes').textContent='';tools.textContent='';walk.textContent='';walk.className='';
+ hint(chapters[index][3]);
+ if(index===0){
+  walk.className='mem';
+  const b=control('recall','戻す',returnToMark);b.disabled=!s.saved;
+  walk.append(control('record','記録',remember),b);
+  say('黒い点は、下の赤と左の青から伸びる線の交わるところです。')
+ }
+ if(index===1)modes();
+ if(index===2){
+  group(control('crossing','再生',()=>{
+   s.first=false;s.once=true;ratio(0);setRun(true);
+   hint('真ん中を通るときの、赤と青の高さに注目。');
+   say(s.arc?'二点が違う高さを通ります。':'同じ高さを通るので、途中で重なります。')
+  }),control('straight','曲げる',()=>{s.arc=s.arc?0:.62;seek(.5)}));
+  if(run)say('赤は右へ、青は左へ。出会ったところで止まります。');else say('赤と青が重なるところです。線の真ん中を上に引いてみましょう。')
+ }
+ if(index===3)threadTools();
+ if(index===4)waveTools();
+ if(index===2||index===3&&!s.paint||index===4&&s.compare)journey();
+ const reset=control('reset','',()=>start(index,false));
+ reset.setAttribute('aria-label','最初に戻す');reset.title='最初に戻す';
+ reset.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1.9 7M4 4v6h6" stroke="currentColor" stroke-width="1.7" fill="none"/></svg>';
+ group(control('run','',()=>{
+ if(index===2&&!run&&!s.once&&(s.t===.5||s.t===1||s.t===0)){ $('#crossing').click();return }
+ setRun(!run);if(run){
+ if(index===0){s.manual=false;hint('下の赤は横に、左の青は縦に動きます。');say('二つの動きが、一緒に黒い線を描きます。')}
+ if(index===1&&!roundMode())say(s.lock?'長さを保ちながら、棒の向きが変わっています。':'四つのつまみが、二つの点の今の場所を表します。');
+ if(index===2){s.first=false;s.once=false;hint('中央を上下に引くと、二つの道の形が変わります。')}
+ if(index===2)say(s.arc?'出発と到着を変えずに、二点がすれ違います。':'まっすぐ進む二点は、同時に中央を通ります。');
+ if(index===3){s.demo=null;sketchText();noteCount()}
+ if(index===4&&s.compare)say('黒い波が、二本の波の間を行き来します。');else if(index===4)pins()
+ }}),reset);setRun(run);decorate()
+}
+
+function start(i,autoplay=true){
+ const from=index;
+ if(from===3&&s.a)spool={a:s.a.slice(),b:s.b.slice(),t:s.paint?0:s.t,paint:s.paint};
+ if(from===4&&s.levels){s.arrival=1;s.zoom=null;edition=s}
+ if(!autoplay&&i===3){spool=null;edition=null}
+ if(!autoplay&&i===4)edition=null;
+ index=i;$('main').dataset.scene=i;drag=null;cursor=false;seconds=0;run=autoplay&&!motion.matches;
+ s={t:.5,phase:Math.PI/2,i:0};
+ if(!i){s.seen=0;s.p=orbit(.28);s.trail=arr(155,z=>orbit(.28-(1-z)*1.62))}
+ if(i===1){s.p=pair(0);s.trails=[[],[]];s.rail=-1;s.lock=false;s.mode='free'}
+ if(i===2){s.arc=0;s.first=run;s.once=false;ratio(run?.015:.5)}
+ if(i===3){
+  if(spool){s.a=spool.a.slice();s.b=spool.b.slice();s.paint=!!spool.paint;ratio(spool.t);run=false}
+  else{s.a=values(4,0);s.b=values(4,1);s.paint=true;ratio(0)}
+  s.original=s.a.slice();s.i=1;
+ }
+ if(i===4){
+  if(!spool)spool={a:arr(100,x=>sampleAt(values(4,0),x)),b:arr(100,x=>sampleAt(values(4,1),x)),t:.5};
+  let samples=spool.a.map((v,j)=>mix(v,spool.b[j],spool.t)),n=samples.length-1;
+  if(edition&&edition.samples.length===samples.length&&samples.every((v,j)=>v===edition.samples[j])){
+   s=edition;run=false
+  }else{
+   s.samples=samples;s.compare=false;s.arrival=from===3&&!motion.matches?0:1;s.levels=[Array(n).fill(0)];s.i=s.focus=Math.floor(n/2);
+   if(from===3)run=false;s.fromRed=!!spool.paint;
+   if(run)s.blend={elapsed:0,p:s.levels[0].slice()}
+  }
+ }
+ let [name,title,intro,hint,sub,body,math,keys]=chapters[i];
+ $('.top h1').textContent=title;$('#lead').textContent=intro;$('#hint').textContent=hint;cv.setAttribute('aria-label',title);
+ $('h2').textContent=sub;$('#text').innerHTML=body.map(t=>'<p>'+t+'</p>').join('');
+ $('#math').innerHTML=math.map(t=>'<p>'+t+'</p>').join('');$('details').open=false;
+ $('#page').textContent='0'+(i+1)+'　/　05';$('#next').textContent=(i===4?'最初へ':'次へ')+'　'+names[(i+1)%5]+'　→';
+ $('#keys').textContent='図にフォーカスすると、'+keys;
+ document.querySelectorAll('nav button').forEach((b,k)=>{if(i===k)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current')});
+ setup();fit()
+}
+const names=['二つの線','二つの点','すれ違い','糸の絵','一本の波'];
+chapters.forEach(([title],i)=>{
+ let b=control('ch'+i,'',()=>{if(i!==index)start(i)});
+ b.innerHTML=icon(motif(['map','free','swap','threads','wave'][i]))+'<span><i>0'+(i+1)+'</i>'+names[i]+'</span>';
+ b.setAttribute('aria-label','0'+(i+1)+' '+names[i]);$('nav').append(b)
+});
+const book=$('#book');
+$('#read').onclick=showBook;
+$('#close').onclick=()=>book.close();
+book.onclick=e=>{if(e.target===book)book.close()};
+$('#next').onclick=()=>{book.close();start((index+1)%5);window.scrollTo(0,0);$('#ch'+index).focus({preventScroll:true})};
+const notice=$('#offline');
+notice.hidden=true;
+try{
+ start(0);
+ if(window.ResizeObserver)new ResizeObserver(fit).observe(cv);
+ window.addEventListener('resize',fit);
+ window.addEventListener('pageshow',fit);
+ requestAnimationFrame(tick);
+}catch(err){notice.hidden=false;console.error(err)}
+})();
+</script>
+</html>
