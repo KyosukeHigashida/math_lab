@@ -1,26 +1,45 @@
-.pleat{color:#183d40;font:14px/1.6 system-ui,sans-serif;max-width:1150px;margin:auto}
-.pleat .p-stage{display:grid;grid-template-columns:69% 31%;align-items:center}
-.pleat .p-shell{position:relative;aspect-ratio:1.18}
+.pleat{
+ --deep:#12343c;--soft:#5d6f6c;--hair:#12343c2e;--road:#ed4624;
+ display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:start;
+ color:var(--deep);font:14px/1.7 var(--shell-ja,system-ui,sans-serif);
+}
+.pleat figure{margin:0;min-width:0}
+.pleat figcaption{font-size:16px;letter-spacing:.06em;margin-bottom:6px}
 .pleat canvas{display:block;width:100%;touch-action:none}
-.pleat .p-shell canvas{position:absolute;inset:0;height:100%;cursor:grab}
+.pleat .p-shell{position:relative;aspect-ratio:1.08}
+.pleat .p-shell canvas{height:100%;cursor:grab}
 .pleat .p-shell canvas:active{cursor:grabbing}
-.pleat .p-map{font-size:15px;letter-spacing:.07em}
-.pleat .p-map canvas{height:auto;aspect-ratio:1.72;margin:10px 0;touch-action:none;cursor:ns-resize}
-.pleat small{font-size:12px;letter-spacing:0}
-.pleat :is(.p-play,.p-controls,label){display:flex;align-items:center;gap:14px;justify-content:center}
-.pleat .p-play,.pleat .p-controls{margin:10px auto;max-width:840px}
-.pleat label{flex:1 1 auto;min-width:0;font-size:13px;white-space:nowrap}
-.pleat input{accent-color:#18635f;flex:1;min-width:0;width:50px;cursor:pointer;height:32px;margin:0}
-.pleat input[aria-label="曲がり方"]{accent-color:#d24a28}
-.pleat button{color:inherit;font:inherit;cursor:pointer;min-width:7em;min-height:40px;background:transparent;border:1px solid #37615e55;border-radius:24px;padding:4px 9px}
-.pleat button:hover,.pleat button[aria-pressed=true]{background:#18494a;color:white}
-.pleat p{font-size:13px;text-align:center;margin:12px auto;color:inherit}
+.pleat :focus-visible{outline:2px solid var(--road);outline-offset:3px}
+.pleat button{appearance:none;font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.pleat :is(.p-end,.p-self){position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;touch-action:none;cursor:grab}
+.pleat .p-end::before{content:"";position:absolute;inset:13px;border-radius:50%;background:#fffaf0;border:4px solid var(--road);box-shadow:0 1px 4px #0b262c66;transition:inset .12s}
+.pleat .p-end:is(:hover,:focus-visible,:active)::before{inset:10px}
+.pleat .p-self::before{content:"";position:absolute;inset:3px;border-radius:50%;border:1.5px solid transparent;transition:border-color .12s}
+.pleat .p-self:is(:hover,:active)::before{border-color:#fffaf0}
+.pleat .p-tools{display:flex;align-items:center;gap:4px;color:var(--soft);font-size:13px;margin-top:4px}
+.pleat .p-tools button{flex:none;width:44px;height:44px;color:var(--deep)}
+.pleat .p-tools button:hover{color:var(--road)}
+.pleat .p-tools span{margin-left:8px}
+.pleat svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pleat .p-in>canvas{aspect-ratio:1.08;cursor:ew-resize}
+.pleat .p-steer{margin-top:8px}
+.pleat input{appearance:none;-webkit-appearance:none;display:block;width:100%;height:44px;margin:0;background:
+ linear-gradient(var(--deep),var(--deep)) 50% 50%/1.5px 15px no-repeat,linear-gradient(var(--hair),var(--hair)) 50% 50%/100% 1.5px no-repeat;cursor:grab;touch-action:pan-y}
+.pleat input::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--road);border:4px solid #fffaf0;box-shadow:0 1px 5px #0b262c59}
+.pleat input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--road);border:4px solid #fffaf0;box-shadow:0 1px 5px #0b262c59}
+.pleat .p-steer div{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:-6px}
+.pleat .p-steer span:last-child{text-align:right}
+.pleat .p-steer button{min-height:44px;padding:0 12px;border-bottom:0;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px;text-decoration-color:var(--hair)}
+.pleat .p-steer button[aria-pressed=true]{text-decoration-color:var(--road);text-decoration-thickness:2px}
+.pleat .p-edges{margin-top:10px;padding-top:12px;border-top:1px solid var(--hair)}
+.pleat .p-edges p{display:flex;justify-content:space-between;margin:0 0 6px;font-size:13px;color:var(--soft)}
+.pleat .p-edges strong{font-weight:400;font-size:15px;color:var(--deep)}
+.pleat .p-edges div{display:grid;grid-template-columns:1.4em 1fr 2.8em;align-items:center;gap:8px;line-height:1.6}
+.pleat .p-edges i{height:9px;display:block}
+.pleat .p-edges b{display:block;height:100%;background:var(--road);transform-origin:0 0;transform:scaleX(0)}
+.pleat output{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:740px){
- .pleat .p-stage{display:block}
- .pleat .p-map{font-size:13px;min-width:0}
- .pleat .p-map canvas{aspect-ratio:3;margin:5px 0}
- .pleat .p-controls{flex-wrap:wrap}
- .pleat label:first-child{flex-basis:100%}
- .pleat :is(.p-play,.p-controls,label){gap:7px}
- .pleat button{font-size:12px;min-width:6.6em}
+ .pleat{grid-template-columns:minmax(0,1fr);gap:14px}
+ .pleat .p-in>canvas{aspect-ratio:1.95}
+ .pleat .p-shell{aspect-ratio:1.25}
 }

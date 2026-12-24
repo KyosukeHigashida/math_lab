@@ -86,3 +86,31 @@ export function logMap({q,T,L},p){
  return [-lor(T,p)*a,-lor(L,p)*a];
 }
 export function polar(r,t){return [sinh(r)*cos(t),sinh(r)*sin(t),cosh(r)]}
+
+// Extend a frame (position, unit tangent, left normal) to the whole road of
+// constant geodesic curvature k, |k|<1, and cut it at the rim.
+export function route(F,k){
+ const m=Math.sqrt(1-k*k);
+ const W=mul(add(F.q,F.L,k),1/m),V=add(F.L,F.q,k);
+ function at(s){
+  const c=cosh(m*s),h=sinh(m*s);
+  const q=add(mul(add(mul(W,c),F.T,h),1/m),V,-k/(m*m));
+  const T=add(mul(W,h),F.T,c),L=add(V,q,-k);
+  return {q,T,L,s,r:acosh(Math.max(1,q[2])),t:Math.atan2(q[1],q[0])};
+ }
+ const a=(W[2]+F.T[2])/2,b=(W[2]-F.T[2])/2,c=m*cosh(radius)+k*V[2]/m;
+ const root=Math.sqrt(Math.max(0,c*c-4*a*b));
+ return {at,k,start:Math.log(2*b/(c+root))/m,end:Math.log((c+root)/(2*a))/m};
+}
+// The road of curvature k that enters at rim angle t1 and leaves at t2.
+export function between(t1,t2,k){
+ const phi=((((t1-t2)%(2*PI))+2*PI)%(2*PI))/2,axis=t2+phi;
+ let lo=-radius,hi=radius;
+ for(let i=0;i<50;i++){
+  const d=(lo+hi)/2,{at,end}=road(d,k),turn=((PI/2-at(end).t)%(2*PI)+2*PI)%(2*PI);
+  if(turn>phi)lo=d;else hi=d;
+ }
+ return road((lo+hi)/2,k,axis-PI/2).at(0);
+}
+// Lengths of the two edges of a ribbon of half-width w, per unit of road.
+export function edges(k,w){return [cosh(w)-k*sinh(w),cosh(w)+k*sinh(w)]}
