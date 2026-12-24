@@ -8,6 +8,7 @@ export const look={
  markEvery:.5,       // spacing of the marks along the road
  ridge:[.975,.93,.85],valley:[.27,.56,.57],back:[.085,.24,.29],backLift:[.16,.39,.43],
  road:[.93,.275,.14],mark:[1,.985,.94],ink:[.07,.15,.18],
+ wheel:.125,tyre:.024, // wheel radius and half-thickness; the wheels run on the road's two edges
  cameraDistance:15,cameraScale:.338,
 };
 const v3=a=>`vec3(${a.map(x=>x.toFixed(4))})`;
@@ -113,15 +114,16 @@ void main(){
  color=vec4(c*a,a);
 }`;
 const plainVertex=`#version 300 es
-layout(location=0) in vec3 p;layout(location=1) in vec3 n;
-uniform mat4 place;uniform mat3 face;uniform float size,grow;out vec3 N;
-void main(){N=face*n;gl_Position=place*vec4((p-vec3(.05,0,.2))*grow+vec3(.05,0,.2),1);gl_PointSize=size;}`;
+layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec3 c;
+uniform mat4 place;uniform mat3 face;uniform float size,grow;out vec3 N,C;
+void main(){N=face*n;C=c;gl_Position=place*vec4(p+n*grow,1);gl_PointSize=size;}`;
 const plainFragment=`#version 300 es
-precision highp float;in vec3 N;uniform vec4 tint;uniform float lit,round_;out vec4 color;
+precision highp float;in vec3 N,C;uniform vec4 tint;uniform float lit,round_;out vec4 color;
 void main(){
  float a=tint.a;if(round_>.5){a*=clamp((.5-length(gl_PointCoord-.5))*8.,0.,1.);if(a<.01)discard;}
- float l=lit>.5?.70+.36*max(0.,dot(normalize(N),normalize(vec3(-.4,.75,.55)))):1.;
- color=vec4(tint.rgb*l*a,a);
+ float l=lit>.5?.62+.48*max(0.,dot(normalize(N),normalize(vec3(-.4,.75,.55)))):1.;
+ vec3 c=lit>.5?C:tint.rgb;
+ color=vec4(c*l*a,a);
 }`;
 
 function program(gl,vs,fs){
@@ -157,24 +159,65 @@ function roadUniforms(gl,{at},f){
  gl.uniform1f(at.k,f.k);gl.uniform1f(at.from,f.from);gl.uniform1f(at.to,f.to);
  gl.uniform1f(at.radius,f.radius);gl.uniform1f(at.ghost,f.ghost);
 }
-// A folded dart, nose along +x, left wing along +y.
-function dart(){
- const nose=[1.15,0,.10],tail=[-.55,0,.10],top=[-.62,0,.62],l=[-.95,.74,.16],r=[-.95,-.74,.16];
- const data=[];
- for(const [a,b,c] of [[nose,top,l],[nose,r,top],[top,tail,l],[top,r,tail],[nose,l,tail],[nose,tail,r]]){
-  const u=b.map((v,i)=>v-a[i]),v=c.map((x,i)=>x-a[i]);
-  let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const m=-hypot(...n);n=n.map(x=>x/m);
-  for(const p of [a,b,c])data.push(...p,...n);
+// Closed shapes as triangles of position, normal, colour.
+const paper=look.mark,ink=look.ink,road=look.road;
+function blob(size,centre,colour,taper=0){
+ const out=[],n=20,m=12;
+ const at=(i,j)=>{
+  const a=2*PI*i/n,b=PI*j/m-PI/2,round_=x=>Math.sign(x)*Math.abs(x)**.8;
+  const x=round_(cos(b)*cos(a)),y=round_(cos(b)*sin(a)),z=round_(sin(b)),w=1-taper*(x+1)/2;
+  const v=[x/size[0],y/size[1]/w,z/size[2]],l=hypot(...v);
+  return [x*size[0]+centre[0],y*size[1]*w+centre[1],z*size[2]*(1-taper*.5*(x+1)/2)+centre[2],...v.map(q=>q/l),...colour];
+ };
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+  const a=at(i,j),b=at(i+1,j),c=at(i+1,j+1),d=at(i,j+1);out.push(...a,...b,...c,...a,...c,...d);
  }
- return data;
+ return out;
 }
-// The dart over a slightly larger dark copy of itself, which reads as an outline.
-function hull(gl,{at},ship){
- gl.bindVertexArray(ship.vao);
- gl.uniform1f(at.grow,1.3);gl.uniform1f(at.lit,0);gl.uniform4f(at.tint,...look.ink,1);
- gl.depthMask(false);gl.drawArrays(gl.TRIANGLES,0,ship.count);gl.depthMask(true);
- gl.uniform1f(at.grow,1);gl.uniform1f(at.lit,1);gl.uniform4f(at.tint,...look.mark,1);
- gl.drawArrays(gl.TRIANGLES,0,ship.count);
+// A wheel around the y axis: eight pale lugs on the tread, one of them vermilion,
+// so that the turns of the two wheels can be compared.
+function wheel(){
+ const out=[],n=48,R=look.wheel,h=look.tyre;
+ const ring=(r0,y0,r1,y1,normal,colour)=>{
+  for(let i=0;i<n;i++){
+   const at=(j,r,y)=>{const a=2*PI*j/n,q=normal(a);return [r*cos(a),y,r*sin(a),...q,...colour(i)]};
+   const a=at(i,r0,y0),b=at(i+1,r0,y0),c=at(i+1,r1,y1),d=at(i,r1,y1);out.push(...a,...b,...c,...a,...c,...d);
+  }
+ };
+ const lug=i=>i%6<2?(i<2?road:paper):ink,side=s=>()=>[0,s,0];
+ ring(R,-h,R,h,a=>[cos(a),0,sin(a)],lug);
+ for(const s of [-1,1]){
+  ring(R,s*h,R*.74,s*h*1.25,side(s),i=>i<2?road:ink);
+  ring(R*.74,s*h*1.25,R*.22,s*h*1.05,side(s),i=>i%12<2?ink:paper);
+  ring(R*.22,s*h*1.05,0,s*h*1.05,side(s),()=>ink);
+ }
+ return out;
+}
+function vehicle(gl){
+ const body=[...blob([.155,.074,.058],[.035,0,.012],paper,.42),...blob([.072,.050,.050],[-.015,0,.058],ink)];
+ const axle=blob([.016,look.roadHalf,.016],[0,0,0],ink);
+ const hull=buffer(gl,[3,3,3],[...body,...axle]),tyre=buffer(gl,[3,3,3],wheel());
+ // pose: hub centres in space and the axes forward, left, up.
+ return (at,{hubs,F,U,Lft,turns,size},place,face,ghost)=>{
+  const part=(shape,o,f,l,u)=>{
+   const k=v=>v.map(x=>x*size);
+   gl.uniformMatrix4fv(at.place,false,place(o,k(f),k(l),k(u)));gl.uniformMatrix3fv(at.face,false,face(f,l,u));
+   gl.bindVertexArray(shape.vao);gl.drawArrays(gl.TRIANGLES,0,shape.count);
+  };
+  const middle=hubs[0].map((v,i)=>(v+hubs[1][i])/2);
+  const all=()=>{
+   part(hull,middle,F,Lft,U);
+   hubs.forEach((o,i)=>{
+    const c=cos(turns[i]),q=sin(turns[i]);
+    part(tyre,middle.map((v,j)=>v+(o[j]-v)*size),F.map((v,j)=>v*c-U[j]*q),Lft,U.map((v,j)=>v*c+F[j]*q));
+   });
+  };
+  gl.uniform1f(at.round_,0);gl.uniform1f(at.lit,0);
+  if(ghost){gl.uniform1f(at.grow,0);gl.uniform4f(at.tint,...paper,.4);return all()}
+  gl.uniform1f(at.grow,.011);gl.uniform4f(at.tint,...ink,1);
+  gl.depthMask(false);part(hull,middle,F,Lft,U);gl.depthMask(true);
+  gl.uniform1f(at.grow,0);gl.uniform1f(at.lit,1);all();
+ };
 }
 const mat=(...c)=>new Float32Array(c.flat());
 
@@ -186,7 +229,7 @@ export function outside(canvas,sample,radius){
   if(i)index.push(a-cols,a,b,a-cols,b,b-cols);
  }
  const cloth=program(gl,clothVertex,clothFragment),plain=program(gl,plainVertex,plainFragment);
- const mesh=buffer(gl,[3,3,3,2],data,index),ship=buffer(gl,[3,3],dart());
+ const mesh=buffer(gl,[3,3,3,2],data,index),car=vehicle(gl);
  const dots=buffer(gl,[3,3],[0,0,0,0,0,0]);
  gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  const D=look.cameraDistance;
@@ -215,15 +258,10 @@ export function outside(canvas,sample,radius){
    gl.uniform3f(cloth.at.lens,sx,sy,D);
    gl.bindVertexArray(mesh.vao);gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_INT,0);
    gl.useProgram(plain.p);
-   const {o,F,Lft,N}=f.body,z=f.size;
-   const lift=.02,at=o.map((v,i)=>v+N[i]*lift);
-   gl.uniformMatrix4fv(plain.at.place,false,clip(at,F.map(v=>v*z),Lft.map(v=>v*z),N.map(v=>v*z)));
-   gl.uniformMatrix3fv(plain.at.face,false,mat(rotate(F),rotate(Lft),rotate(N)));
-   gl.uniform1f(plain.at.round_,0);gl.uniform1f(plain.at.grow,1);
-   gl.bindVertexArray(ship.vao);
+   const face=(...v)=>mat(...v.map(rotate));
    gl.depthFunc(gl.GREATER);gl.depthMask(false);
-   gl.uniform1f(plain.at.lit,0);gl.uniform4f(plain.at.tint,...look.mark,.55);
-   gl.drawArrays(gl.TRIANGLES,0,6);
+   car(plain.at,f.car,clip,face,true);
+   gl.uniform1f(plain.at.lit,0);
    // The hidden part of the road, as dots seen through the cloth.
    gl.bindVertexArray(dots.vao);gl.bindBuffer(gl.ARRAY_BUFFER,dots.b);
    gl.bufferData(gl.ARRAY_BUFFER,f.trail,gl.DYNAMIC_DRAW);
@@ -234,8 +272,7 @@ export function outside(canvas,sample,radius){
    gl.uniform4f(plain.at.tint,...look.road,.95);
    gl.drawArrays(gl.POINTS,0,f.trail.length/6);
    gl.depthFunc(gl.LESS);gl.depthMask(true);
-   gl.uniformMatrix4fv(plain.at.place,false,clip(at,F.map(v=>v*z),Lft.map(v=>v*z),N.map(v=>v*z)));
-   gl.uniform1f(plain.at.round_,0);hull(gl,plain,ship);
+   car(plain.at,f.car,clip,face,false);
   },
   destroy(){gl.getExtension('WEBGL_lose_context')?.loseContext()},
  };
@@ -243,9 +280,9 @@ export function outside(canvas,sample,radius){
 
 export function inside(canvas){
  const gl=context(canvas),ground=program(gl,groundVertex,groundFragment),plain=program(gl,plainVertex,plainFragment);
- const quad=buffer(gl,[3],[-1,-1,0,3,-1,0,-1,3,0]),ship=buffer(gl,[3,3],dart());
+ const quad=buffer(gl,[3],[-1,-1,0,3,-1,0,-1,3,0]),car=vehicle(gl);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
- const height=1.02,back=1.62,pitch=.60,zoom=1.5;
+ const height=.84,back=1.28,pitch=.60,zoom=1.5;
  return {
   draw(f){
    const w=canvas.width,h=canvas.height,aspect=w/h;
@@ -255,15 +292,17 @@ export function inside(canvas){
    gl.bindVertexArray(quad.vao);gl.drawArrays(gl.TRIANGLES,0,3);
    gl.enable(gl.DEPTH_TEST);
    // Camera axes: x forward, y left, z up on the ground.
-   const c=cos(pitch),s=sin(pitch),z=f.size;
-   const col=(x,y,u,o)=>{
+   const c=cos(pitch),s=sin(pitch);
+   const col=([x,y,u],o)=>{
     const X=x+(o?back:0),U=u-(o?height:0),depth=X*c-U*s,up=X*s+U*c;
     return [-y*zoom/aspect,up*zoom,depth*1.0-(o?.2:0),depth];
    };
    gl.useProgram(plain.p);
-   gl.uniformMatrix4fv(plain.at.place,false,mat(col(z,0,0),col(0,z,0),col(0,0,z),col(0,0,0,1)));
-   gl.uniformMatrix3fv(plain.at.face,false,mat([0,.25,-1],[-1,0,0],[0,1,.25]));
-   gl.uniform1f(plain.at.round_,0);hull(gl,plain,ship);
+   const place=(o,a,b,u)=>mat(col(a),col(b),col(u),col(o,1));
+   // The light stays fixed to the picture: right, up, toward the viewer.
+   const face=(...v)=>mat(...v.map(([x,y,u])=>[-y,u*.97+x*.25,-x*.97+u*.25]));
+   const w0=look.roadHalf,R=look.wheel;
+   car(plain.at,{hubs:[[0,w0,R],[0,-w0,R]],F:[1,0,0],Lft:[0,1,0],U:[0,0,1],turns:f.car.turns,size:f.car.size},place,face,false);
   },
   destroy(){gl.getExtension('WEBGL_lose_context')?.loseContext()},
  };

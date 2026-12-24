@@ -4,7 +4,7 @@ import {outside,inside,look} from './media/scene.js';
 const {PI,min,max,abs,round,hypot,atan2}=Math;
 const clamp=(x,a,b)=>max(a,min(b,x));
 const first={yaw:-.20,pitch:.93,angle:0,distance:1.1,progress:.30};
-const shipSize=.2,pace=.62; // length units per second
+const pace=.62; // length units per second
 const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const playing='M8 5.5v13M16 5.5v13',paused='M8 5l11 7-11 7z';
 
@@ -21,7 +21,7 @@ export async function mount(root){
   <canvas aria-hidden="true"></canvas>
   <div class="p-steer"><input type="range" min="-85" max="85" step="1" value="0" aria-label="道の曲がり方">
    <div><span>左へ</span><button type="button" data-line>まっすぐ</button><span>右へ</span></div></div>
-  <div class="p-edges"><p><span>ここまでの道のふちの長さ</span><strong></strong></p>
+  <div class="p-edges"><p><span>左右の車輪が走った長さ</span><strong></strong></p>
    <div><span>左</span><i><b></b></i><output></output></div><div><span>右</span><i><b></b></i><output></output></div></div></figure></div>`;
  const $=q=>root.querySelector(q);
  const canvas=$('.p-shell canvas'),view=$('.p-in canvas'),bend=$('input'),play=$('[data-play]'),line=$('[data-line]');
@@ -30,7 +30,7 @@ export async function mount(root){
  const sample=surface(),sculpture=outside(canvas,sample,radius),ride=inside(view);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  // The road is a frame (where the bend pivots) and a curvature; s is the traveller.
- let frame,k,way,s,yaw,pitch,running,rest=0,last=0,raf,drag,dirty=true,trail,ghost=0,sharp=1,slow=0;
+ let frame,k,way,s,yaw,pitch,running,rest=0,last=0,raf,drag,dirty=true,trail,ghost=0,shown=1,sharp=1,slow=0;
 
  function lay(){
   way=route(frame,k);s=clamp(s,way.start,way.end);
@@ -43,18 +43,30 @@ export async function mount(root){
   dirty=true;
  }
  function place(v){return sample(min(v.r,radius),v.t)}
- function body(){
-  const h=.04,a=place(way.at(s-h)).p,b=place(way.at(s+h)).p;
-  let {p:o,N}=place(way.at(s)),F=b.map((v,i)=>v-a[i]);
-  const f=hypot(...F),along=F.reduce((x,v,i)=>x+v*N[i],0);
-  F=F.map((v,i)=>v-along*N[i]);const g=hypot(...F)||f;F=F.map(v=>v/g);
-  const m=hypot(...N);N=N.map(v=>v/m);
-  return {o,N,F,Lft:[N[1]*F[2]-N[2]*F[1],N[2]*F[0]-N[0]*F[2],N[0]*F[1]-N[1]*F[0]]};
+ const unit=v=>{const m=hypot(...v);return v.map(x=>x/m)};
+ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ // The two wheels touch the surface at the road's edges; the body hangs between
+ // them. Averaging over a wheel's length keeps mesh facets out of the motion.
+ const wheelPath=(x,side)=>{
+  const {q,L}=way.at(x),w=side*look.roadHalf,p=q.map((v,i)=>v*Math.cosh(w)+L[i]*Math.sinh(w));
+  return sample(min(radius,Math.acosh(max(1,p[2]))),atan2(p[1],p[0]));
+ };
+ function car(){
+  const reach=[-.09,-.045,0,.045,.09],up=[0,0,0],hubs=[];
+  const touch=[1,-1].map(side=>{
+   const near=reach.map(x=>wheelPath(s+x,side));
+   for(const {N} of near)N.forEach((v,i)=>up[i]+=v);
+   return near[2].p;
+  });
+  const Lft=unit(touch[0].map((v,i)=>v-touch[1][i])),F=unit(cross(Lft,up)),U=cross(F,Lft);
+  touch.forEach(p=>hubs.push(p.map((v,i)=>v+look.wheel*U[i])));
+  const turns=edges(k,look.roadHalf).map(e=>(s-way.start)*e/look.wheel);
+  return {hubs,F,Lft,U,turns,size:shown};
  }
  function draw(){
   if(!canvas.width||!view.width)return;
   sculpture.aim(yaw,pitch);
-  const f={here:way.at(s),k,from:way.start-s,to:way.end-s,radius,ghost,body:body(),size:shipSize,trail,ratio:canvas.width/canvas.clientWidth};
+  const f={here:way.at(s),k,from:way.start-s,to:way.end-s,radius,ghost,car:car(),trail,ratio:canvas.width/canvas.clientWidth};
   sculpture.draw(f);ride.draw(f);
   [[ends[0],way.at(way.start)],[ends[1],way.at(way.end)],[self,way.at(s)]].forEach(([el,v])=>{
    const [x,y]=sculpture.project(place(v).p);el.style.transform=`translate(${x}px,${y}px)`;
@@ -97,7 +109,7 @@ export async function mount(root){
  function reset(){
   ({yaw,pitch}=first);k=0;frame=road(first.distance,0,first.angle).at(0);s=0;
   bend.value=0;compare();lay();
-  s=way.start+first.progress*(way.end-way.start);rest=0;ghost=0;
+  s=way.start+first.progress*(way.end-way.start);rest=0;ghost=0;shown=1;
   playback(!reduced);describe();
  }
  function tick(now){
@@ -110,8 +122,9 @@ export async function mount(root){
   const aim=k?.75:0;
   if(ghost!==aim){ghost=reduced||abs(aim-ghost)<.02?aim:ghost+(aim-ghost)*min(1,dt*9);dirty=true}
   if(running&&!document.hidden&&drag!=='self'&&drag!=='end'){
-   if(s>=way.end){rest+=dt;if(rest>1.1){s=way.start;rest=0;dirty=true}}
-   else{s=min(way.end,s+pace*dt);dirty=true}
+   // At the far rim the car waits, shrinks away and grows again at the entrance.
+   if(s>=way.end){rest+=dt;shown=clamp((1.1-rest)*4,.01,1);dirty=true;if(rest>1.1){s=way.start;rest=0}}
+   else{s=min(way.end,s+pace*dt);shown=min(1,shown+dt*4);dirty=true}
   }
   if(dirty)draw();
   raf=requestAnimationFrame(tick);
@@ -159,7 +172,7 @@ export async function mount(root){
    e.preventDefault();moveEnd(which,way.at(which?way.end:way.start).t+d*PI/60);describe();
   };
  });
- draggable(self,'self',()=>{playback(false)},e=>{
+ draggable(self,'self',()=>{playback(false);shown=1;rest=0},e=>{
   const n=trail.length/6,points=Array.from({length:n},(_,i)=>[way.start+i*(way.end-way.start)/(n-1),trail.subarray(6*i,6*i+3)]);
   s=nearest(e,points,x=>9*abs(x-s));
  });
@@ -172,7 +185,7 @@ export async function mount(root){
  bend.oninput=()=>steer(+bend.value);
  bend.onchange=describe;
  line.onclick=()=>{steer(0);describe()};
- play.onclick=()=>{if(s>=way.end&&!running){s=way.start;dirty=true}playback(!running);describe()};
+ play.onclick=()=>{shown=1;if(s>=way.end&&!running){s=way.start;rest=0}dirty=true;playback(!running);describe()};
  $('[data-reset]').onclick=reset;
  canvas.onkeydown=e=>{
   const x=(e.key==='ArrowRight')-(e.key==='ArrowLeft'),y=(e.key==='ArrowDown')-(e.key==='ArrowUp');
