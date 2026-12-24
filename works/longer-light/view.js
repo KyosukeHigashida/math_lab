@@ -45,7 +45,7 @@ async function openStage(root, reason, markup) {
 
 const markup = `<section id="chapters" aria-label="遠回りの光の三つの場面">
 <button data-i="0"><i>Ⅰ</i> 遠回り</button>
-<button data-i="1"><i>Ⅱ</i> 二つの道</button>
+<button data-i="1"><i>Ⅱ</i> 寄り道</button>
 <button data-i="2"><i>Ⅲ</i> 波の干渉</button>
 </section>
 <div id="space"><canvas id="art" tabindex="0" role="img" aria-describedby="hint" aria-label="遠回りの光。方向キーで照準を動かし、Enter キーでつかむ、離す。"></canvas></div>
@@ -79,6 +79,7 @@ function build(){
 // Store positions relative to the entire visible canvas, including portrait margins.
 let a=null,b=null,center=[.5,.513],angle=-Math.atan(.135),n=1.6,test=null,drag=null,travel=0;
 let speed=305,tailSeconds=.2;
+const slow=2; // In the detour scene the amber side runs at exactly half speed.
 const white=['#fffefa','#fff3b0','#ffb541'],ice=['#efffff','#8eeaff','#27aaff'],jade=['#e1fff6','#72ffd7','#26cfa1'];
 const addV=(p,v,t)=>[p[0]+v[0]*t,p[1]+v[1]*t],proj=(p,q,v)=>(p[0]-q[0])*v[0]+(p[1]-q[1])*v[1];
 function frame(){
@@ -209,11 +210,11 @@ function arrival(r,B){
  c.save();c.globalAlpha=1-smooth(age/.25);
  glow(B,32+age*115,r.palette[2]+'78');ember(B,13+age*19,r.palette);c.restore()
 }
-let duration=1,chapter=0,spread=.56,depth=.14,seam=.36,wave=.08,auto=true,raw=false,probe=null,clock=0,roundNo=1,tween=null,fieldCache=null,bet=null;
+let duration=1,chapter=0,spread=.3,wave=.08,auto=true,raw=false,probe=null,clock=0,roundNo=1,tween=null,fieldCache=null,bet=null,finished=false;
 const rail=$('#tune'),autoButton=$('#autoSweep');
 const hints=[
  '白と青が同時に出発します。先に着くと思うほうを選んでください。',
- '光の玉を左右に離してみてください。青は直進、白は境目を通ります。',
+ 'オレンジの中では、光の速さは半分。黒い側へ寄り道するのは、得でしょうか、損でしょうか。',
  '波長を短くすると、どの道が残るでしょう。境目をなぞると波を比べられます。'
 ];
 function setHint(txt){if($('#hint').textContent!==txt)$('#hint').textContent=txt}
@@ -226,7 +227,7 @@ function slider(q,description){
 }
 function stage(k){
  chapter=k;drag=null;lastControl='';nextSweep=0;if(k!==2)release();travel=0;clock=0;tween=null;probe=null;raw=false;roundNo=1;
- if(k===1){seam=.36;depth=.14;spread=.56;if(n===1)n=1.6}
+ if(k===1)spread=example(0);
  if(k===2)wave=.08;
  autoSet(true);if(k===0)bet=null;run(k!==0&&!reduced.matches);
  $('#chapters').querySelectorAll('button').forEach((b,i)=>{
@@ -236,14 +237,14 @@ function stage(k){
  $('#optical').hidden=false;autoButton.hidden=k===0;$('#probeArea').hidden=true;$('#ticks').replaceChildren();$('#ticks').dataset.d='';
  setHint(hints[k]);
  $('#from').textContent=['出発','近く','長い波'][k];$('#to').textContent=['到着','遠く','短い波'][k];
- rail.setAttribute('aria-label',['出発からの時間','二点の距離','波長を短くする'][k]);
+ rail.setAttribute('aria-label',['出発からの時間','ゴールまでの距離','波長を短くする'][k]);
  rail.oninput=()=>{
    autoSet(false);tween=null;
    if(chapter===0){run(false);travel=duration*rail.valueAsNumber/1000}
    else if(chapter===2)wave=rail.valueAsNumber/1000;
    else{const z=duo(frame());spread=mix(z.low,z.high,rail.valueAsNumber/1000);
-     if(seeking)for(const t of [z.entry,z.tie])if(t>z.low&&t<z.high&&abs(t-spread)<.011)spread=t;
-     travel=0}
+     if(seeking&&abs(z.tie-spread)<.011)spread=z.tie;
+     restartDuo();controls()}
    requestPaint()
  };
  let seeking=false;
@@ -254,92 +255,113 @@ function stage(k){
    if(auto){
      run(true);
      if(chapter===2){clock=0;wave=.08;raw=false;controls()}
-     else{roundNo=0;depth=.14;seam=.36;spread=example(0);travel=0}
+     else{roundNo=0;spread=example(0);restartDuo();controls()}
    }
    paint()
  };
  $('#unprobe').onclick=()=>{probe=null;$('#probeArea').hidden=true;fit()};
 }
+// Both balls sit on the slow side. The detour climbs to the fast side at the
+// critical angle, runs just inside it, and comes back down.
 function duo(f){
  const {W,H,O,px}=f;
- const h=cl(depth*W, min(25*px,.09*H),min(.32*H,.27*W));
- const y=O[1]+cl(seam*H,.09*H,.91*H-h),cx=O[0]+W/2;
- const low=min(.16,max(.05,38*px/W)),high=1-2*max(14*px/W,.045);
- const D=cl(spread,low,high)*W,x=h/sqrt(n*n-1);
+ const h=min(.14*W,.27*H),y=O[1]+.31*H,cx=O[0]+W/2,x=h/sqrt(slow*slow-1);
+ const tie=tieDistance(h,slow)/W,low=2.5*x/W,high=1-2*max(24*px/W,.06);
+ const D=cl(spread,low,high)*W;
  const A=[cx-D/2,y+h],B=[cx+D/2,y+h];
- const entry=2*x/W,tie=tieDistance(h,n)/W;
- const direct=ray([A,B],[n],'#99e3ff',2.6,12,ice);
- const detour=D>=2*x-1e-6?ray([A,[A[0]+x,y],[B[0]-x,y],B],[n,1,n],milk,3.3,13,white):null;
- return {A,B,y,h,D,low,high,entry,tie,direct,detour}
+ const direct=ray([A,B],[slow],'#99e3ff',2.6,12,ice);
+ // Drawn a little inside the fast side so that it does not read as a wire.
+ // The clock uses the limiting path along the seam itself.
+ const run=D-2*x,e=min(11*px,run*.16),g=2.2*e,up=slow*hypot(x,h);
+ const detour=ray([A,[A[0]+x,y],[A[0]+x+g,y-e],[B[0]-x-g,y-e],[B[0]-x,y],B],[slow,1,1,1,slow],milk,3.3,13,white);
+ detour.marks.splice(0,6,0,up,up+g,up+run-g,up+run,2*up+run);
+ return {A,B,y,h,D,low,high,tie,direct,detour:{...detour,end:2*up+run},up,run}
 }
 function example(k){
  const z=duo(frame());
- return cl([z.entry*.62,(z.entry+z.tie)/2,z.tie,mix(z.tie,z.high,.81)][k],z.low,z.high)
+ return cl([mix(z.low,z.tie,.35),z.high,z.tie][k],z.low,z.high)
 }
-function aimTie(){
- autoSet(false);run(true);
- const f=frame(),z=duo(f);
- if(z.tie>=z.high||z.tie<=z.low)depth=min(.14,.28*f.H/f.W);
- spread=example(2);travel=0;tween=null
+function restartDuo(){travel=0;finished=false;setHint(hints[1])}
+function choose(k){autoSet(false);tween=null;spread=example(k);restartDuo();run(true)}
+const distanceNow=()=>{const z=duo(frame()),d=z.D/z.tie/frame().W;return abs(d-1)<1e-6?2:d<1?0:1};
+function label(txt,x,y,size,col,align='left'){
+ c.font='500 '+size+'px "Helvetica Neue","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';
+ c.textAlign=align;c.textBaseline='middle';c.fillStyle=col;c.fillText(txt,x,y)
 }
 function drawDuo(f){
  const {W,H,O,px}=f;
  if(tween){
    tween.t+=dt;spread=mix(tween.from,tween.to,smooth(tween.t/.95));
-   if(tween.t>=.95){spread=tween.to;tween=null;travel=0}
+   if(tween.t>=.95){spread=tween.to;tween=null;restartDuo();controls()}
  }
- const {A,B,h,y,D,low,high,entry,tie,direct,detour}=duo(f);
- const ticks=$('#ticks'),layout=[entry,tie,low,high].join(',');
+ const {A,B,h,y,D,low,high,tie,direct,detour,up,run:fastRun}=duo(f);
+ const ticks=$('#ticks'),layout=[tie,low,high].join(',');
  if(ticks.dataset.d!==layout||ticks.childElementCount===0){
    ticks.dataset.d=layout;ticks.replaceChildren();
-   for(let q of [entry,tie])if(q>low&&q<high){
-     const mark=document.createElement('i');mark.style.left=100*(q-low)/(high-low)+'%';ticks.append(mark)
-   }
+   const mark=document.createElement('i');mark.style.left=100*(tie-low)/(high-low)+'%';ticks.append(mark)
  }
- slider((D/W-low)/(high-low),'深さの '+(D/h).toFixed(2)+' 倍');
- speed=max(75,min(460,direct.end/2.45));
- const last=max(direct.end,detour?.end??0),first=min(direct.end,detour?.end??Infinity);
- const cycle=last+speed*1.16,old=travel;
+ slider((D/W-low)/(high-low),'同着になる距離の '+(D/W/tie).toFixed(2)+' 倍');
+ // One clock and one time scale for every distance.
+ const longest=slow*high*W;
+ speed=longest/3.3;
+ const last=max(direct.end,detour.end),first=min(direct.end,detour.end);
+ const cycle=last+speed*3.1,old=travel;
  if(!tween&&!drag)advance(first,last,cycle);
  if(old>travel&&auto&&!drag&&!tween){
-   roundNo=(roundNo+1)%4;tween={t:0,from:spread,to:example(roundNo)}
+   roundNo=(roundNo+1)%3;tween={t:0,from:spread,to:example(roundNo)}
+ }
+ const delta=detour.end-direct.end,even=abs(delta)<1e-5;
+ if(travel>=last&&!finished){
+   finished=true;
+   setHint(even?'ここが分かれ目。上り下りで損した時間と、速い側で得した時間が、ちょうど同じです。'
+     :delta>0?'近いと、上り下りの手間を取り返せません。まっすぐ進むほうが先に着きます。'
+     :'遠いと、速い側を長く走れます。上り下りの手間を取り返して、寄り道が先に着きます。')
  }
  surface({...f,C:[O[0],y],t:[1,0],v:[0,1],ends:[],span:W,P:x=>[O[0]+x,y]});
- // The two faint fans are alternative approaches to the fast layer.
- for(let i=1;i<=13;i++){
-   const d=D*i/26;
-   line(A,[A[0]+d,y],'#ffdd9452',max(1,px*.58));line(B,[B[0]-d,y],'#ffdd9452',max(1,px*.58))
+ const left=O[0]+W*.045,floorY=O[1]+H*.7;
+ label('速い側',left,y-34*px,14*px,'#fff3d6');
+ label('遅い側（速さは半分）',left,y+h+30*px,14*px,'#fff3d6');
+ // Footprints: one bead per equal interval of time, on the map and on the bars.
+ const beat=longest/18,shown=tween||drag?0:travel;
+ const prints=(r,place,col,size)=>{
+   for(let u=beat;u<=min(shown,r.end)+1e-6;u+=beat)dot(place(u),size,col,'#2b1404',px*.8)
+ };
+ c.save();c.globalAlpha=.55;c.setLineDash([7,6]);stroke(direct.points,direct.col,max(2,1.3*px));
+ c.setLineDash([]);stroke(detour.points,detour.col,max(2,1.3*px));c.restore();
+ for(const [r,col] of [[direct,ice[1]],[detour,'#fff6dc']]){
+   prints(r,r.at,col,3.3*px);
+   if(!tween&&!drag){pulse(r);arrival(r,B)}
  }
- for(let r of [direct,detour])if(r){
-   if(r===direct)c.setLineDash([7,6]);stroke(r.points,r.col,max(r.w,1.35*px));c.setLineDash([]);
-   if(!tween){pulse(r);arrival(r,B)}
- }
- // Two equal-scale traces show progress in optical time.
- const x0=O[0]+W*.115,len=.77*W,base=O[1]+H*.84;
- if(y+h<base-22*px){
-   for(let [r,k,colors] of [[direct,0,ice],[detour,1,white]])if(r){
-     let yy=base+k*15*px,right=x0+len*r.end/last,now=tween?0:cl(travel/r.end);
-     let q=[mix(x0,right,now),yy];line([x0,yy],[right,yy],colors[1]+'70',px);
-     line([x0,yy],q,colors[1],1.35*px);ember(q,4*px,colors)
+ ember(A,14,white);ember(B,drag?17:12,white);
+ // The same two trips, straightened: length is time.
+ c.fillStyle='#100c09';c.fillRect(O[0]-W,floorY,3*W,H);
+ const x0=O[0]+W*.2,scaleT=W*.755/longest,thick=11*px,rowY=k=>floorY+H*.3*(k?.76:.44);
+ label('かかる時間　点は一定時間ごと',left,floorY+H*.3*.15,12.5*px,'#d8cdbc');
+ label('■ 遅い側',O[0]+W*.955-70*px,floorY+H*.3*.15,12.5*px,'#ef8a2c','right');
+ label('■ 速い側',O[0]+W*.955,floorY+H*.3*.15,12.5*px,'#ffe9b8','right');
+ for(const [r,k,name,tint,parts] of [
+   [direct,0,'まっすぐ',ice[1],[[0,direct.end,0]]],
+   [detour,1,'寄り道','#fff6dc',[[0,up,0],[up,up+fastRun,1],[up+fastRun,detour.end,0]]]]){
+   const yy=rowY(k),now=tween||drag?0:min(travel,r.end);
+   label(name,left,yy,13*px,tint);
+   for(const [from,to,fast] of parts){
+     const col=fast?'#ffe9b8':'#ef8a2c';
+     c.globalAlpha=.27;c.fillStyle=col;c.fillRect(x0+from*scaleT,yy-thick/2,(to-from)*scaleT,thick);
+     c.globalAlpha=1;if(now>from)c.fillRect(x0+from*scaleT,yy-thick/2,(min(now,to)-from)*scaleT,thick)
    }
+   prints(r,u=>[x0+u*scaleT,yy],'#2b1404',2.1*px);
+   if(now>=r.end&&r.end<=first+1e-5)label(even?'同着':'先着',x0+r.end*scaleT+9*px,yy,13*px,tint)
  }
- ember(A,14,white);ember(B,11,white);
- const delta=detour?detour.end-direct.end:0;
- if(!detour)say('まだ境目を走る区間がありません');
- else if(abs(delta)<1e-5)say('同着  ·  二つの道がともに最速');
- else say((delta>0?'青の直進':'白の遠回り')+'が '+(100*abs(delta)/last).toFixed(1)+'％ 短い時間で到着');
+ if(tween||drag)say('ゴールまでの距離を変えています');
+ else if(travel<first)say('同時に出発');
+ else if(even)say('同時に到着');
+ else say(delta>0?'まっすぐが先着':'寄り道が先着')
 }
 function duoMove(p){
- const {f,kind}=drag,z=duo(f);
- if(kind==='line'){
-   seam=cl((p[1]-f.O[1])/f.H,.09,.9);
-   depth=cl((z.A[1]-p[1])/f.W,.035,.26)
- }else{
-   if(kind==='point')depth=cl((p[1]-z.y)/f.W,.035,.26);
-   const r=cl(2*abs(p[0]-f.O[0]-f.W/2)/f.W,z.low,z.high),goal=duo(f).tie;
-   spread=goal>=z.low&&goal<=z.high&&abs(r-goal)*f.W<10*f.px?goal:r
- }
- travel=0
+ const {f}=drag,z=duo(f);
+ const r=cl(2*abs(p[0]-f.O[0]-f.W/2)/f.W,z.low,z.high);
+ spread=abs(r-z.tie)*f.W<10*f.px?z.tie:r;
+ restartDuo()
 }
 // A boundary integral, evaluated without the minimum-time solver.
 // Equal-amplitude samples. The observation window is Hann tapered.
@@ -593,14 +615,13 @@ return {stage,release,current:()=>chapter,bounds(){let f=frame();return [f.O,[f.
    setHint('同着です。近道がいちばん速くなるのは、光の玉と境目がどんな位置にあるときでしょう。');
    root.dataset.prediction='matched'
  }
- if(edge&&travel<fastest.end-46)msg='白は黒い層の縁を進みます';
+ if(edge&&travel<fastest.end-46)msg='白は速い側へ寄り道しています';
  if(chosen&&fastest.end>1e-6)msg='直進は'+(same?'最速':delay(straight))+'　選んだ道は'+delay(chosen);
  if(drag?.moved)msg=({spin:'境目を回転',shift:'境目を移動',start:'出発点を移動',finish:'行き先を移動'})[drag.kind]??msg;
  say(msg)},
 resume(){bet??='seen'},
 buttons:()=>chapter===1?[
- ['屈折率 '+n.toFixed(1),()=>{n=n===1.3?1.6:n===1.6?2:1.3;travel=0;tween=null;autoSet(false);run(true)}],
- ['同着',aimTie],['もう一度',()=>{travel=0;tween=null;autoSet(false);run(true)}]
+ ...['近く','同着','遠く'].map((name,i)=>{const k=[0,2,1][i];return [name,()=>choose(k),!tween&&distanceNow()===k]})
  ]:chapter===2?[
  ['屈折率 '+n.toFixed(1),()=>{n=({1:1.3,1.3:1.6,1.6:2,2:1})[n]}],
  [raw?'干渉':'全経路',()=>{raw=!raw;autoSet(false)},raw],
@@ -611,10 +632,7 @@ buttons:()=>chapter===1?[
 down(p){
  const f=frame(),{px,span,s,lo,h,A,B,mid,ends}=f;
  if(chapter===1){
-   const z=duo(f);
-   const kind=min(dist(p,z.A),dist(p,z.B))<29*px?'point':abs(p[1]-z.y)<20*px?'line':'space';
-   drag={f,kind,p};autoSet(false);tween=null;
-   if(kind==='space')duoMove(p);return
+   drag={f,p};autoSet(false);tween=null;run(true);duoMove(p);return
  }
  const da=dist(p,A),db=dist(p,B),edgeDist=min(dist(p,ends[0]),dist(p,ends[1]));
  const u=(s(p)-lo)/span,band=21*px;
@@ -659,7 +677,7 @@ move(p){
 },
 up(p){
  if(!drag)return;
- if(chapter===1){drag=null;travel=0;return}
+ if(chapter===1){drag=null;restartDuo();return}
  const {kind,f,moved}=drag;
  if(!moved&&p){
    if(kind==='field')b=inside(f,p);

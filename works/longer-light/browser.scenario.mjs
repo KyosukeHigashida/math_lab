@@ -30,8 +30,19 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
     .getElementById('read').textContent !== t, before);
 
   await work.locator('#chapters button').nth(1).click();
-  await press('同着');
-  await read('同着');
+  // Near: straight wins. Far: the detour wins. Between them, a tie.
+  for (const [name, result, reason] of [
+    ['近く', 'まっすぐが先着', /手間を取り返せません/],
+    ['同着', '同時に到着', /分かれ目/],
+    ['遠く', '寄り道が先着', /長く走れます/],
+  ]) {
+    await press(name);
+    await read(result);
+    await page.waitForFunction(source => new RegExp(source).test(document.querySelector('[data-example] > div')
+      .shadowRoot.getElementById('hint').textContent), reason.source);
+  }
+  await el('tune').fill('0');
+  await read('まっすぐが先着');
   await work.locator('#chapters button').nth(2).click();
   await read('長い波');
   await el('tune').fill('1000');
