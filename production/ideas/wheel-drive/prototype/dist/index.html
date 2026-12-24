@@ -301,46 +301,48 @@ body{container-type:inline-size;overflow-x:clip}
 .bay button b{font-size:12.5px;font-weight:500;white-space:nowrap}
 .bay button[aria-pressed=true]{border-color:var(--a);background:#e2ebe6}
 @media(hover:hover){.bay button:hover{background:#e6ebe2}}
-/* 運転席 */
-#dash{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.72fr);align-items:center;gap:14px;width:100%;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#helmBox{position:relative;width:min(100%,164px);aspect-ratio:1;margin:auto}
+/* 運転席。計器の丸みが盤の上へせり出す */
+#run #deck{padding-top:24px}
+#dash{--board:#17343c;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.05fr) minmax(0,.5fr);align-items:end;gap:14px;width:100%;padding:0 20px 12px;border-radius:30px 30px 12px 12px;background:var(--board);color:#dfe7e0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#helmBox{position:relative;width:min(100%,186px);aspect-ratio:1;margin:0 auto;align-self:center}
 #helm{display:block;width:100%;height:100%;touch-action:none;cursor:grab;border-radius:50%}
 #helm.held{cursor:grabbing}#helm[aria-disabled=true]{cursor:not-allowed}
-#helm .scale{stroke:var(--ink);stroke-width:1.5;opacity:.42}
-#bite{fill:none;stroke-width:7}
-#helm .ring{fill:none;stroke:var(--ink);stroke-width:18}
-#helm .shine{fill:none;stroke:#fff;stroke-width:1.5;opacity:.28}
-#helm .spoke{fill:var(--ink)}
-#helm .mark{fill:#dca646}
-#helm.held .ring{stroke:var(--a)}#helm.held .spoke{fill:var(--a)}
-#hub{position:absolute;inset:34%;min-height:0;border-radius:50%;background:var(--paper);border:3px solid var(--ink);padding:0;display:grid;place-items:center}
+#helm .scale{stroke:#dfe7e0;stroke-width:1.5;opacity:.45}
+#bite{fill:none;stroke-width:6}
+#rim{filter:drop-shadow(0 4px 5px #0009)}
+#helm .ring{fill:none;stroke:#ece6d6;stroke-width:18}#helm .shine{fill:none;stroke:#fff;stroke-width:2;opacity:.7}
+#helm .spoke{fill:#d5cfbe}#helm .mark{fill:#c98a1f}
+#helm.held .ring{stroke:#fffaf0}
+#hub{position:absolute;inset:34%;min-height:0;border-radius:50%;background:#23464f;border:3px solid #ece6d6;padding:0;display:grid;place-items:center}
 #hub svg{width:66%;fill:none;stroke-linecap:round}
-#hub .wheels{stroke:var(--ink);stroke-width:5}#hub .open{stroke:#8c5816;stroke-width:3}#hub .join{stroke:var(--ink);stroke-width:4;display:none}
-#hub[aria-pressed=true]{background:#e2ad4b}#hub[aria-pressed=true] .join{display:block}#hub[aria-pressed=true] .open{display:none}
-#hub:disabled{cursor:default;opacity:1}#hub:not(:disabled):hover{background:#f0d293}#hub[aria-pressed=true]:not(:disabled):hover{background:#edbd62}
+#hub .wheels{stroke:#ece6d6;stroke-width:5}#hub .open{stroke:#f0bd55;stroke-width:3}#hub .join{stroke:#142f37;stroke-width:4;display:none}
+#hub[aria-pressed=true]{background:#f0bd55}#hub[aria-pressed=true] .wheels{stroke:#142f37}#hub[aria-pressed=true] .join{display:block}#hub[aria-pressed=true] .open{display:none}
+#hub:disabled{cursor:default;opacity:1}#hub:not(:disabled):hover{background:#33606a}#hub[aria-pressed=true]:not(:disabled):hover{background:#f6cd78}
 #hub.no{animation:no .32s}@keyframes no{25%{transform:translateX(-4px)}60%{transform:translateX(4px)}}
-#axle{max-width:176px;width:100%;margin:auto}#axle svg{display:block;width:100%}
-#level{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:3 4;opacity:.7}#level.even{stroke:#a8701c;stroke-width:2.5;stroke-dasharray:none;opacity:1}
-#nums{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;white-space:nowrap}
-#nums span{width:3.9em;text-align:center}#nums b{display:inline-block;min-width:1.15em;font:24px Georgia,serif;font-variant-numeric:tabular-nums;text-align:right}
-#nums small{color:var(--dim);font-size:12px}
-#gas{display:flex;flex-direction:column;align-items:center}
-#pedal{width:82px;height:104px;touch-action:none;border-radius:12px}
-#pedal svg{width:100%;height:100%;overflow:visible}
-#pedal .arm{fill:#8a9a98}
-#pedal .plate{transform-box:fill-box;transform-origin:50% 100%;transition:transform .13s ease-out}
-#pedal .plate rect{fill:var(--ink)}#pedal .plate path{stroke:#b9c7c1;stroke-width:4;stroke-linecap:round}
-#pedal:hover .plate rect{fill:#21444d}
-#pedal.down .plate{transform:translateY(5px) scale(.95,.8)}#pedal.down .plate rect{fill:var(--a)}
-#gas .cap{font-size:13px;line-height:1.3}
-#cruise{font-size:12.5px;white-space:nowrap;color:var(--dim);display:flex;align-items:center;gap:6px;min-height:34px;padding:0 6px}
-#cruise i{width:10px;height:10px;border-radius:50%;border:1.5px solid currentColor}
-#cruise[aria-pressed=true]{color:var(--ink)}#cruise[aria-pressed=true] i{background:#dca646;border-color:#8c5816}
+#dash :is(#helm,#hub,#pedal):focus-visible{outline:3px solid #f0bd55;outline-offset:1px}
+#dash svg:focus:not(:focus-visible){outline:none}
+#cluster{width:min(100%,204px);margin:-24px auto 0}
+#dial{display:block;width:100%;border-radius:50% 50% 0 0/54% 54% 0 0;background:radial-gradient(circle at 50% 54.3%,#0b2128 0 47%,#2b515a 47.6% 49.400%,var(--board) 50%)}
+#dial .ticks{stroke:#dfe7e0;stroke-width:2;opacity:.8}
+#wedge{opacity:.3}.needle{filter:drop-shadow(0 1px 1px #000a)}
+#v0,#v1{font-size:27px;font-weight:600;font-variant-numeric:tabular-nums;text-anchor:middle}
+#odos{display:flex;justify-content:center;gap:12px;margin-top:5px}
+.odo{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--tone)}
+.drums{display:flex;gap:1px;padding:1px;border-radius:3px;background:#0b2128}
+.drums i{display:block;width:12px;height:20px;overflow:hidden;background:#ece6d6;color:#142f37;font:600 14px/20px Georgia,serif;text-align:center}
+.drums i:last-child{background:var(--tone)}
+.drums b{display:block;font-weight:600}
+#gas{display:flex;flex-direction:column;align-items:center;align-self:center}
+#pedal{width:min(100%,84px);touch-action:none;cursor:grab;border-radius:12px;overflow:visible}#pedal.down{cursor:grabbing}
+#pedal .slot{fill:#0b2128}#pedal .depth{display:none}#depth{stroke:#f0bd55;stroke-width:5;stroke-linecap:round}
+#plate rect{fill:#ccd3cb}#plate .arm{fill:#5d777a}#plate .ribs{stroke:#526b6e;stroke-width:4;stroke-linecap:round}
+#pedal:hover #plate rect,#pedal.down #plate rect{fill:#f3efe2}
+#gas .cap{font-size:12.5px;line-height:1.3;white-space:nowrap;padding-top:4px}
 #play{min-width:68px;text-align:left}
 @media(min-width:741px){
  #run #screen :is(#land,#art){height:clamp(290px,46svh,49vw)}
  #run #travel,#run .stage aside{max-width:1040px}
- #run .stage aside{grid-template-columns:minmax(440px,54%) minmax(0,1fr);column-gap:5%;grid-template-rows:auto auto auto auto 1fr}
+ #run .stage aside{grid-template-columns:minmax(460px,58%) minmax(0,1fr);column-gap:4%;grid-template-rows:auto auto auto auto 1fr}
  #run #deck{grid-row:1/6;align-self:start}
  #run .kicker{grid-column:2;grid-row:1}
  #run #task{grid-row:2;font-size:16px;min-height:3.24em}
@@ -356,16 +358,15 @@ body{container-type:inline-size;overflow-x:clip}
  #run #routes #terrains button{flex-direction:column;gap:0;min-height:46px;line-height:1.35;font-size:clamp(10px,2.8vw,13px)}
  .glyph{width:23px;height:16px}
  #run #screen :is(#land,#art){height:min(82cqw,41svh);min-height:min(66cqw,270px)}
- #run #dash{grid-template-columns:minmax(0,1.35fr) minmax(0,.95fr) minmax(0,.85fr);gap:8px;padding-top:4px}
- #helmBox{width:min(100%,158px)}#nums{font-size:12px}#nums b{font-size:20px}#nums span{width:auto}#nums small{display:none}
+ #run #dash{grid-template-columns:minmax(0,1.1fr) minmax(0,1.12fr) minmax(0,.56fr);gap:5px;padding:0 9px 9px}
  #run #task{min-height:3.04em}
  #bays{grid-template-columns:minmax(0,1fr);gap:0}
  #garage{padding-top:2px}.ghead{gap:0 14px;flex-wrap:wrap}.ghead>b{flex:1}.ghead p{flex:none;order:4;width:100%;font-size:12.5px;line-height:1.45;min-height:2.9em}
  .bay button{padding-bottom:3px}.bay canvas{width:min(100%,8.6svh);margin:auto}.bay button b{font-size:12px}.bayname{padding:3px 0 0}
 }
 @media(max-width:740px){#run #travel>button,#run #travel span{flex:none}#run #time{flex:1 1 0;width:0;min-width:0}}
-@media(max-width:375px){#carWord{display:none}#pedal{width:76px}#cruise{padding:0;font-size:12px}}
-@media(prefers-reduced-motion:reduce){#garage,#hub.no{animation:none}#pedal .plate{transition:none}}
+@media(max-width:375px){#carWord{display:none}#odos{gap:7px}.odo{font-size:11px;gap:2px}.drums i{width:10px;font-size:12px}#gas .cap{font-size:11px}}
+@media(prefers-reduced-motion:reduce){#garage,#hub.no{animation:none}}
 </style>
 </head>
 <body>
@@ -1450,8 +1451,8 @@ let prev=0,viewDrag=null;
 const tickColor=[A,B];
 // 運転の状態。v は車の中心の速さ (m/s)、x はハンドルの切れ角で -1(左) から 1(右)。
 // 左右の輪の速さ speeds は、いつもこの二つから gear() で決める。
-const helm={v:32,x:0,shown:0,auto:false,cruise:true,pressed:false,grab:null,key:0};
-const FULL_TURN=120,BITE=.6,SOFT=1.6,TOP=52;
+const TOP=60,FULL_TURN=120,BITE=.6,SOFT=1.6;
+const helm={v:32,gas:32/TOP,x:0,shown:0,auto:false,grab:null,key:0,gasKey:0};
 const bendOf=x=>BITE*Math.sign(x)*Math.pow(abs(x),SOFT);
 const angleOf=c=>Math.sign(c)*Math.pow(abs(c)/BITE,1/SOFT);
 function gear(){
@@ -1460,31 +1461,30 @@ function gear(){
 }
 // 作品側がハンドルを置く。auto の間は、手を触れるまでその角度を保つ。
 function steer(c,auto=c!==0){helm.x=angleOf(c);helm.auto=auto;helm.key=0;gear()}
+// すぐにこの速さで走る。アクセルもその深さに置く。
+function go(v=32){helm.v=v;helm.gas=v/TOP;gear()}
 function letGo(){
- helm.pressed=false;helm.grab=null;helm.key=0;
- $('pedal')?.classList.remove('down');$('helm')?.classList.remove('held')
+ helm.grab=null;helm.key=helm.gasKey=0;$('pedal')?.classList.remove('down');$('helm')?.classList.remove('held')
 }
 function takeOver(){
- if(s.example!=null){s.example=null;helm.cruise=true}
+ s.example=null;
  helm.auto=false;play=true;dirty=true
 }
-function press(on){
- if(helm.pressed===on)return;
- helm.pressed=on;$('pedal')?.classList.toggle('down',on);
- if(on){
-  if(s.atEdge){toggle();return}
-  if(ch===4&&s.t>=1)s.t=0;
-  // 踏んでいる間は自分の足で走る。離したあとも走り続けたいときは「速さを保つ」。
-  helm.cruise=false;if(s.example!=null){s.example=null;steer(0)}
-  play=true
- }
+// アクセルは踏んだ深さで止まり、その速さで走り続ける。
+function throttle(gas){
+ gas=clamp(gas);if(gas<.03)gas=0;
+ if(s.atEdge&&gas)toggle();
+ if(ch===4&&s.t>=1&&gas)s.t=0;
+ if(s.example!=null){s.example=null;steer(0)}
+ helm.gas=gas;if(gas)play=true;
  dirty=true
 }
 function driveTick(dt){
  const {v,x,shown}=helm;
+ if(helm.gasKey)throttle(helm.gas+helm.gasKey*dt*.7);
  if(play){
-  if(helm.pressed)helm.v=min(TOP,v+(TOP+6-v)*1.05*dt);
-  else if(!helm.cruise&&v){helm.v=max(0,v-(v*.55+4)*dt)}
+  const goal=helm.gas*TOP;
+  helm.v=abs(goal-v)<.08?goal:mix(v,goal,1-exp(-dt*2.4))
  }
  if(locked){helm.x=0;helm.auto=false}
  else if(helm.key)helm.x=clamp(x+helm.key*dt*1.5,-1,1);
@@ -1494,9 +1494,9 @@ function driveTick(dt){
 }
 function driveKey(e,down){
  const on=e.target===document.body||e.target===land||$('deck').contains(e.target);
- const k=e.key.length===1?e.key.toLowerCase():e.key,way=k==='ArrowLeft'||k==='a'?-1:k==='ArrowRight'||k==='d'?1:0,gas=k==='ArrowUp'||k==='w';
+ const k=e.key.length===1?e.key.toLowerCase():e.key,way=k==='ArrowLeft'||k==='a'?-1:k==='ArrowRight'||k==='d'?1:0,gas=k==='ArrowUp'||k==='w'?1:k==='ArrowDown'||k==='s'?-1:0;
  if(!way&&!gas||down&&(!on||e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||!$('helm')))return false;
- if(gas)press(down);
+ if(gas){if(down)helm.gasKey=gas;else if(helm.gasKey===gas)helm.gasKey=0}
  else if(!down){if(helm.key===way)helm.key=0}
  else if(locked)refuse();
  else{takeOver();helm.key=way}
@@ -1510,18 +1510,24 @@ const arcPath=(r,a,b)=>{
  const p=t=>F(100+r*sin(rad(t)))+' '+F(100-r*cos(rad(t)));
  return abs(a-b)<.5?'':'M'+p(a)+'A'+r+' '+r+' 0 '+(abs(b-a)>180?1:0)+' '+(b>a?1:0)+' '+p(b)
 };
+// 計器の色。暗い盤の上では、走行画面の夜の轍と同じ明るい二色を使う。
+const lampL='#6fe0cf',lampR='#ff8d66',lampG='#f0bd55';
+const dialAt=v=>-128+256*min(100,v)/100;
 function dashboard(){
- const scale=samples(12,(_,i)=>i*20-120).map(a=>'<path d="M100 4V'+(a%60?9:13)+'" transform="rotate('+a+' 100 100)"/>').join('');
+ const scale=samples(12,(_,i)=>i*20-120).map(a=>'<path d="M100 3V'+(a%60?8:13)+'" transform="rotate('+a+' 100 100)"/>').join('');
  const spoke='M88 101 34 88Q31 100 34 112L88 109ZM112 101l54-13q3 12 0 24l-54-3ZM93 111l-6 53q13 3 26 0l-6-53Z';
- const tyre=(x,i)=>'<defs><pattern id="tread'+i+'" patternUnits="userSpaceOnUse" width="24" height="8"><path d="M0 5 12 1.500 24 5" fill="none" stroke="'+WH+'" stroke-width="1.700"/></pattern></defs><rect x="'+(x-12)+'" y="72" width="24" height="46" rx="6" fill="'+tickColor[i]+'"/><rect x="'+(x-12)+'" y="72" width="24" height="46" rx="6" fill="url(#tread'+i+')" opacity=".75"/><path id="speed'+i+'" fill="none" stroke="'+tickColor[i]+'" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>';
+ const ticks=samples(20,(_,i)=>'<path d="M100 14v'+(i%2?5:10)+'" transform="rotate('+F(dialAt(i*5))+' 100 100)"/>').join('');
+ const marks=[20,40,60,80].map(v=>{const a=rad(dialAt(v));return txt(100+59*sin(a),105.500-59*cos(a),v,16,'#b9cbc6')}).join('');
+ const drum=i=>'<span class="odo" style="--tone:'+(i?lampR:lampL)+'">'+(i?'右':'左')+'<span class="drums" id="odo'+i+'">'+'<i><b>0<br>1<br>2<br>3<br>4<br>5<br>6<br>7<br>8<br>9<br>0</b></i>'.repeat(4)+'</span></span>';
  $('deck').innerHTML='<div id="dash">'+
  '<div id="helmBox"><svg id="helm" role="slider" tabindex="0" aria-label="ハンドル" aria-valuemin="-100" aria-valuemax="100" viewBox="0 0 200 200"><g class="scale">'+scale+'</g><path id="bite"/>'+
  '<g id="rim"><circle cx="100" cy="100" r="96" fill="transparent"/><path class="spoke" d="'+spoke+'"/><circle class="ring" cx="100" cy="100" r="74"/><circle class="shine" cx="100" cy="100" r="79"/><path class="mark" d="M94 18.500h12v15h-12z"/></g></svg>'+
  '<button id="hub" type="button"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="wheels" d="M8 11v18M32 11v18"/><path class="join" d="M8 20h24"/><path class="open" d="M8 20h6M26 20h6"/></svg></button></div>'+
- '<div id="axle"><svg viewBox="0 0 160 122" aria-hidden="true"><path d="M32 95h96" stroke="'+I+'" stroke-width="3"/><path id="level" fill="none"/>'+tyre(32,0)+tyre(128,1)+'</svg>'+
- '<div id="nums"><span style="color:'+A+'">左 <b id="v0"></b></span><small>m/s</small><span style="color:'+B+'">右 <b id="v1"></b></span></div></div>'+
- '<div id="gas"><button id="pedal" type="button" aria-label="アクセル。押している間、加速する"><svg viewBox="0 0 90 120" aria-hidden="true"><path class="arm" d="M38 92h14v28H38z"/><g class="plate"><rect x="13" y="6" width="64" height="98" rx="11"/><path d="M26 25h38M26 40h38M26 55h38M26 70h38M26 85h38"/></g></svg></button><span class="cap">アクセル</span>'+
- '<button id="cruise" type="button"><i></i>速さを保つ</button></div></div>';
+ '<div id="cluster"><svg id="dial" viewBox="0 0 200 184" role="img" aria-label="左右の車輪の速さを示す二本の針"><g class="ticks">'+ticks+'</g>'+marks+
+ '<path id="wedge"/><path id="needle0" class="needle" fill="'+lampL+'"/><path id="needle1" class="needle" fill="'+lampR+'"/><path id="needleG" class="needle" fill="'+lampG+'"/><circle cx="100" cy="100" r="8" fill="#e9e4d5"/>'+
+ '<text id="v0" x="72" y="163" fill="'+lampL+'"></text><text id="v1" x="128" y="163" fill="'+lampR+'"></text>'+txt(100,181,'m/s',12.500,'#9fb5b0')+'</svg>'+
+ '<div id="odos" aria-hidden="true">'+drum(0)+drum(1)+'</div></div>'+
+ '<div id="gas"><svg id="pedal" role="slider" tabindex="0" aria-orientation="vertical" aria-label="アクセル" aria-valuemin="0" aria-valuemax="'+TOP+'" viewBox="0 0 84 160"><rect class="slot" x="6" y="4" width="72" height="152" rx="13"/><path class="depth" d="M14 146V14"/><path id="depth"/><g id="plate"></g></svg><span class="cap">アクセル</span></div></div>';
  const el=$('helm'),hub=$('hub'),pedal=$('pedal'),both=ch>=4;
  const angle=e=>{const b=el.getBoundingClientRect();return deg(atan2(e.clientX-b.left-b.width/2,b.top+b.height/2-e.clientY))};
  el.onpointerdown=e=>{
@@ -1540,19 +1546,26 @@ function dashboard(){
   if(helm.grab?.id===e.pointerId){helm.grab=null;el.classList.remove('held');dirty=true}
  };
  hub.onclick=()=>couple(!locked);
+ // 踏み板をつかんで上へ押し込む。板の外に触れるとその深さへ、板を軽く叩くと一段深く。
  let foot=null;
- pedal.onpointerdown=e=>{if(foot!=null||e.button)return;capture(pedal,e);foot=e.pointerId;press(true)};
- pedal.onpointerup=pedal.onpointercancel=pedal.onlostpointercapture=e=>{if(e.pointerId===foot){foot=null;press(false)}};
- pedal.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();press(true)}};
- pedal.onkeyup=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();press(false)}};
- pedal.onblur=()=>press(false);
- pedal.oncontextmenu=el.oncontextmenu=e=>e.preventDefault();
- $('cruise').onclick=()=>{
-  helm.cruise=!helm.cruise;
-  if(helm.cruise&&helm.v<8)helm.v=32;
-  if(helm.cruise)play=true;
-  gear();dirty=true
- }
+ const depthAt=e=>{const b=pedal.getBoundingClientRect(),k=160/b.height;return clamp((122-(e.clientY-b.top)*k)/84)};
+ pedal.onpointerdown=e=>{
+  if(foot||e.button)return;
+  capture(pedal,e);const d=depthAt(e),on=abs(d-helm.gas)<.36;
+  foot={id:e.pointerId,y:e.clientY,from:on?helm.gas-d:0,on,moved:false};pedal.classList.add('down');
+  if(!on)throttle(d)
+ };
+ pedal.onpointermove=e=>{
+  if(foot?.id!==e.pointerId)return;
+  if(abs(e.clientY-foot.y)>4)foot.moved=true;
+  if(foot.moved)throttle(depthAt(e)+foot.from)
+ };
+ pedal.onpointerup=pedal.onpointercancel=pedal.onlostpointercapture=e=>{
+  if(foot?.id!==e.pointerId)return;
+  if(e.type==='pointerup'&&foot.on&&!foot.moved)throttle(helm.gas+.15);
+  foot=null;pedal.classList.remove('down')
+ };
+ pedal.oncontextmenu=el.oncontextmenu=e=>e.preventDefault()
 }
 // 車軸を通して、まっすぐに固定する。もう一度押すと外れる。
 function couple(on){
@@ -1564,29 +1577,40 @@ function couple(on){
  dirty=true;draw()
 }
 function dashboardDraw(){
- const turnBy=helm.shown*FULL_TURN,el=$('helm'),fixed=ch===4||!!s.double;
+ const turnBy=helm.shown*FULL_TURN,el=$('helm'),fixed=ch===4||!!s.double,[l,r]=speeds,even=l===r;
  $('rim').setAttribute('transform','rotate('+F(turnBy)+' 100 100)');
  // 弧の色は、速く回っている外側の車輪の色。
- $('bite').setAttribute('d',arcPath(90,0,turnBy));$('bite').setAttribute('stroke',turnBy>0?A:B);
+ $('bite').setAttribute('d',arcPath(91,0,turnBy));$('bite').setAttribute('stroke',turnBy>0?lampL:lampR);
+ // 二つの輪の速さを一つの文字盤で読む。針の開きが旋回、重なりが直進。
+ const needle=(a,w,n)=>{const u=rad(a),x=sin(u),y=-cos(u),q=(d,k)=>F(100+x*d-y*k)+' '+F(100+y*d+x*k);return 'M'+q(-13,-w)+'L'+q(n,-.9)+'L'+q(n,.9)+'L'+q(-13,w)+'Z'};
+ const a=dialAt(l),b=dialAt(r);
+ $('needle0').setAttribute('d',even?'':needle(a,4,80));$('needle1').setAttribute('d',even?'':needle(b,4,80));
+ $('needleG').setAttribute('d',even?needle(a,4.6,80):'');
+ const arc=even?'':arcPath(72,a,b);
+ $('wedge').setAttribute('d',arc?arc+'L100 100Z':'');$('wedge').setAttribute('fill',l>r?lampL:lampR);
  for(const i of [0,1]){
-  const x=i?128:32,y=64-56*min(1,speeds[i]/84);
   set('v'+i,String(round(speeds[i])));
-  $('tread'+i).setAttribute('patternTransform','translate(0 '+F(-((i?s.r:s.l)*90%8||0))+')');
-  $('speed'+i).setAttribute('d',speeds[i]<.5?'':'M'+x+' 65V'+F(y)+'M'+(x-6)+' '+F(y+6)+'l6-6 6 6')
+  const m=100*(ch===4?PI*s.t:(i?s.r:s.l)||0),cells=$('odo'+i).children;
+  // 下の桁が 9 から 0 へ回る間だけ、上の桁も一緒に回る。
+  let turn=max(0,m)%10,rest=Math.floor(max(0,m)/10),carry=max(0,turn-9);
+  for(let k=3;k>=0;k--){
+   cells[k].firstChild.style.transform='translateY('+F(-turn*100/11)+'%)';
+   const digit=rest%10;rest=Math.floor(rest/10);turn=digit+carry;carry=digit===9?carry:0
+  }
  }
- const h=i=>F(64-56*min(1,speeds[i]/84)),even=speeds[0]===speeds[1];
- $('level').setAttribute('d',helm.v<.5?'':'M42 '+h(0)+'L118 '+h(1));
- $('level').setAttribute('class',even?'even':'');
- // 二台で走る場面では、車軸は外せない。
- const token=[round(helm.x*100),locked,helm.cruise,fixed].join();
+ const y=122-84*helm.gas,h=62-15*helm.gas,ribs=samples(3,t=>'M24 '+F(y-h/2+h*(.2+.6*t))+'h36').join('');
+ const token=[round(helm.x*100),locked,F(helm.gas),fixed].join();
  if(el.dataset.token===token)return;
  el.dataset.token=token;
+ $('plate').innerHTML='<path class="arm" d="M37 '+F(y)+'h10V154H37z"/><rect x="13" y="'+F(y-h/2)+'" width="58" height="'+F(h)+'" rx="9"/><path class="ribs" d="'+ribs+'"/>';
+ $('depth').setAttribute('d',helm.gas?'M8.500 146V'+F(146-132*helm.gas):'');
+ $('pedal').setAttribute('aria-valuenow',round(helm.gas*TOP));$('pedal').setAttribute('aria-valuetext',helm.gas?'毎秒 '+round(helm.gas*TOP)+' メートル':'踏んでいない');
  const n=round(helm.x*FULL_TURN);
  el.setAttribute('aria-valuenow',round(helm.x*100));el.setAttribute('aria-valuetext',n?(n>0?'右':'左')+'へ '+abs(n)+' 度':'まっすぐ');
  el.setAttribute('aria-disabled',String(locked));
+ // 二台で走る場面では、車軸は外せない。
  const hub=$('hub');hub.disabled=fixed;hub.setAttribute('aria-pressed',String(locked));
- hub.setAttribute('aria-label',fixed?'二台とも、まっすぐに固定中':'まっすぐに固定');hub.title=locked?'固定中':'まっすぐに固定';
- $('cruise').setAttribute('aria-pressed',String(helm.cruise))
+ hub.setAttribute('aria-label',fixed?'二台とも、まっすぐに固定中':'まっすぐに固定');hub.title=locked?'固定中':'まっすぐに固定'
 }
 function compare(){
  $('notes').insertAdjacentHTML('beforeend','<div id="inspect"><h2>同じ二点を結んでみる</h2><svg id="mapdemo" viewBox="0 0 600 398"></svg><div>左 <span id="lc"></span>　右 <span id="rc"></span></div><input aria-label="道を持ち上げる" type="range" id="lift" min="0" max="1000" value="0"><button type="button" class="example" id="snap">左右が一致する道</button></div>');
@@ -1613,8 +1637,7 @@ function begin(i,reset=false){
  // 緯線の門と同じ曲がり具合。左右 30 と 34 m/s の比にあたる。
  if(reset||i===0&&previous===5)steer(i===2||i===3?-1/16:i===0?1/16:0);
  else if(!helm.auto)steer(0);
- if(reset||helm.v<8)helm.v=32;
- helm.cruise=true;
+ go(reset||helm.v<8?32:helm.v);
  if(i===2){locked=false;steer(0)}
  const continuing=i===3&&previous===2&&!reset;
  if(i===3&&previous!==3&&previous<4&&!continuing){locked=false;if(!helm.auto)steer(-1/16)}
@@ -1635,7 +1658,7 @@ function begin(i,reset=false){
    for(let j=0;j<95;j++)step(.015,.015);
    s.dist=s.l=s.r=0;s.trail.forEach(q=>q.d-=1.425);
    panel.innerHTML='<button class="example" id="example">ハンドルを右、左と同じだけ切る</button>';
-   $('example').onclick=()=>{locked=false;worldStart(0);s.example=0;helm.v=32;helm.cruise=true;steer(0);play=true;dirty=true}
+   $('example').onclick=()=>{locked=false;worldStart(0);s.example=0;go();steer(0);play=true;dirty=true}
   }
   if(i===1){
    s.auto=!reduce;
@@ -1646,7 +1669,7 @@ function begin(i,reset=false){
   if(i===2){
    gates(true);
    panel.innerHTML=pick('roads',['緯線に沿うハンドル','まっすぐ出発']);
-   bindPick('roads',v=>{worldStart(1);s.look=0;s.flat=false;locked=false;gates(true);if(helm.v<8)helm.v=32;helm.cruise=true;steer(v?0:-1/16);play=true});
+   bindPick('roads',v=>{worldStart(1);s.look=0;s.flat=false;locked=false;gates(true);if(helm.v<8)go();steer(v?0:-1/16);play=true});
    compare()
   }
   if(i===3){
@@ -2720,7 +2743,7 @@ function rideInit(){
  };
  bindPick('foldKinds',i=>{terrainKey=foldTypes[i];s.keepClose=false;launchRide();extras();syncPlace()});
  bindPick('terrains',id=>{terrainKey=routeOrder[id]===6?lastFold:routeOrder[id];s.keepClose=false;gravityOn=true;launchRide();extras();syncPlace()});
- bindPick('drivers',i=>{s.double=!!i;locked=s.double;steer(0);if(helm.v<8)helm.v=32;helm.cruise=true;gear();launchRide();extras()});
+ bindPick('drivers',i=>{s.double=!!i;locked=s.double;steer(0);if(helm.v<8)go();launchRide();extras()});
  function extras(){
    $('rideExtra').innerHTML=s.double?control('split','出発方向の開き',15,180,opening):'';
    if(s.double)input('split',a=>{opening=a;launchRide()});
@@ -2796,8 +2819,8 @@ function draw(){
   set('label',locked?'まっすぐに固定':'運転');
   badge=!l&&!r?'停止':l===r?'直進':side+'へ旋回';
   progress='道のり '+(s.dist*100).toFixed(0)+' m';
-  task=locked?'まっすぐに固定中。真ん中をもう一度押すと、また曲がれる。':'輪をつかんで回し、アクセルを押し続けて走る。';
-  feedback='矢印は左右の車輪の速さ。ハンドルを切ると外側の輪が速くなり、大回りする。';
+  task=locked?'まっすぐに固定中。真ん中をもう一度押すと、また曲がれる。':'輪をつかんで回す。アクセルは、踏んだ深さで速さが決まる。';
+  feedback='二本の針は左右の車輪の速さ。まっすぐ走ると、一本に重なる。';
   if(ch===0&&s.example!=null){
    task=s.example===4?'合計は同じでも、途中で二回曲がった。':'右へ切り、次に左へ、同じ時間だけ切る。';
    feedback='進んだ距離　左 '+(100*s.l).toFixed(1)+' m　右 '+(100*s.r).toFixed(1)+' m';
@@ -2819,7 +2842,7 @@ function draw(){
     feedback=locked?'固定後の回転　左 '+((s.l-s.mark.l)/RC).toFixed(2)+' 周　右 '+((s.r-s.mark.r)/RC).toFixed(2)+' 周':s.fromLatitude?'固定すると、今の進行方向に沿って門が並び替わる。':'固定した瞬間の向きに沿って、大円上に新しい門が並ぶ。';
     if(!locked)next='まっすぐに固定する'
   }
-  if(!l&&!r)task=play?'アクセルを踏むと走り出す。':'アクセルを踏むか、再生で走り出す。';
+  if(!l&&!r)task=play?'アクセルを上へ押すと走り出す。':'アクセルを上へ押すか、再生で走り出す。';
  }else{
   if(ch===4)pairDisplay();else rideDisplay();
   set('play',s.atEdge?'↻ 再出発':play&&helm.v?'Ⅱ 停止':ch===4&&s.t===1?'↺ 再生':'▶ 再生');
@@ -2867,7 +2890,7 @@ function toggle(){
  }
  if(!play&&s.example===4){$('example').click();return}
  if(!play&&ch===4&&s.t>=1)s.t=0;
- if(!helm.v){helm.v=32;helm.cruise=true;gear();play=true}else play=!play;
+ if(!helm.v){go();play=true}else play=!play;
  draw()
 }
 $('nav').innerHTML=chapters.map((c,i)=>'<button type="button" data-v="'+i+'"><i>0'+(i+1)+'</i>'+c[0]+'</button>').join('');

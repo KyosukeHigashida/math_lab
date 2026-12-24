@@ -7,7 +7,7 @@ async function suite(browser,[name,width,height,touch]){
  const p=await context.newPage(),errors=[];
  p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>m.type()==='error'&&errors.push(m.text()));
  const shot=n=>shots&&p.screenshot({path:path.join(shots,name+'-'+n+'.jpg'),type:'jpeg'});
- const read=()=>p.evaluate(()=>({x:+helm.getAttribute('aria-valuenow'),l:+v0.textContent,r:+v1.textContent,badge:badge.textContent,m:+progress.textContent.replace(/[^\d.]/g,''),deck:deck.getBoundingClientRect().top+scrollY,wide:document.documentElement.scrollWidth-innerWidth}));
+ const read=()=>p.evaluate(()=>({x:+helm.getAttribute('aria-valuenow'),l:+v0.textContent.replace(/\D/g,''),r:+v1.textContent.replace(/\D/g,''),gas:+pedal.getAttribute('aria-valuenow'),odo:[0,1].map(i=>[...document.querySelectorAll('#odo'+i+' b')].map(b=>-parseFloat(b.style.transform.slice(11))*.11)),badge:badge.textContent,m:+progress.textContent.replace(/[^\d.]/g,''),deck:deck.getBoundingClientRect().top+scrollY,wide:document.documentElement.scrollWidth-innerWidth}));
  const at=async(sel,dx=0,dy=0)=>{const b=await p.locator(sel).boundingBox();return[b.x+b.width*(.5+dx),b.y+b.height*(.5+dy)]};
  const rest=ms=>p.waitForTimeout(ms),scene=async i=>{await p.locator('#nav button').nth(i).click();await rest(250)};
  const reveal=()=>p.locator('#deck').scrollIntoViewIfNeeded();
@@ -27,24 +27,27 @@ async function suite(browser,[name,width,height,touch]){
  q=await turn(300);assert.equal(q.x,100,'端で止まる');await rest(900);
  assert.equal((await read()).deck,start.deck,'運転中に操作盤が動かない');
 
- const pedal=await at('#pedal');await p.mouse.move(...pedal);await p.mouse.down();await rest(1200);const fast=await read();await shot('pedal');await p.mouse.up();
- assert.ok(fast.l>start.l+8,'踏むと加速する');
- await rest(1500);const slow=await read();assert.ok(slow.l<fast.l-10,'離すと減速する');
- await p.locator('#cruise').click();const c=await read();await rest(700);assert.equal((await read()).l,c.l,'速さを保つ');
+ // アクセルは踏んだ深さで止まる。板を叩くと一段深く、押し下げると停止。
+ const tap=async()=>{const b=await p.locator('#plate rect').boundingBox();await p.mouse.move(b.x+b.width/2,b.y+b.height/2);await p.mouse.down();await p.mouse.up()};
+ const slide=async dy=>{const b=await p.locator('#plate rect').boundingBox(),x=b.x+b.width/2,y=b.y+b.height/2;await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+dy,{steps:6});await p.mouse.up()};
+ await tap();await rest(2200);const fast=await read();assert.ok(fast.l>start.l+6,'叩くと一段速くなる');
+ await rest(900);assert.equal((await read()).l,fast.l,'手を離しても同じ速さで走り続ける');await shot('pedal');
+ await slide(200);await rest(2600);q=await read();assert.equal(q.gas,0);assert.equal(q.l,0,'戻すと止まる');const halt=q.m;await rest(400);assert.equal((await read()).m,halt);
+ await slide(-45);await rest(2200);const c=await read();assert.ok(c.l>15&&c.l===c.r);
+ const meters=c.odo[0].reduce((a,d,k)=>a+Math.floor(d+1e-3)*10**(3-k),0);assert.ok(Math.abs(meters-c.m)<30,'走行距離計が道のりと合う '+meters+' '+c.m);
 
  // 固定中はハンドルが動かず、もう一度押すと外れる。
  await p.locator('#hub').click();q=await turn(60);assert.equal(q.x,0);await p.locator('#hub').click();q=await turn(60);assert.ok(q.x>40);await rest(900);
 
  // 二本の指で同時に操作する。
  if(touch){
-  const cdp=await context.newCDPSession(p),[hx,hy]=await at('#helm',0,-.37),[gx,gy]=await at('#pedal'),send=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y,id])=>({x,y,id}))});
+  const cdp=await context.newCDPSession(p),[hx,hy]=await at('#helm',0,-.37),[gx,gy]=await at('#plate rect'),send=(type,pts)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:pts.map(([x,y,id])=>({x,y,id}))});
   await send('touchStart',[[hx,hy,1]]);await send('touchStart',[[hx,hy,1],[gx,gy,2]]);
-  for(let i=1;i<9;i++){await send('touchMove',[[hx+i*4,hy+i*2,1],[gx,gy,2]]);await rest(60)}
+  for(let i=1;i<9;i++){await send('touchMove',[[hx+i*4,hy+i*2,1],[gx,gy-i*3,2]]);await rest(60)}
   const both=await read();await send('touchEnd',[]);
-  assert.ok(both.x>10&&both.l>c.l,'ハンドルとアクセルを同時に使える');await rest(900);assert.equal((await read()).x,0);
-  await p.locator('#cruise').click()
+  assert.ok(both.x>10&&both.gas>c.gas,'ハンドルとアクセルを同時に使える');await rest(900);assert.equal((await read()).x,0)
  }else{
-  await p.locator('#helm').focus();await p.keyboard.down('ArrowLeft');await rest(400);assert.ok((await read()).x<-20);await p.keyboard.up('ArrowLeft');await rest(900);assert.equal((await read()).x,0)
+  await p.locator('#helm').focus();await p.keyboard.down('ArrowLeft');await rest(400);assert.ok((await read()).x<-20);await p.keyboard.up('ArrowLeft');await rest(900);assert.equal((await read()).x,0);await p.keyboard.down('ArrowUp');await rest(300);await p.keyboard.up('ArrowUp');assert.ok((await read()).gas>c.gas)
  }
 
  // 車庫。走行を止めずに乗り換える。
