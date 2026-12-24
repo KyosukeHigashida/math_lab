@@ -334,9 +334,6 @@
     font-size: 14px;
     min-width: 44px;
   }
-  .sheet[data-order="pairs"] .slide {
-    flex-direction: row-reverse;
-  }
   input {
     appearance: none;
     -webkit-appearance: none;

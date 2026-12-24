@@ -1,6 +1,63 @@
 export default async function ({ work, page, assert, checkBackground, width, browserName }) {
   const q = (sel) => work.locator(sel),
     click = (sel) => q(sel).click();
+  const openness = () => q("#openness").inputValue().then(Number);
+  const until = (value) =>
+    page.waitForFunction((v) => document.querySelector("#openness").value === v, String(value), {
+      timeout: 20000,
+    });
+  const shape = (name) =>
+    page.waitForFunction((text) => document.querySelector("#cur").textContent === text, name, {
+      timeout: 20000,
+    });
+  const step = (text) =>
+    page.waitForFunction((t) => document.querySelector("#pairAction").textContent === t, text, {
+      timeout: 20000,
+    });
+  const reloadWith = async (reducedMotion) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.reload();
+    await work.and(page.locator('[data-ready="true"]')).waitFor();
+  };
+  // The closed torus opens by itself, once, and the net folds back on request.
+  // Real frames start each animation. The clock then skips to its end.
+  await page.clock.install();
+  await reloadWith("no-preference");
+  await q("#solid").scrollIntoViewIfNeeded();
+  assert.equal(await openness(), 0);
+  await shape("展開中");
+  await page.clock.fastForward(6000);
+  await shape("展開図");
+  assert.equal(await openness(), 1000);
+  await click("#fold");
+  await page.clock.fastForward(4000);
+  await shape("トーラス");
+  assert.equal(await openness(), 0);
+  // Touching the work first cancels the automatic opening.
+  await click("#reset");
+  await q("#map").press("Enter");
+  await page.waitForTimeout(2100);
+  assert.equal(await openness(), 0);
+  // Pair by pair, the surface also starts closed and opens by itself.
+  await click("#pairMode");
+  assert.equal(await openness(), 0);
+  await page.waitForFunction(() => +document.querySelector("#openness").value > 0);
+  // Ring, tube, square, and back.
+  await reloadWith("reduce");
+  await click("#pairMode");
+  assert.equal(await openness(), 0);
+  await click("#nextPair");
+  await step("筒になった");
+  assert.equal(await openness(), 200);
+  await click("#nextPair");
+  await step("一枚の正方形になった");
+  assert.equal(await openness(), 400);
+  await click("#backPair");
+  await step("筒ができた");
+  assert.equal(await openness(), 200);
+  await click("#allMode");
+  await click(".nums button:nth-child(3)");
+  await q("#map").press("Enter");
   const theme = () => work.getAttribute("data-artwork");
   assert(["porcelain", "ink", "division"].includes(await theme()));
   await click('[data-art="4"]');
@@ -50,16 +107,16 @@ export default async function ({ work, page, assert, checkBackground, width, bro
     };
   });
   await click("#nextPair");
-  await page.waitForFunction(() => document.querySelector("#openness").value === "200");
+  await until(200);
   await click("#nextPair");
-  await page.waitForFunction(() => document.querySelector("#openness").value === "400");
+  await until(400);
   const { delta, frames, changes } = await work.evaluate((el) => el.finishMonitor());
   assert(delta <= 1 && frames > 1 && changes <= 5, JSON.stringify({ delta, frames, changes }));
   await click('[data-art="1"]');
   assert.equal(await q("#openness").inputValue(), "400");
   assert.match(await q("#pairAction").textContent(), /穴/);
   await click("#backPair");
-  await page.waitForFunction(() => document.querySelector("#openness").value === "200");
+  await until(200);
   await click("#allMode");
   await q("#cutMenu").click();
   await click('[data-cut="study"]');
@@ -71,8 +128,10 @@ export default async function ({ work, page, assert, checkBackground, width, bro
     await click("#pairMode");
     await q("#openness").press("End");
     assert.equal(await q("#openness").inputValue(), String(400 * g));
+    assert.equal(await q("#cur").textContent(), "展開図");
+    await q("#openness").press("Home");
     assert.equal(await q("#cur").textContent(), "曲面");
-    await q("#openness").press("ArrowLeft");
+    await q("#openness").press("ArrowRight");
     assert.equal(await q("#cur").textContent(), "変形中");
     await click("#allMode");
     await q("#openness").press("ArrowRight");
