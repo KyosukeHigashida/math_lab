@@ -115,16 +115,16 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         </div>
       </div>
       <div id="pairRow" hidden>
-        <button id="backPair" aria-label="一組戻す">
-          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>戻す
+        <button id="backPair" aria-label="一組貼る">
+          <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>貼る
         </button>
         <div id="stepStatus" role="status" aria-live="polite" aria-atomic="true">
           <div id="pairCount"></div>
           <i id="pairName"></i>
           <div id="pairAction"></div>
         </div>
-        <button id="nextPair" aria-label="一組進める">
-          進む<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg>
+        <button id="nextPair" aria-label="一組ひらく">
+          ひらく<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></svg>
         </button>
       </div>
       <div class="bar">
@@ -186,9 +186,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         <h3>点を動かす</h3>
         <p>展開図の辺をなぞってみましょう。曲面でも点をつかんで動かせます。薄く見える点は裏側にあります。</p>
         <p id="explain"></p>
-        <h3>辺を貼る</h3>
+        <h3>切りひらく、貼り合わせる</h3>
         <p>
-          「一組ずつ」を選ぶと、展開図から始まります。「進む」「戻す」で一組ずつ止められます。「切り口」から「教材」を選ぶと、辺の名前と向きをすべて表示します。
+          曲面が切りひらかれるところから始まります。平らになったら、同じボタンで元の形に戻せます。「一組ずつ」を選ぶと、「ひらく」「貼る」で一組ずつ止められます。「切り口」から「教材」を選ぶと、辺の名前と向きをすべて表示します。
         </p>
         <h3>キーボードで触る</h3>
         <p>
@@ -351,11 +351,13 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let resumeStep = null,
     sequential = false,
     stage = 0,
+    way = -1, // -1 cuts the surface open, 1 glues the net
     guide = false,
     guideKey = -1,
     focusPair = -1;
   const totalPairs = () => pairCount(g);
-  const pairIndex = () => max(0, min(totalPairs() - 1, Math.ceil(stage) - 1));
+  // At rest this is the pair that was just cut or glued.
+  const pairIndex = () => clamp(way < 0 ? floor(stage) : Math.ceil(stage) - 1, 0, totalPairs() - 1);
   function selectedCut() {
     if (!sequential) return hover >= 0 ? hover : active;
     if (!anim && hover >= 0) return hover;
@@ -373,52 +375,66 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     follow(onEdge(i, floor(x), x % 1));
     panel = null;
   }
+  function pairText(k, done) {
+    if (way < 0) {
+      if (!g) return done ? "一枚の二角形になった" : "極から極へ切りひらく";
+      if (k % 2) return done ? "筒になった" : g > 1 ? "取っ手を輪切りにする" : "うきわを輪切りにする";
+      if (!done) return "筒を縦に切りひらく";
+      return k ? "穴がひとつほどけた" : "一枚の" + shapes[g] + "になった";
+    }
+    if (!g) return done ? "球面が完成" : "二つの弧を合わせる";
+    if (k % 2) return done ? 1 + (k >> 1) + "つ目の穴ができた" : "筒の両端をつなぐ";
+    return done ? "筒ができた" : "辺を合わせて筒をつくる";
+  }
+  function pairNote(k, done) {
+    if (way < 0) {
+      if (stage === 0)
+        return g
+          ? "一枚の" + shapes[g] + "になりました。同じ文字の二辺は、もとは一本の切り口です。"
+          : "一本の切り口が、二つの弧に分かれました。";
+      if (!g) return "両端の極を残して、一本の切り口をひらきます。";
+      return done && k % 2
+        ? "次は、筒を縦に切りひらきます。"
+        : "切り口の両側に、同じ文字の辺が一本ずつ現れます。";
+    }
+    if (stage === totalPairs())
+      return g
+        ? "すべての辺を貼り合わせました。取っ手は全部で " + g + " つです。"
+        : "二本の弧が一本に重なりました。";
+    if (!g) return "二つの弧が重なって、球面になります。";
+    return done && k % 2 === 0
+      ? "次は、筒の両端にある二つの縁をつなぎます。"
+      : "同じ文字の二辺を、矢印の向きに合わせて貼ります。";
+  }
   function stepUI() {
     const k = focusPair < 0 ? pairIndex() : focusPair,
       n = totalPairs(),
-      done = stage >= k + 1;
+      done = way < 0 ? stage <= k : stage >= k + 1;
     const label = sideInfo(pairEdge(k)).name,
-      handle = 1 + (k >> 1);
-    const reverse = anim?.steps && anim.dest < anim.from;
-    const text = reverse
-      ? stage === k
-        ? "辺が離れた"
-        : "貼った辺をひらく"
-      : !g
-        ? done
-          ? "球面が完成"
-          : "二つの弧を合わせる"
-        : k % 2
-          ? done
-            ? handle + "つ目の穴ができた"
-            : "筒の両端をつなぐ"
-          : done
-            ? "筒ができた"
-            : "辺を合わせて筒をつくる";
-    const count = k + 1 + " / " + n;
+      text = pairText(k, done);
+    const count = (way < 0 ? n - k : k + 1) + " / " + n;
     if ($("pairCount").textContent !== count) $("pairCount").textContent = count;
     if ($("pairName").textContent !== label) $("pairName").textContent = label;
     if ($("pairAction").textContent !== text) $("pairAction").textContent = text;
-    $("backPair").disabled = stage === 0 && !anim;
-    $("nextPair").disabled = stage === n && !anim;
-    const folded = floor(stage),
-      last = stage === n;
+    $("backPair").disabled = stage === n && !anim;
+    $("nextPair").disabled = stage === 0 && !anim;
+    const last = stage === n;
     $("cur").textContent = last ? (g < 2 ? names[g] : "曲面") : stage === 0 ? "展開図" : "変形中";
     $("fold").innerHTML = anim
       ? icon(false) + "一時停止"
       : icon(true) +
-        (resumeStep !== null ? "再開する" : last ? "もう一度" : stage === 0 ? "順に貼る" : "続きを貼る");
-    const tip = g
-      ? done && k % 2 === 0
-        ? "次は、筒の両端にある二つの縁をつなぎます。"
-        : "同じ文字の二辺を、矢印の向きに合わせて貼ります。"
-      : "二つの弧が重なって、球面になります。";
-    $("note").textContent = last
-      ? g
-        ? "すべての辺を貼り合わせました。取っ手は全部で " + g + " つです。"
-        : "二本の弧が一本に重なりました。"
-      : tip;
-    R.setAttribute("aria-valuetext", folded + " 組を貼り合わせ済み、全 " + n + " 組");
+        (resumeStep !== null
+          ? "再開する"
+          : last
+            ? "順にひらく"
+            : stage === 0
+              ? "順に貼る"
+              : way < 0
+                ? "続きをひらく"
+                : "続きを貼る");
+    const note = pairNote(k, done);
+    if ($("note").textContent !== note) $("note").textContent = note;
+    R.setAttribute("aria-valuetext", n - Math.ceil(stage) + " 組を切り開き済み、全 " + n + " 組");
   }
   function stageAt(x, k = null) {
     const n = totalPairs();
@@ -450,6 +466,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     const dir = dest > stage ? 1 : -1,
       k = dir > 0 ? floor(stage) : Math.ceil(stage) - 1,
       end = dir > 0 ? k + 1 : k;
+    way = dir;
     const duration = noMotion ? 0.24 : g === 0 ? 2.8 : g === 1 ? 2.35 : k === 0 ? 4.85 : k % 2 ? 1.85 : 3.08;
     anim = {
       steps: true,
@@ -490,7 +507,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   }
   function initSequence(play) {
     resumeStep = null;
-    stage = 0;
+    stage = totalPairs();
+    way = -1;
     guide = true;
     guideKey = focusPair = -1;
     hover = active = -1;
@@ -498,19 +516,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     anim = drag = pausedTarget = null;
     walk = false;
     clock = 0;
-    stageAt(0);
+    stageAt(stage);
     ui();
     draw();
-    if (play && !noMotion) stepTo(totalPairs(), 0.72);
+    if (play && !noMotion) stepTo(0, 0.9);
   }
   function arrangement(on, play = true) {
     if (on === sequential) return;
+    opening = null;
     sequential = on;
     app.dataset.order = on ? "pairs" : "all";
     $("pairMode").setAttribute("aria-pressed", String(on));
     $("allMode").setAttribute("aria-pressed", String(!on));
     $("pairRow").hidden = !on;
-    R.setAttribute("aria-label", on ? "貼り合わせの進み具合" : "切り開く度合い");
+    R.setAttribute("aria-label", on ? "切り開いた組の進み具合" : "切り開く度合い");
     R.removeAttribute("aria-valuetext");
     R.max = on ? String(totalPairs() * 200) : "1000";
     R.style.setProperty("--interval", 100 / totalPairs() + "%");
@@ -538,9 +557,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       ui();
     }
   }
+  // 1 opens the next pair, -1 glues it back.
   function advancePair(dir) {
     if (!sequential) return;
-    const goal = dir === 1 ? floor(stage) + 1 : Math.ceil(stage) - 1;
+    const goal = dir === 1 ? Math.ceil(stage) - 1 : floor(stage) + 1;
     if (walk) {
       guide = true;
       guideKey = -1;
@@ -2462,29 +2482,35 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       playToken();
     }
     $("walk").setAttribute("aria-pressed", String(!!walk));
-    $("cur").textContent = open === 1 ? "展開図" : open === 0 ? (g < 2 ? names[g] : "曲面") : "展開中";
+    $("cur").textContent =
+      open === 1 ? "展開図" : open === 0 && !anim ? (g < 2 ? names[g] : "曲面") : "展開中";
     if (sequential) {
       stepUI();
       return;
     }
     let n = copies(point).length;
     let txt =
-      walk && n === 2
-        ? "切り口に着きました。もう一方の辺から、同じ点が動き出します。"
-        : n > 2
-          ? "すべての角は、曲面の上で同じ一点に集まります。"
-          : n === 2
-            ? "対になる二辺の点は、閉じると一つに重なります。"
-            : !g
-              ? "両端の極を残して、一本の切り口をひらきます。"
-              : "曲面と展開図で、点の動きを見比べてみましょう。";
+      anim?.to === 1
+        ? !g
+          ? "両端の極を残して、一本の切り口をひらきます。"
+          : g === 1
+            ? "うきわを輪切りにすると筒に、筒を縦に切ると一枚の正方形になります。"
+            : "取っ手を切りひらいて、一枚の" + shapes[g] + "にしていきます。"
+        : walk && n === 2
+          ? "切り口に着きました。もう一方の辺から、同じ点が動き出します。"
+          : n > 2
+            ? "すべての角は、曲面の上で同じ一点に集まります。"
+            : n === 2
+              ? "対になる二辺の点は、閉じると一つに重なります。"
+              : !g
+                ? "両端の極を残して、一本の切り口をひらきます。"
+                : "曲面と展開図で、点の動きを見比べてみましょう。";
     if ($("note").textContent !== txt) $("note").textContent = txt;
   }
   function setOpen(x) {
     open = clamp(x);
-    const f = sequential ? 1 - open : open;
-    R.value = round(f * (sequential ? totalPairs() * 200 : 1000));
-    R.style.setProperty("--fill", f * 100 + "%");
+    R.value = round(open * (sequential ? totalPairs() * 200 : 1000));
+    R.style.setProperty("--fill", open * 100 + "%");
     dirty = true;
   }
   // Only the automatic view follows the fold. A manual view is absolute
@@ -2512,6 +2538,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     manualView = null;
     stage = 0;
     walk = !noMotion;
+    opening = noMotion || sequential ? null : 1.7;
     anim = pausedTarget = null;
     sliding = false;
     hover = active = -1;
@@ -2543,7 +2570,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (sequential) {
       R.style.setProperty("--interval", 100 / totalPairs() + "%");
       R.max = String(totalPairs() * 200);
-      initSequence(false);
+      initSequence(true);
     } else {
       ui();
       draw();
@@ -2640,9 +2667,9 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     follow(findTri(flat, p[0], p[1]) || nodes[j], true);
     if (nodes[j - 1].i != null && $("note").textContent.includes("切り口に着き")) ui();
   }
-  function motion(target) {
-    pausedTarget = null;
-    if (walk) {
+  function motion(target, seconds = 3.65, keepWalk = false) {
+    pausedTarget = opening = null;
+    if (walk && !keepWalk) {
       walk = false;
       trail = [];
     }
@@ -2656,14 +2683,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
       from: open,
       to: target,
       began: performance.now(),
-      duration: noMotion ? 0.28 : max(0.42, abs(target - open) * 3.65),
+      duration: noMotion ? 0.28 : max(0.42, abs(target - open) * seconds),
     };
     ui();
   }
   let last = 0,
     route = null,
     sliding = false,
-    pausedTarget = null;
+    pausedTarget = null,
+    // Seconds left before the closed surface opens by itself. Any touch cancels it.
+    opening = null,
+    onScreen = false;
   function tick(t) {
     tickId = requestAnimationFrame(tick);
     if (inspecting || document.hidden) return;
@@ -2684,6 +2714,11 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         anim = null;
         ui();
       }
+    }
+    if (opening !== null && walk && !anim && !drag && onScreen && zoomed !== "map") {
+      opening -= dt;
+      // The travelling point waits on the surface and moves on once it is flat.
+      if (opening <= 0) motion(1, 5.6, true);
     }
     if (walk && !drag && !anim) {
       travel(dt);
@@ -2872,21 +2907,20 @@ export async function mount(root, { math = window.SiteMath } = {}) {
         pauseSequence();
         draw();
       } else if (resumeStep !== null) stepTo(resumeStep);
-      else if (stage === totalPairs()) {
-        initSequence(false);
-        stepTo(totalPairs(), noMotion ? 0 : 0.54);
-      } else {
+      else {
         if (walk) {
           guide = true;
           guideKey = -1;
         }
-        stepTo(totalPairs(), noMotion ? 0 : 0.35);
+        const goal = stage === totalPairs() ? 0 : stage === 0 || way > 0 ? totalPairs() : 0;
+        stepTo(goal, noMotion ? 0 : 0.35);
       }
       return;
     }
     if (anim) {
       pausedTarget = anim.to;
       anim = null;
+      walk = false;
       dirty = true;
       ui();
       draw();
@@ -2931,7 +2965,8 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     if (sequential) {
       resumeStep = null;
       hover = -1;
-      const p = +R.value / 200;
+      const p = totalPairs() - +R.value / 200;
+      if (p !== stage) way = p < stage ? -1 : 1;
       stageAt(sliding && abs(round(p) - p) < 0.042 ? round(p) : p);
       ui();
       return;
@@ -3091,8 +3126,18 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     },
     { signal: events.signal },
   );
+  for (const type of ["pointerdown", "keydown"])
+    app.addEventListener(
+      type,
+      (e) => {
+        if (e.key !== "Tab" && !e.target.closest(".palette")) opening = null;
+      },
+      { capture: true, signal: events.signal },
+    );
   present(edition);
-  choose(2);
+  choose(1);
+  const sight = new IntersectionObserver(([entry]) => (onScreen = entry.isIntersecting), { threshold: 0.7 });
+  sight.observe(S);
   const ro = new ResizeObserver(resize);
   ro.observe(S);
   ro.observe(M);
@@ -3103,6 +3148,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
     destroy() {
       cancelAnimationFrame(tickId);
       ro.disconnect();
+      sight.disconnect();
       events.abort();
       root.replaceChildren();
       for (const key of ["genus", "ready", "copies", "artwork"]) delete root.dataset[key];
