@@ -9,6 +9,28 @@ const group=document.createElementNS(svg.namespaceURI,'g');
 group.id='art';
 while(svg.firstChild)group.append(svg.firstChild);
 svg.append(group);
+const valve=group.querySelector('[id^=cut]').parentNode.parentNode;
+const section=valve.cloneNode(true);
+const mirrors=Array.from(section.querySelectorAll('[id]'),copy=>{
+ const original=$(copy.id);
+ copy.removeAttribute('id');
+ return [original,copy];
+});
+$('sectionValve').replaceWith(section);
+const narrow=matchMedia('(max-width:620px)');
+const mainPipe=scene.pipes[2];
+// Track the origin at the chamber, including the short trip after the junction.
+const history=[];
+const step=scene.post;
+scene.post=dt=>{
+ step(dt);
+ if(!dt)return;
+ const origin=(prime.out?1:0)+(fb.out?2:0);
+ if(history.at(-1)?.origin!==origin)history.push({time:scene.stageTime,origin});
+ const arrival=scene.stageTime-pilot.len/pilot.velocity+dt;
+ while(history.length>1&&history[1].time<=arrival)history.shift();
+};
+
 const gold='#ffcf6e',ice='#e4ffff';
 const write=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v};
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -23,14 +45,15 @@ const routes=[[prime,ice],[out,ice],[fb,gold],[pilot,ice]].map(([pipe,color])=>{
 });
 group.insertAdjacentHTML('beforeend',S('g',{id:'trace'},
  routes.map(({pipe,color,count})=>Array.from({length:count},(_,i)=>tip(pipe.id+'a'+i,color)).join('')).join('')+
- path('M425 208V219',ice,6,{id:'neck'})+
- S('path',{d:'M425 230v10m-6 -5l6 6 6 -6',stroke:ice,fill:'none','stroke-width':3,id:'push'})+
+ S('g',{id:'pusher'},path('M425 208V228',ice,6,{id:'neck'})+
+ S('path',{d:'M425 230v10m-6 -5l6 6 6 -6',stroke:ice,fill:'none','stroke-width':3,id:'push'}))+
  T(425,449,'',24,gold,{id:'source'})+
  circ(105,144,38,'none',gold,2,{id:'invite'})));
 function render(){
- const both=prime.out&&fb.out;
- const color=fb.out?gold:ice;
- const label=both?'起動水 ＋ 戻り水':fb.out?'戻り水':prime.out?'起動水':pilot.out?'管の残り水':m.pressure>0?'圧力低下':'';
+ const origin=pilot.out?history[0]?.origin:0;
+ const both=origin===3;
+ const color=origin&2?gold:ice;
+ const label=both?'起動水 ＋ 戻り水':origin===2?'戻り水':origin===1?'起動水':pilot.out?'管の残り水':m.pressure>0?'圧力低下':'';
  for(const {pipe,points,count} of routes){
   const period=pipe.len/count;
   for(let i=0;i<count;i++){
@@ -46,14 +69,38 @@ function render(){
   attr($(id),'stroke',color);attr($(id),'visibility',pilot.out?'visible':'hidden');
  }
  attr($('push'),'transform','translate(0 '+(m.pressure*18)+')');
- attr($('invite'),'opacity',m.start||m.reset||out.out?0:reduced?.7:.54+.36*Math.sin(clock*4));
+ attr($('invite'),'opacity',m.start||m.reset||out.out?0:.7);
  attr($('source'),'fill',color);
- write('source',pilot.out?label+' が押す':'');
- write('force',document.body.classList.contains('trace')?(pilot.out?label+'が押す':m.pressure?'ばねが戻る':''):'');
+ write('source',pilot.out?label+'が押す':'');
+ if(narrow.matches){
+ for(const [original,copy] of mirrors){
+  for(const name of ['transform','height','d','opacity']){
+   const v=original.getAttribute(name);
+   if(v!==null)attr(copy,name,v);
+  }
+ }
+ attr($('sectionArrow'),'transform','translate(0 '+(m.pressure*18)+')');
+ attr($('sectionArrow'),'stroke',color);
+ attr($('sectionArrow'),'visibility',pilot.out&&document.body.classList.contains('trace')?'visible':'hidden');
+ attr($('inlet'),'opacity',mainPipe.v>.99?1:0);
+ attr($('outlet'),'opacity',out.spans[0]?.[0]===0?1:0);
+ attr($('feed'),'stroke',pilot.out?color:'none');
+ attr($('pusher'),'display',document.body.classList.contains('trace')?'inline':'none');
+ if(!document.body.classList.contains('trace'))attr($('feed'),'stroke',pilot.out?lake:'none');
+ write('force',document.body.classList.contains('trace')?(pilot.out?label+'が押す':m.pressure?'ばねが戻る':'閉じている'):(m.pressure>.8?'開いている':'閉じている'));
+ }
  write('state',m.reset?'給水を遮断中':m.start?'起動中':prime.spans.length?'起動水が通過中':out.out?'起動終了':'起動待ち');
  for(const btn of [scene.controls[0].el,svg.querySelector('[data-act=start]')])attr(btn,'aria-disabled',String(m.reset>0));
 }
 scene.parts.push(render);
+narrow.addEventListener('change',render);
+const draw=scene.paint.bind(scene);
+scene.paint=dt=>{
+ if(dt&&scene.idle)return;
+ draw(dt);
+ scene.idle=!m.reset&&!m.start&&!m.pressure&&!out.out&&mainPipe.full&&
+  scene.pipes.every(p=>p===mainPipe||!p.spans.length)&&scene.falls.every(f=>!f.q);
+};
 function view(b){
  document.body.classList.toggle('trace',b);
  attr($('base'),'aria-pressed',!b);attr($('follow'),'aria-pressed',b);render();

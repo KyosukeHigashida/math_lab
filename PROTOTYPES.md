@@ -56,4 +56,6 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 ## 水の記憶・自己保持の比較（2026-12-25）
 
-[比較 v1](production/ideas/water-memory/prototype/comparison/) は v2 の dist/memory.js から自己保持回路を抽出。原版ファイルは変更しません。water-memory/prototype で `node comparison/build.cjs` を実行し、comparison/index.html を開きます。同一の回路で A と B を切り替えられます。
+[比較 v1.1](production/ideas/water-memory/prototype/comparison/) は v2 の dist/memory.js から自己保持回路を抽出。原版ファイルは変更しません。water-memory/prototype で `node comparison/build.cjs` を実行し、comparison/index.html を開きます。同一の回路で A と B を切り替えられます。
+
+比較の検証は同じディレクトリで `node tests/model-test.cjs && node comparison/build.cjs && node comparison/model.cjs`。Playwright と Chromium のある環境では `node comparison/browser.cjs http://127.0.0.1:8000/water-memory/prototype/comparison/`（上記サーバー使用時）。

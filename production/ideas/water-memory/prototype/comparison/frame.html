@@ -38,11 +38,11 @@ body:not(.trace) #trace{display:none}
 @media(max-width:620px){
 main{width:94%}button{padding:0 10px}header button{font-size:14px}
 #lens{display:flex;align-items:center;justify-content:space-evenly;background:#18292b;border-block:1px solid #645d47;margin-top:8px;font-size:14px}
-#lens svg{width:48%;max-height:192px}
-#lens div{width:46%}
-#force{color:var(--gold);display:block;margin-top:10px}
+#lens svg{width:48%;height:182px}
+#lens div{width:46%;height:112px;padding-top:14px}
+#force{color:var(--gold);display:block;margin-top:10px;min-height:48px}
 #art text{font-size:22px}
-#art .click text{font-size:25px}
+#art .click text{font-size:25px;transform:translateY(20px)} #source{display:none}
 #art .hit{transform:scale(1.29);transform-box:fill-box;transform-origin:center}
 }
 @media(max-height:480px) and (orientation:landscape){
@@ -51,6 +51,10 @@ header,main>p,.row,footer{grid-column:2;flex-wrap:wrap;margin:0}
 header small{display:none}#diagram{grid-area:1/1/5/2;align-self:center}#lens{display:none}
 details{grid-column:1/-1}.row button{min-width:0!important;padding:0 8px}
 }
+@media(max-width:365px){#control button{min-width:58px}.row button{padding:0 6px}}
+@media(min-width:621px) and (max-height:850px) and (min-height:481px){main{max-width:min(940px,calc((100svh - 255px)*1.73));min-width:580px;padding-top:10px}}
+@media(prefers-reduced-motion:no-preference){#invite{animation:pulse 1.8s ease-in-out infinite alternate}}
+@keyframes pulse{from{stroke-opacity:.22}to{stroke-opacity:1}}
 </style>
 <body class="trace"><main>
 <header><div><small>QUIVARIUM</small><h1>水の記憶</h1></div>
@@ -58,7 +62,12 @@ details{grid-column:1/-1}.row button{min-width:0!important;padding:0 8px}
 <p>左上の「起動」を一度タップ。レバーが戻ったあと、中央の弁を押す水はどこから来る？</p>
 <div id="diagram">回路を準備中です。表示されない場合は<a href="">再読み込み</a>してください。</div>
 <div class="row"><div id="control"></div><button id="slow" aria-pressed="false">低速</button><button id="pause" aria-pressed="false">一時停止</button></div>
-<section id="lens"><svg viewBox="342 155 166 232" aria-hidden="true" style="pointer-events:none"><use href="#art"/></svg><div>中央の弁・拡大図<br><span id="force"></span></div></section>
+<section id="lens"><svg viewBox="342 166 166 222" aria-hidden="true" style="pointer-events:none"><path d="M343 298H507 M425 212V180" stroke="#43585a" stroke-width="17"/>
+<path d="M343 298H507 M425 212V180" stroke="#0e2024" stroke-width="13"/>
+<path id="inlet" d="M343 298H393" stroke="#74c2c3" stroke-width="11"/>
+<path id="outlet" d="M457 298H507" stroke="#74c2c3" stroke-width="11"/>
+<path id="feed" d="M425 180V212" stroke-width="9"/>
+<g id="sectionValve"/><path id="sectionArrow" d="M425 230v10m-6 -5l6 6 6 -6" fill="none" stroke-width="3"/></svg><div>中央の弁・断面<br><span id="force"></span></div></section>
 <footer role="status"><span id="state"></span><b id="result"></b></footer>
 <span hidden id="message"></span>
 <details><summary>どうして流れ続ける？</summary>
