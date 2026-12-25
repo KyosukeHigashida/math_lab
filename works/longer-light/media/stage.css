@@ -2,6 +2,8 @@
 :host{container-type:inline-size;color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+/* A touch that misses a control must not start a text selection. */
+.body,.body *{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .body{--ser:Georgia,"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif;--pad:clamp(14px,3cqw,44px);--a:#ffc76d;--ink:#fffbef;--bg:#100c09;--hair:color-mix(in srgb,currentColor 21%,transparent);color:var(--ink);font-family:"Helvetica Neue","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;padding-block:12px clamp(14px,2cqw,26px)}
 button{border:none;cursor:pointer;color:inherit;font:inherit;font-size:14px;padding:0;background:transparent;touch-action:manipulation;white-space:nowrap}
 button:focus-visible,canvas:focus-visible,input:focus-visible{outline:2px solid var(--a);outline-offset:2px}

@@ -722,6 +722,8 @@ function open(chapter=0){
 }
 function point(e){const b=art.getBoundingClientRect();return [(e.clientX-b.left-posX)/scale,(e.clientY-b.top-posY)/scale]}
 art.onpointerdown=e=>{if(active!=null)return;cursor=null;active=e.pointerId;art.setPointerCapture(active);scene.down?.(point(e));controls();paint()};
+// iOS Safari can still select nearby page text on a long press over the canvas.
+art.addEventListener('touchstart',e=>e.preventDefault(),{passive:false,signal:life.signal});
 art.onpointermove=e=>{if(active===e.pointerId){scene.move?.(point(e));requestPaint()}};
 art.onpointerup=art.onpointercancel=e=>{if(active===e.pointerId){if(e.type==='pointercancel'&&scene.cancel)scene.cancel();else scene.up?.(point(e));active=null;controls();paint()}};
 art.onkeydown=e=>{if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(e.key))return;e.preventDefault();cursor??=[500,300];let step=e.shiftKey?5:24;if(e.key==='Enter'){if(active==='key'){scene.up?.(cursor);active=null}else{active='key';scene.down?.(cursor)}}else{let [low,high]=scene.bounds?.()??[[0,0],[1000,600]];cursor=[cl(cursor[0]+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),low[0],high[0]),cl(cursor[1]+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0),low[1],high[1])];if(active==='key')scene.move?.(cursor)}controls();paint()};

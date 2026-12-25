@@ -52,6 +52,18 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
   await press('干渉');
   await work.locator('#chapters button').first().click();
   assert.match(await el('hint').textContent(), /先に着くと思うほう/);
+  // Double-clicking and dragging over labels selects nothing; the page's prose stays selectable.
+  for (const id of ['hint', 'read', 'from']) await el(id).dblclick();
+  const label = await el('hint').boundingBox();
+  await page.mouse.move(label.x + 5, label.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(label.x + label.width - 5, label.y + label.height - 5, { steps: 5 });
+  await page.mouse.up();
+  assert.equal(await page.evaluate(() => getSelection().toString()), '');
+  assert.notEqual(await page.evaluate(() => {
+    const prose = [...document.querySelectorAll('p')].find(p => p.textContent.includes('先に着くのは'));
+    return getComputedStyle(prose).userSelect;
+  }), 'none');
   await settle();
   await checkBackground();
 }
