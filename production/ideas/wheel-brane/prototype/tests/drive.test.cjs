@@ -34,7 +34,7 @@ async function suite(browser,[name,width,height,touch]){
  await rest(900);assert.equal((await read()).l,fast.l,'手を離しても同じ速さで走り続ける');await shot('pedal');
  await slide(200);await rest(2600);q=await read();assert.equal(q.gas,0);assert.equal(q.l,0,'戻すと止まる');const halt=q.m;await rest(400);assert.equal((await read()).m,halt);
  await slide(-45);await rest(2200);const c=await read();assert.ok(c.l>15&&c.l===c.r);
- const meters=c.odo[0].reduce((a,d,k)=>a+Math.floor(d+1e-3)*10**(3-k),0);assert.ok(Math.abs(meters-c.m)<30,'走行距離計が道のりと合う '+meters+' '+c.m);
+ const meters=c.odo.map(o=>o.reduce((a,d,k)=>a+Math.floor(d+1e-3)*10**(3-k),0)).reduce((a,b)=>a+b)/2;assert.ok(Math.abs(meters-c.m)<12,'走行距離計が道のりと合う '+meters+' '+c.m);
 
  // 固定中はハンドルが動かず、もう一度押すと外れる。
  await p.locator('#hub').click();q=await turn(60);assert.equal(q.x,0);await p.locator('#hub').click();q=await turn(60);assert.ok(q.x>40);await rest(900);
