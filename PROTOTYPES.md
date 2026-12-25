@@ -53,3 +53,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 - 初回の動作版、機能や見た目の変更の節目、作業を終える前に、変更があった作品だけを共有します。参照試作は `production/ideas/<slug>/prototype/` に置き、起動に必要な素材、テスト、版情報をそろえます。
 - 公開リポジトリです。個人用データ、認証情報、限定共有用の設定・URL、再配布できない素材は含めません。
 - 保存直前に他者の更新を照合し、強制 push を避けます。競合があれば作業ブランチを分け、両方の変更を保持します。GitHub 上で更新したパスとコミットを照合してください。
+
+## 水の記憶・自己保持の比較（2026-12-25）
+
+[比較 v1](production/ideas/water-memory/prototype/comparison/) は v2 の dist/memory.js から自己保持回路を抽出。原版ファイルは変更しません。water-memory/prototype で `node comparison/build.cjs` を実行し、comparison/index.html を開きます。同一の回路で A と B を切り替えられます。

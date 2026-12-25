@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>水の記憶 ｜ Quivarium</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#f4cc87;--blue:#a4ebde}
+body{margin:0;background:#101f21;color:#ede5d3;font:16px/1.7 system-ui,sans-serif}
+main{width:min(94%,960px);margin:auto;padding:clamp(14px,3vh,36px) 0 48px}
+header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+small{color:#c5ac82;letter-spacing:.19em;font:13px Georgia;letter-spacing:.18em}
+h1{font:500 clamp(28px,4vw,40px)/1.3 Georgia,'Yu Mincho',serif;letter-spacing:.12em;margin:0}
+button,summary,.click{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button{color:inherit;border:1px solid #536360;border-radius:6px;min-height:45px;background:transparent;font:inherit;font-size:14px;padding:0 14px}
+button[aria-pressed=true]{background:var(--gold);color:#192627;border-color:transparent}
+nav{gap:0}nav button:first-child{border-radius:6px 0 0 6px}nav button:last-child{border-radius:0 6px 6px 0}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+p{margin:12px 0 16px}
+#diagram{position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.liquidFrame{position:relative}
+svg{width:100%;display:block}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.click,#control button{touch-action:none}
+.click:focus-visible .hit,.click:active .hit{stroke:var(--gold);stroke-width:2}
+#control{display:flex;gap:8px}
+#control button{font-size:16px;min-width:78px}
+#control button:first-child{background:#d18a60;color:#0b191a;font-weight:600;border:none}
+#control button[aria-pressed=true]{background:var(--blue)}
+[aria-disabled=true]{opacity:.5}
+.row{margin:12px 0}
+#result{color:var(--blue);font-size:14px}
+#lens{display:none}
+footer{min-height:48px;font-size:14px;border-block:1px solid #48524d;color:#dbd4c1}
+details{margin:18px auto;max-width:680px}
+summary{color:var(--gold);padding:6px 0}
+#art text{paint-order:stroke;stroke:#18292b;stroke-width:2px}
+#trace{pointer-events:none}
+body:not(.trace) #trace{display:none}
+@media(max-width:620px){
+main{width:94%}button{padding:0 10px}header button{font-size:14px}
+#lens{display:flex;align-items:center;justify-content:space-evenly;background:#18292b;border-block:1px solid #645d47;margin-top:8px;font-size:14px}
+#lens svg{width:48%;max-height:192px}
+#lens div{width:46%}
+#force{color:var(--gold);display:block;margin-top:10px}
+#art text{font-size:22px}
+#art .click text{font-size:25px}
+#art .hit{transform:scale(1.29);transform-box:fill-box;transform-origin:center}
+}
+@media(max-height:480px) and (orientation:landscape){
+main{display:grid;grid-template-columns:68% 1fr;gap:6px 12px;padding-top:6px}
+header,main>p,.row,footer{grid-column:2;flex-wrap:wrap;margin:0}
+header small{display:none}#diagram{grid-area:1/1/5/2;align-self:center}#lens{display:none}
+details{grid-column:1/-1}.row button{min-width:0!important;padding:0 8px}
+}
+</style>
+<body class="trace"><main>
+<header><div><small>QUIVARIUM</small><h1>水の記憶</h1></div>
+<nav aria-label="水路の見せ方"><button id="base" aria-pressed="false">A 原版</button><button id="follow" aria-pressed="true">B 水を追う</button></nav></header>
+<p>左上の「起動」を一度タップ。レバーが戻ったあと、中央の弁を押す水はどこから来る？</p>
+<div id="diagram">回路を準備中です。表示されない場合は<a href="">再読み込み</a>してください。</div>
+<div class="row"><div id="control"></div><button id="slow" aria-pressed="false">低速</button><button id="pause" aria-pressed="false">一時停止</button></div>
+<section id="lens"><svg viewBox="342 155 166 232" aria-hidden="true" style="pointer-events:none"><use href="#art"/></svg><div>中央の弁・拡大図<br><span id="force"></span></div></section>
+<footer role="status"><span id="state"></span><b id="result"></b></footer>
+<span hidden id="message"></span>
+<details><summary>どうして流れ続ける？</summary>
+<p>起動レバーが送る水は、約2.8秒で止まります。最初は左から来た水が弁の上にたまり、ばねを押し縮めます。弁の穴が横の太い管と重なると、主水路の水が右へ流れ出します。</p>
+<p>右端の分かれ道を見てください。一部の水は排水口へ、残りは上へ回り込み、同じ弁を押し続けます。Bの金色の印は、この戻り水の道を示します。「消去」で主給水を止めると、管に残った水もやがて尽き、ばねが弁を閉じます。給水が戻っても、自分では開きません。</p>
+<details><summary>自己保持と1ビットの記憶</summary><p>給水があり、起動が終わったあとには、閉じたままの状態と開いたままの状態がどちらも保たれます。同じ入力で、過去の操作によって出力が0か1に分かれます。定常時の関係は「出力 ＝ 主給水 AND（起動 OR 戻り水）」で、戻り水は出力と一致します。</p>
+<p>過渡状態では管ごとの到達時間を計算し、合流点に片方でも水が届くと弁へ送ります。圧力を0から1で表し、0.8を超えると主水路が開きます。消去は約3.3秒の遮断です。実際の流量や圧力損失を解く模型ではありません。</p></details></details>
+</main><script>/*scene*/</script></body></html>
