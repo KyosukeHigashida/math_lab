@@ -3,6 +3,7 @@
  display:grid;grid-template:"out in" auto "out disc" 1fr "dash disc" auto/minmax(0,1.62fr) minmax(0,1fr);
  column-gap:clamp(18px,3vw,36px);align-items:start;
  color:var(--deep);font:14px/1.7 var(--shell-ja,system-ui,sans-serif);
+ user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
 }
 .pleat figure{margin:0;min-width:0}
 .pleat figcaption{font-size:16px;letter-spacing:.06em;margin-bottom:6px}
@@ -22,7 +23,7 @@
 /* The dashboard. The dial's hood rises above the board. */
 .pleat .p-dash{
  --left:#74dfce;--right:#ff8a62;grid-area:dash;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,.46fr);align-items:center;gap:14px;
- margin-top:18px;padding:8px 20px 8px;border-radius:34px 34px 14px 14px;background:var(--deep);color:#dfe7e0;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
+ margin-top:18px;padding:8px 20px 8px;border-radius:34px 34px 14px 14px;background:var(--deep);color:#dfe7e0
 }
 .pleat .p-dash svg{display:block;width:100%}
 .pleat .p-dash :focus:not(:focus-visible){outline:none}

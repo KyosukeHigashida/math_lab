@@ -193,6 +193,8 @@ export async function mount(root){
   if(!x&&!y)return;
   e.preventDefault();yaw+=.1*x;pitch=clamp(pitch+.1*y,-1.57,1.57);dirty=true;
  };
+ // Text marked elsewhere on the page is let go as soon as the work is touched.
+ $('.pleat').addEventListener('pointerdown',()=>getSelection()?.removeAllRanges());
  reset();
  const observer=new ResizeObserver(resize);observer.observe(canvas);observer.observe(view);observer.observe(chart);
  resize();raf=requestAnimationFrame(tick);root.dataset.ready='true';

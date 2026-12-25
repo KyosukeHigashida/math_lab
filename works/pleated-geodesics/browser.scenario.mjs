@@ -38,4 +38,13 @@ export default async function({work,page,assert}){
  [left,right]=await trip();assert.ok(left>.1&&Math.abs(left-right)<.011,`左 ${left} 右 ${right}`);
  const after=await boxes();before.forEach((v,i)=>assert.ok(Math.abs(v-after[i])<1));
  await work.locator('[data-reset]').click();
+ // Handling the work marks no text and lets go of any marked before; the commentary can still be copied.
+ const marked=()=>page.evaluate(()=>getSelection().toString().trim());
+ const words=page.locator('.work-interpretation p').first();
+ await words.click({clickCount:3});assert.ok(await marked(),'解題を選択できない');
+ for(const q of ['.p-out figcaption','.d-gas span','.d-dial p','.p-shell canvas']){
+  await work.locator(q).click({clickCount:3});assert.equal(await marked(),'',`${q} で文字が選択された`);
+ }
+ await work.locator('.p-in figcaption').hover();await page.mouse.down();await work.locator('.d-dial').hover();await page.mouse.up();
+ assert.equal(await marked(),'','なぞると文字が選択された');
 }
