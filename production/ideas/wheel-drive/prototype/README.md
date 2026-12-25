@@ -10,3 +10,5 @@
 - キーボード: ← → でハンドル、↑ ↓ でアクセル、Shift + 矢印で視点。
 
 試験: `node tests/drive.test.cjs`(Playwright が必要。幅 1360・390・320 px の Chromium で操作する)
+
+操作する部分の文字は選択できず、画面下の解説文だけコピーできる。試験: `node tests/select.test.cjs`

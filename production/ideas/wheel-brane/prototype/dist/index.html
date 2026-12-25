@@ -380,6 +380,9 @@ main[data-page="5"][data-land=branes] #bulk{display:block}main[data-land=branes]
 @media(max-width:740px){.shelf{grid-template-columns:1fr;gap:12px}#run #routes #terrains button{font-size:clamp(9px,2.55vw,12px);letter-spacing:-.03em}
  main[data-land=branes] #run #screen #land,main[data-page="5"][data-land=branes] #run #screen #land{height:min(100cqw,45svh)}#wild .strings button{font-size:13px}}
 @media(min-width:741px){main[data-page="5"][data-land=branes] #run #screen #land{height:clamp(300px,50svh,50vw)}}
+/* 操作中に文字が選ばれて網掛けにならないようにする。コピーできるのは画面下の解説だけ。 */
+html{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#notes,#cosmo{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}#notes summary,#cosmo summary{user-select:none;-webkit-user-select:none}
 </style>
 </head>
 <body>
@@ -3583,6 +3586,8 @@ $('listAll').onclick=()=>{openGarage(false);location.hash='all'};
 window.addEventListener('hashchange',entry);
 entry();$('boot').remove();requestAnimationFrame(tick);
 
+// 解説で選んだ文字は、ほかの所に触れたら解除する。
+addEventListener('pointerdown',e=>{if(!e.target.closest?.('#notes,#cosmo'))getSelection()?.removeAllRanges()},true);
 })();
 </script>
 </body>

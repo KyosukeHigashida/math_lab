@@ -11,3 +11,5 @@
 膜も口も筒も一つの積分器で走る。各部は `chart(u,v)` が点と微分を返す曲面で、口の縁では同じ点・同じ向きのまま座標を替える(`crossOver`)。学説・仮説・想像の区別は画面下の解説に書いた。
 
 試験(Playwright が必要): `node tests/brane.test.cjs`、`node tests/drive.test.cjs`。二つは並行して実行できる。
+
+操作する部分の文字は選択できず、画面下の解説文だけコピーできる。試験: `node tests/select.test.cjs`
