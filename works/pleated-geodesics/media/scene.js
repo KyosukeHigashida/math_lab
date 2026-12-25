@@ -1,6 +1,6 @@
-// WebGL drawing of the same roads twice: painted on the pleated 54-gon, and on the
+// WebGL drawing of the same roads three times: painted on the pleated 54-gon, on the
 // endless ground as measured from the traveller (the exponential map at their feet,
-// folded back into the 54-gon by its gluings).
+// folded back into the 54-gon by its gluings), and in the Poincaré disc around them.
 import {openness} from './occlusion.js';
 import {folds,sides,partner,inner,corner,rim} from '../model.js';
 const {PI,cos,sin,cosh,sinh,hypot}=Math;
@@ -46,8 +46,9 @@ vec2 near(vec3 q){
  float n=mod(round(atan(q.y,q.x)*${f(sides/2/PI)})+${f(sides)},${f(sides)});
  return vec2(n,asinh(dot(q.xy,SIDE[int(n+.5)])*${f(cosh(inner))}-q.z*${f(sinh(inner))}));
 }
-vec3 hem(vec3 c,vec2 side_,float w,float strength){
- float o=abs(side_.y),lit=abs(side_.x-side)<.5||abs(side_.x-float(PARTNER[int(side+.5)]))<.5?glow:0.;
+float paired(float n){return abs(n-side)<.5||abs(n-float(PARTNER[int(side+.5)]))<.5?glow:0.;}
+vec3 hem(vec3 c,vec2 side_,float w,float strength,float lit){
+ float o=abs(side_.y);
  c=mix(c,vec3(.99,.97,.91),edge(o-.02,w)*strength);
  return mix(c,${v3(look.glow)},edge(o-.075,max(w,.04))*lit);
 }
@@ -81,6 +82,20 @@ vec3 straight(vec3 q,vec3 qx,vec3 qy,float pixel,vec3 c){
  if(ghost<=0.)return c;
  float g=lor(L,q),u=atanh(clamp(-lor(T,q)/lor(P,q),-.9999999,.9999999)),w=max(abs(lor(L,qx))+abs(lor(L,qy)),1e-5);
  return mix(c,${v3(look.ink)},ghost*step(.45,fract(u*5.))*step(.2,u)*edge(abs(g)-max(.012,w*.9),w));
+}
+// Fold the endless ground back into the 54-gon, side by side; the pixel steps
+// are carried along, so that nothing jumps where one copy meets the next.
+// Returns the nearest side; steps counts the sides crossed.
+vec2 fold(inout vec3 p,inout vec3 px,inout vec3 py,out int steps){
+ vec2 s=near(p);steps=0;
+ for(int i=0;i<14&&s.y>0.;i++){
+  int n=int(s.x+.5);vec2 in_=SIDE[PARTNER[n]];
+  float a=SIDE[n].x,b=SIDE[n].y,u=in_.x,v=in_.y,C=${f(cosh(2*inner))},S=${f(sinh(2*inner))};
+  mat3 G=mat3(-C*a*u-b*v,-C*a*v+b*u,-S*a, -C*b*u+a*v,-C*b*v-a*u,-S*b, S*u,S*v,C);
+  p=G*p;px=G*px;py=G*py;s=near(p);steps++;
+ }
+ p/=sqrt(max(lor(p,p),1e-6));
+ return s;
 }
 float metric(vec3 a,vec3 b){return sqrt(max(max(-lor(a,a),-lor(b,b)),1e-12));}
 `;
@@ -122,7 +137,7 @@ void main(){
  c+=veil*open*(front>.5?.10:.13)*vec3(.9,1.,1.);
  vec3 half_=normalize(normalize(vec3(-.46,.72,.62))+e);
  c+=.10*pow(max(0.,dot(n,half_)),36.)*open;
- c=hem(c,here,clamp(pixel,.004,.03),.9);
+ c=hem(c,here,clamp(pixel,.004,.03),.9,paired(here.x));
  color=vec4(c,1);
 }`;
 // The whole ground in one quad; every pixel is a direction and a distance.
@@ -138,26 +153,42 @@ void main(){
  float rho=max(length(g),1e-5),z=min(rho,6.5);
  vec3 q=cosh(z)*P+sinh(z)/rho*(g.x*T+g.y*L),qx=dFdx(q),qy=dFdy(q);
  float pixel=metric(qx,qy);
- vec3 p=q,px=qx,py=qy;vec2 s=near(p);
- // Fold the endless ground back into the 54-gon, side by side; the pixel steps
- // are carried along, so that nothing jumps where one copy meets the next.
- for(int i=0;i<14&&s.y>0.;i++){
-  int n=int(s.x+.5);vec2 in_=SIDE[PARTNER[n]];
-  float a=SIDE[n].x,b=SIDE[n].y,u=in_.x,v=in_.y,C=${f(cosh(2*inner))},S=${f(sinh(2*inner))};
-  mat3 G=mat3(-C*a*u-b*v,-C*a*v+b*u,-S*a, -C*b*u+a*v,-C*b*v-a*u,-S*b, S*u,S*v,C);
-  p=G*p;px=G*px;py=G*py;s=near(p);
- }
- p/=sqrt(max(lor(p,p),1e-6));
+ vec3 p=q,px=qx,py=qy;int steps;vec2 s=fold(p,px,py,steps);
  float r=acosh(max(p.z,1.)),t=atan(p.y,p.x);
  vec3 c=cloth(t,r,-s.y,pixel*4.);
  c=mix(c,vec3(.16,.36,.38),ring(r,pixel)*.34);
- c=hem(c,s,max(pixel,1e-4),.55*clamp(1.2-pixel*8.,0.,1.));
+ c=hem(c,s,max(pixel,1e-4),.55*clamp(1.2-pixel*8.,0.,1.),paired(s.x));
  c=roads(p,px,py,pixel,c,1.,0,ahead_);
  // The road ahead is drawn in the unfolded plane, where it never ends.
  c=roads(q,qx,qy,pixel,c,1.,ahead_,count);
  c=straight(q,qx,qy,pixel,c);
  float a=fall<0.?1.-smoothstep(3.4,6.2,rho):0.;
  c*=mix(.86,1.,smoothstep(0.,1.6,rho));
+ color=vec4(c*a,a);
+}`;
+// The whole hyperbolic plane in a disc, the traveller at its centre. The road is
+// drawn unfolded, once; only the cloth repeats from one copy of the 54-gon to the next.
+const discFragment=paint+`
+in vec2 uv;uniform vec2 head;uniform float radius;out vec4 color; // heading on the picture; radius in pixels
+void main(){
+ float R=length(uv),k=min(R,.9992)/max(R,1e-5);
+ vec2 w=uv*k,g=vec2(dot(w,head),dot(w,vec2(-head.y,head.x)));
+ float m=1.-dot(g,g);
+ vec3 q=((1.+dot(g,g))*P+2.*g.x*T+2.*g.y*L)/m,qx=dFdx(q),qy=dFdy(q);
+ float pixel=max(metric(qx,qy),2./(m*radius));
+ vec3 p=q,px=qx,py=qy;int steps;vec2 s=fold(p,px,py,steps),own=near(q);
+ float r=acosh(max(p.z,1.)),t=atan(p.y,p.x);
+ vec3 c=cloth(t,r,-s.y,pixel*2.5);
+ c=mix(c,vec3(.16,.36,.38),ring(r,pixel)*.34);
+ if(steps>0)c=mix(c,${v3(look.mark)},.42);
+ c=hem(c,s,pixel*1.2,.9*clamp(1.3-pixel*3.,0.,1.),0.);
+ // The outline of the copy that is standing outside as the pleated solid.
+ c=mix(c,${v3(look.back)},edge(abs(own.y)-.018,pixel*1.3)*clamp(1.5-pixel*2.,0.,1.));
+ c=mix(c,${v3(look.glow)},edge(abs(own.y)-.075,max(pixel,.04))*(abs(own.x-side)<.5?glow:0.));
+ c=roads(q,qx,qy,pixel,c,1.,0,count);
+ c=straight(q,qx,qy,pixel,c);
+ c=mix(c,${v3(look.back)},clamp((R-1.)*radius+2.,0.,1.));
+ float a=clamp((1.-R)*radius+.5,0.,1.);
  color=vec4(c*a,a);
 }`;
 const plainVertex=`#version 300 es
@@ -355,6 +386,28 @@ export function inside(canvas){
    const face=(...v)=>mat(...v.map(([x,y,u])=>[-y,u*.97+x*.25,-x*.97+u*.25]));
    const w0=look.roadHalf,R=look.wheel;
    car(plain.at,{hubs:[[0,w0,R],[0,-w0,R]],F:[1,0,0],Lft:[0,1,0],U:[0,0,1],turns:f.car.turns,size:1},place,face,false);
+  },
+  destroy(){gl.getExtension('WEBGL_lose_context')?.loseContext()},
+ };
+}
+
+export function disc(canvas){
+ const gl=context(canvas),ground=program(gl,groundVertex,discFragment),plain=program(gl,plainVertex,plainFragment);
+ const quad=buffer(gl,[3],[-1,-1,0,3,-1,0,-1,3,0]),car=vehicle(gl);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+ return {
+  draw(f){
+   const c=cos(f.heading),s=sin(f.heading);
+   gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
+   gl.useProgram(ground.p);roadUniforms(gl,ground,{...f,side:f.crossing},f.unfolded);
+   gl.uniform2f(ground.at.head,c,s);gl.uniform1f(ground.at.radius,canvas.width/2);
+   gl.bindVertexArray(quad.vao);gl.drawArrays(gl.TRIANGLES,0,3);
+   gl.enable(gl.DEPTH_TEST);gl.useProgram(plain.p);
+   // Seen from straight above; lengths at the centre of the disc are halved.
+   const spin=([x,y,u])=>[x*c-y*s,x*s+y*c,u],col=(v,w)=>{const [x,y,u]=spin(v);return [x/2,y/2,-u,w]};
+   const place=(o,a,b,u)=>mat(col(a,0),col(b,0),col(u,0),col(o,1)),face=(...v)=>mat(...v.map(spin));
+   const w=look.roadHalf,R=look.wheel;
+   car(plain.at,{hubs:[[0,w,R],[0,-w,R]],F:[1,0,0],Lft:[0,1,0],U:[0,0,1],turns:f.car.turns,size:1},place,face,false);
   },
   destroy(){gl.getExtension('WEBGL_lose_context')?.loseContext()},
  };
