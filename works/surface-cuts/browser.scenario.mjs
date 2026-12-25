@@ -58,6 +58,26 @@ export default async function ({ work, page, assert, checkBackground, width, bro
   await click("#allMode");
   await click(".nums button:nth-child(3)");
   await q("#map").press("Enter");
+  // Dragging across the labels leaves no highlight, while the prose stays copyable.
+  const selection = (selector) =>
+    page.evaluate((sel) => {
+      // Firefox reports "auto" on descendants, so read the nearest explicit value.
+      for (let el = document.querySelector(sel); el; el = el.parentElement) {
+        const value = getComputedStyle(el).userSelect;
+        if (value !== "auto") return value;
+      }
+      return "auto";
+    }, selector);
+  for (const target of [".note", ".caption", "#fold", "#openness", "#pairRow", "#solid", ".cuts"])
+    assert.equal(await selection('[data-example="surface-cuts"] ' + target), "none", target);
+  for (const target of ["#read article p", ".work-interpretation p"])
+    assert.notEqual(await selection(target), "none", target);
+  const label = await q(".caption").first().boundingBox();
+  await page.mouse.move(label.x + 4, label.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(label.x + label.width - 60, label.y + label.height - 8, { steps: 5 });
+  await page.mouse.up();
+  assert.equal(await page.evaluate(() => String(getSelection())), "");
   const theme = () => work.getAttribute("data-artwork");
   assert(["porcelain", "ink", "division"].includes(await theme()));
   await click('[data-art="4"]');
