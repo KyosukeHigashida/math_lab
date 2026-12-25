@@ -1,55 +1,88 @@
-// WebGL drawing of the same road twice: painted on the pleated surface, and on
-// the ground as measured from the traveller (the exponential map at their feet).
+// WebGL drawing of the same roads twice: painted on the pleated 54-gon, and on the
+// endless ground as measured from the traveller (the exponential map at their feet,
+// folded back into the 54-gon by its gluings).
 import {openness} from './occlusion.js';
+import {folds,sides,partner,inner,corner,rim} from '../model.js';
 const {PI,cos,sin,cosh,sinh,hypot}=Math;
 
 export const look={
  roadHalf:.13,       // half-width of the road, in the surface's own length unit
  markEvery:.5,       // spacing of the marks along the road
- ridge:[.975,.93,.85],valley:[.27,.56,.57],back:[.085,.24,.29],backLift:[.16,.39,.43],
- road:[.93,.275,.14],mark:[1,.985,.94],ink:[.07,.15,.18],
+ ridge:[.975,.93,.85],valley:[.27,.56,.57],oldRoad:[.80,.36,.25],
+ back:[.085,.24,.29],backLift:[.16,.39,.43],
+ road:[.93,.275,.14],mark:[1,.985,.94],glow:[1,.80,.33],ink:[.07,.15,.18],
  wheel:.125,tyre:.024, // wheel radius and half-thickness; the wheels run on the road's two edges
+ fadeAfter:120,        // a track disappears after this much more driving
  cameraDistance:15,cameraScale:.338,
 };
+export const maxStrokes=44;
 const v3=a=>`vec3(${a.map(x=>x.toFixed(4))})`;
 
+const f=x=>x.toFixed(7);
 const paint=`#version 300 es
 precision highp float;
-uniform vec3 P,T,L;       // the traveller's frame on the hyperboloid
-uniform float k,from,to,radius,ghost;
+uniform vec3 P,T,L;          // the traveller's frame on the hyperboloid
+uniform float ghost,side,glow;
+uniform int count,ahead_;     // tracks first, then the road still to come
+uniform vec4 V_[${maxStrokes}],T_[${maxStrokes}],W_[${maxStrokes}],R_[${maxStrokes}];
+// V.w curvature, W.w phase of the marks, R = first and last arc length, age (<0 ahead)
 float lor(vec3 a,vec3 b){return a.z*b.z-a.x*b.x-a.y*b.y;}
 float edge(float d,float w){return clamp(.5-d/w,0.,1.);}
-vec3 cloth(float r,float t){
- float fold=.5+.5*sin(8.*t)*smoothstep(0.,1.5,r);
+const int PARTNER[${sides}]=int[${sides}](${partner});
+// Tabulated: the gluings magnify the error of a GPU's own sine a hundredfold.
+const vec2 SIDE[${sides}]=vec2[${sides}](${partner.map((_,i)=>`vec2(${f(cos(2*PI*i/sides))},${f(sin(2*PI*i/sides))})`)});
+// The folds' two tones settle into one toward the rim, so that any two sides match.
+float tone(float t,float r,float rim_){return mix(.14,.5+.5*sin(${f(folds)}*t)*smoothstep(0.,1.5,r),smoothstep(0.,.75,rim_));}
+vec3 cloth(float t,float r,float rim_,float blur){
+ float fold=mix(.4,tone(t,r,rim_),exp(-blur*blur));
  return mix(${v3(look.valley)},${v3(look.ridge)},fold);
 }
-// Rings at equal distances from the centre, faded where they crowd together.
-float ring(float r){
- float x=r*2.,w=fwidth(x)*.9;
+float ring(float r,float w){
+ float x=r*2.;w=w*1.8;
  return edge(abs(x-round(x))-w*.35,w)*clamp(1.4-3.*w,0.,1.)*step(.3,r);
 }
-vec3 way(vec3 q,vec3 base,float strength){
- // Distance to the road and arc length along it, in closed form.
- float m=sqrt(1.-k*k),d=lor(P*k+L,q)-k;
- float s=atanh(clamp(-lor(T,q)/lor((P+k*L)/m,q),-.999999,.999999))/m;
- float w=max(fwidth(d),1e-5);
- vec3 c=base;
- if(ghost>0.){
-  float g=lor(L,q),u=atanh(clamp(-lor(T,q)/lor(P,q),-.999999,.999999)),gw=max(fwidth(g),1e-5);
-  float dash=step(.45,fract(u*5.));
-  c=mix(c,${v3(look.ink)},ghost*dash*edge(abs(g)-max(.012,gw*.9),gw));
- }
- float body=edge(abs(d)-${look.roadHalf.toFixed(3)},w);
- float gone=edge(s,max(fwidth(s),1e-5));
- vec3 ahead=mix(c,${v3(look.road)},.46);
- ahead=mix(ahead,${v3(look.road)},edge(${(look.roadHalf*.80).toFixed(3)}-abs(d),w)*.9);
- vec3 road=mix(ahead,${v3(look.road)},gone);
- float n=(s-from)/${look.markEvery.toFixed(2)},near=abs(n-round(n))*${look.markEvery.toFixed(2)};
- float fs=max(fwidth(s),1e-5);
- float dot=edge(length(vec2(near,d))-.036,max(w,fs));
- road=mix(road,${v3(look.mark)},dot*step(.5,round(n)));
- return mix(c,road,body*strength);
+// Side nearest to q: its number, and the signed distance to its line.
+vec2 near(vec3 q){
+ float n=mod(round(atan(q.y,q.x)*${f(sides/2/PI)})+${f(sides)},${f(sides)});
+ return vec2(n,asinh(dot(q.xy,SIDE[int(n+.5)])*${f(cosh(inner))}-q.z*${f(sinh(inner))}));
 }
+vec3 hem(vec3 c,vec2 side_,float w,float strength){
+ float o=abs(side_.y),lit=abs(side_.x-side)<.5||abs(side_.x-float(PARTNER[int(side+.5)]))<.5?glow:0.;
+ c=mix(c,vec3(.99,.97,.91),edge(o-.02,w)*strength);
+ return mix(c,${v3(look.glow)},edge(o-.075,max(w,.04))*lit);
+}
+// One road of constant curvature: distance to it and arc length along it, in
+// closed form. qx, qy are the changes of q over one pixel.
+vec3 stroke(vec3 q,vec3 qx,vec3 qy,float pixel,vec3 c,float strength,vec4 V,vec4 T0,vec4 W,vec4 R){
+ float d=lor(V.xyz,q)-V.w;
+ if(abs(d)>.2+2.*pixel)return c;
+ float w=max(abs(lor(V.xyz,qx))+abs(lor(V.xyz,qy)),1e-5);
+ float m=sqrt(1.-V.w*V.w),s=atanh(clamp(-lor(T0.xyz,q)/lor(W.xyz,q),-.9999999,.9999999))/m;
+ float within=edge(R.x-s,pixel)*edge(s-R.y,pixel);
+ if(within<=0.)return c;
+ float body=edge(abs(d)-${look.roadHalf.toFixed(3)},w)*within,rail=edge(${(look.roadHalf*.80).toFixed(3)}-abs(d),w);
+ float n=(s+W.w)/${look.markEvery.toFixed(2)},along=abs(n-round(n))*${look.markEvery.toFixed(2)};
+ float dot_=edge(length(vec2(along,d))-.036,max(w,pixel*.7));
+ if(R.z<0.){
+  vec3 ahead=mix(mix(c,${v3(look.road)},.46),${v3(look.road)},rail*.9);
+  return mix(c,mix(ahead,${v3(look.mark)},dot_),body*strength);
+ }
+ float old=1.-exp(-R.z/14.),leave=1.-smoothstep(${f(look.fadeAfter*.5)},${f(look.fadeAfter)},R.z);
+ vec3 road=mix(${v3(look.road)},${v3(look.oldRoad)},old);
+ road=mix(road,${v3(look.mark)},rail*.55*old);
+ road=mix(road,${v3(look.mark)},dot_*(1.-.75*old));
+ return mix(c,road,body*strength*leave*mix(1.,.80,old));
+}
+vec3 roads(vec3 q,vec3 qx,vec3 qy,float pixel,vec3 c,float strength,int a,int b){
+ for(int i=a;i<b;i++)c=stroke(q,qx,qy,pixel,c,strength,V_[i],T_[i],W_[i],R_[i]);
+ return c;
+}
+vec3 straight(vec3 q,vec3 qx,vec3 qy,float pixel,vec3 c){
+ if(ghost<=0.)return c;
+ float g=lor(L,q),u=atanh(clamp(-lor(T,q)/lor(P,q),-.9999999,.9999999)),w=max(abs(lor(L,qx))+abs(lor(L,qy)),1e-5);
+ return mix(c,${v3(look.ink)},ghost*step(.45,fract(u*5.))*step(.2,u)*edge(abs(g)-max(.012,w*.9),w));
+}
+float metric(vec3 a,vec3 b){return sqrt(max(max(-lor(a,a),-lor(b,b)),1e-12));}
 `;
 const clothVertex=`#version 300 es
 layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec3 h;layout(location=3) in vec2 open;
@@ -63,30 +96,33 @@ void main(){
 const clothFragment=paint+`
 in vec3 N,Q,E;in vec2 O;out vec4 color;
 void main(){
- vec3 q=Q/sqrt(max(lor(Q,Q),1e-6));
+ vec3 q=Q/sqrt(max(lor(Q,Q),1e-6)),qx=dFdx(q),qy=dFdy(q);
+ float pixel=metric(qx,qy);
  float r=acosh(max(q.z,1.)),t=atan(q.y,q.x);
  vec3 e=normalize(E),n=normalize(N);
- float side=gl_FrontFacing?1.:0.;n*=side*2.-1.;
- float open=side>.5?O.x:O.y;
- float lift=.5+.5*sin(8.*t)*smoothstep(0.,1.5,r);
- vec3 c=cloth(r,t);
+ float front=gl_FrontFacing?1.:0.;n*=front*2.-1.;
+ float open=front>.5?O.x:O.y;
+ vec2 here=near(q);
+ float lift=tone(t,r,-here.y);
+ vec3 c=cloth(t,r,-here.y,0.);
  // At a fold's outline the mesh lets slivers of the far face through; let them
  // take the near face's colour instead of flickering dark.
- if(side<.5)c=mix(c,mix(${v3(look.backLift)},${v3(look.back)},lift),smoothstep(.03,.2,dot(n,e)));
- c=mix(c,side>.5?vec3(.16,.36,.38):vec3(.45,.68,.68),ring(r)*(side>.5?.30:.22));
- c=way(q,c,side>.5?1.:.62);
+ if(front<.5)c=mix(c,mix(${v3(look.backLift)},${v3(look.back)},lift),smoothstep(.03,.2,dot(n,e)));
+ c=mix(c,front>.5?vec3(.16,.36,.38):vec3(.45,.68,.68),ring(r,min(fwidth(r),1.))*(front>.5?.30:.22));
+ float strength=front>.5?1.:.62;
+ c=roads(q,qx,qy,pixel,c,strength,0,count);
+ c=straight(q,qx,qy,pixel,c);
  float sun=max(0.,dot(n,normalize(vec3(-.46,.72,.62))));
  float fill=.5+.5*n.y;
  float shade=mix(.42,1.,open)*(.62+.16*fill)+.42*sun*smoothstep(.10,.7,open);
- float rim=pow(1.-max(0.,dot(n,e)),3.);
+ float veil=pow(1.-max(0.,dot(n,e)),3.);
  // Shadows deepen the cloth's own colour, so that the pale folds do not turn grey.
  float dim=1.-clamp(shade,0.,1.);
  c=pow(c,vec3(1.+1.3*dim)*vec3(1.03,1.,1.05))*(1.-.42*dim)*max(1.,shade);
- c+=rim*open*(side>.5?.10:.13)*vec3(.9,1.,1.);
+ c+=veil*open*(front>.5?.10:.13)*vec3(.9,1.,1.);
  vec3 half_=normalize(normalize(vec3(-.46,.72,.62))+e);
  c+=.10*pow(max(0.,dot(n,half_)),36.)*open;
- float w=min(fwidth(r),.03);
- c=mix(c,vec3(.99,.97,.91),edge(radius-r-.018,max(w,.004))*.9);
+ c=hem(c,here,clamp(pixel,.004,.03),.9);
  color=vec4(c,1);
 }`;
 // The whole ground in one quad; every pixel is a direction and a distance.
@@ -97,19 +133,30 @@ in vec2 uv;uniform vec4 eye;uniform float aspect;out vec4 color; // height, back
 void main(){
  vec3 ray=vec3(uv.x*aspect,uv.y,eye.w);
  float fall=ray.y*cos(eye.z)-ray.z*sin(eye.z),ahead=ray.z*cos(eye.z)+ray.y*sin(eye.z);
- float far=eye.x/max(-fall,1e-4);
+ float far=eye.x/max(-fall,1e-3);
  vec2 g=vec2(ahead*far-eye.y,-ray.x*far);
- float rho=max(length(g),1e-5);
- float z=min(rho,7.);
- vec3 q=cosh(z)*P+sinh(z)/rho*(g.x*T+g.y*L);
- float r=acosh(max(q.z,1.)),t=atan(q.y,q.x);
- float w=max(fwidth(r),1e-5);
- vec3 c=cloth(r,t);
- c=mix(c,vec3(.16,.36,.38),ring(r)*.34);
- c=way(q,c,1.);
- c=mix(c,vec3(.99,.97,.91),edge(radius-r-.03,w)*.9);
- float a=edge(r-radius,w)*smoothstep(-.0,-.09,fall)*(1.-smoothstep(4.2,6.4,rho));
- if(fall>0.)a=0.;
+ float rho=max(length(g),1e-5),z=min(rho,6.5);
+ vec3 q=cosh(z)*P+sinh(z)/rho*(g.x*T+g.y*L),qx=dFdx(q),qy=dFdy(q);
+ float pixel=metric(qx,qy);
+ vec3 p=q,px=qx,py=qy;vec2 s=near(p);
+ // Fold the endless ground back into the 54-gon, side by side; the pixel steps
+ // are carried along, so that nothing jumps where one copy meets the next.
+ for(int i=0;i<14&&s.y>0.;i++){
+  int n=int(s.x+.5);vec2 in_=SIDE[PARTNER[n]];
+  float a=SIDE[n].x,b=SIDE[n].y,u=in_.x,v=in_.y,C=${f(cosh(2*inner))},S=${f(sinh(2*inner))};
+  mat3 G=mat3(-C*a*u-b*v,-C*a*v+b*u,-S*a, -C*b*u+a*v,-C*b*v-a*u,-S*b, S*u,S*v,C);
+  p=G*p;px=G*px;py=G*py;s=near(p);
+ }
+ p/=sqrt(max(lor(p,p),1e-6));
+ float r=acosh(max(p.z,1.)),t=atan(p.y,p.x);
+ vec3 c=cloth(t,r,-s.y,pixel*4.);
+ c=mix(c,vec3(.16,.36,.38),ring(r,pixel)*.34);
+ c=hem(c,s,max(pixel,1e-4),.55*clamp(1.2-pixel*8.,0.,1.));
+ c=roads(p,px,py,pixel,c,1.,0,ahead_);
+ // The road ahead is drawn in the unfolded plane, where it never ends.
+ c=roads(q,qx,qy,pixel,c,1.,ahead_,count);
+ c=straight(q,qx,qy,pixel,c);
+ float a=fall<0.?1.-smoothstep(3.4,6.2,rho):0.;
  c*=mix(.86,1.,smoothstep(0.,1.6,rho));
  color=vec4(c*a,a);
 }`;
@@ -154,10 +201,15 @@ function context(canvas){
  if(!gl)throw Error('この端末では立体を描けません（WebGL 2 が必要です）');
  return gl;
 }
-function roadUniforms(gl,{at},f){
+function roadUniforms(gl,{at},f,strokes){
  gl.uniform3fv(at.P,f.here.q);gl.uniform3fv(at.T,f.here.T);gl.uniform3fv(at.L,f.here.L);
- gl.uniform1f(at.k,f.k);gl.uniform1f(at.from,f.from);gl.uniform1f(at.to,f.to);
- gl.uniform1f(at.radius,f.radius);gl.uniform1f(at.ghost,f.ghost);
+ gl.uniform1f(at.ghost,f.ghost);gl.uniform1f(at.side,f.side);gl.uniform1f(at.glow,f.glow);
+ const n=strokes.length,pack=k=>new Float32Array(strokes.flatMap(k));
+ gl.uniform1i(at.count,n);gl.uniform1i(at.ahead_,strokes.filter(x=>x.age>=0).length);
+ gl.uniform4fv(at['V_[0]'],pack(({way})=>[...way.V,way.k]));
+ gl.uniform4fv(at['T_[0]'],pack(({way})=>[...way.T,0]));
+ gl.uniform4fv(at['W_[0]'],pack(({way,phase})=>[...way.W,phase]));
+ gl.uniform4fv(at['R_[0]'],pack(({from,to,age})=>[from,to,age,0]));
 }
 // Closed shapes as triangles of position, normal, colour.
 const paper=look.mark,ink=look.ink,road=look.road;
@@ -221,11 +273,11 @@ function vehicle(gl){
 }
 const mat=(...c)=>new Float32Array(c.flat());
 
-export function outside(canvas,sample,radius){
- const gl=context(canvas),cols=640,rows=80,data=[],index=[];
+export function outside(canvas,sample){
+ const gl=context(canvas),cols=702,rows=80,data=[],index=[];
  for(let i=0;i<=rows;i++)for(let j=0;j<cols;j++){
-  const r=radius*i/rows,t=(j+.5)*2*PI/cols,{p,N}=sample(r,t),a=i*cols+j,b=i*cols+(j+1)%cols;
-  data.push(...p,...N,sinh(r)*cos(t),sinh(r)*sin(t),cosh(r),openness(r,t,radius,0),openness(r,t,radius,1));
+  const t=(j+.5)*2*PI/cols,r=i/rows*rim(t),{p,N}=sample(r,t),a=i*cols+j,b=i*cols+(j+1)%cols;
+  data.push(...p,...N,sinh(r)*cos(t),sinh(r)*sin(t),cosh(r),openness(r,t,corner,0),openness(r,t,corner,1));
   if(i)index.push(a-cols,a,b,a-cols,b,b-cols);
  }
  const cloth=program(gl,clothVertex,clothFragment),plain=program(gl,plainVertex,plainFragment);
@@ -253,7 +305,7 @@ export function outside(canvas,sample,radius){
   aim,
   draw(f){
    gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-   gl.useProgram(cloth.p);roadUniforms(gl,cloth,f);
+   gl.useProgram(cloth.p);roadUniforms(gl,cloth,f,f.strokes);
    gl.uniformMatrix3fv(cloth.at.turn,false,mat(rotate([1,0,0]),rotate([0,1,0]),rotate([0,0,1])));
    gl.uniform3f(cloth.at.lens,sx,sy,D);
    gl.bindVertexArray(mesh.vao);gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_INT,0);
@@ -287,7 +339,7 @@ export function inside(canvas){
   draw(f){
    const w=canvas.width,h=canvas.height,aspect=w/h;
    gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
-   gl.useProgram(ground.p);roadUniforms(gl,ground,f);
+   gl.useProgram(ground.p);roadUniforms(gl,ground,f,f.view);
    gl.uniform4f(ground.at.eye,height,back,pitch,zoom);gl.uniform1f(ground.at.aspect,aspect);
    gl.bindVertexArray(quad.vao);gl.drawArrays(gl.TRIANGLES,0,3);
    gl.enable(gl.DEPTH_TEST);
@@ -302,7 +354,7 @@ export function inside(canvas){
    // The light stays fixed to the picture: right, up, toward the viewer.
    const face=(...v)=>mat(...v.map(([x,y,u])=>[-y,u*.97+x*.25,-x*.97+u*.25]));
    const w0=look.roadHalf,R=look.wheel;
-   car(plain.at,{hubs:[[0,w0,R],[0,-w0,R]],F:[1,0,0],Lft:[0,1,0],U:[0,0,1],turns:f.car.turns,size:f.car.size},place,face,false);
+   car(plain.at,{hubs:[[0,w0,R],[0,-w0,R]],F:[1,0,0],Lft:[0,1,0],U:[0,0,1],turns:f.car.turns,size:1},place,face,false);
   },
   destroy(){gl.getExtension('WEBGL_lose_context')?.loseContext()},
  };
