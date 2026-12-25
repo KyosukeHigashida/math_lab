@@ -1,42 +1,37 @@
 import {surface,route,exit,edges,nearestSide,carry,tidy,rim,partner} from './model.js';
+import {dashboard} from './media/dashboard.js';
 import {outside,inside,disc,look,maxStrokes} from './media/scene.js';
 
 const {PI,min,max,abs,round,hypot,atan2,cos,sin,cosh,sinh,acosh}=Math;
 const clamp=(x,a,b)=>max(a,min(b,x));
 const first={yaw:-.20,pitch:.93,distance:1.05,heading:.31,driven:15};
-const pace=.72;      // length units per second
+const top=1.8,cruise=.4;  // top speed in length units per second; how far the pedal is down at the start
+const tightest=.85;       // geodesic curvature at full lock
 const shortest=.14;  // the road keeps one curvature at least this long
 const horizon=8;     // farther from the car than this, the disc shows nothing of a track
 const overlap=.3;    // how far a road is painted past a side it crosses
-const icon=d=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const playing='M8 5.5v13M16 5.5v13',paused='M8 5l11 7-11 7z';
 
 export async function mount(root){
  root.innerHTML=`<div class="pleat">
- <figure class="p-out"><figcaption>外から見ると</figcaption>
-  <div class="p-shell"><canvas tabindex="0" role="img" aria-label="ひだの面と、その上を走る車の跡。ドラッグか矢印キーで回す"></canvas></div>
-  <div class="p-tools"><button type="button" data-play data-playback-control></button><button type="button" data-reset aria-label="跡を消して初めに戻す">${icon('M6 9.5A7 7 0 1 1 5 13M5.5 4.5v5h5')}</button>
-   <span>つかむと回る。光る二つの縁は、円盤では同じ一本の線。</span></div></figure>
+ <figure class="p-out"><figcaption>外から見ると<small>つかむと回る。光る二つの縁は、円盤では同じ一本の線。</small></figcaption>
+  <div class="p-shell"><canvas tabindex="0" role="img" aria-label="ひだの面と、その上を走る車の跡。ドラッグか矢印キーで回す"></canvas>
+   <button type="button" data-reset aria-label="跡を消して初めに戻す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5A7 7 0 1 1 5 13M5.5 4.5v5h5"/></svg></button></div></figure>
  <figure class="p-in"><figcaption>走る本人から見ると</figcaption>
   <canvas aria-hidden="true"></canvas></figure>
  <figure class="p-disc"><figcaption>ポアンカレ円盤で見ると</figcaption>
   <canvas role="img" aria-label="同じ五十四角形を敷き詰めた円盤。中央の車の道が、辺を越えて一本に続く"></canvas></figure>
- <div class="p-steer"><input type="range" min="-85" max="85" step="1" value="0" aria-label="道の曲がり方">
-   <div><span>左へ</span><button type="button" data-line>まっすぐ</button><span>右へ</span></div></div>
- <div class="p-edges"><p><span>左右の車輪が走った長さ</span><strong></strong></p>
-   <div><span>左</span><i><b></b></i><output></output></div><div><span>右</span><i><b></b></i><output></output></div></div></div>`;
+ <div class="p-dash" data-work-surface="運転席の計器盤。針と目盛りを読むための盤面"></div></div>`;
  const $=q=>root.querySelector(q);
- const canvas=$('.p-shell canvas'),view=$('.p-in canvas'),chart=$('.p-disc canvas'),bend=$('input'),play=$('[data-play]'),line=$('[data-line]');
- const verdict=$('.p-edges strong'),bars=[...root.querySelectorAll('.p-edges b')],sums=[...root.querySelectorAll('.p-edges output')];
+ const canvas=$('.p-shell canvas'),view=$('.p-in canvas'),chart=$('.p-disc canvas'),dash=dashboard($('.p-dash'),{turned:wheel,pressed:depth=>{gas=depth}});
  const sample=surface(),sculpture=outside(canvas,sample),ride=inside(view),map=disc(chart);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  // A leg is a stretch of road inside the 54-gon with one curvature. The car is at
- // arc length s of the last leg; aim is the curvature asked for by the reader.
+ // arc length s of the last leg; aim is the curvature the steering wheel asks for.
  // The disc shows the road unfolded: trace holds its finished stretches, cut only
  // where the steering changed, in the coordinates of the 54-gon the car is in now.
  let trace,stretch,heading;
- let legs,leg,s,aim,total,turns,measured,plan,trail,glow;
- let yaw,pitch,running,last=0,raf,drag,dirty=true,ghost=0,sharp=1,slow=0;
+ let legs,leg,s,aim,total,turns,trip,gas,speed,plan,trail,glow;
+ let yaw,pitch,last=0,raf,drag,dirty=true,ghost=0,sharp=1,slow=0;
 
  // The strip near a side it does not cross still shows up beyond the glued side.
  function echoes(way,from,to,known){
@@ -106,8 +101,7 @@ export async function mount(root){
   const f={here:leg.way.at(s),ghost,side:approach>0?plan.side:glow.side,crossing:approach>0?plan.side:partner[glow.side],heading,glow:max(approach,glow.power),
    car:car(),trail,ratio:canvas.width/canvas.clientWidth,strokes:[...kept,...ahead],view:[...kept,...endless],unfolded:[...unfolded(),...endless]};
   sculpture.draw(f);ride.draw(f);map.draw(f);
-  const scale=max(8,...measured)*1.02;
-  measured.forEach((v,i)=>{bars[i].style.transform=`scaleX(${v/scale})`;sums[i].textContent=v.toFixed(2)});
+  dash.show({speeds:edges(leg.k,look.roadHalf).map(e=>speed*e/top),trip});
   dirty=false;
  }
  function inSight({way,from},[x,y,z]){
@@ -120,11 +114,14 @@ export async function mount(root){
     if(stretch>0)trace.push(here());
     stretch=0;
     if(leg.length===0)legs.pop();
-    begin(leg.way.at(s),aim);measured=[0,0];
+    
+    // The trip meters start again whenever the car leaves or rejoins the straight.
+    if(Math.sign(aim)!==Math.sign(leg.k))trip=[0,0];
+    begin(leg.way.at(s),aim);
    }
    const go=min(step,leg.out-s,aim!==leg.k?max(1e-6,shortest-leg.length):Infinity);
    s+=go;leg.length=s;total+=go;step-=go;stretch+=go;heading+=go*leg.k;
-   edges(leg.k,look.roadHalf).forEach((e,i)=>{turns[i]+=go*e/look.wheel;measured[i]+=go*e});
+   edges(leg.k,look.roadHalf).forEach((e,i)=>{turns[i]+=go*e/look.wheel;trip[i]+=go*e});
    if(s>=leg.out-1e-9){
     const end=leg.way.at(s),{side}=nearestSide(end.q);
     leg.crossed=true;glow={side,power:1};
@@ -135,28 +132,20 @@ export async function mount(root){
   while(legs.length>maxStrokes||total-legs[0].begun-legs[0].length>look.fadeAfter)legs.shift();
   dirty=true;
  }
- function compare(){
-  line.setAttribute('aria-pressed',String(!aim));
-  verdict.textContent=aim?(aim>0?'右が長い':'左が長い'):'左右とも同じ';
- }
- function steer(value){
-  value=abs(value)<7?0:clamp(round(value),-85,85);
-  bend.value=value;
-  const k=value?-value/100:0;if(k===aim)return;
-  aim=k;plan=null;dirty=true;compare();
-  bend.setAttribute('aria-valuetext',k?(k>0?'左へ ':'右へ ')+abs(value):'まっすぐ');
- }
- function playback(value){
-  if(running!==value){play.innerHTML=icon(value?playing:paused);play.setAttribute('aria-label',value?'一時停止':'走らせる')}
-  running=value;last=0;
+ // The wheel turns smoothly; the road follows in steps of curvature, so that one
+ // sweep of the hand leaves a few stretches of road and not a hundred.
+ function wheel(x){
+  const k=-tightest*Math.sign(x)*abs(x)**1.3;
+  if(k===0?aim===0:aim!==0&&abs(k-aim)<.07)return;
+  aim=k||0;plan=null;dirty=true;
  }
  function reset(){
-  ({yaw,pitch}=first);legs=[];trace=[];stretch=0;heading=PI/2;total=0;turns=[0,0];measured=[0,0];aim=0;ghost=0;bend.value=0;
+  ({yaw,pitch}=first);legs=[];trace=[];stretch=0;heading=PI/2;total=0;turns=[0,0];trip=[0,0];aim=0;ghost=0;
   const {distance:d,heading:a}=first;
   begin({q:[-sinh(d)*sin(a),sinh(d)*cos(a),cosh(d)],T:[cos(a),sin(a),0],L:[-cosh(d)*sin(a),cosh(d)*cos(a),sinh(d)]},0);
   // Open mid-drive, with a few tracks already down.
-  drive(first.driven);measured=[0,0];turns=[0,0];glow={side:0,power:0};
-  compare();playback(!reduced);
+  drive(first.driven);trip=[0,0];turns=[0,0];glow={side:0,power:0};
+  gas=reduced?0:cruise;speed=gas*top;dash.set(gas);dirty=true;
  }
  function tick(now){
   // On a device that cannot keep up, draw fewer pixels rather than fewer frames.
@@ -164,13 +153,14 @@ export async function mount(root){
    slow=now-last>45?slow+1:max(0,slow-1);
    if(slow>24&&sharp>.5){sharp*=.75;slow=0;resize()}
   }
-  const dt=min(60,now-(last||now))/1000;last=now;
+  const dt=min(100,now-(last||now))/1000;last=now;
   const goal=aim?.75:0;
   if(ghost!==goal){ghost=reduced||abs(goal-ghost)<.02?goal:ghost+(goal-ghost)*min(1,dt*9);dirty=true}
-  if(running&&!document.hidden){
-   glow.power=max(0,glow.power-dt*1.1);
-   drive(pace*dt);
-  }
+  dash.tick(dt);
+  const wanted=gas*top;
+  if(speed!==wanted){speed=abs(wanted-speed)<.015?wanted:speed+(wanted-speed)*(1-Math.exp(-dt*4));dirty=true}
+  if(glow.power){glow.power=max(0,glow.power-dt*1.1);dirty=true}
+  if(speed)drive(speed*dt);
   if(dirty)draw();
   raf=requestAnimationFrame(tick);
  }
@@ -182,24 +172,21 @@ export async function mount(root){
   }
   draw();
  }
- function draggable(el,kind,down,move){
+ function draggable(el,kind,down,move,up=()=>{}){
   let from;
   el.addEventListener('pointerdown',e=>{
    if(drag||e.button)return;
    drag=kind;from=down(e);el.setPointerCapture(e.pointerId);
   });
   el.addEventListener('pointermove',e=>{if(drag===kind&&el.hasPointerCapture(e.pointerId)){move(e,from);dirty=true}});
-  el.addEventListener('lostpointercapture',()=>{if(drag===kind)drag=null});
+  el.addEventListener('lostpointercapture',()=>{if(drag===kind){drag=null;up()}});
  }
  draggable(canvas,'turn',e=>({x:e.clientX,y:e.clientY,yaw,pitch}),(e,a)=>{
   yaw=a.yaw+5*(e.clientX-a.x)/canvas.clientWidth;
   pitch=clamp(a.pitch+4*(e.clientY-a.y)/canvas.clientHeight,-1.57,1.57);
  });
- // On the ride, pulling sideways bends the road that way.
- draggable(view,'steer',e=>({x:e.clientX,value:+bend.value}),(e,a)=>steer(a.value+150*(e.clientX-a.x)/view.clientWidth));
- bend.oninput=()=>steer(+bend.value);
- line.onclick=()=>steer(0);
- play.onclick=()=>playback(!running);
+ // On the ride, pulling sideways turns the steering wheel.
+ draggable(view,'steer',e=>{dash.hold(0);return {x:e.clientX}},(e,a)=>dash.hold(clamp(2.2*(e.clientX-a.x)/view.clientWidth,-1,1)),()=>dash.release());
  $('[data-reset]').onclick=reset;
  canvas.onkeydown=e=>{
   const x=(e.key==='ArrowRight')-(e.key==='ArrowLeft'),y=(e.key==='ArrowDown')-(e.key==='ArrowUp');

@@ -1,28 +1,41 @@
 export default async function({work,page,assert}){
- const bend=work.locator('[aria-label="道の曲がり方"]'),verdict=work.locator('.p-edges strong');
- const lengths=async()=>(await work.locator('.p-edges output').allTextContents()).map(Number);
- const pixels=()=>work.locator('.p-in canvas').evaluate(c=>c.toDataURL());
- const play=work.locator('[data-play]');
- if(await play.getAttribute('aria-label')==='一時停止')await play.click();
- const boxes=()=>work.locator('.p-shell,.p-in>canvas,.p-disc>canvas,.p-steer,.p-edges,.p-tools').evaluateAll(a=>a.map(e=>{const r=e.getBoundingClientRect();return [r.x,r.width,r.height]}).flat());
+ const wheel=work.locator('[aria-label="ハンドル"]'),pedal=work.locator('[aria-label="アクセル"]');
+ const shot=q=>()=>work.locator(q).evaluate(c=>c.toDataURL());
+ const solid=shot('.p-shell canvas'),ride=shot('.p-in canvas'),chart=shot('.p-disc canvas');
+ const needles=()=>work.locator('.d-needle').evaluateAll(a=>a.map(e=>!!e.getAttribute('d')));
+ // The lengths on the trip meters, read back from how far the drums have turned.
+ const trip=()=>work.locator('.d-drums').evaluateAll(a=>a.map(d=>[...d.querySelectorAll('b')].reverse().reduce((sum,b,i)=>{
+  const t=-parseFloat(b.style.transform.slice(11))*11/100;return sum+(i?Math.floor(t+.02):t)*10**i/100},0)));
+ const boxes=()=>work.locator('.p-shell,.p-in>canvas,.p-disc>canvas,.p-dash,.d-wheel,.d-dial,.d-gas').evaluateAll(a=>a.map(e=>{const r=e.getBoundingClientRect();return [r.x,r.width,r.height]}).flat());
+ const depth=async()=>Number(await pedal.getAttribute('aria-valuenow'));
  const before=await boxes();
- let [l,r]=await lengths();assert.equal(l,r);
- // Turning the sculpture leaves the traveller's own view alone.
- await page.waitForTimeout(120);
- const solid=()=>work.locator('.p-shell canvas').evaluate(c=>c.toDataURL());
- const chart=()=>work.locator('.p-disc canvas').evaluate(c=>c.toDataURL());
- const view=await pixels(),was=await solid(),flat=await chart();
- await work.locator('.p-shell canvas').press('ArrowRight');await page.waitForTimeout(120);
- assert.ok(await solid()!==was,'立体が回らない');assert.ok(await pixels()===view,'本人の景色が視点の回転で変わった');assert.ok(await chart()===flat,'円盤が視点の回転で変わった');
- // Pulling the ride to the left bends the road left: the left edge is the inner, shorter one.
- const box=await work.locator('.p-in canvas').boundingBox();
- await page.mouse.move(box.x+box.width*.6,box.y+box.height*.6);await page.mouse.down();
- await page.mouse.move(box.x+box.width*.25,box.y+box.height*.6,{steps:6});await page.mouse.up();
- const run=async()=>{await play.click();await page.waitForTimeout(1200);await play.click();await page.waitForTimeout(120);return lengths()};
- [l,r]=await run();assert.ok(await chart()!==flat,'円盤の道が進まない');
- assert.ok(Number(await bend.inputValue())<0&&l<r);assert.equal(await verdict.textContent(),'右が長い');
- await work.locator('[data-line]').click();[l,r]=await run();
- assert.ok(l>0);assert.equal(l,r);assert.equal(await verdict.textContent(),'左右とも同じ');
+ // Lift the foot: the car comes to rest.
+ await pedal.focus();await page.keyboard.down('ArrowDown');
+ await page.waitForFunction(e=>e.getAttribute('aria-valuenow')==='0',await pedal.elementHandle());await page.keyboard.up('ArrowDown');
+ for(let i=0,was='';i<30;i++){const now=await chart();if(now===was)break;was=now;await page.waitForTimeout(250)}
+ // Turning the sculpture leaves the other two views alone.
+ const still=[await solid(),await ride(),await chart()];
+ await work.locator('.p-shell canvas').press('ArrowRight');await page.waitForTimeout(150);
+ assert.ok(await solid()!==still[0],'立体が回らない');
+ assert.ok(await ride()===still[1],'本人の景色が視点の回転で変わった');assert.ok(await chart()===still[2],'円盤が視点の回転で変わった');
+ // A tap on the pedal starts the car, and it keeps going with the finger away.
+ await pedal.scrollIntoViewIfNeeded();
+ const p=await pedal.boundingBox();
+ await page.mouse.click(p.x+p.width/2,p.y+p.height*.3);await page.waitForTimeout(500);
+ assert.ok(await depth()>40);assert.ok(await chart()!==still[2],'円盤の道が進まない');
+ assert.deepEqual(await needles(),[false,false,true]);
+ // Turn the wheel to the left and hold it: the right wheel runs faster and farther.
+ const w=await wheel.boundingBox(),cx=w.x+w.width/2,cy=w.y+w.height/2,r=w.width*.375;
+ await page.mouse.move(cx,cy-r);await page.mouse.down();
+ for(let a=10;a<=80;a+=10)await page.mouse.move(cx-r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180));
+ await page.waitForTimeout(1000);
+ assert.ok(Number(await wheel.getAttribute('aria-valuenow'))<-50);assert.deepEqual(await needles(),[true,true,false]);
+ let [left,right]=await trip();assert.ok(right>left+.03,`左 ${left} 右 ${right}`);
+ // Let go: the wheel returns to straight, the needles meet and the two lengths agree.
+ await page.mouse.up();
+ await page.waitForFunction(e=>e.getAttribute('aria-valuenow')==='0',await wheel.elementHandle());await page.waitForTimeout(800);
+ assert.deepEqual(await needles(),[false,false,true]);assert.ok(await depth()>40,'手を離すとアクセルが戻った');
+ [left,right]=await trip();assert.ok(left>.1&&Math.abs(left-right)<.011,`左 ${left} 右 ${right}`);
  const after=await boxes();before.forEach((v,i)=>assert.ok(Math.abs(v-after[i])<1));
  await work.locator('[data-reset]').click();
 }
