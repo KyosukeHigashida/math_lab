@@ -258,7 +258,7 @@ function workHead(relative, prefix) {
 }
 
 function mountWork(relative, prefix, work) {
-  const report = "https://github.com/KyosukeHigashida/math_lab/issues/new?title=" +
+  const report = "https://github.com/KyosukeHigashida/quivarium/issues/new?title=" +
     encodeURIComponent(work.title + "が表示されません");
   return `<p id="work-loading" role="status" hidden>作品を読み込んでいます…</p>
       <div id="work-error" role="alert" hidden>
