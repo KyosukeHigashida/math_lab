@@ -3,7 +3,7 @@
 - ID: `symmetry-projections-fourier`
 - status: concept
 - 担当: 未割当
-- 依頼元: 「math_lab：新作企画の登録と第1期制作」§15 対称性による一般的な分解
+- 依頼元: 「quivarium：新作企画の登録と第1期制作」§15 対称性による一般的な分解
 - 所属シリーズ: 対称性と分解
 - 関連作品・企画: 第1期の偶奇関数分解、`symmetry-spectrometer`、`midpoint-loom`
 

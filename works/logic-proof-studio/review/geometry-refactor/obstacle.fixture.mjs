@@ -8,7 +8,7 @@ export async function obstacleSwapFixture(page,url) {
     const places={'h/given0':{x:300,y:230},goal:{x:700,y:260},
       n1:{x:470,y:395,frame:{x:410,y:370,width:180,height:242}},
       'n1>':{x:500,y:622},'h/n1:0':{x:500,y:446},'n1:0':{x:500,y:549}};
-    localStorage.setItem('math-lab:proof-studio:editor:v1',JSON.stringify({version:2,board,places}));
+    localStorage.setItem('quivarium:proof-studio:editor:v1',JSON.stringify({version:2,board,places}));
   });
   await page.goto(url);
   const path=page.locator('[data-edge=goal]');

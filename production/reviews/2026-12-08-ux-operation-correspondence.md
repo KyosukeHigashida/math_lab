@@ -1,6 +1,6 @@
 # 実操作レビュー対応 17作品
 
-比較元は main の `0675646596442306156ac968c13a698151589a56`。対象は[実装指示書](https://github.com/KyosukeHigashida/math_lab/blob/docs/ux-review-2026-12-08/production/2026-12-08-ux-implementation-brief.md)の該当17作品。既存の数学モデルと図内の入力を引き継ぎ、各操作の因果関係を表示側で補った。
+比較元は main の `0675646596442306156ac968c13a698151589a56`。対象は[実装指示書](https://github.com/KyosukeHigashida/quivarium/blob/docs/ux-review-2026-12-08/production/2026-12-08-ux-implementation-brief.md)の該当17作品。既存の数学モデルと図内の入力を引き継ぎ、各操作の因果関係を表示側で補った。
 
 | 作品 | 再現操作と比較元で確認できたこと | 改修後に確認した結果 |
 | --- | --- | --- |

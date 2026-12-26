@@ -3,7 +3,7 @@
 - ID: `elementary-number-theory`
 - status: seed
 - 担当: 未割当
-- 依頼元: 「math_lab：新作企画の登録と第1期制作」§12・§15 数論の基礎企画
+- 依頼元: 「quivarium：新作企画の登録と第1期制作」§12・§15 数論の基礎企画
 - 所属シリーズ: 数論
 - 関連作品・企画: `quadratic-residues`、第1期の複数整数Euclid互除法、`cyclic-sieving-binary-words`
 

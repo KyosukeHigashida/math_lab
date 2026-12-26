@@ -27,7 +27,7 @@ const stat=list=>{
 try {
   for(const count of [20,50,100]) {
     const page=await browser.newPage({viewport:{width:1360,height:960},reducedMotion:'reduce'});
-    await page.addInitScript(save=>localStorage.setItem('math-lab:proof-studio:editor:v1',JSON.stringify(save)),workspace(count));
+    await page.addInitScript(save=>localStorage.setItem('quivarium:proof-studio:editor:v1',JSON.stringify(save)),workspace(count));
     await page.goto(url);
     await page.locator('[data-example=logic-proof-studio][data-ready=true]').waitFor();
     const node=page.locator('[data-node=n1]');

@@ -54,12 +54,12 @@ export function installSampler({ marker, expected, suite } = {}) {
       for (const name of events) window.removeEventListener(name, input, true);
     },
   };
-  if (suite) window[Symbol.for('math-lab.test.sampler')] = sampler;
+  if (suite) window[Symbol.for('quivarium.test.sampler')] = sampler;
   else return sampler;
 }
 
 export function readScenarioTiming() {
-  return window[Symbol.for('math-lab.test.sampler')].take();
+  return window[Symbol.for('quivarium.test.sampler')].take();
 }
 
 export function summarizeInteraction({ intervals, response, mismatch }) {

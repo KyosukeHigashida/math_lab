@@ -59,6 +59,14 @@
   [hidden] {
     display: none !important;
   }
+  /* A drag or long press must not highlight labels. The hint text stays copyable. */
+  .sheet,
+  #cutDialog,
+  .dialogHead {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
   .sheet {
     display: flex;
     flex-direction: column;
@@ -333,9 +341,6 @@
   .slide button {
     font-size: 14px;
     min-width: 44px;
-  }
-  .sheet[data-order="pairs"] .slide {
-    flex-direction: row-reverse;
   }
   input {
     appearance: none;

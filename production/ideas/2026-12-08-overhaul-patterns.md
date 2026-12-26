@@ -2,7 +2,7 @@
 
 2026-12-08。点・辺・面・筆跡に直接触れ、局所の操作が全体にどう届くかを追える作品を設計するときの参照メモ。
 
-着想の出発点は[著者の全作品改修指示](../reviews/2026-12-08-author-overhaul.md)と[第1期制作キューの個別企画](../../docs/production/2026-12-08/README.md)。改修の実例は [PR #13](https://github.com/KyosukeHigashida/math_lab/pull/13) にあり、全18作品の前後画像と操作動画は[改修・検証記録](../reviews/2026-12-08-overhaul-results.md)から辿れる。
+着想の出発点は[著者の全作品改修指示](../reviews/2026-12-08-author-overhaul.md)と[第1期制作キューの個別企画](../../docs/production/2026-12-08/README.md)。改修の実例は [PR #13](https://github.com/KyosukeHigashida/quivarium/pull/13) にあり、全18作品の前後画像と操作動画は[改修・検証記録](../reviews/2026-12-08-overhaul-results.md)から辿れる。
 
 ## 対象と操作を一致させる
 
