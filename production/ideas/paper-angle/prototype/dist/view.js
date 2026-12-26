@@ -1,20 +1,20 @@
 'use strict';
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
 const {tau,smooth,clamp,roll,shape,measure,phases}=Paper,cs=Math.cos,sn=Math.sin,abs=Math.abs;
-const cv=$('canvas'),ctx=cv.getContext('2d'),buffer=document.createElement('canvas'),bc=buffer.getContext('2d');
+const cv=$('canvas'),ctx=cv.getContext('2d',{willReadFrequently:true}),buffer=document.createElement('canvas'),bc=buffer.getContext('2d',{willReadFrequently:true});
 let W,H,S,D,ox,oy,buf,Z,rgba,grain,clipW,clipH,originX,originY;
-let ch=0,m=1,p=0,deg=75,r=.75,yaw=.64,elev=.78,playing=true,drag=null,requested=false,last=0,finished=false,active=true;
+let ch=0,m=1,p=0,deg=75,r=.75,yaw=.48,elev=.86,playing=true,drag=null,requested=false,last=0,finished=false,active=true;
 let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let pen,center,rim,patch,pick,project,settled=false;
-const duration=()=>[m?6100:3500,4600,4700][ch];
+let pen,center,rim,patch,project,manual=false,shownAz=.48,shownEl=.86;
+const duration=()=>[m?7400:3500,4600,5700][ch];
 function resize(){
  W=cv.clientWidth;H=cv.clientHeight;if(!W||!H)return;
- D=Math.min(2.5,Math.max(1.35,devicePixelRatio),Math.sqrt(2100000/(W*H)));
+ D=Math.min(2.2,Math.max(1.2,devicePixelRatio),Math.max(1,740/Math.min(W,H)));
  cv.width=Math.round(W*D);cv.height=Math.round(H*D);
  W=cv.width;H=cv.height;ctx.lineJoin='round';ctx.lineCap='round';invalidate();
 }
 function allocate(){
- clipW=Math.min(W,Math.ceil(S*3.35));clipH=H;
+ clipW=Math.min(W,Math.ceil(Math.min(W,H)*2.05));clipH=H;
  originX=(W-clipW)>>1;originY=0;
  if(buffer.width===clipW&&buffer.height===clipH&&buf)return;
  buffer.width=clipW;buffer.height=clipH;
@@ -37,7 +37,7 @@ function shadow(x,y,a,b,opacity){
 }
 // Orthographic scan conversion. Raster attributes are depth, r, r*u and light.
 // A shared depth buffer also handles the overlapping paper in the unfolding.
-let gauge=0,travel=0,redStart=0,ink=0,overlap=false,stitch=0,d=0,visibleArc=0;
+let travel=0,redStart=0,ink=0,overlap=false,stitch=0,d=0,visibleArc=0;
 function tri(A,B,C,red){
  let a=A,b=B,c=C,h;
  if(a[1]>b[1]){h=a;a=b;b=h}if(b[1]>c[1]){h=b;b=c;c=h}if(a[1]>b[1]){h=a;a=b;b=h}
@@ -66,12 +66,12 @@ function tri(A,B,C,red){
    if(v>.94&&v<.983&&abs(q*5-Math.round(q*5))*inv*tau/180<.39&&(v>.966||spoke<.8))black=.46;
    if(edge<1.45)black=edge<.7?-.08:.45;
    if(abs(edge-inv*.018)<.55)black=.41;
-   if(red&&overlap&&((x+y)%(10*D))<1.25*D)black+=.17;
+   if(red&&overlap&&((x+y)%(10*D))<1.25*D)black+=.28;
    if(m&&seam<1.1)black=Math.max(black,.46*ink);
-   if(stitch&&m&&seam<4.6&&v>.04&&v<.99&&((v*inv)%8<1.5)){
+   if(stitch&&m&&!(red&&m===1)&&seam<4.6&&v>.04&&v<.99&&((v*inv)%8<1.5)){
     R=119;G=57;B=33;black=0;
    }
-   if(tint>.55&&black>0)black*=-.79;
+   if(tint>.55&&black>0)black*=-1.14;
    let factor=1-black;
    R=R*factor+patina;G=G*factor+patina;B=B*factor+patina;
    if(ch===2){
@@ -90,10 +90,10 @@ function normal(x,y,z){
  let n=Math.hypot(x,y,z)||1;x/=n;y/=n;z/=n;
  let nx=x*cs(yaw)-y*sn(yaw),ny=x*sn(yaw)+y*cs(yaw);
  let light=-.57*nx-.39*ny+.72*z;
- return .67+.38*light+.095*z;
+ return .59+.405*light+.10*z;
 }
 function surface(fn,lo,hi,red,offset=[0,0,0]){
- let n=Math.max(48,Math.ceil((hi-lo)*55)),prev,prevO;
+ let n=Math.max(48,Math.ceil((hi-lo)*55)),prev;
  const pt=(v,u)=>{let w=fn(u);return [v*w[0]+offset[0],v*w[1]+offset[1],v*w[2]+offset[2]]};
  let points=[];
  for(let i=0;i<=n;i++){
@@ -123,37 +123,71 @@ function glass(z){
  g.addColorStop(0,'#ebfffe38');g.addColorStop(.35,'#d3ffff09');g.addColorStop(.67,'#d3ffff0a');g.addColorStop(1,'#ebfffe39');
  line(pts,'#cef9ee92',1,true,g);line(pts.slice(2).map(([x,y])=>[x,y+3*D]),'#8dc7c998',1.7)
 }
+// A copy of the strand uncoils into its matching comparison row.
+const thread=$('#thread');
+function reel(get,lo,end,t){
+ const box=cv.getBoundingClientRect(),bar=rows[m].children[1].getBoundingClientRect();
+ const l=bar.width*measure(m,d,r)[0]/(tau*465/360);
+ let path='';
+ for(let i=0;i<=140;i++){
+  let v=i/140,q=get(r,lo+v*(end-lo)),s=smooth(t,.19*v,.81+.19*v);
+  let x=(1-s)*(box.left+q[0]/D)+s*(bar.left+l*v),y=(1-s)*(box.top+q[1]/D)+s*(bar.top+bar.height/2);
+  path+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)
+ }
+ thread.setAttribute('d',path);
+}
 function render(){
+ if(ch!==2)thread.setAttribute('d','');
  if(!W||!H)return;
  ctx.clearRect(0,0,W,H);d=tau*deg/360;
- let {fold:f,out,ink:a,glass:g}=phases(ch,m,p);
+ let stageP=ch===0&&m?clamp(p/.82):p;
+ let {fold:f,out,ink:a,glass:g}=phases(ch,m,stageP);
  ink=a;overlap=ch===1&&m===2&&p>.18;
- let az=yaw,el=elev;
  let cut=m===1,add=m===2,curl=m===0;
- let widen=ch===0&&m?1:0;
- S=Math.min(W/(widen?2.98:2.32),H/(ch===1?2.56:2.18));
- allocate();Z.fill(-100);rgba.fill(0);
+ let orbit=ch===0?smooth(p,.78,1):ch===1?1-smooth(p,0,.64):0;
+ let az=shownAz=manual?yaw:.48+(add?.87:0)*orbit;
+ let el=shownEl=manual?elev:.86-(add?.43:cut?.32:0)*orbit;
  let h=cut?Math.sqrt(1-(1-d/tau)**2)*f:0;
- let shift=ch===0&&m?.32:0;
- ox=W/2-S*shift*cs(az);oy=H*.50+S*(cs(el)*(curl?.26*f:h*.52)-shift*sn(az)*sn(el));
- project=(x,y,z)=>{let q=sn(az)*x+cs(az)*y;
- return [ox+S*(cs(az)*x-sn(az)*y),oy+S*(q*sn(el)-z*cs(el)),z*sn(el)+q*cs(el)]};
- center=project(0,0,0);
  let fn=shape(m,d,f),lo=cut?d/2:0,hi=cut?tau-d/2:tau;
  let end=hi+(add?d:0);redStart=cut?-d/2:tau;visibleArc=end-lo;
+ let lift=ch===0?out:0;
+ let off=[cut?(.67*lift+.23*f):1.12*lift,0,cut?(.06*lift-h):(.09*lift+.0003)];
+ let patchFn=cut?u=>[cs(u),sn(u),0]:fn;
+ const ca=cs(az),sa=sn(az),ce=cs(el),se=sn(el);
+ let left=0,right=0,top=0,bottom=0;
+ function bounds(x,y,z){
+   const X=x*ca-y*sa,Y=(x*sa+y*ca)*se-z*ce;
+   left=Math.min(left,X);right=Math.max(right,X);
+   top=Math.min(top,Y);bottom=Math.max(bottom,Y)
+ }
+ for(let i=0;i<=96;i++){
+   bounds(...fn(lo+(hi-lo)*i/96));
+   if(ch===0&&m||add)bounds(...patchFn(redStart+d*i/96).map((v,j)=>v+off[j]))
+ }
+ if(ch===1){
+   let gz=(curl?.65:add?.71:0)*f+.035+(1-smooth(p,.12,.95))*.23;
+   left=-1.10;right=1.10;
+   top=Math.min(top,-1.06*se-gz*ce);bottom=Math.max(bottom,1.06*se-gz*ce)
+ }
+ let pad=W/D<540&&H/D>300?23*D:0;
+ S=Math.min(W/(ch===1?2.38:2.21), (H-pad)/(ch===1?2.42:2.03),.9*W/(right-left),.88*(H-pad)/(bottom-top));
+ ox=W/2-S*(right+left)*.5;oy=(H+pad)/2-S*(bottom+top)*.5;
+ allocate();Z.fill(-100);rgba.fill(0);
+ project=(x,y,z)=>{let q=sa*x+ca*y;
+ return [ox+S*(ca*x-sa*y),oy+S*(q*se-z*ce),z*se+q*ce]};
+ center=project(0,0,0);
  travel=lo+visibleArc*smooth(p,.02,.78);
- stitch=ch===1?p<.1:ch===2||p>.96;
+ stitch=ch===1?p<.1:ch===2||stageP>.96;
  let rad=cut?Math.sqrt(1-h*h):1;
- shadow(ox+.06*S,oy+S*(h*cs(el)+.145),S*(curl?1.05-.17*f:rad*1.2),S*(sn(el)*.9+.1)*rad,.55);
+ shadow(ox+.06*S,oy+S*(h*cs(el)+.10),S*(curl?1.05-.17*f:rad*1.2),S*(sn(el)*.9+.1)*rad,.55);
  if(curl)cylinder(f);else surface(fn,lo,hi,false);
  if(m&&(ch===0||add)){
-   let lift=ch===0?out:0;
-   let off=[(cut?.54:.82)*lift,0,(cut?.075:.17)*lift+(add?.0003:0)];
+   
    if(ch===0&&out>.02){
-    let v=project(off[0]+.56,0,0);
+    let v=project(off[0]+.56,0,off[2]);
     shadow(v[0]+S*.035,v[1]+S*.09,S*.69,S*(.13+d*.22),.36*Math.min(1,out*4));
    }
-   let patchFn=cut?u=>[cs(u),sn(u),0]:fn;
+
    surface(patchFn,redStart,redStart+d,true,off);
    patch=project(...patchFn(redStart+d/2).map((x,i)=>x*.64+off[i]));
  }
@@ -164,9 +198,16 @@ function render(){
    ctx.save();ctx.globalAlpha=g*.82;glass((curl?.65:add?.71:0)*f+.035+(1-smooth(p,.12,.95))*.23);ctx.restore()
  }
  if(ch===2){
+  if(p>.78&&p<1)reel(get,lo,end,smooth(p,.78,1));else thread.setAttribute('d','');
   dot(center,4,'#88581f','#ffeeaa',1.6);dot(pen,6,'#fff1bd','#91561e',2);dot(pen,2.5,'#c06c22');
  }else if(m&&ch===0&&a>.05){
   ctx.save();ctx.globalAlpha=a;
+  if(cut&&stageP<.12){
+    let q=smooth(stageP,0,.12)*2;
+    line([get(1,lo),get(1-clamp(q),lo)],'#a72c17',2);
+    if(q>1)line([center,get(q-1,hi)],'#a72c17',2);
+  }
+  if(!cut&&stageP<.52)line([center,get(1,hi)],'#bd482a',1.6);
   for(let u of [lo,hi]){let pt=get(.985,u);dot(pt,4.3,'#b04a2e','#fff4d9',1.5)}
   ctx.restore();
  }
@@ -174,7 +215,9 @@ function render(){
   const a=get(.57,cut?lo:tau),b=get(.57,cut?hi:end),v=cut?project(.56,0,0):get(.63,tau+d*.5);
   let label=cut?'隙間':'重なり';
   ctx.save();ctx.globalAlpha=smooth(p,.91,1);ctx.textAlign='center';ctx.font='500 '+Math.max(13,Math.min(16,S/D*.059))*D+'px sans-serif';
-  ctx.fillStyle=cut?'#fff0cb':'#562715';ctx.fillText(label,v[0],v[1]+5*D);ctx.restore()
+  let size=Math.max(13,Math.min(16,S/D*.059));
+  ctx.fillStyle='#fff6df';ctx.strokeStyle='#613525';ctx.lineWidth=3*D;
+  ctx.strokeText(label,v[0],v[1]+size*D*.36);ctx.fillText(label,v[0],v[1]+size*D*.36);ctx.restore()
  }
 }
 const nav=all('nav button'),modes=all('#modes button'),progress=$('#progress'),play=$('#play'),dialog=$('dialog');
@@ -184,14 +227,14 @@ const rows=all('#compare .row').slice(1);
 function update(){
  const flat=m===0,cut=m===1,done=p>=.999;
  let msg=ch===0?flat?(done?'丸めても、紙の量はそのまま。':'一枚の紙を、そっと丸める。'):cut?
- p<.4?'朱色の扇形を、一枚抜き取る。':p<.96?'切り口を寄せると、中心が立ち上がる。':'二つの切り口が、ぴたりと合った。':
- p<.57?'切れ目を開くと、紙が波打つ。':p<.96?'開いたところに、もう一枚。':'一枚多い紙が、波をつくった。':
+ p<.33?'朱色の扇形を、一枚抜き取る。':p<.79?'切り口を寄せると、中心が立ち上がる。':'二つの切り口が、ぴたりと合った。':
+ p<.47?'切れ目を開くと、紙が波打つ。':p<.79?'朱色の一枚を、切れ目に差し込む。':'一枚多い紙が、波をつくった。':
  ch===1?p<.14?flat?'机の上に、広げてみよう。':'縫い目をほどいて、広げてみよう。':p<.93?'一枚の円に戻るだろうか。':
  ['そのまま、平らに戻った。','抜き取った分だけ、隙間が残る。','継ぎ足した分だけ、紙が重なる。'][m]:
  p<.78?'同じ半径で、一周の長さを比べる。':['丸めても、一周の長さは同じ。','扇形の弧の分だけ、短くなる。','扇形の弧の分だけ、長くなる。'][m];
- change($('#caption'),msg);change($('#hint'),ch===2?'金の点を動かして半径を変える　·　左右で回転':ch===1?'上下にドラッグして広げる　·　左右で回転':'上下にドラッグして往復　·　左右で回転');
+ change($('#caption'),msg);change($('#hint'),ch===2?'金の点を動かして半径を変える　·　左右で回転':ch===1?'下にドラッグして広げる　·　左右で回転':m?'上下で変形　·　左右で回転　·　朱色は抜き差し':'上下にドラッグして丸める　·　左右で回転');
  let title=ch===2?'半径 '+r.toFixed(2):m===0?'角度の合計 360°':(cut?'− ':'＋ ')+deg+'°';
- let sub=ch===2?'中心から糸の先まで':m===0?'一枚の円盤':(cut?'切り取り':'継ぎ足し')+'後　'+(360+(cut?-deg:deg))+'°';
+ let sub=ch===2?'元の紙の半径を 1 とする':m===0?'一枚の円盤':(cut?'切り取り':'継ぎ足し')+'後　'+(360+(cut?-deg:deg))+'°';
  const info=$('#info');if(info.dataset.label!==title+sub){info.dataset.label=title+sub;info.innerHTML=title+'<small>'+sub+'</small>'}
  let icon=playing?'一時停止':done?'もう一度':'再生';
  if(play.title!==icon){
@@ -203,7 +246,7 @@ function update(){
    rows.forEach((row,i)=>{
     row.classList.toggle('hot',i===m);
     let [l,area]=measure(i,d,r),b=row.querySelector('b');
-    let t=smooth(p,.78,1);
+    let t=i===m?smooth(p,.96,1):1;
     b.style.width=(100*l/(tau+105*tau/360)*t)+'%';
     row.querySelector('i').style.width=i===2?100*d/(tau+d)+'%':'0';
     row.querySelector('u').style.width=i===1?100*d/(tau-d)+'%':'0';
@@ -249,7 +292,7 @@ function amount(dir){
  controls();invalidate()
 }
 $('#less').onclick=()=>amount(-1);$('#more').onclick=()=>amount(1);
-$('#reset').onclick=()=>{deg=75;r=.75;yaw=.64;elev=.78;select(0,1)};
+$('#reset').onclick=()=>{deg=75;r=.75;manual=false;yaw=.48;elev=.86;select(0,1)};
 let resume=false;
 $('#read').onclick=()=>{resume=playing;seek(p);dialog.showModal()};
 $('dialog button').onclick=()=>dialog.close();
@@ -259,15 +302,21 @@ function position(e){let b=cv.getBoundingClientRect();return [(e.clientX-b.left)
 cv.onpointerdown=e=>{
  if(drag||e.button>0)return;
  let [x,y]=position(e);let dist=v=>Math.hypot(x-v[0],y-v[1])/D;
- drag={id:e.pointerId,x,y,yaw,elev,p,was:playing,kind:ch===2&&pen&&dist(pen)<30?'measure':null};
+ drag={id:e.pointerId,x,y,yaw:shownAz,elev:shownEl,p,was:playing,kind:ch===2&&pen&&dist(pen)<30?'measure':ch===0&&m&&patch&&dist(patch)<Math.max(25,S/D*.33)?'piece':null,scale:S};
  cv.setPointerCapture(e.pointerId);pause();invalidate()
 };
 cv.onpointermove=e=>{
  if(drag?.id!==e.pointerId)return;
  const [x,y]=position(e),dx=x-drag.x,dy=y-drag.y;
  if(!drag.kind&&Math.hypot(dx,dy)>D*3)drag.kind=abs(dx)>abs(dy)||ch===2?'rotate':'fold';
- if(drag.kind==='rotate'){yaw=drag.yaw+dx/S*1.65;elev=clamp(drag.elev-dy/S*.57,.19,1.53)}
- if(drag.kind==='fold')p=clamp(drag.p+(ch===1?dy:-dy)/(S*1.1));
+ if(drag.kind==='rotate'){manual=true;yaw=drag.yaw+dx/drag.scale*1.65;elev=clamp(drag.elev-dy/drag.scale*.57,.19,1.53)}
+ if(drag.kind==='piece'&&abs(dy)>1.7*abs(dx))drag.kind='fold';
+ if(drag.kind==='piece'){
+  let [az,el]=[drag.yaw,drag.elev];
+  let along=(dx*cs(az)+dy*sn(az)*sn(el))/(cs(az)**2+(sn(az)*sn(el))**2);
+  p=clamp(drag.p+((m===1?1:-1)*along*.8-dy*.24*(m===2?1:0))/drag.scale);
+ }
+ if(drag.kind==='fold')p=clamp(drag.p+(ch===1?dy:-dy)/(drag.scale*1.1));
  if(drag.kind==='measure'){
   let d=tau*deg/360,u=(m===1?d/2:0)+measure(m,d,1)[0]*smooth(p,.02,.78);
   let a=shape(m,d,1),best=Infinity;
@@ -282,7 +331,7 @@ cv.onpointermove=e=>{
 function release(e){
  if(drag?.id!==e.pointerId)return;
  let a=drag;drag=null;
- if(e.type==='pointerup'&&!a.kind&&!a.was)play.click();
+ if(e.type==='pointerup'&&(!a.kind||a.kind==='piece'&&p===a.p)&&!a.was)play.click();
  else if(a.was&&a.kind==='rotate')run(false);
  invalidate()
 }
@@ -290,7 +339,7 @@ cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=release;
 cv.onkeydown=e=>{
  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))return;e.preventDefault();
  if(e.key===' ')play.click();
- else if(e.key==='ArrowLeft'||e.key==='ArrowRight')yaw+=e.key==='ArrowRight'?.13:-.13;
+ else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){manual=true;elev=shownEl;yaw=shownAz+(e.key==='ArrowRight'?.13:-.13)}
  else if(ch===2)amount(e.key==='ArrowUp'?1:-1);
  else seek(p+(e.key==='ArrowUp'?1:-1)*(ch===1?-.05:.05));invalidate()
 };

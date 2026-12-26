@@ -7,9 +7,8 @@
 :root{color-scheme:dark;--cream:#fbf4db;--brass:#e7c38a;--quiet:#aac1bb;--rule:#cfe8dc33;--serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif}
 *{box-sizing:border-box}
 body{margin:0;color:var(--cream);font:16px/1.5 "Hiragino Sans","Noto Sans CJK JP",sans-serif;background:#092d32}
-body:before,body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1}
+body:before,body:after{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;will-change:transform}
 body:before{background:radial-gradient(ellipse at 46% 41%,#235758 0%,#133f43 47%,#092e34 82%,#07292f)}
-body:after{opacity:.058;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 165 165' width='165' height='165' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='1' d='M0 0h165v165H0z'/%3E%3C/svg%3E")}
 button,input,summary{cursor:pointer;-webkit-tap-highlight-color:transparent}
 button{background:none;border:0;color:inherit;font:inherit;letter-spacing:.05em;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 10px;min-height:44px;white-space:nowrap}
 button:hover{color:white;background:#ffffff0b}
@@ -32,7 +31,7 @@ nav [aria-pressed=true]{color:var(--cream)}
 nav [aria-pressed=true] em{color:var(--brass)}
 nav [aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--brass)}
 #stage{flex:1;position:relative;margin:0 -2vw;min-height:200px}
-canvas{width:100%;height:100%;position:absolute;touch-action:none;cursor:grab;outline-offset:-4px!important}
+canvas{width:100%;height:100%;position:absolute;will-change:transform;touch-action:none;cursor:grab;outline-offset:-4px!important}
 canvas:active{cursor:grabbing}
 #info{position:absolute;left:2vw;top:24px;color:var(--brass);font:16px var(--serif);letter-spacing:.1em;pointer-events:none}
 #info small{display:block;color:var(--quiet);font:13px/2.3 sans-serif;letter-spacing:.04em}
@@ -122,6 +121,7 @@ header{grid-column:1/-1;grid-template-columns:auto auto auto;height:56px;justify
 <div class="settings"><button id="less" aria-label="小さくする">−</button><div id="amount"><span></span><output></output></div><button id="more" aria-label="大きくする">＋</button></div>
 </div></section>
 </main>
+<svg aria-hidden="true" style="width:100%;height:100%;position:fixed;inset:0;pointer-events:none;color:#efbf61;stroke-width:3"><path id="thread"/></svg>
 <dialog><button aria-label="閉じる">×</button><h2>曲げた紙は、平らに戻る？</h2>
 <p>端をくるっと持ち上げた紙。扇形を一枚抜いて、切り口を貼り合わせた紙。どちらも曲がって見えます。二枚を机に広げたら、どんな違いがあるでしょう。</p>
 <p>丸めただけの紙は、そのまま広がります。扇形を抜いた紙は、縫い目をほどくと隙間が残ります。継ぎ足した紙では、今度は朱色の一枚が元の紙に重なります。縫い目を閉じたまま、紙を伸び縮みさせずに、一枚の平面にぴったり広げることはできません。</p>
@@ -133,5 +133,6 @@ header{grid-column:1/-1;grid-template-columns:auto auto auto;height:56px;justify
 <p>紙の動きは長さを保つ幾何模型です。ガラス板は展開の目安で、力を加えたときのしわや弾性は計算していません。</p></details>
 </dialog>
 <noscript>この作品には JavaScript が必要です。</noscript>
-<script src="paper.js"></script><script src="view.js"></script>
+<script>function failed(){document.getElementById('caption').innerHTML='<a href="" style="color:inherit">紙を読み込めませんでした。再読み込み</a>'}</script>
+<script src="paper.js" onerror="failed()"></script><script src="view.js" onerror="failed()"></script>
 </html>

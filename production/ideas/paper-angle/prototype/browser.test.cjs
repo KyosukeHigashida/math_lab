@@ -1,0 +1,31 @@
+// Run with Playwright installed, passing the URL of the served dist directory.
+const { chromium }=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch();
+ try{
+  for(const [width,height] of [[375,812],[390,844],[430,932],[812,375],[1280,800]]){
+   const page=await browser.newPage({viewport:{width,height},hasTouch:true,reducedMotion:'reduce'});
+   const errors=[];page.on('pageerror',e=>errors.push(e));
+   await page.goto(process.argv[2]);
+   const next=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+   const cv=page.locator('canvas'),output=page.locator('output');
+   for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+    await page.locator('nav button').nth(i).tap();await page.locator('#modes button').nth(j).tap();await next();
+    let panel=page.locator('#panel'),y=(await panel.boundingBox()).y;
+    const seek=page.locator('#progress');
+    await seek.press('Home');await seek.press('PageUp');await next();
+    assert(Math.abs((await panel.boundingBox()).y-y)<1.1);
+    await seek.press('End');await next();
+    assert(await page.evaluate(()=>document.body.scrollWidth<=innerWidth&&document.body.scrollHeight<=innerHeight+1));
+    const b=await cv.boundingBox(),x=b.x+b.width*.32,cy=b.y+b.height*.5;
+    await page.mouse.move(x,cy);await page.mouse.down();
+    await page.mouse.move(x+b.width*.25,cy,{steps:12});await page.mouse.up();
+    if(i===2)assert.equal(await page.locator('.row.hot').count(),1);
+   }
+   const before=await output.innerText();await page.locator('#less').tap();assert.notEqual(before,await output.innerText());
+   await page.locator('#reset').tap();await next();assert.equal(await output.innerText(),'75°');
+   assert.deepEqual(errors,[]);await page.close()
+  }
+ }finally{await browser.close()}
+})()
