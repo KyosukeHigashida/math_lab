@@ -37,7 +37,7 @@ function fixture(t) {
   add("one", {}, ".atelier/");
   function build(...args) {
     execFileSync(process.execPath, ["scripts/build.mjs", ...args], {
-      cwd: root, stdio: "pipe", env: { ...process.env, MATH_LAB_SCOPED_DIST: join(root, "partial") },
+      cwd: root, stdio: "pipe", env: { ...process.env, QUIVARIUM_SCOPED_DIST: join(root, "partial") },
     });
   }
   return { build, root, read: path => readFileSync(join(root, path), "utf8") };

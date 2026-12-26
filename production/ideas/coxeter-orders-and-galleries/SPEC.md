@@ -3,7 +3,7 @@
 - ID: `coxeter-orders-and-galleries`
 - status: concept
 - 担当: 未割当
-- 依頼元: 「math_lab：新作企画の登録と第1期制作」§15 弱順序・Bruhat順序・反転集合・反射順序・組紐変換
+- 依頼元: 「quivarium：新作企画の登録と第1期制作」§15 弱順序・Bruhat順序・反転集合・反射順序・組紐変換
 - 所属シリーズ: 鏡映とCoxeter群
 - 関連作品・企画: A₂の鏡映敷き詰め、`affine-weyl-b2-g2`、`relator-sculpture`
 

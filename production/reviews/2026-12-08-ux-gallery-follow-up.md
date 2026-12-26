@@ -1,6 +1,6 @@
 # 問いから作品をたどる
 
-比較元は main `841e5d948f4dc3d2dab111d3697a906851e8103d`。[実操作レビューの指示書](https://github.com/KyosukeHigashida/math_lab/blob/docs/ux-review-2026-12-08/production/2026-12-08-ux-implementation-brief.md)
+比較元は main `841e5d948f4dc3d2dab111d3697a906851e8103d`。[実操作レビューの指示書](https://github.com/KyosukeHigashida/quivarium/blob/docs/ux-review-2026-12-08/production/2026-12-08-ux-implementation-brief.md)
 
 一覧の上に、足して育つ図と、一手で移れる配置の二つの問いを置いた。フィボナッチの棒・長方形・敷き詰めは足し算の現れ方を、ハノイ・ドミノ・8パズルは一手と状態の関係を、それぞれ見比べられる。各作品の下から同じ問いの残り二作品へ進める。
 

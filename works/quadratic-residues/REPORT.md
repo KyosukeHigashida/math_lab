@@ -1,6 +1,6 @@
 # 有限体の円環 — 二重に巡る数
 
-2026-12-12 JST。作品ID `quadratic-residues` の改修。旧版の基準は `c3b9ec390022dfc741619d095fd2af5290b97675`、正本の更新は `01728717d76ebbdfbb40eb4be5ae9a442c056381`。[制作仕様](../../production/ideas/quadratic-residues/SPEC.md) · [仕様PR #158](https://github.com/KyosukeHigashida/math_lab/pull/158)
+2026-12-12 JST。作品ID `quadratic-residues` の改修。旧版の基準は `c3b9ec390022dfc741619d095fd2af5290b97675`、正本の更新は `01728717d76ebbdfbb40eb4be5ae9a442c056381`。[制作仕様](../../production/ideas/quadratic-residues/SPEC.md) · [仕様PR #158](https://github.com/KyosukeHigashida/quivarium/pull/158)
 
 ## 体験と造形
 
@@ -21,7 +21,7 @@ Chromium 1360px・390px の作品単位検証と、320pxの追加表示を実行
 
 旧版と新版は F₇ の上の2を指定し、下の4と二つの経路が出た状態を同じ390pxで比較した。新しい運動の画面は初期体 F₉ を使用。固定斜視、有限体、選択と図の大きさ以外の比較条件は、この記録の画像で確認できる。[旧版 F₇](evidence/old-f7-390.jpg) · [新版 F₇](evidence/new-f7-390.jpg) · [二重被覆の途中](evidence/sweep-f9-1360.jpg) · [下を一周した狭幅](evidence/exchange-f9-390.jpg)
 
-F₉の通常自動鑑賞の requestAnimationFrame をヘッドレスChromiumで測定。1360/390/320 CSS px で各226/221/223間隔、中央値は各16.7 ms、p95は16.8/16.7/16.8 ms。計測はこの環境の各幅一回。最大体では近接点を最近傍で選び、狭幅では点ラベルを絞る。点は矢印キーでも選べる。実機タッチ、支援技術の実機、著者の評価は未確認。ローカルFirefoxの配布元はHTTP 403を返したため、Firefoxの1360pxと390pxは [作品PR #160 のCI](https://github.com/KyosukeHigashida/math_lab/actions/runs/48987847606) で確認した。
+F₉の通常自動鑑賞の requestAnimationFrame をヘッドレスChromiumで測定。1360/390/320 CSS px で各226/221/223間隔、中央値は各16.7 ms、p95は16.8/16.7/16.8 ms。計測はこの環境の各幅一回。最大体では近接点を最近傍で選び、狭幅では点ラベルを絞る。点は矢印キーでも選べる。実機タッチ、支援技術の実機、著者の評価は未確認。ローカルFirefoxの配布元はHTTP 403を返したため、Firefoxの1360pxと390pxは [作品PR #160 のCI](https://github.com/KyosukeHigashida/quivarium/actions/runs/48987847606) で確認した。
 
 ---
 

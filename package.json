@@ -1,5 +1,5 @@
 {
-  "name": "math-lab",
+  "name": "quivarium",
   "private": true,
   "type": "module",
   "engines": { "node": ">=22" },

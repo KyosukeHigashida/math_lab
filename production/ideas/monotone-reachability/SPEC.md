@@ -3,7 +3,7 @@
 - ID: `monotone-reachability`
 - status: concept
 - 担当: 未割当
-- 依頼元: 「math_lab：新作企画の登録と第1期制作」§10 と§15 保存量・単調量、不等式による到達不可能性
+- 依頼元: 「quivarium：新作企画の登録と第1期制作」§10 と§15 保存量・単調量、不等式による到達不可能性
 - 所属シリーズ: 不変量パズル
 - 関連作品・企画: `peg-solitaire-reachability`、`mutilated-chessboard`
 

@@ -3,7 +3,7 @@
 - ID: `fibonacci-word-substitution`
 - status: concept
 - 担当: 未割当
-- 依頼元: 「math_lab：新作企画の登録と第1期制作」§8 フィボナッチ語
+- 依頼元: 「quivarium：新作企画の登録と第1期制作」§8 フィボナッチ語
 - 所属シリーズ: fibonacci
 - 関連作品・企画: `fibonacci-recurrence`、`symmetry-seed`
 

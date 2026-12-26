@@ -41,7 +41,7 @@ header{top:calc(4px + env(safe-area-inset-top))}footer{bottom:calc(2px + env(saf
 <div id="rail"><input aria-label="距離" type="range" min="-1" max="2" step=".001" value="-.54"><div id="stops"><button>全景</button><button>遠景</button><button>中景</button><button>近景</button></div></div>
 <div id="tools"><button id="reset" hidden>初期化</button><button id="sound" aria-pressed="false" aria-label="音を出す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10v4M12 2v20M22 10v4"/><path d="M7 6v12M17 5v14"/></svg><span>音を出す</span></button><button id="pause" aria-label="動きを止める">Ⅱ</button></div></footer>
 <script>
-/* Quivarium / math_lab: works/hanoi/model.js, works/emerging-boundaries/model.js */
+/* Quivarium: works/hanoi/model.js, works/emerging-boundaries/model.js */
 const tower=(()=>{
 // Array index is disk size minus one; entries are peg indices.
 function states(n) {

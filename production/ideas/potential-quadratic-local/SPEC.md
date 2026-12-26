@@ -3,7 +3,7 @@
 - ID: `potential-quadratic-local`
 - status: concept
 - 担当: 未割当
-- 依頼元: 「math_lab：新作企画の登録と第1期制作」§13 ポテンシャルの局所二次近似
+- 依頼元: 「quivarium：新作企画の登録と第1期制作」§13 ポテンシャルの局所二次近似
 - 所属シリーズ: 振動と微分方程式
 - 関連作品・企画: `harmonic-oscillator-universality`
 

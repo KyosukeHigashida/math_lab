@@ -3,7 +3,7 @@
 - ID: `normal-mode-discovery`
 - status: concept
 - 担当: 未割当
-- 依頼元: 「math_lab：新作企画の登録と第1期制作」§13 基準振動
+- 依頼元: 「quivarium：新作企画の登録と第1期制作」§13 基準振動
 - 所属シリーズ: 振動と微分方程式・線形分解
 - 関連作品・企画: `harmonic-oscillator-universality`、`symmetry-projections-fourier`
 

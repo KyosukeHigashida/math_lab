@@ -1,6 +1,6 @@
 # 実装構造と作品追加
 
-`scripts/build.mjs` が `works/*/work.json` を走査し、`dist/index.html` と `dist/works/<slug>/index.html` を生成します。日付の新しい順、同じ日付はslug順です。分類はメタデータの分野から作り、フィルターの選択はURLに保持します。各作品ページは相対パスで共通アセットと自分の作品だけを読み込みます。ルートでも `/math_lab/` 配下でも同じ配置で配信できます。
+`scripts/build.mjs` が `works/*/work.json` を走査し、`dist/index.html` と `dist/works/<slug>/index.html` を生成します。日付の新しい順、同じ日付はslug順です。分類はメタデータの分野から作り、フィルターの選択はURLに保持します。各作品ページは相対パスで共通アセットと自分の作品だけを読み込みます。ルートでも `/quivarium/` 配下でも同じ配置で配信できます。
 
 ## 作品一つの作業単位
 
@@ -24,7 +24,7 @@ slugには小文字英数字とハイフンを使用。メタデータの日付�
 
 ## 起動と検証
 
-`npm run build` → `python3 -m http.server 3000 --bind 127.0.0.1 --directory dist`。生成物はGitには含めません。作品内に閉じた修正は `npm run check:work -- <slug>` で検証する。対象と公開のルールは[作品単位の検証と公開仕様](WORK_VALIDATION.md)を参照。全体の数学テストは `npm test`。ブラウザテストは `npm ci` と `npx playwright install chromium firefox` 後に `npm run test:browser`、Firefoxは `BROWSER=firefox npm run test:browser`。試験は `/math_lab/` 配下、PCとスマートフォン幅で行います。
+`npm run build` → `python3 -m http.server 3000 --bind 127.0.0.1 --directory dist`。生成物はGitには含めません。作品内に閉じた修正は `npm run check:work -- <slug>` で検証する。対象と公開のルールは[作品単位の検証と公開仕様](WORK_VALIDATION.md)を参照。全体の数学テストは `npm test`。ブラウザテストは `npm ci` と `npx playwright install chromium firefox` 後に `npm run test:browser`、Firefoxは `BROWSER=firefox npm run test:browser`。試験は `/quivarium/` 配下、PCとスマートフォン幅で行います。
 
 ## 検証・マージ・公開
 
@@ -93,7 +93,7 @@ export default async function ({ page, work, assert }) {
 
 ## 展示テーマと作品固有の造形
 
-[作品設計・アートディレクション仕様](WORK_ART_DIRECTION.md) と [コンセプトライブラリ](../production/ART_CONCEPTS.md) を参照する。展示テーマの既定は `scripts/art-direction.mjs` の `selectedTheme`。テーマは `assets/themes/` の CSS を切り替える。`MATH_LAB_THEME=legacy npm run build` で旧展示版を再現できる。`exhibition-compare.html` は別の展示テーマで同じ一覧を開くページ。
+[作品設計・アートディレクション仕様](WORK_ART_DIRECTION.md) と [コンセプトライブラリ](../production/ART_CONCEPTS.md) を参照する。展示テーマの既定は `scripts/art-direction.mjs` の `selectedTheme`。テーマは `assets/themes/` の CSS を切り替える。`QUIVARIUM_THEME=legacy npm run build` で旧展示版を再現できる。`exhibition-compare.html` は別の展示テーマで同じ一覧を開くページ。
 
 作品の `work.json` に `artDirection` を記述する。`concept` は主コンセプトID、`rationale` は作品の構造に即した理由。未移行IDはビルド時に一覧を出す。新作では企画テンプレートで設計し、この二項目を登録する。
 
