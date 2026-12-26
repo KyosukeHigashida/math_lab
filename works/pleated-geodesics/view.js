@@ -101,7 +101,7 @@ export async function mount(root){
   const f={here:leg.way.at(s),ghost,side:approach>0?plan.side:glow.side,crossing:approach>0?plan.side:partner[glow.side],heading,glow:max(approach,glow.power),
    car:car(),trail,ratio:canvas.width/canvas.clientWidth,strokes:[...kept,...ahead],view:[...kept,...endless],unfolded:[...unfolded(),...endless]};
   sculpture.draw(f);ride.draw(f);map.draw(f);
-  dash.show({speeds:edges(leg.k,look.roadHalf).map(e=>speed*e/top),trip});
+  dash.show({trip,run:turns.map(a=>a*look.wheel)});
   dirty=false;
  }
  function inSight({way,from},[x,y,z]){

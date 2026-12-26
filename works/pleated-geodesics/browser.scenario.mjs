@@ -2,10 +2,9 @@ export default async function({work,page,assert}){
  const wheel=work.locator('[aria-label="ハンドル"]'),pedal=work.locator('[aria-label="アクセル"]');
  const shot=q=>()=>work.locator(q).evaluate(c=>c.toDataURL());
  const solid=shot('.p-shell canvas'),ride=shot('.p-in canvas'),chart=shot('.p-disc canvas');
- const needles=()=>work.locator('.d-needle').evaluateAll(a=>a.map(e=>!!e.getAttribute('d')));
- // The lengths on the trip meters, read back from how far the drums have turned.
- const trip=()=>work.locator('.d-drums').evaluateAll(a=>a.map(d=>[...d.querySelectorAll('b')].reverse().reduce((sum,b,i)=>{
-  const t=-parseFloat(b.style.transform.slice(11))*11/100;return sum+(i?Math.floor(t+.02):t)*10**i/100},0)));
+ // How far each wheel stands down its lane, and what the dial says.
+ const wheels=()=>work.locator('.d-tyre').evaluateAll(a=>a.map(e=>parseFloat(e.getAttribute('transform').slice(12))));
+ const says=()=>work.locator('.d-dial p').textContent();
  const boxes=()=>work.locator('.p-shell,.p-in>canvas,.p-disc>canvas,.p-dash,.d-wheel,.d-dial,.d-gas').evaluateAll(a=>a.map(e=>{const r=e.getBoundingClientRect();return [r.x,r.width,r.height]}).flat());
  const depth=async()=>Number(await pedal.getAttribute('aria-valuenow'));
  const before=await boxes();
@@ -23,19 +22,19 @@ export default async function({work,page,assert}){
  const p=await pedal.boundingBox();
  await page.mouse.click(p.x+p.width/2,p.y+p.height*.3);await page.waitForTimeout(500);
  assert.ok(await depth()>40);assert.ok(await chart()!==still[2],'円盤の道が進まない');
- assert.deepEqual(await needles(),[false,false,true]);
+ let [left,right]=await wheels();assert.equal(left,right);assert.equal(await says(),'左右とも同じ長さ');
  // Turn the wheel to the left and hold it: the right wheel runs faster and farther.
  const w=await wheel.boundingBox(),cx=w.x+w.width/2,cy=w.y+w.height/2,r=w.width*.375;
  await page.mouse.move(cx,cy-r);await page.mouse.down();
  for(let a=10;a<=80;a+=10)await page.mouse.move(cx-r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180));
  await page.waitForTimeout(1000);
- assert.ok(Number(await wheel.getAttribute('aria-valuenow'))<-50);assert.deepEqual(await needles(),[true,true,false]);
- let [left,right]=await trip();assert.ok(right>left+.03,`左 ${left} 右 ${right}`);
- // Let go: the wheel returns to straight, the needles meet and the two lengths agree.
+ assert.ok(Number(await wheel.getAttribute('aria-valuenow'))<-50);
+ [left,right]=await wheels();assert.ok(right<left-2,`左 ${left} 右 ${right}`);assert.equal(await says(),'右の車輪が長く走った');
+ // Let go: the wheel returns to straight, the two wheels draw level.
  await page.mouse.up();
  await page.waitForFunction(e=>e.getAttribute('aria-valuenow')==='0',await wheel.elementHandle());await page.waitForTimeout(800);
- assert.deepEqual(await needles(),[false,false,true]);assert.ok(await depth()>40,'手を離すとアクセルが戻った');
- [left,right]=await trip();assert.ok(left>.1&&Math.abs(left-right)<.011,`左 ${left} 右 ${right}`);
+ assert.ok(await depth()>40,'手を離すとアクセルが戻った');
+ [left,right]=await wheels();assert.equal(left,right);assert.equal(await says(),'左右とも同じ長さ');
  const after=await boxes();before.forEach((v,i)=>assert.ok(Math.abs(v-after[i])<1));
  await work.locator('[data-reset]').click();
  // Handling the work marks no text and lets go of any marked before; the commentary can still be copied.
