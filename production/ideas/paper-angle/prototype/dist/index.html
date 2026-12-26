@@ -136,6 +136,19 @@ dialog small{font-size:14px}
  #study #verdict{font-size:15px}#study p{font-size:14px}#study strong{font-size:24px}
 }
 @media(orientation:landscape) and (max-height:610px){#extra{right:1px;top:0}#extra button{padding:0 6px;font-size:12px}#extra #recenter{font-size:0;gap:0}#study .pair{width:min(80%,440px);margin:auto}}
+#study #guide{text-align:center;color:#e5e4d7;line-height:1.6;margin:10px 0 0}
+#study canvas{cursor:crosshair;outline-offset:-3px}
+#study canvas:active{cursor:grabbing}
+#study .position{display:flex;gap:18px;align-items:center;justify-content:center;font-size:14px}
+#study .position span{color:var(--quiet);font-variant-numeric:tabular-nums}
+#study .position button{border:1px solid var(--rule);border-radius:7px;min-width:110px}
+#study #verdict{margin:5px 0;line-height:1.55}
+#study #verdict span{display:block}
+#study #guide b{color:#ff9b74;font-weight:500}
+#study .pair{max-width:min(100%,73svh);margin:auto}
+#study details{margin-top:10px}
+@media(min-width:660px) and (max-height:850px){#study{padding:14px 24px}#study .pair{max-width:64svh}#study h2{margin-bottom:2px}#study #guide{margin-top:5px}#study strong{font-size:25px}}
+@media(max-width:480px){#study .pair{gap:2px;margin:9px -8px 4px;max-width:none}#study .position{gap:10px;font-size:13px}#study .track{margin:3px auto}}
 </style>
 <main>
 <header>
@@ -181,15 +194,17 @@ dialog small{font-size:14px}
 </dialog>
 <dialog id="study"><button class="close" aria-label="比較を閉じる">×</button><h2>尖りと丸み</h2>
 <div class="choose"><button>切り取る</button><button>継ぎ足す</button></div>
-<p>中心から縁までの距離も、縁を一周する長さも同じです。内側に小さな円を描くと、どうでしょう。</p>
-<div class="pair"><figure><canvas width="600" height="510"></canvas><figcaption></figcaption><strong></strong></figure><figure><canvas width="600" height="510"></canvas><figcaption></figcaption><strong></strong></figure></div>
+<p id="guide">どちらの面でも、<b>赤い針</b>を動かしてみよう。<br>同じ半径の円が、左右で一緒に動きます。</p>
+<div class="pair"><figure><canvas width="600" height="510" tabindex="0" aria-describedby="guide"></canvas><figcaption></figcaption><strong></strong></figure><figure><canvas width="600" height="510" tabindex="0" aria-describedby="guide"></canvas><figcaption></figcaption><strong></strong></figure></div>
 <small>平面の円周を 100% とした長さ</small>
-<div class="track"><span>半径</span><input aria-label="比べる円の半径" id="distance" min="5" max="100" value="100" type="range"><output></output></div>
-<p id="verdict"></p>
+<div class="track"><span>半径</span><input aria-label="比べる円の半径" id="distance" min="5" max="100" value="26" type="range"><output></output></div>
+<div class="position"><span id="offset"></span><button id="shift">中央に戻す</button></div>
+<p id="verdict"><span></span><span></span></p>
 <details><summary>何をそろえて比べたの？</summary>
-<p>どちらの面も、中心から面に沿って距離 1 のところが縁です。左の紙に合わせて、右の面の縁も同じ長さになるように丸みを調整しました。図はどちらを左右に動かしても一緒に回ります。二つは別の面です。紙を伸ばさずに片方からもう片方を作ることはできません。</p>
-<p>左では、どんなに小さな円も頂点を囲むため、平面との円周の比は一定です。右の滑らかな面では、半径を小さくするほど比が 1 に近づきます。小さな円を拡大すると、平面の円に近づくのです。</p>
-<p id="surfaceNote"></p></details></dialog>
+<p>どちらの面も、中心から面に沿って距離 1 のところが縁です。左の紙に合わせて、右の面の縁も同じ長さになるように丸みを調整しました。左右の針は、それぞれの中央から同じ方角に出発し、面の上をまっすぐ同じ距離だけ進んだところにあります。二つは別の面です。紙を伸ばさずに片方からもう片方を作ることはできません。</p>
+<p>左の紙では、曲率が頂点の一点に集まっています。針を頂点に置くと、円をどれだけ小さくしても、平面との円周の比は変わりません。針を動かし、頂点までの距離が半径以上になると、円周は平面と同じになります。</p>
+<p>右はどの点にも曲率があります。それでも、円を小さくするほど、平面との円周の比は 1 に近づきます。針の位置でのガウス曲率を K とすると、小さな円の円周と平面の円周の比は、およそ 1 − Kr²/6 です。</p>
+<p id="surfaceNote"></p><p><small>面をタップして針を置くか、矢印キーで位置を調整できます。図の余白を左右にドラッグすると両方が回転します。縁に近づくと、円が収まる範囲に半径を制限します。</small></p></details></dialog>
 <noscript>この作品には JavaScript が必要です。</noscript>
 <script>function failed(){document.getElementById('caption').innerHTML='<a href="" style="color:inherit">紙を読み込めませんでした。再読み込み</a>'}</script>
 <script src="paper.js" onerror="failed()"></script><script src="smooth.js" onerror="failed()"></script><script src="view.js" onerror="failed()"></script>
