@@ -59,3 +59,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 [比較 v1.1](production/ideas/water-memory/prototype/comparison/) は v2 の dist/memory.js から自己保持回路を抽出。原版ファイルは変更しません。water-memory/prototype で `node comparison/build.cjs` を実行し、comparison/index.html を開きます。同一の回路で A と B を切り替えられます。
 
 比較の検証は同じディレクトリで `node tests/model-test.cjs && node comparison/build.cjs && node comparison/model.cjs`。Playwright と Chromium のある環境では `node comparison/browser.cjs http://127.0.0.1:8000/water-memory/prototype/comparison/`（上記サーバー使用時）。
+
+## 水の記憶・指を離す瞬間（2026-12-26）
+
+[自己保持 v1.2](production/ideas/water-memory/prototype/release/) は押下時間を直接変える独立試作。比較 v1.1 と原版は維持。上記サーバーの `/water-memory/prototype/release/` で起動。単体検証は `node production/ideas/water-memory/prototype/release/model.test.cjs`。圧力と伝播を10ms刻みで理想化し、1.54・1.55・1.56秒の分岐を再生できる。

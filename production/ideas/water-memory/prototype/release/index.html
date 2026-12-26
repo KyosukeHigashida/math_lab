@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>水の記憶 ｜ 指を離す瞬間</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ivory:#f2ead6;--dim:#bdc9bc;--gold:#ffca74;--mint:#92e2d4}
+body{margin:0;background:radial-gradient(ellipse at 50% 24%,#203b3b,#112626 60%,#0d2021);color:var(--ivory);font:16px/1.6 system-ui,sans-serif;min-height:100svh}
+main{width:min(94%,475px);margin:auto;padding:12px 0 36px}
+header,.row,.presets{display:flex;justify-content:space-between;align-items:center;gap:6px}
+h1{margin:0;font:500 27px/1.5 "Yu Mincho",serif;letter-spacing:.16em}
+small{color:#d9bb8d;font:12px Georgia;letter-spacing:.23em}
+p{margin:.5em 0}.lead{font-size:15px;margin:4px 0}
+button,summary,.key{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+button{color:var(--ivory);font:inherit;font-size:14px;border:1px solid #70857a;background:#112729;min-height:44px;border-radius:7px;padding:0 12px}
+button:active,button[aria-pressed=true]{background:var(--gold);color:#122622}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+svg{width:100%;display:block}
+#rig{font-family:system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+text{text-anchor:middle;fill:var(--ivory);font-size:15px}
+.key{touch-action:none}
+.key:focus-visible{outline:none}.key:focus-visible .rim{stroke:white;stroke-width:3}
+.pipe{fill:none;stroke-linejoin:round;stroke-linecap:round}
+#bulb{transform-origin:56px 84px}
+.held #bulb{transform:scale(.9)}
+.held #rim{fill:#fbbe7e}
+#signal{color:var(--mint);font-size:15px}
+#duration{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px}
+.row{height:48px}
+#plot{height:46px;display:block;width:100%;border-block:1px solid #546b61}
+.presets button{flex:1;font-variant-numeric:tabular-nums;font-size:16px}
+#study{margin-top:12px}
+label{color:var(--dim);font-size:14px;display:block;margin:7px 0}
+details{margin:16px auto;max-width:610px}summary{color:var(--gold);padding:6px 0}details p{line-height:1.9}
+@media(prefers-reduced-motion:no-preference){.idle #halo{animation:breathe 1.5s ease-in-out infinite alternate}}
+@keyframes breathe{0%{opacity:.18}100%{opacity:1}}
+@media(min-width:750px){
+main{width:min(94%,1000px);padding-top:clamp(12px,5vh,60px);display:grid;grid-template-columns:56% 1fr;gap:0 5%;align-items:center}
+header,.lead,#tools,#study{grid-column:2}header{align-self:end}h1{font-size:34px}
+#rig{grid-area:1/1/5/2}details{grid-column:1/-1}#study{align-self:start}
+}
+@media(max-height:480px) and (orientation:landscape){
+main{grid-template-columns:46% 1fr;width:96%;padding-top:2px;gap:0 2%}
+#rig{max-height:95svh}header small{display:none}h1{font-size:22px}.lead{font-size:14px}#study{margin-top:2px}
+}
+</style>
+<body><main>
+<header><div><small>QUIVARIUM</small><h1>水の記憶</h1></div><button id="pause">一時停止</button></header>
+<p class="lead">銅色の「起動」を押し、金色の水が上を回ったら指を離してみてください。</p>
+<svg id="rig" class="idle" viewBox="0 0 360 350" role="group" aria-label="自己保持回路">
+<defs>
+<linearGradient id="bronze" x2="0" y2="1"><stop stop-color="#eba775"/><stop offset="1" stop-color="#bd6b47"/></linearGradient>
+<linearGradient id="metal"><stop stop-color="#887452"/><stop offset=".46" stop-color="#e6ce97"/><stop offset="1" stop-color="#877150"/></linearGradient>
+<linearGradient id="glass"><stop stop-color="#467570"/><stop offset=".5" stop-color="#32605d"/><stop offset="1" stop-color="#284b49"/></linearGradient>
+</defs>
+<g class="pipe" id="pipes"></g>
+<text x="230" y="22" style="fill:#dec599;font-size:14px">戻り水路</text>
+<text x="114" y="196" style="font-size:14px">主給水</text>
+<g transform="translate(180 219)">
+<rect x="-32" y="-95" width="64" height="174" rx="9" fill="#102526" stroke="#938057" stroke-width="1.5"/>
+<rect x="-26" y="-88" width="52" height="152" rx="4" fill="url(#glass)"/>
+<rect id="chamber" x="-25" y="-87" width="50" height="0" fill="#92e2d4"/>
+<path id="jet" d="M0 -98V-85" stroke="#92e2d4" stroke-width="10"/>
+<path d="M-33 0H33" stroke="#0a1b1c" stroke-width="14"/>
+<path id="bore" d="M-34 0H34" stroke="#92e2d4" stroke-width="11"/>
+<path id="spring" stroke="#dbc28c" stroke-width="2" fill="none"/>
+<g id="plunger">
+<path d="M-17 -59H17V21H-17Z M-17 -31H17V-19H-17Z" fill="#849992" stroke="#112425" fill-rule="evenodd"/>
+<rect x="-25" y="-61" width="50" height="8" rx="2" fill="url(#metal)"/>
+<path d="M0 20V28" stroke="#e1c490" stroke-width="6"/>
+</g>
+<path d="M-31 -94H31 M-31 73H31" stroke="url(#metal)" stroke-width="5"/>
+<path id="push" d="M0 -82v14m-6-6 6 6 6-6" fill="none" stroke="#10272a" stroke-width="3"/>
+</g>
+<g id="start" class="key" role="button" aria-label="起動、押している間だけ給水" tabindex="0">
+<circle id="halo" cx="56" cy="84" r="41" fill="none" stroke="#e9aa6a"/>
+<circle class="rim" cx="56" cy="84" r="35" fill="#152322" stroke="#bf8a5b" stroke-width="2"/>
+<g id="bulb"><circle id="rim" cx="56" cy="84" r="29" fill="url(#bronze)"/><text x="56" y="90" style="font-size:17px;fill:#261c14;font-weight:600">起動</text></g>
+<circle cx="56" cy="84" r="45" fill="transparent"/>
+</g>
+<g id="reset" class="key" role="button" aria-label="消去、主給水を止める" tabindex="0">
+<circle class="rim" cx="56" cy="219" r="31" fill="#172b2b" stroke="#bdac86" stroke-width="2"/>
+<circle id="gate" cx="56" cy="219" r="25" fill="#325a57"/>
+<path id="lever" d="M40 219H72" stroke="#e6d4a9" stroke-linecap="round" stroke-width="7"/>
+<text x="56" y="274">消去</text><rect x="15" y="178" width="82" height="108" fill="transparent"/>
+</g>
+<path d="M284 286h32" stroke="#c9ae79" stroke-width="5"/>
+<g id="drops"></g>
+<path d="M277 324H323L316 332H284Z" fill="#506e67" stroke="#a69976"/>
+<text id="why" x="180" y="327" style="fill:#ffcf87;font-size:16px"></text>
+</svg>
+<section id="tools">
+<div class="row"><span id="duration">起動　0.00 秒</span><span id="signal" role="status">起動待ち</span></div>
+<canvas id="plot" aria-label="弁を通った水の記録。右端が現在、左端が6秒前"></canvas>
+<label>弁を通る水　過去6秒間・右端が現在</label>
+</section>
+<section id="study">
+<label>空の状態から、押す長さを変えて再生</label>
+<div class="presets"><button data-n="154">1.54 秒</button><button data-n="155">1.55 秒</button><button data-n="156">1.56 秒</button></div>
+</section>
+<details><summary>0.01秒の差がどこに残る？</summary>
+<p>「1.55 秒」を選び、右の管を上る金色の流れに注目してください。水の切れ目が同じ幅のまま周回し、ばねが弁を少しずつ押し戻します。弁が閉じるたびに、記録にも短い空白ができます。</p>
+<p>1.54秒では空白が一周ごとに広がり、やがて流れが止まります。1.56秒では空白が縮んで消えます。どちらも指を離してからしばらくは流れるので、最後まで見ないと区別できません。左下の「消去」で主給水を止めると、戻り水も尽きます。</p>
+<details><summary>周期が残る条件</summary>
+<p>この遅延模型は0.01秒を1刻みとします。給水は60刻みで弁に届き、弁を通る水は145刻み後に弁を押します。片方でも届けば圧力を1増やし、どちらもなければ1減らします。圧力は0から30までで、24以上かつ主給水中に弁が水を通します。</p>
+<p>最初の開通は83刻み目（最初を0とします）。その水は228刻み目に戻ります。起動が155刻みなら起動水は214刻み目まで届き、次の13刻みが空きます。</p>
+<p>圧力30から水が13刻み途切れると、最初の6刻みは開いたままです。続く7刻みと、水が戻ってから開く直前までの6刻みを合わせ、出力もちょうど13刻み途切れます。したがって切れ目は145＋6＝151刻みごとに再現します。</p>
+<p>同じ条件で7〜30刻みの切れ目が一つあり、前後に十分な給水があるとき、長さを g とすれば出力の切れ目は 2g − 13 刻み。13からのずれは倍になります。これは時間を離散化した理想模型の値です。実物の流量や圧力損失を計算した値ではありません。</p></details></details>
+<noscript>回路を動かすにはJavaScriptを有効にしてください。</noscript>
+</main><script src="model.js"></script><script src="view.js"></script></body></html>
