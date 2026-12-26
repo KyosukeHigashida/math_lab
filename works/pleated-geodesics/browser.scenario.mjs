@@ -61,4 +61,12 @@ export default async function({work,page,assert}){
  }
  await work.locator('.p-in figcaption').hover();await page.mouse.down();await work.locator('.d-dial').hover();await page.mouse.up();
  assert.equal(await marked(),'','なぞると文字が選択された');
+ // The car waits while the work is out of sight, and drives on when it is back.
+ await pedal.scrollIntoViewIfNeeded();
+ const g=await pedal.boundingBox();await page.mouse.click(g.x+g.width/2,g.y+g.height*.3);await page.waitForTimeout(300);
+ const away=await page.evaluate(()=>{const d=document.createElement('div');d.style.height='3000px';d.id='far';document.body.append(d);scrollTo(0,document.documentElement.scrollHeight);return scrollY});
+ assert.ok(away>1000);await page.waitForTimeout(400);
+ const rest=await trip();await page.waitForTimeout(600);assert.deepEqual(await trip(),rest,'見えない間も車が走っている');
+ await page.evaluate(()=>{document.querySelector('#far').remove();scrollTo(0,0)});await page.waitForTimeout(800);
+ assert.ok((await trip())[0]>rest[0],'戻っても車が走らない');
 }

@@ -201,6 +201,11 @@ export async function mount(root){
  chart.onclick=()=>dash.choose('tile');
  reset();
  const observer=new ResizeObserver(resize);observer.observe(canvas);observer.observe(view);observer.observe(chart);
- resize();raf=requestAnimationFrame(tick);root.dataset.ready='true';
- return {destroy(){observer.disconnect();cancelAnimationFrame(raf);sculpture.destroy();ride.destroy();map.destroy();root.replaceChildren()}};
+ resize();root.dataset.ready='true';
+ // While the reader is down in the commentary the car waits, and drives on from there.
+ const watcher=new IntersectionObserver(seen=>{
+  cancelAnimationFrame(raf);last=0;if(seen.at(-1).isIntersecting)raf=requestAnimationFrame(tick);
+ });
+ watcher.observe($('.pleat'));
+ return {destroy(){observer.disconnect();watcher.disconnect();cancelAnimationFrame(raf);sculpture.destroy();ride.destroy();map.destroy();root.replaceChildren()}};
 }
