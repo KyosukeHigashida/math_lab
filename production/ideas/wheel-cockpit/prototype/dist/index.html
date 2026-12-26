@@ -1685,7 +1685,7 @@ function dashboardDraw(){
  $('wedge').setAttribute('d',arc?arc+'L100 100Z':'');$('wedge').setAttribute('fill',l>r?lampL:lampR);
  for(const i of [0,1]){
   set('v'+i,String(round(speeds[i]*(ch===5&&terrainKey===WILD?PACE:1))));
-  if(play&&(dashBeat+i)%2)continue;
+  if(play&&dashBeat%2)continue;
   const m=100*(ch===4?PI*s.t:(i?s.r:s.l)||0),cells=$('odo'+i).children;
   // 下の桁が 9 から 0 へ回る間だけ、上の桁も一緒に回る。
   let turn=max(0,m)%10,rest=Math.floor(max(0,m)/10),carry=max(0,turn-9);
