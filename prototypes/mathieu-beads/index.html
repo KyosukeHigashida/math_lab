@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>二十四の玉</title>
-<meta name="claude:search" content="24個の玉を並べかえて、マシュー群 M24 とその部分群の構造を手で確かめる数学のインタラクティブ作品の試作。玉を別の席へ引っぱると、しきたりを守るためにほかの玉もつられて動く。玉を押して留めると動かし方が減り、色の割れ方で部分群が見える。家系図から M23、M22、M12、M11 や、八つ組、六つの皿などの構造へ移れる。山吹色の地に白い丸盆と色とりどりの玉。有限単純群、散在群、シュタイナー系 S(5,8,24)、ゴレイ符号の入門。">
+<meta name="claude:search" content="24個の玉を並べかえて、マシュー群 M24 とその部分群の構造を手で確かめる数学のインタラクティブ作品の試作。守るべき759組の「八つ組」の表が見え、2個だけ入れ替えると表がこわれ、ほかの玉も動かすと直る。玉を別の席へ引っぱると、しきたりを守るためにほかの玉もつられて動く。玉を押して留めると動かし方が減り、色の割れ方で部分群が見える。家系図から M23、M22、M12、M11 や、八つ組、六つの皿などの構造へ移れる。山吹色の地に白い丸盆と色とりどりの玉。有限単純群、散在群、シュタイナー系 S(5,8,24)、ゴレイ符号の入門。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f4b52e,#3b2a08);--ink:light-dark(#2a1606,#fbeccb);--soft:light-dark(#5b3a10,#dcc390);--tray:light-dark(#fffdf8,#191510);--dish:light-dark(#ece5d8,#2d261c);--rim:light-dark(#d18d10,#0f0b04);--line:light-dark(#8a5a10,#93773e);--thread:light-dark(#2a1606,#fbeccb);--pin:light-dark(#1d1712,#fbeccb);--pint:light-dark(#fff,#1d1712);--still:light-dark(#a39c92,#7a7266);--pill:light-dark(#fff3d3,#56400f);--deep:light-dark(#fbd272,#4a360c)}
+:root{color-scheme:light dark;--bg:light-dark(#f4b52e,#3b2a08);--ink:light-dark(#2a1606,#fbeccb);--soft:light-dark(#5b3a10,#dcc390);--tray:light-dark(#fffdf8,#191510);--dish:light-dark(#ece5d8,#2d261c);--rim:light-dark(#d18d10,#0f0b04);--line:light-dark(#8a5a10,#93773e);--thread:light-dark(#2a1606,#fbeccb);--pin:light-dark(#1d1712,#fbeccb);--pint:light-dark(#fff,#1d1712);--still:light-dark(#a39c92,#7a7266);--pill:light-dark(#fff3d3,#56400f);--deep:light-dark(#fbd272,#4a360c);--ok:light-dark(#1f4fb0,#8fb2ff);--bad:light-dark(#d23a24,#ff7a63);--badt:light-dark(#9c1c0c,#ff9a86);--faint:light-dark(#e3dccf,#37302a);--you:light-dark(#0f8a78,#4fd0bb)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.7 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -17,8 +17,8 @@ header{padding-top:16px;display:flex;gap:4px 18px;flex-wrap:wrap;align-items:bas
 h1{font-weight:900;font-size:clamp(26px,3.4vw,38px);line-height:1.2;margin:0}
 header p{margin:0;color:var(--soft)}
 main{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,400px);gap:8px 40px;padding-block:10px 36px;align-items:start}
-#play{grid-column:1;grid-row:1/3}
-#stage{position:relative;width:min(100%,calc(100dvh - 235px),680px);min-width:min(100%,400px);aspect-ratio:1;margin:auto}
+#rule{grid-column:1/-1;margin:0;font-weight:700}#play{grid-column:1;grid-row:2/7}#wallcap,#wallbox,#info,#map{grid-column:2}
+#stage{position:relative;width:min(100%,calc(100dvh - 330px),680px);min-width:min(100%,400px);aspect-ratio:1;margin:auto}
 #stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #dishes g{transition:opacity .5s}
 .bead{position:absolute;left:0;top:0;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);border:0;padding:0;border-radius:50%;background:radial-gradient(circle at 34% 28%,#ffffffd0 0 7%,#ffffff40 18%,transparent 42%),var(--c);color:var(--t,#fff);font:700 calc(var(--d)*.36)/1 "Zen Maru Gothic",sans-serif;cursor:grab;touch-action:none;box-shadow:0 .09em .16em #0006,inset 0 -.25em .4em #0003;will-change:transform;transition:background-color .4s}
@@ -27,6 +27,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) minmax(330px,400px);gap:8p
 .bead.pin{background:var(--pin);color:var(--pint);box-shadow:0 0 0 .14em var(--tray),0 0 0 .26em var(--pin)}
 .bead.still{background:var(--still);box-shadow:none;color:#fff}
 .bead:hover,.bead.go{outline:2px solid var(--ink);outline-offset:2px}
+.bead.out{outline:3px dashed var(--bad);outline-offset:3px}
 .bead.held{cursor:grabbing;z-index:5}
 .bead.calm{outline:3px dashed var(--ink);outline-offset:3px}
 .bead.pin:hover{outline-offset:6px}
@@ -40,11 +41,25 @@ button{font:inherit;color:inherit}
 #asSet button{border-style:dashed}
 #asSet button[hidden]{display:none}
 button:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-#info h2{font-size:22px;line-height:1.3;font-weight:900;margin:0;display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
-#math{font-weight:700;font-size:17px;color:var(--soft)}
-#num{font-weight:900;font-size:clamp(30px,3.2vw,40px);line-height:1.15;margin:6px 0 0;font-variant-numeric:tabular-nums}
-#num small{font-size:16px;font-weight:700;margin-left:6px}
-#calc{min-height:1.7em;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+main h2{font-size:20px;line-height:1.3;font-weight:900;margin:0}
+#lead{max-width:46em;flex-basis:100%}
+#steps{display:flex;gap:8px;flex-basis:100%;margin-top:8px}
+#steps button{flex:1;max-width:240px;min-height:48px;padding:4px 10px;border:2px solid var(--ink);border-radius:12px;background:none;font-weight:700;line-height:1.3;cursor:pointer}
+#steps i{font-style:normal;font-weight:900;font-size:19px;margin-right:8px}
+#steps button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+[data-for]{display:none}body[data-step="1"] [data-for="1"],body[data-step="2"] [data-for="2"],body[data-step="3"] [data-for="3"]{display:flex}
+body[data-step="3"] #wallbox,body[data-step="3"] #wallcap,body[data-step="1"] #info,body[data-step="1"] #map,body[data-step="2"] #map,body[data-step="2"] #say,body[data-step="2"] #deepbox{display:none}
+#tally{margin:2px 0 6px;font-weight:700;font-variant-numeric:tabular-nums;min-height:1.7em}
+#tally b{font-size:26px;font-weight:900;margin-right:3px}
+#tally .bad{color:var(--badt);margin-left:14px}
+#wall{display:block;width:100%;aspect-ratio:33/23;background:var(--tray);border-radius:10px;cursor:pointer}
+#ladder{list-style:none;margin:8px 0 10px;padding:0;display:grid;gap:7px;font-variant-numeric:tabular-nums}
+#ladder li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:baseline;opacity:.72;font-size:15px;line-height:1.4}
+#ladder li::after{content:"";grid-column:1/-1;height:7px;border-radius:4px;background:var(--ink);width:var(--w);margin-top:2px;transition:width .5s}
+#ladder li.now{opacity:1;font-weight:900}
+#ladder li.now strong{font-size:22px}
+#ladder small{font-size:14px;margin-left:6px;font-weight:700}
+#wallbox+#info{margin-top:0}
 #say{margin:6px 0;min-height:6.8em}
 details{border-top:1.5px solid var(--line)}
 summary{list-style:none;cursor:pointer;font-weight:700;padding:9px 0;min-height:44px;display:flex;align-items:center;gap:10px}
@@ -68,25 +83,32 @@ details p{margin:0 0 14px}
 #more h3{margin:14px 0 4px;font-size:18px;font-weight:900}
 #more p{margin:0 0 10px;max-width:36em}
 @media(max-width:480px){#tree button{padding-inline:4px}}@media(max-width:374px){#tree button{font-size:12px;padding-inline:2px;min-width:40px}}
-@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#play,#info,#map{grid-column:1;grid-row:auto}#stage{width:min(100%,560px);min-width:0}#say{min-height:0}#map{margin-top:14px}header p{font-size:15px}}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#rule,#play,#info,#map,#wallbox,#wallcap{grid-column:1;grid-row:auto}#wallbox{order:-1}#rule{order:-2;font-size:15px;line-height:1.55}#stage{width:min(100%,560px);min-width:0}#say{min-height:0}#map{margin-top:10px}#wallbox{display:grid;grid-template-columns:auto 1fr;gap:0 14px;align-items:baseline}#wallbox h2{font-size:15px}#tally{margin:0 0 2px;text-align:right;font-size:14px}#tally b{font-size:20px}#tally .bad{margin-left:8px}#wall{grid-column:1/-1}body:not([data-step="3"]) #stage{width:min(100%,46dvh)}#steps{scroll-margin-top:8px}header p{font-size:15px;line-height:1.6}#steps{gap:6px}#steps button{padding:4px 6px;font-size:14px}#steps i{display:block;margin:0;line-height:1.1}#stage{width:min(100%,560px,62dvh)}}
+@media(max-width:480px){body:not([data-step="1"]) #lead{display:none}body[data-step="1"] #rule{display:none}body:not([data-step="3"]) #stage{width:min(100%,292px)}#steps button{min-height:44px}#note{min-height:3.2em;font-size:15px;line-height:1.55}main{padding-top:8px;gap:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<header><h1>二十四の玉</h1><p>1個動かすと、ほかの玉もつられて動く。</p></header>
+<header><h1>二十四の玉</h1>
+<p id="lead" class="copy">24の席には、759組の「八つ組」があります。どの八つ組もこわさない並べかえを全部集めたものが、マシュー群 M₂₄。守るものをさらに足すと、その中の小さな群（部分群）が現れます。</p>
+<nav id="steps" aria-label="進み方"><button data-s="1"><i>1</i>守るものを知る</button><button data-s="2"><i>2</i>こわして、直す</button><button data-s="3"><i>3</i>守るものを足す</button></nav></header>
 <main>
+<p id="rule" class="copy"></p>
 <section id="play" aria-label="玉の盆">
-<div id="stage"><svg id="tray" viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true"><circle cx="0" cy=".025" r="1.075" fill="var(--rim)"/><circle r="1.075" fill="var(--tray)"/><g id="dishes"></g><g id="threads"></g></svg></div>
+<div id="stage"><svg id="tray" viewBox="-1.1 -1.1 2.2 2.2" aria-hidden="true"><circle cx="0" cy=".025" r="1.075" fill="var(--rim)"/><circle r="1.075" fill="var(--tray)"/><g id="dishes"></g><g id="shape"></g><g id="threads"></g></svg></div>
 <p id="note" aria-live="polite"></p>
-<div class="row"><button class="main" id="mix">まぜる</button><button id="spin">くるりと回す</button><button id="unpin">留めを全部はずす</button><button id="reset">最初に戻す</button></div>
-<div class="row" id="asSet"><button hidden></button></div>
+<div class="row" data-for="1"><button id="again">選び直す</button><button class="next" data-s="2">次へ：こわして、直す</button></div>
+<div class="row" data-for="2"><button class="main" id="mend">ほかの玉も動かして、直す</button><button id="wild">でたらめにまぜる</button><button id="undo">やり直す</button><button class="next" data-s="3">次へ：守るものを足す</button></div>
+<div class="row" data-for="3"><button class="main" id="mix">まぜる</button><button id="spin">くるりと回す</button><button id="unpin">留めを全部はずす</button><button id="reset">最初に戻す</button></div>
+<div class="row" id="asSet" data-for="3"><button hidden></button></div>
 </section>
-<section id="info"><h2><span id="name"></span><span id="math"></span></h2>
-<p id="num"></p><div id="calc"></div><p id="say" class="copy"></p>
+<section id="wallbox"><h2>八つ組の表</h2><p id="tally"></p><canvas id="wall" role="img" aria-label="759組の八つ組を、小さな八角形で並べた表"></canvas></section>
+<p class="cap copy" id="wallcap"></p>
+<section id="info"><h2>いま守っているもの</h2><ol id="ladder"></ol><p id="say" class="copy"></p>
 <details id="deepbox"><summary>くわしく</summary><p id="deep" class="copy"></p></details></section>
-<section id="map" aria-label="部分群の家系図"><details open><summary>部分群の家系図</summary><div id="tree"><svg aria-hidden="true"></svg></div><p class="cap copy">上にあるほど動かし方が多く、線の下は上の一部です。押すと、その形に組みかわります。太い枠が五つのマシュー群。M₂₄ のすぐ下の仲間は9種類すべて、その先は代表だけを描いています。</p></details></section>
+<section id="map" aria-label="部分群の家系図"><details open><summary>全体の地図（部分群の家系図）</summary><div id="tree"><svg aria-hidden="true"></svg></div><p class="cap copy">いちばん上が「八つ組の表だけを守る」群。守るものを足すと、線をたどって下の小さな群へ移ります。押すと、その形に組みかわります。太い枠が五つのマシュー群。M₂₄ のすぐ下の仲間は9種類すべて、その先は代表だけを描いています。</p></details></section>
 </main>
 <div id="moreband"><section id="more" class="copy"><h2>数学的な背景</h2>
-<div><h3>動かし方にも、かたちがある</h3><p>ルービックキューブの手を続けて行うと、それも一つの手になります。逆にたどって戻すこともできます。こうして閉じた「動かし方の集まり」が群です。</p>
-<p>この盆の玉にも、許された動かし方の集まりがあります。1個を留める。8個を組として守る。守るものを決めるたびに、許される動かし方が減って、小さな群が現れます。大きな群の中にある小さな群が、部分群です。</p></div>
+<div><h3>守るものを決めると、群が決まる</h3><p>ルービックキューブの手を続けて行うと、それも一つの手になります。逆にたどって戻すこともできます。こうして閉じた「動かし方の集まり」が群です。</p>
+<p>この盆で守るのは、759組の八つ組の表です。八つ組の席にいた8個は、動いた後も、そろって八つ組の席に着きます。同じ席でなくてもかまいません。この約束を守る動かし方の全部が M₂₄ です。1個を留める、8個を組として守る、と約束を足すたびに、許される動かし方が減ります。大きな群の中にある小さな群が、部分群です。</p></div>
 <div><h3>色と皿の読み方</h3><p>同じ色の席どうしは、うまい手を選べば行き来できます。違う色の席へは、どう動かしても行けません。数学では、この色分けを「軌道」と呼びます。</p>
 <p>皿は、色とは別の仕切りです。同じ皿の玉は、皿ごとほかの場所へ移っても、離ればなれになりません。黒い玉は留めた玉、灰色の玉は、留めていないのに動けなくなった玉です。</p></div>
 <div><h3>なぜ5個で決まるのか</h3><p>24個から、どの5個を選んでも、それを含む八つ組がただ一つあります。八つ組の数は (24×23×22×21×20)÷(8×7×6×5×4) = 759。このような組の集まりをシュタイナー系 S(5, 8, 24) と呼び、M₂₄ は「八つ組を八つ組へ移す並べかえ」の全体です。</p>

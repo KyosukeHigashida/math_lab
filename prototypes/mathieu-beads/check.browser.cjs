@@ -2,17 +2,24 @@ const { chromium, devices } = require('playwright'), out = process.argv[2] || '/
 (async () => { const b = await chromium.launch(); await Promise.all([['pc', { viewport: { width: 1280, height: 860 } }], ['sp', { ...devices['iPhone 13'], deviceScaleFactor: 1 }], ['mid', { viewport: { width: 720, height: 900 }, colorScheme: 'dark' }]].map(async ([n, o]) => {
   delete o.defaultBrowserType; const c = await b.newContext(o), g = await c.newPage(); g.on('pageerror', e => console.log(n, 'ERR', e.message));
   await g.goto('file://' + (process.argv[3] || __dirname + '/index.html')); await g.waitForTimeout(700); const shot = s => g.screenshot({ path: `${out}/${n}-${s}.png` });
-  const T = q => g.textContent(q), say = async k => console.log(n, k, '|', await T('#num'), '|', await T('#calc'), '|', await T('#note'), '| spin', await g.isEnabled('#spin'));
+  const T = q => g.textContent(q), say = async k => console.log(n, k, '|', (await g.locator('#ladder li.now').textContent()), '|', await T('#note'), '| spin', await g.isEnabled('#spin'));
   console.log(n, 'overflow', await g.evaluate(() => document.documentElement.scrollWidth - innerWidth)); await g.screenshot({ path: `${out}/${n}-full.png`, fullPage: true });
-  const mid = async i => { const r = await g.locator(`[data-b="${i}"]`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
-  const drag = async (i, j, hold) => { const [a, d] = [await mid(i), await mid(j)]; await g.mouse.move(...a); await g.mouse.down(); await g.mouse.move((a[0] + d[0]) / 2, (a[1] + d[1]) / 2, { steps: 6 }); await g.mouse.move(...d, { steps: 6 }); if (hold) { await g.waitForTimeout(150); await shot(hold); } await g.mouse.up(); await g.waitForTimeout(2300); };
-  await g.locator('#stage').scrollIntoViewIfNeeded(); const h0 = await g.evaluate(() => document.documentElement.scrollHeight);
+  const mid = async i => { await g.waitForTimeout(30); const r = await g.locator(`[data-b="${i}"]`).boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+  const drag = async (i, j, hold) => { await g.evaluate(() => document.querySelector('#stage').scrollIntoView({ block: 'center', behavior: 'instant' })); const [a, d] = [await mid(i), await mid(j)]; await g.mouse.move(...a); await g.mouse.down(); await g.mouse.move((a[0] + d[0]) / 2, (a[1] + d[1]) / 2, { steps: 6 }); await g.mouse.move(...d, { steps: 6 }); if (hold) { await g.waitForTimeout(150); await shot(hold); } await g.mouse.up(); await g.waitForTimeout(2300); };
+  // 場面1: 5個選ぶと1組。場面2: 2個だけ入れ替えると352組がこわれ、直すと0
+  const cards = async k => console.log(n, k, '|', await T('#tally'), '|', await T('#note'));
+  await g.evaluate(() => document.querySelector('#stage').scrollIntoView({ block: 'center' })); for (const i of [3, 8, 14, 20, 1]) { await g.mouse.click(...await mid(i)); await cards('pick'); } await g.evaluate(() => scrollTo(0, 0)); await g.waitForTimeout(600); await shot('s1');
+  await g.locator('#wall').click({ position: { x: 100, y: 60 } }); await cards('card');
+  await g.click('#steps [data-s="2"]'); await g.waitForTimeout(900); await drag(3, 15); await cards('break'); await g.evaluate(() => { if (innerWidth <= 820) document.querySelector('#steps').scrollIntoView({ behavior: 'instant' }); else scrollTo(0, 0); }); await g.waitForTimeout(150); await shot('s2'); console.log(n, await T('#ladder li.now'));
+  await g.click('#mend'); await g.waitForTimeout(1500); await cards('mend'); await shot('s2b'); console.log(n, await T('#ladder li.now'));
+  await drag(5, 9); await drag(2, 9); await cards('two swaps'); await g.click('#mend'); await g.waitForTimeout(1500); await cards('mend'); await g.click('#wild'); await g.waitForTimeout(900); await cards('wild'); await g.click('#mend'); await g.waitForTimeout(1500); await cards('mend'); await drag(5, 9); await g.click('#undo'); await g.waitForTimeout(900); await cards('undo'); await drag(5, 9);
+  await g.click('#steps [data-s="3"]'); await g.waitForTimeout(900); await shot('s3'); await g.click('#reset'); await g.waitForTimeout(1200); await g.locator('#stage').scrollIntoViewIfNeeded();
   await drag(3, 15, 'preview'); await say('drag'); await shot('calm');
   for (const i of [3, 8, 14, 20, 1]) { const p = await mid(i); await g.mouse.click(...p); await g.waitForTimeout(1200); await say('pin ' + i); } await shot('pin5');
   const col = await g.evaluate(() => [...document.querySelectorAll('.bead')].map(b => [b.dataset.b, b.style.getPropertyValue('--c')])); const a = col.find(x => x[1] === '#1f4fb0')[0], r = col.find(x => x[1] === '#d23a24')[0];
   await drag(a, r); await say('refuse'); await drag(a, col.filter(x => x[1] === '#1f4fb0')[5][0]); await say('ok');
   await g.click('#asSet button'); await say('asSet'); await g.click('#mix'); await g.waitForTimeout(1200); await say('mix'); await shot('octad');
-  for (const i of [...Array(19).keys()]) { await g.locator('#tree button').nth(i).click(); await g.waitForTimeout(1300); await say('node ' + i + ' ' + await T('#name')); if ([4, 6, 9, 10, 11, 15].includes(i)) await shot('node' + i);
+  for (const i of [...Array(19).keys()]) { await g.locator('#tree button').nth(i).click(); await g.waitForTimeout(1300); await say('node ' + i + ' ' + await g.locator('#tree button').nth(i).textContent()); if ([4, 6, 9, 10, 11, 15].includes(i)) await shot('node' + i);
     if (await g.isEnabled('#spin')) { await g.click('#spin'); await g.waitForTimeout(1050); }
     // 見えている位置が、席の位置と一致しているか
     const bad = await g.evaluate(() => { const l = [...document.querySelectorAll('.bead')].map(b => b.getBoundingClientRect()); let m = 1e9; l.forEach((p, i) => l.forEach((q, j) => { if (i < j) m = Math.min(m, Math.hypot(p.x - q.x, p.y - q.y) / p.width); })); return m; }); if (bad < .98) console.log(n, 'OVERLAP', i, bad); }

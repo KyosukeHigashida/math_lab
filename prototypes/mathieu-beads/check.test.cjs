@@ -22,6 +22,11 @@ S.trio.mark.forEach(b => assert(is.has(m.setKey(b))));
 const onBlocks = (g, bl) => { const im = g.map(p => bl.map(b => bl.findIndex(c => c.includes(p[b[0]])))), seen = new Set(), q = [bl.map((_, i) => i)]; seen.add(q[0].join()); for (const x of q) for (const p of im) { const y = x.map(i => p[i]); if (!seen.has(y.join())) { seen.add(y.join()); q.push(y); } } return q.length; };
 assert.equal(onBlocks(S.sextet.gens, sx), 720); assert.equal(onBlocks(S.trio.gens, S.trio.mark), 6); assert.equal(onBlocks(S.p4.gens, sx.slice(1)), 60);
 assert.equal(onBlocks(S.octad.gens, S.octad.mark[0].map(x => [x])), 20160); assert.equal(new Chain(S.octad.gens, S.octad.mark[0]).order(8), 16);
+// 表: 5個を選ぶまでの残り方、2個だけ入れ替えたときにこわれる数
+{ const pt = [0, 1, 2, 3, 4, 5, 6].slice(0, 5), left = pt.map((_, k) => oct.filter(o => pt.slice(0, k + 1).every(x => o.includes(x))).length); assert.deepEqual(left, [253, 77, 21, 5, 1]);
+  for (let a = 0; a < 24; a++) for (let b = 0; b < a; b++) { const p = m.id(); p[a] = b; p[b] = a; const br = oct.filter(o => !is.has(m.setKey(o.map(x => p[x])))); assert.equal(br.length, 352); } }
+// 「ばらさない」と書いた皿の分け方を守る手は、その群で全部か (八つの皿は M24 の中の軌道の大きさで確かめる)
+{ const key = b => b.map(m.setKey).sort().join('|'), n = m.orbitOf(m.M24, S.l7.mark, (b, g) => b.map(s => m.actSet(s, g)), key).length; assert.equal(n * 168, 244823040); }
 // 対合: 数、残る8個が八つ組、どの2席も結べる。M24 の手で残せるのは最大8個
 let g; do { const r = M24.random(), n = [2, 4, 6, 8, 10, 12].find(k => m.isId(pow(r, k))); g = n && pow(r, n / 2); } while (!g || fixed(g) !== 8);
 const sw = m.orbitOf(m.M24, g, conj, x => x.join()); assert.equal(sw.length, 11385); sw.forEach(x => assert(is.has(m.setKey(x.map((y, i) => y === i ? i : -1).filter(i => i >= 0)))));
