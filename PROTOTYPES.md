@@ -69,3 +69,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## レジの列：横長LED比較 v1.0（2026-12-26）
 
 [独立試作](production/ideas/checkout-queue-led/prototype/dist/index.html)。無音・16:1・15秒。A/Bは一人分のカゴの輪郭だけが異なる。既存の展示に変更なし。上の一時サーバーで `/checkout-queue-led/prototype/dist/` を開く。`?screen=1&cut=A`（またはB）は鑑賞のみ。`node production/ideas/checkout-queue-led/prototype/dist/model.test.cjs` で同時更新、逆走なし、両版の差分を検証。
+
+## 円の余りと不足（2026-12-26）
+
+[三つの実験 v1](production/ideas/paper-angle/prototype/dist/index.html) 。紙の曲げ、扇形の切除・挿入、展開、等距離円の比較。上記のサーバーで `/paper-angle/prototype/dist/` を開く。単体試験は `node production/ideas/paper-angle/prototype/model.test.cjs`。
