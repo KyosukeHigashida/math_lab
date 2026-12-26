@@ -11,6 +11,10 @@ export default async function({work,page,assert}){
  const boxes=()=>work.locator('.p-shell,.p-in>canvas,.p-disc>canvas,.p-dash,.d-wheel,.d-dial,.d-gas').evaluateAll(a=>a.map(e=>{const r=e.getBoundingClientRect();return [r.x,r.width,r.height]}).flat());
  const depth=async()=>Number(await pedal.getAttribute('aria-valuenow'));
  const before=await boxes();
+ // The explanations stay folded away until they are asked for.
+ const more=work.locator('.d-more');
+ assert.equal(await work.locator('.d-guide').isVisible(),false);assert.equal(await work.locator('[data-topic]').first().isVisible(),false);
+ await more.click();assert.equal(await more.getAttribute('aria-expanded'),'true');assert.ok(await work.locator('.d-guide').isVisible());
  // Lift the foot: the car comes to rest.
  await pedal.focus();await page.keyboard.down('ArrowDown');
  await page.waitForFunction(e=>e.getAttribute('aria-valuenow')==='0',await pedal.elementHandle());await page.keyboard.up('ArrowDown');
@@ -44,6 +48,7 @@ export default async function({work,page,assert}){
  await ask('光る縁');assert.match(await says(),/^次の縁まで \d+ m$/);
  for(const name of ['針','破線','円盤']){await ask(name);assert.ok(await says())}
  await work.locator('.d-trip').click();assert.equal(await work.locator('.d-guide [aria-pressed=true]').textContent(),'数字');
+ await more.evaluate(e=>e.click());assert.equal(await work.locator('.d-guide').isVisible(),false);
  const after=await boxes();before.forEach((v,i)=>assert.ok(Math.abs(v-after[i])<1));
  await work.locator('[data-reset]').click();
  await pedal.focus();await page.keyboard.down('ArrowDown');await page.waitForFunction(e=>e.getAttribute('aria-valuenow')==='0',await pedal.elementHandle());await page.keyboard.up('ArrowDown');
@@ -51,7 +56,7 @@ export default async function({work,page,assert}){
  const marked=()=>page.evaluate(()=>getSelection().toString().trim());
  const words=page.locator('.work-interpretation p').first();
  await words.click({clickCount:3});assert.ok(await marked(),'解題を選択できない');
- for(const q of ['.p-out figcaption','.d-gas span','.d-trip','.d-what','.p-shell canvas']){
+ for(const q of ['.p-out figcaption','.d-gas span','.d-trip','.d-more','.p-shell canvas']){
   await work.locator(q).click({clickCount:3});assert.equal(await marked(),'',`${q} で文字が選択された`);
  }
  await work.locator('.p-in figcaption').hover();await page.mouse.down();await work.locator('.d-dial').hover();await page.mouse.up();

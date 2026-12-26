@@ -1,8 +1,9 @@
 // The driver's seat: a steering wheel, a speedometer with a needle for each of the
 // two wheels, a trip meter for each below it, and an accelerator. Let go of the
 // steering wheel and it comes back to straight; the accelerator stays where the foot left it.
-// The screen under them explains one part of the work at a time, with its present value;
-// the part it speaks of is lit in gold, and touching a part brings up its explanation.
+// A screen folded away under them explains one part of the work at a time, with its
+// present value. While it is open the part it speaks of is lit in gold, and touching a
+// part brings up its explanation.
 const {PI,abs,min,max,sin,cos,atan2,exp,floor}=Math;
 const clamp=(x,a=0,b=1)=>max(a,min(b,x));
 const lock=120;             // degrees the steering wheel turns either way
@@ -50,13 +51,14 @@ export function dashboard(root,{turned,pressed,chosen}){
   <p class="d-trip">${meter('左','d-left')}${meter('右','d-right')}m</p></div>
  <div class="d-gas"><svg role="slider" tabindex="0" aria-orientation="vertical" aria-label="アクセル" aria-valuemin="0" aria-valuemax="100" viewBox="0 0 84 160">
   <rect class="d-slot" x="6" y="2" width="72" height="156" rx="13"/><path class="d-depth"/><path class="d-arm"/><rect class="d-plate" x="16" width="54" rx="8"/><path class="d-ribs"/></svg><span>アクセル</span></div>
- <div class="d-guide" data-work-surface="説明を映す画面。計器盤の一部" role="group" aria-label="説明"><div>${Object.entries(topics).map(([key,[name,icon]])=>`<button type="button" data-topic="${key}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>${name}</button>`).join('')}</div>
+ <button type="button" class="d-more" aria-expanded="false">くわしく<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="m7.5 10 4.5 4.5 4.5-4.5"/></svg></button>
+ <div class="d-guide" hidden data-work-surface="説明を映す画面。計器盤の一部" role="group" aria-label="説明"><div>${Object.entries(topics).map(([key,[name,icon]])=>`<button type="button" data-topic="${key}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>${name}</button>`).join('')}</div>
   <p class="d-what"></p><p class="d-now"><span>いま</span><span></span></p></div>`;
  const $=q=>root.querySelector(q);
  const wheel=$('.d-wheel'),rim=$('.d-rim'),turn=$('.d-turn'),pedal=$('.d-gas svg');
  const [left,right]=['.d-needle.d-left','.d-needle.d-right'].map($),both=$('.d-both'),gap=$('.d-gap'),what=$('.d-what'),now=$('.d-now span:last-child');
  const drums=[...root.querySelectorAll('.d-drums')].map(d=>[...d.querySelectorAll('b')].reverse());
- let x=0,shown=null,grab=null,held=false,key=0,push=0,gas=0,foot=null,topic,state,said;
+ let x=0,shown=null,grab=null,held=false,key=0,push=0,gas=0,foot=null,topic='trip',open=false,state,said;
  function place(){
   if(x===shown)return;
   shown=x;const a=x*lock;
@@ -66,14 +68,18 @@ export function dashboard(root,{turned,pressed,chosen}){
   turned(x);
  }
  function report(){
-  const words=state?topics[topic][3](state):'';if(words!==said)now.innerHTML=said=words;
+  const words=state&&open?topics[topic][3](state):'';if(words!==said)now.innerHTML=said=words;
  }
  function choose(key){
-  if(key===topic)return;
+  if(!open)return;
   topic=key;what.textContent=topics[key][2];report();chosen(key);
   for(const b of root.querySelectorAll('[data-topic]'))b.setAttribute('aria-pressed',String(b.dataset.topic===key));
  }
  for(const b of root.querySelectorAll('[data-topic]'))b.onclick=()=>choose(b.dataset.topic);
+ $('.d-more').onclick=()=>{
+  open=!open;$('.d-guide').hidden=!open;$('.d-more').setAttribute('aria-expanded',String(open));
+  if(open)choose(topic);else chosen(null);
+ };
  $('.d-dial svg').onclick=()=>choose('needle');$('.d-trip').onclick=()=>choose('trip');
  function step(value){
   gas=value<.03?0:clamp(value);pressed(gas);

@@ -23,7 +23,7 @@ export async function mount(root){
   <canvas role="img" aria-label="同じ五十四角形を敷き詰めた円盤。中央の車の道が、辺を越えて一本に続く"></canvas></figure>
  <div class="p-dash" data-work-surface="運転席の計器盤。針と目盛りを読むための盤面"></div></div>`;
  const $=q=>root.querySelector(q);
- const canvas=$('.p-shell canvas'),view=$('.p-in canvas'),chart=$('.p-disc canvas'),dash=dashboard($('.p-dash'),{turned:wheel,pressed:depth=>{gas=depth},chosen:key=>{$('.pleat').dataset.topic=topic=key;dirty=true}});
+ const canvas=$('.p-shell canvas'),view=$('.p-in canvas'),chart=$('.p-disc canvas'),dash=dashboard($('.p-dash'),{turned:wheel,pressed:depth=>{gas=depth},chosen:key=>{topic=key;$('.pleat').toggleAttribute('data-topic',!!key);if(key)$('.pleat').dataset.topic=key;dirty=true}});
  const sample=surface(),sculpture=outside(canvas,sample),ride=inside(view),map=disc(chart);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  // A leg is a stretch of road inside the 54-gon with one curvature. The car is at
@@ -199,7 +199,7 @@ export async function mount(root){
  // Text marked elsewhere on the page is let go as soon as the work is touched.
  $('.pleat').addEventListener('pointerdown',()=>getSelection()?.removeAllRanges());
  chart.onclick=()=>dash.choose('tile');
- reset();dash.choose('trip');
+ reset();
  const observer=new ResizeObserver(resize);observer.observe(canvas);observer.observe(view);observer.observe(chart);
  resize();raf=requestAnimationFrame(tick);root.dataset.ready='true';
  return {destroy(){observer.disconnect();cancelAnimationFrame(raf);sculpture.destroy();ride.destroy();map.destroy();root.replaceChildren()}};
