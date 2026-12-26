@@ -63,7 +63,28 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
   await press('全経路');
   await read('全経路');
   await press('干渉');
+  // Scrubbing the wavelength costs a fixed, small number of strokes at every setting.
+  const strokes = await page.evaluate(async () => {
+    const rail = document.querySelector('[data-example] > div').shadowRoot.getElementById('tune');
+    const own = CanvasRenderingContext2D.prototype.stroke, counts = [];
+    let n = 0;
+    CanvasRenderingContext2D.prototype.stroke = function (...args) { n++; return own.apply(this, args); };
+    for (let i = 0; i < 90; i++) {
+      rail.value = (i * 377) % 1001;
+      rail.dispatchEvent(new Event('input'));
+      n = 0;
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+      counts.push(n);
+    }
+    CanvasRenderingContext2D.prototype.stroke = own;
+    return Math.max(...counts);
+  });
+  assert(strokes > 0 && strokes < 400, `${strokes} strokes in two frames`);
   await press('解説');
+  await press('次へ');
+  assert.equal(await el('noteTitle').textContent(), '波長は、波ひとつ分の長さ');
+  assert.equal(await el('noteInk').isVisible(), true);
+  await press('次へ');
   await press('次へ');
   await page.waitForFunction(() => document.querySelector('[data-example] > div').shadowRoot
     .getElementById('probeText').textContent.includes('強め合う'));

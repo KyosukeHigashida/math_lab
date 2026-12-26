@@ -48,7 +48,7 @@ const markup = `<section id="chapters" aria-label="遠回りの光の三つの�
 <button data-i="1"><i>Ⅱ</i> 寄り道</button>
 <button data-i="2"><i>Ⅲ</i> 波の干渉</button>
 </section>
-<div id="space"><canvas id="art" tabindex="0" role="img" aria-describedby="hint" aria-label="遠回りの光。方向キーで照準を動かし、Enter キーでつかむ、離す。"></canvas></div>
+<div id="space"><canvas id="art" tabindex="0" role="img" aria-describedby="hint" aria-label="遠回りの光。方向キーで照準を動かし、Enter キーでつかむ、離す。"></canvas><canvas id="noteInk" role="img" aria-label="波長を変えたときの波の重なり" hidden></canvas></div>
 <div id="optical">
 <div id="probeArea" hidden><canvas id="phaseInk" width="408" height="92" aria-label="近くの波と、それらを足した波"></canvas><span id="probeText"></span><button id="unprobe" aria-label="波の比較を閉じる">×</button></div>
 <div id="sweep"><span id="from"></span><div class="rail"><div id="ticks"></div><input type="range" min="0" max="1000" step="1" id="tune"></div><span id="to"></span><button id="autoSweep" aria-pressed="true">自動</button></div>
@@ -294,19 +294,21 @@ const notes={
   ['ゴールに届く、一本','斜めの波面は、線に直角な向きへ進みます。ゴールに触れたときが、寄り道の光の到着です。その光が来た道を逆にたどると、<b class="milk">白い折れた道</b>になります。上へ飛び去った光は、もう戻りません。']],
  2:[
   ['道を、一本に決めない','ここでは、境目のあらゆる点を通る光を、ぜんぶ同時に走らせます。たくさんの線は、その一つ一つの道です。'],
-  ['早い道のまわりは、そろう','光は、山と谷をくり返す波です。いちばん早い道の近くでは、道が少しずれても、着く時間はほとんど同じ。<b class="amber">たくさんの波</b>の山がそろい、足した<b class="ice">水色の波</b>が大きくなります。'],
-  ['離れた道は、消し合う','離れた所では、道が少しずれるだけで、着く時間が変わります。<b class="amber">波</b>の山と谷がばらばらに重なり、足した<b class="ice">水色の波</b>はほとんど消えます。だから暗く描かれます。'],
+  ['波長は、波ひとつ分の長さ','光は、山と谷をくり返しながら進む波です。山から次の山までの長さを、<b class="amber">波長</b>と呼びます。すぐ上のつまみを動かすと、図の波長が変わります。'],
+  ['同じずれでも、波長で変わる','道が違うと長さも違うので、波は<b class="amber">少しずつずれて</b>届きます。ずれの幅は、波長を変えても同じです。長い波にはわずかなずれなので、山はほぼそろいます。短い波には大きなずれなので、山と谷が混ざり、<b class="ice">足した波</b>は消えます。'],
+  ['早い道のまわりは、そろう','いちばん早い道の近くでは、道を少し変えても、着く時間がほとんど同じです。ずれがほぼないので、<b class="amber">たくさんの波</b>の山がそろい、<b class="ice">足した波</b>が大きくなります。'],
+  ['離れた道は、消し合う','離れた所では、道を少し変えるだけで、着く時間が大きく変わります。<b class="amber">波</b>の山と谷がばらばらに重なり、<b class="ice">足した波</b>はほとんど消えます。だから暗く描かれます。'],
   ['だから、一本に見える','波長が短いほど、わずかなずれでも消し合います。残るのは、いちばん早い道のまわりだけ。光が早い道を選んだように見えるのは、このためです。']]
 };
 function showNote(k){
  const list=notes[chapter];note=k;tween=null;autoSet(false);travel=0;clock=0;
- $('#notes').hidden=false;$('.bar').hidden=true;$('#optical').hidden=chapter===1;
+ $('#notes').hidden=false;$('.bar').hidden=autoButton.hidden=true;$('#noteInk').hidden=chapter===1||(k!==1&&k!==2);$('#optical').hidden=chapter===1;
  $('#noteCount').textContent=(k+1)+' / '+list.length;$('#noteTitle').textContent=list[k][0];$('#noteText').innerHTML=list[k][1];
  $('#notePrev').disabled=k===0;$('#noteNext').textContent=k===list.length-1?'閉じる':'次へ';
  if(chapter===1){const z=duo(frame());spread=cl(max(.6,z.tie*1.12),z.low,z.high)}
  else{
-   raw=k===0;wave=[.08,.5,.5,.3][k];probe=null;probeAuto=k===1||k===2;sweep=k===3&&!reduced.matches;
-   if(k===3&&reduced.matches)wave=1;
+   raw=k===0;wave=[.08,.3,.04,.5,.5,.3][k];probe=null;probeAuto=k===3||k===4;sweep=(k===2||k===5)&&!reduced.matches;
+   if(k===5&&reduced.matches)wave=1;
    $('#probeArea').hidden=!probeAuto
  }
  run(!reduced.matches);paint()
@@ -314,7 +316,7 @@ function showNote(k){
 function closeNote(){
  if(note===null)return;
  note=null;probe=null;probeAuto=false;raw=false;sweep=false;$('#probeArea').hidden=true;
- $('#notes').hidden=true;$('.bar').hidden=false;$('#optical').hidden=false;
+ $('#notes').hidden=true;$('.bar').hidden=autoButton.hidden=false;$('#optical').hidden=false;
  if(chapter===1)restartDuo()
 }
 function endNote(){closeNote();controls();paint();$('#actions').lastElementChild?.focus({preventScroll:true})}
@@ -476,7 +478,10 @@ function duoMove(p){
 // Its width scales as sqrt(lambda * aperture), the Fresnel scale.
 // Keep the optical distances, trigonometric tables and scratch arrays between frames.
 // The integral still uses every one of the original samples and Hann weights.
-function release(){plate?.remove();plate=null;plateKey='';fieldCache=bank=null}
+function release(){
+ // Give the pixels back at once; iOS otherwise keeps them until a later collection.
+ for(const old of [plate,fog?.canvas])if(old)old.width=old.height=0;
+ plate?.remove();fog=null;plate=null;plateKey='';fieldCache=bank=null}
 let bank=null,plate=null,plateKey='',lastControl='',nextSweep=0;
 function waveBank(f){
  const {A,B,lo,span,s,h}=f;
@@ -565,46 +570,87 @@ function inspectWave(g,f){
  const message='重なり '+round(m*100)+'％\n'+(m>.78?'強め合う':m<.22?'打ち消し合う':'一部が残る');
  if($('#probeText').textContent!==message)$('#probeText').textContent=message
 }
-// Paint the slow interference envelope only when one of its inputs changes.
+// Scrubbing the wavelength repaints this field on every frame. Hundreds of wide
+// translucent strokes per repaint overloaded phones, so the light is computed per
+// pixel in one reused buffer: the cost is the same at every wavelength.
+let fog=null;
+function fogBank(f,g){
+ const cssW=art.clientWidth,cssH=art.clientHeight,key=[g.key,cssW,cssH].join('|');
+ if(fog?.key===key)return fog;
+ const fit=min(1,sqrt((cssW<660?9e4:24e4)/(cssW*cssH))),w=max(1,round(cssW*fit)),h=max(1,round(cssH*fit));
+ if(!fog||fog.w!==w||fog.h!==h){
+   if(fog)fog.canvas.width=fog.canvas.height=0;
+   const canvas=layer(w,h),ctx=canvas.getContext('2d'),size=w*h;
+   fog={canvas,ctx,w,h,image:ctx.createImageData(w,h),
+     beams:seq(2,()=>({index:new Int16Array(size),gain:new Float32Array(size)}))}
+ }
+ fog.key=key;
+ const {C,t,v,lo,span}=f,{M}=g;
+ [f.A,f.B].forEach((S,k)=>{
+   const {index,gain}=fog.beams[k],hs=f.h(S),ss=f.s(S);
+   for(let j=0,o=0;j<h;j++){
+     const y=((j+.5)*cssH/h-posY)/scale-C[1];
+     for(let i=0;i<w;i++,o++){
+       const x=((i+.5)*cssW/w-posX)/scale-C[0];
+       // The ray from this end through the pixel, continued to the seam.
+       const ratio=(x*v[0]+y*v[1])/hs,along=1-ratio;
+       index[o]=-1;
+       if(!(ratio>=0&&along>1e-4))continue;
+       const s=ss+(x*t[0]+y*t[1]-ss)/along,at=round((s-lo)/span*M);
+       if(at<0||at>M)continue;
+       index[o]=at;gain[o]=min(400,hypot(s-ss,hs)/(along*abs(hs)))
+     }
+   }
+ });
+ return fog
+}
+function paintFog(f,g){
+ const bank=fogBank(f,g),{w,h,image,beams}=bank,{rays,M}=g,{px,span}=f,data=image.data,spacing=span/M;
+ const haze=(.043+.045*wave)*cl(1.7*spacing,px,4.5*px)/spacing,core=(.14+.30*wave)*max(.57*px,1.15)/(2*spacing);
+ // Running totals: near a ball one pixel spans many samples, so average them all.
+ const sum=new Float64Array(M+2),reach=.5*art.clientWidth/scale/w/spacing;
+ for(let i=0;i<=M;i++){const e=raw?1:rays[i].m**2;sum[i+1]=sum[i]+(e<.002?0:e)}
+ for(let o=0,q=0;o<w*h;o++,q+=4){
+   let e=0;
+   for(const {index,gain} of beams){
+     const i=index[o];if(i<0)continue;
+     const r=min(M,round(reach*gain[o])),l=max(0,i-r),n=min(M,i+r)+1;
+     e+=(sum[n]-sum[l])/(n-l)*gain[o]
+   }
+   if(e<1e-6){data[q+3]=0;continue}
+   const under=1-exp(-haze*e),over=1-exp(-core*e),low=under*(1-over),all=low+over;
+   data[q]=255;data[q+1]=(176*low+245*over)/all;data[q+2]=(95*low+217*over)/all;data[q+3]=255*all
+ }
+ bank.ctx.putImageData(image,0,0);
+ c.save();c.imageSmoothingEnabled=true;
+ c.drawImage(bank.canvas,-posX/scale,-posY/scale,art.clientWidth/scale,art.clientHeight/scale);c.restore()
+}
+// One filled band whose width and brightness follow the envelope along the seam.
+function band(f,g,half,opacity,color){
+ const {rays,M}=g,{v}=f,shade=c.createLinearGradient(...rays[0].p,...rays[M].p),upper=[],lower=[];
+ const stops=new Set(seq(65,i=>round(M*i/64)));if(!raw)for(let d=-6;d<=6;d++)stops.add(cl(rays.indexOf(g.peak)+d,0,M));
+ for(const i of [...stops].sort((a,b)=>a-b)){
+   const m=raw?1:rays[i].m,a=m<.06?0:cl(opacity(m)),r=half(m);
+   shade.addColorStop(i/M,color+round(a*255).toString(16).padStart(2,'0'));
+   upper.push(addV(rays[i].p,v,-r));lower.unshift(addV(rays[i].p,v,r))
+ }
+ stroke([...upper,...lower],null,0,true,shade)
+}
 function inkField(f,g){
- const {A,B,px,span}=f,{rays,M}=g;
+ const {A,B,px,span}=f,{rays,M}=g,spacing=span/M;
  surface(f);
+ paintFog(f,g);
  c.save();
- const spacing=span/M;
- const mist=cl(1.7*spacing,px,4.5*px);
- // Group adjacent threads when the envelope is broad. At short wavelengths
- // keep the original sampling around the narrow surviving peak.
- const step=raw||wave<.40?(M>420?4:2):wave<.67?2:1;
- const back=max(1,round(M/96));
- c.globalAlpha=.046+.072*(1-wave);
+ // A sparse fan of single paths, drawn as one stroke.
+ c.globalAlpha=raw?.3:.046+.072*(1-wave);
  c.beginPath();c.strokeStyle='#ffcd82';c.lineWidth=max(.65*px,1);
- for(let i=0;i<=M;i+=back){
+ for(let i=0,back=max(1,round(M/(raw?48:96)));i<=M;i+=back){
    const p=rays[i].p;c.moveTo(A[0],A[1]);c.lineTo(p[0],p[1]);c.lineTo(B[0],B[1])
  }
- c.stroke();
- const bundle=(width,color,alpha,stepSize=step)=>{
-   c.lineWidth=width;c.strokeStyle=color;
-   for(let i=0;i<=M;i+=stepSize){
-     const r=rays[i],energy=raw?1:r.m*r.m;
-     if(energy<.002)continue;
-     c.globalAlpha=min(1,alpha*energy);c.beginPath();c.moveTo(A[0],A[1]);
-     c.lineTo(r.p[0],r.p[1]);c.lineTo(B[0],B[1]);c.stroke()
-   }
- };
- bundle(mist*step,'#ffb05f',.043+.045*wave);
- bundle(max(.57*px,1.15),'#fff5d9',(.14+.30*wave)*max(1,step/2),max(2,step));
- // Bin only the drawn glow along the seam, independently of the integral.
- const skip=wave<.55||raw?max(1,round(M/76)):wave<.80?2:1;
- const stride=span*skip/M;
- for(let i=0;i<M;i+=skip){
-   const r=rays[i],m=raw?1:r.m;
-   if(m<.06)continue;
-   const p=rays[min(M,i+skip)].p;
-   const width=px*(7+13*m);
-   c.globalAlpha=cl(.18*m*m*(width+spacing)/(width+stride)*skip);
-   line(r.p,p,'#ffc36d',width);
-   c.globalAlpha=cl(.52*m*m);line(r.p,p,milk,max(2*px,2.5))
- }
+ c.stroke();c.globalAlpha=1;
+ const slim=raw?1e9:px+.5*cl(.45*sqrt(g.lambda*span),5*px,170*px);
+ band(f,g,m=>min(slim,px*(3.5+6.5*m)),m=>1-exp(-.18*m*m*(1+px*(7+13*m)/spacing)),'#ffc36d');
+ band(f,g,()=>max(px,1.25),m=>.62*m*m,milk);
  c.restore();
  if(!raw&&g.peak.m>.06){
    const center=g.peak.p,spread=cl(.45*sqrt(g.lambda*span),5*px,170*px);
@@ -613,6 +659,37 @@ function inkField(f,g){
    glow([0,0],spread,'#fff7d9f0');glow([0,0],spread*.52,'#fffef5f8');c.restore()
  }
  ember(A,16,white);ember(B,14,white)
+}
+// The wave itself, at a fixed scale of length. Paths differ by the same amount
+// at every wavelength; only the size of a wave next to that amount changes.
+function drawLesson(){
+ const screen=$('#noteInk'),wide=screen.clientWidth,high=screen.clientHeight;
+ if(!wide)return;
+ const ratio=min(2,window.devicePixelRatio||1),w=round(wide*ratio),h=round(high*ratio);
+ if(screen.width!==w||screen.height!==h){screen.width=w;screen.height=h}
+ const ctx=screen.getContext('2d');ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,wide,high);
+ const gap=min(44,wide*.12),length=gap*9*Math.pow(.6/9,wave),count=9,x0=14,x1=wide-14;
+ const text=(s,x,y,col,align='left')=>{ctx.font='500 13px "Helvetica Neue","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';ctx.textAlign=align;ctx.fillStyle=col;ctx.fillText(s,x,y)};
+ const curve=(y,size,delays,col,width,alpha)=>{
+   ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=width;ctx.globalAlpha=alpha;
+   for(let x=x0;x<=x1;x+=1.5){let z=0;for(const d of delays)z+=cos(T*(x-x0-gap-d)/length);ctx.lineTo(x,y-size*z/delays.length)}
+   ctx.stroke();ctx.globalAlpha=1
+ };
+ const span=(a,b,y,col)=>{ctx.strokeStyle=col;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(a,y-5);ctx.lineTo(a,y+5);ctx.moveTo(a,y);ctx.lineTo(b,y);ctx.moveTo(b,y-5);ctx.lineTo(b,y+5);ctx.stroke()};
+ if(note===1){
+   curve(high*.62,high*.24,[0],'#8eeaff',2.6,1);
+   const from=x0+gap,to=from+length;
+   if(to<=x1){span(from,to,high*.22,'#ffc76d');to-from>54?text('波長',(from+to)/2,high*.22-8,'#ffc76d','center'):text('波長',to+9,high*.22+4,'#ffc76d')}
+   else{span(from,x1,high*.22,'#ffc76d');text('波長',(from+x1)/2,high*.22-8,'#ffc76d','center')}
+ }else{
+   const delays=seq(count,i=>gap*i/(count-1)),row=high*.42,size=high*.17;
+   ctx.fillStyle='#ffc76d22';ctx.fillRect(x0+gap,high*.17,gap,high*.45);
+   for(const d of delays)curve(row,size,[d],'#ffc76d',1.2,.62);
+   curve(high*.82,size,delays,'#8eeaff',2.8,1);
+   span(x0+gap,x0+2*gap,high*.13,'#ffe0a3');
+   text('ずれは、波 '+(gap/length).toFixed(1)+' 個分',x0+2*gap+10,high*.13+4,'#ffe0a3');
+   text('足した波',x1,high*.7,'#8eeaff','right')
+ }
 }
 function drawWaves(f){
  if(auto&&!drag){
@@ -623,12 +700,12 @@ function drawWaves(f){
    }
  }
  if(sweep&&!drag){
-   clock=mod(clock+dt,8);
-   if(time>=nextSweep){nextSweep=time+.047;wave=.3+.7*smooth(clock/5)}
+   clock=mod(clock+dt,note===2?8.5:8);
+   if(time>=nextSweep){nextSweep=time+.047;wave=note===2?.04+.96*(smooth((clock-1)/3)-smooth((clock-5.5)/2.5)):.3+.7*smooth(clock/5)}
  }
  if(probeAuto){
    const {fastest}=paths(f),near=(f.s(fastest.points[1])-f.lo)/f.span;
-   probe=note===1?cl(near,.02,.98):near<.5?near+.24:near-.24
+   probe=note===3?cl(near,.02,.98):near<.5?near+.24:near-.24
  }
  const {A,B,span,px}=f,q=round(wave*1000),geometry=waveBank(f);
  const key=geometry.key+'|'+q;
@@ -680,6 +757,7 @@ function drawWaves(f){
  }
  c.restore();
  if(probe!=null)inspectWave(g,f);
+ if(note===1||note===2)drawLesson();
  const m=raw?'全経路を同じ重みで表示':g.reflection?'同じ層の二点  ·  反射の道を観察中':wave<.29?'長い波  ·  広い範囲で強め合う':wave<.72?'波がずれた道から暗くなる':'短い波  ·  波がそろう道だけが明るい';
  say(m)
 }
