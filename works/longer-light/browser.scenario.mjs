@@ -49,11 +49,13 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
     for (const [i, title] of titles.entries()) {
       assert.equal(await el('noteTitle').textContent(), title);
       assert.equal(await el('actions').isVisible(), false);
+      assert.equal(await el('actions').locator('[aria-expanded]').getAttribute('aria-expanded'), 'true');
       await page.waitForTimeout(150);
       await press(i === titles.length - 1 ? '閉じる' : '次へ');
     }
     assert.equal(await el('notes').isVisible(), false);
     assert.equal(await el('actions').isVisible(), true);
+    assert.equal(await el('actions').locator('[aria-expanded]').getAttribute('aria-expanded'), 'false');
   };
   await walk(['光は、円く広がる', '速い側で、先へ伸びる', '斜めの直線は、円の集まり', 'ゴールに届く、一本']);
   await work.locator('#chapters button').nth(2).click();

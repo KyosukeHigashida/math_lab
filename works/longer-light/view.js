@@ -78,7 +78,7 @@ function glow(p,r,col){let g=c.createRadialGradient(...p,0,...p,r);g.addColorSto
 function layer(w,h=w){let a=document.createElement('canvas');a.width=w;a.height=h;return a}
 function say(s){if($('#read').textContent!==s)$('#read').textContent=s}
 function run(on){paused=!on;let b=$('#play');b.title=b.ariaLabel=on?'一時停止':'再生';b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" style="width:18px"><path d="'+(on?'M6 4h3v16H6zM15 4h3v16h-3z':'M6 4l14 8-14 8z')+'"/></svg>'}
-function controls(){let el=$('#actions');el.replaceChildren();for(let [txt,fn,on] of scene.buttons()){let b=document.createElement('button');b.textContent=txt;b.className=on?'on':'';b.onclick=()=>{fn();controls();paint()};el.append(b)}}
+function controls(){let el=$('#actions');el.replaceChildren();for(let [txt,fn,on] of scene.buttons()){let b=document.createElement('button');b.textContent=txt;b.className=on?'on':'';if(txt==='解説'){b.setAttribute('aria-controls','notes');b.setAttribute('aria-expanded',String(!$('#notes').hidden))}b.onclick=()=>{fn();controls();paint()};el.append(b)}}
 const accent='#ffc76d',ink='#fffbef';
 function build(){
 // Store positions relative to the entire visible canvas, including portrait margins.
