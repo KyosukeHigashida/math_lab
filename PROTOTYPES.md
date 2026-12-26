@@ -73,3 +73,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 ## 円の余りと不足（2026-12-26）
 
 [三つの実験 v2](production/ideas/paper-angle/prototype/dist/index.html) 。紙の曲げ、扇形の切除・挿入、展開、等距離円の比較。上記のサーバーで `/paper-angle/prototype/dist/` を開く。単体試験は `node production/ideas/paper-angle/prototype/model.test.cjs`。
+
+## 偶然のかたち（2026-12-26）
+
+[釘とコイン v1](production/ideas/galton-silk/prototype/dist/index.html)。上記のサーバーで `/galton-silk/prototype/dist/` を開く。予想描画・10段の実験・経路の数え上げ・標準化・正規分布の直接操作。初回動作版。

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#052727">
+<title>偶然のかたち ｜ Quivarium</title>
+<link rel="stylesheet" href="./style.css">
+<header>
+<div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><circle cx="16" cy="5" r="3"/><circle cx="10" cy="15" r="3"/><circle cx="22" cy="15" r="3"/><circle cx="4" cy="25" r="3"/><circle cx="16" cy="25" r="3"/><circle cx="28" cy="25" r="3"/></svg><span>偶然のかたち</span></div>
+<nav aria-label="実験"><button>山の予想</button><button>一粒の道</button><button>段を増やす</button><button>山を動かす</button></nav>
+<button id="about"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 6Q8 3 2 5V19Q8 17 12 20Q16 17 22 19V5Q16 3 12 6V20"/></svg>解説</button>
+</header>
+<main>
+<div id="stage">
+<canvas id="board" tabindex="0" aria-label="釘の盤"></canvas>
+<button id="motion" aria-label="アニメーションを止める"></button>
+</div>
+<div id="intro"><div id="eyebrow"></div><h1></h1><p id="lead"></p></div>
+<div id="panel">
+<section>
+<div id="prediction"><p id="guide">空の箱に、予想した山を指で描こう。</p>
+<div class="actions"><button id="drop" class="primary">球を落とす</button><button id="clear">描き直す</button></div></div>
+<div id="experiment" hidden>
+<div class="meter"><output id="total"></output><button id="overlay">理論値</button></div>
+<div class="actions"><button class="primary" id="more">続ける</button><button id="reset">最初から</button></div>
+</div>
+</section>
+<section hidden>
+<div id="coinbar"><div id="coins"></div><div id="key"><span>裏 ＝ 左</span><span>表 ＝ 右</span></div></div>
+<div class="actions"><button class="primary" id="toss">投げ直す</button><button id="pascal">道を数える</button></div>
+</section>
+<section hidden>
+<label for="depth"><span>釘の段数</span><output id="n"></output></label>
+<input type="range" id="depth" value="0" min="0" max="8" step="1">
+<div class="actions"><button id="grow" class="primary">段を増やす</button><button id="line">正規分布</button></div>
+</section>
+<section hidden>
+<div class="vars">
+<label for="mu">平均 <output id="mv"></output><input id="mu" type="range" min="-2" max="2" value="0" step=".01"></label>
+<label for="sd">標準偏差 <output id="sv"></output><input id="sd" type="range" min=".6" max="1.65" value="1" step=".01"></label>
+</div>
+<div class="actions"><button id="machine" class="primary">釘を戻す</button><button id="unit">元の形</button></div>
+</section>
+<button id="next" hidden></button>
+</div>
+</main>
+<footer><span>QUIVARIUM</span><span>PROBABILITY &nbsp; / &nbsp; GALTON BOARD</span></footer>
+<dialog><form method="dialog"><button aria-label="閉じる">×</button></form>
+<h2>偶然のかたち</h2>
+<h3>どの道も同じ確率なのに</h3>
+<p>一番右の箱に入るには、10回とも右へ跳ねるしかない。一方、中央に入るには、右へ5回、左へ5回。どちらが先でもいい。右ばかりで始まっても、あとから左に戻ってこられる。では、端から一つだけ内側の箱はどうだろう。</p>
+<p>一度だけ左に跳ねればよい。その一度は、最初でも最後でも途中でもよく、全部で10通りある。二つ内側なら、左に跳ねる二つの段を選ぶので45通り。こうして一列ずつ数えた道の本数が、球の山の輪郭を決めている。</p>
+<h3>球を増やすと、何に近づく？</h3>
+<p>この盤は、釘に当たるたび、それまでの道に関係なく左右を半々に選ぶ模型だ。一球につき公平なコインを10回投げるのと同じ。実物の反発や球同士の衝突は省いた。最初に光るのは指定した箱までの道の例。実験では、どの球も改めて無作為に道を選ぶ。</p>
+<p>「球を落とす」では一度に1,024粒を落とす。予想の線は、描いた高さの比を保って、全体が1,024粒分になるように合わせる。描かなかった列の予想はゼロ。突出した予想は上端の印で示す。実験を重ねると箱ごとの割合は理論値に近づく。これが大数の法則だ。</p>
+<h3>釘を増やすと、何に近づく？</h3>
+<p>「段を増やす」では球の偶然のばらつきを取り除き、道を数えて求めた理論値を使う。段数を4倍にするたび、一回の左右の移動を半分にする。山の中心と広がりをそろえて比べると、箱の幅は細くなり、なめらかな正規分布の形に近づく。</p>
+<p>「山を動かす」では中心を動かして平均を、両側の印を動かして標準偏差を変える。裾を広げると山が低くなるのは、曲線の下の面積がいつも1だから。「釘を戻す」では同じ平均と標準偏差をもつ64段の盤を重ねる。画面の外にも裾は続く。</p>
+<details><summary>数学的な背景</summary>
+<p>右に進んだ回数を X とする。独立な n 回の公平なコイントスで、表が k 回出る確率は二項分布に従う。</p>
+<div class="eq">P(X = k) = C(n, k) / 2ⁿ</div>
+<p>C(n, k) は n 個のうち k 個を選ぶ組合せの数。一つ上の段の左右から来る道を足すとパスカルの三角形が現れる。中央までの道は C(10, 5) = 252 通り。全経路は 1,024 通りで、どの一本をとっても確率は 1/1,024 だ。</p>
+<p>右を +1、左を −1 とすると、位置は 2X − n。平均は 0、分散は n なので、√n で割って標準化する。中心極限定理により、次の確率変数は標準正規分布へ分布収束する。</p>
+<div class="eq">Z = (2X − n) / √n</div>
+<p>棒の幅は隣り合う到着位置の間隔 2/√n、高さは確率をこの幅で割った値。棒の面積が確率になる。棒の高さまで密度に近づくことは局所中心極限定理で説明できる。</p>
+<p>μ + σZ の一歩の幅は σ/√n。平均 μ と標準偏差 σ &gt; 0 を決めると、極限の正規分布の密度がただ一つ決まる。</p>
+<div class="eq">f(x) = exp(−(x − μ)² / (2σ²)) / (σ√(2π))</div>
+</details>
+<details><summary>操作の手引き</summary><p>箱の底の目盛りをタップして道を選ぶ。予想は高さを一列ずつタップしても描ける。「一粒の道」ではコインをタップして反転、別のコインまで滑らせて交換。道を数えているときは、各釘にそこまでの道の総数が出る。</p><p>盤にキーボードで移動したら左右キーで箱を選び、上下キーで予想を描く。ほかの実験はコインのボタンや各スライダーでも操作できる。</p></details>
+</dialog>
+<div id="fail">盤を準備しています。表示されない場合は <a href="">再読み込み</a></div>
+<script src="./model.js"></script><script src="./view.js"></script>
+</html>

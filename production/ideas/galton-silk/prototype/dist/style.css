@@ -1,0 +1,66 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#f1f2e7;--gold:#f1ca84;--light:#b6d2ca;--line:#b7ded02e;--mint:#95e7d2;--serif:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif}
+body{margin:0 auto;color:var(--ink);font:16px/1.7 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans CJK JP",sans-serif;background:radial-gradient(ellipse at 32% 44%,#104847 0%,#092f30 41%,#041f21 80%);min-height:100svh;max-width:1500px;padding:0 5vw;display:flex;flex-direction:column}
+header,footer,nav,.brand,#about,.actions,#key,.meter,label,.vars,#coins{display:flex;align-items:center;justify-content:space-between}
+header,footer{border-bottom:1px solid var(--line);height:86px;flex-shrink:0}
+footer{height:56px;border-top:1px solid var(--line);border-bottom:0;font:12px Georgia;letter-spacing:.16em;color:#98b9b4}
+.brand{font:500 22px var(--serif);letter-spacing:.13em;gap:16px}
+svg{color:var(--gold)}
+button{background:none;border:0;padding:0;margin:0;color:inherit;min-height:44px;cursor:pointer;font:inherit;font-size:15px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,canvas:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+nav{gap:clamp(16px,3.8vw,66px);align-self:stretch}
+nav button{height:100%;position:relative;color:var(--light);letter-spacing:.06em}
+nav button[aria-current=true],button:hover,#next{color:var(--gold)}
+nav button[aria-current=true]:after{content:"";position:absolute;bottom:-1px;left:0;width:100%;height:2px;background:var(--gold)}
+#about{gap:8px;color:var(--light)}
+main{margin:auto 0;display:grid;grid-template-columns:58% 35%;grid-template-rows:1fr 1fr;column-gap:6%;padding:24px 0;align-items:end}
+#stage{grid-row:1/3;width:100%;position:relative;align-self:center;max-width:840px;margin:auto}
+canvas{display:block;width:100%;height:clamp(510px,min(72vh,52vw),820px);touch-action:none;cursor:crosshair}
+#motion{position:absolute;left:1%;top:2%;width:44px;line-height:1;color:var(--light);display:grid;place-items:center}
+#motion svg{color:inherit}
+#eyebrow{font:italic 16px Georgia;letter-spacing:.09em;color:var(--gold)}
+h1{font:500 clamp(30px,3.3vw,56px)/1.5 var(--serif);margin:18px 0 20px;letter-spacing:.06em}
+p{margin:0;line-height:2;color:#c5ddd7}
+#lead{max-width:24em;min-height:6em}
+#panel{align-self:start;margin-top:22px;max-width:420px}
+#guide{color:var(--gold);font-size:15px}
+.actions{gap:10px;margin-top:20px}
+.actions button,.meter button{border:1px solid #a9d4c456;border-radius:100px;flex:1;min-height:51px}
+.actions .primary{background:linear-gradient(115deg,#f8da9f,#e5b86c);color:#122f2a;border:none;font-weight:600;flex:1.45}
+.actions .primary:hover{filter:brightness(1.08)}
+button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+#next{text-decoration:underline;text-underline-offset:6px;margin-top:10px}
+output,.meter{font:20px Georgia,var(--serif);font-variant-numeric:tabular-nums;color:var(--gold)}
+.meter button{max-width:104px;min-height:44px;font:14px sans-serif}
+label{font-size:15px;color:var(--light)}
+input{accent-color:var(--gold);height:40px;width:100%;margin:0;cursor:pointer;touch-action:none}
+.vars{gap:28px}.vars label{flex-wrap:wrap;flex:1;min-width:0}
+#key{font-size:14px;color:var(--light)}#key span+span{color:var(--gold)}
+#coins button{position:relative;flex:1;touch-action:none;display:grid;place-items:center}
+#coins span{display:grid;place-items:center;border-radius:50%;width:clamp(23px,2.7vw,35px);aspect-ratio:1;font:600 14px var(--serif);background:linear-gradient(145deg,#edf9ed,#72acac);color:#154541;box-shadow:inset 0 0 0 2px #fff3,0 2px 0 #456c68}
+#coins .heads span{background:linear-gradient(145deg,#ffe6ae,#cf9243);color:#653a16;box-shadow:inset 0 0 0 2px #fff3,0 2px 0 #876039}
+#coins .selected span{outline:2px solid white;outline-offset:2px}
+#coins .future span{opacity:.28}
+dialog{padding:26px clamp(22px,5vw,52px) 40px;background:#0b3030;border:1px solid #87b3a05c;width:min(620px,94vw);max-height:85svh;color:var(--ink);border-radius:12px;overscroll-behavior:contain}
+dialog::backdrop{background:#001316bd}dialog form{position:sticky;top:0;float:right}dialog button{width:44px;background:#163f40;border-radius:50%;font:26px Georgia}
+h2,h3{font-family:var(--serif);font-weight:500}h3,summary{color:var(--gold);margin-top:24px}
+summary{cursor:pointer}dialog p,.eq{margin-top:14px}.eq{text-align:center;font:italic 18px/1.6 Georgia}#fail{position:fixed;top:40%;left:10%}
+[hidden]{display:none!important}
+@media(max-width:840px) and (orientation:portrait), (max-width:680px){
+body{padding:0 4.8vw;background:radial-gradient(ellipse at 50% 48%,#104847,#052727 70%,#031f21)}
+header{height:98px;flex-wrap:wrap;padding-top:5px}.brand{font-size:18px;gap:10px}.brand svg{width:23px}
+nav{order:3;width:100%;gap:0;justify-content:space-between}nav button,#about{font-size:14px;letter-spacing:0}
+main{display:flex;flex-direction:column;padding:14px 0 12px;align-items:stretch;margin-block:auto;gap:3px}
+#eyebrow{display:none}h1{font-size:clamp(21px,5.85vw,30px);line-height:1.5;margin:0 0 4px;letter-spacing:.02em}h1 br{display:none}
+#lead,#guide{font-size:14px;line-height:1.65;min-height:0;max-width:100%;text-wrap:pretty}
+#stage{order:2;max-width:570px}canvas{height:clamp(294px,min(calc(100svh - 350px),110vw),620px)}
+#panel{order:3;max-width:570px;margin:0 auto;width:100%}#guide{text-align:center}.actions{margin-top:9px}
+.actions button{min-height:46px}#coins span{width:min(7.9vw,36px)}
+#next{display:block;margin:3px auto 0}
+footer{height:36px;font-size:10px}#motion{left:-6px;top:0}
+}
+@media(orientation:landscape) and (max-height:610px) and (min-width:681px){
+body{padding:0 3vw}header{height:48px}.brand{font-size:16px;gap:8px}.brand svg{width:22px}nav{gap:2vw}nav button{font-size:14px}
+main{grid-template-columns:50% 46%;column-gap:4%;padding:5px 0;grid-template-rows:auto auto}canvas{height:max(308px,83svh)}
+#eyebrow,footer,h1 br{display:none}h1{font-size:21px;margin:0 0 6px}#lead{min-height:0}p,#guide{line-height:1.6;font-size:14px}#panel,.actions{margin-top:6px}
+}
