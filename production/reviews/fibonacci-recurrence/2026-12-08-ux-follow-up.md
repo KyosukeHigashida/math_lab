@@ -1,6 +1,6 @@
 # 公開版操作レビューへの対応
 
-比較元の main は `841e5d948f4dc3d2dab111d3697a906851e8103d`。実装指示は [production/2026-12-08-ux-implementation-brief.md](https://github.com/KyosukeHigashida/math_lab/blob/docs/ux-review-2026-12-08/production/2026-12-08-ux-implementation-brief.md)。
+比較元の main は `841e5d948f4dc3d2dab111d3697a906851e8103d`。実装指示は [production/2026-12-08-ux-implementation-brief.md](https://github.com/KyosukeHigashida/quivarium/blob/docs/ux-review-2026-12-08/production/2026-12-08-ux-implementation-brief.md)。
 
 ## 改修前
 

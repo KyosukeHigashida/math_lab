@@ -1,6 +1,6 @@
 # 操作UIの表示・寸法の回帰
 
-基準 `8aee0ad796b7faf6ccb696d2090589b90d399682`。AGENTS.md と INTERACTION_MOTION §8・§10、および作業開始時に未統合だった [PR #48](https://github.com/KyosukeHigashida/math_lab/pull/48) の受入条件を使用。この改修は仕様書の変更を含まない。
+基準 `8aee0ad796b7faf6ccb696d2090589b90d399682`。AGENTS.md と INTERACTION_MOTION §8・§10、および作業開始時に未統合だった [PR #48](https://github.com/KyosukeHigashida/quivarium/pull/48) の受入条件を使用。この改修は仕様書の変更を含まない。
 
 ## 最初の再現
 

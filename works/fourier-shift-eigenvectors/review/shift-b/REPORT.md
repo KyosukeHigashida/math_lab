@@ -1,6 +1,6 @@
 # SHIFT-B 再構築の検証
 
-見本は [PR #184](https://github.com/KyosukeHigashida/math_lab/pull/184) の [SHIFT-B.html](../../../../production/ideas/2026-12-11-fourier-gallery/SHIFT-B.html)。制作着手前に Chromium の 1360×900 と 390×844 で開き、点数、周波数、面、シフト、その場での回転を操作した。各比較画像の左が見本、右が展示ページ内の作品。画面の寸法を揃えて撮影し、1360px の画像のみ保存時に半分に縮小した。
+見本は [PR #184](https://github.com/KyosukeHigashida/quivarium/pull/184) の [SHIFT-B.html](../../../../production/ideas/2026-12-11-fourier-gallery/SHIFT-B.html)。制作着手前に Chromium の 1360×900 と 390×844 で開き、点数、周波数、面、シフト、その場での回転を操作した。各比較画像の左が見本、右が展示ページ内の作品。画面の寸法を揃えて撮影し、1360px の画像のみ保存時に半分に縮小した。
 
 | 状態 | 1360×900 | 390×844 |
 | --- | --- | --- |

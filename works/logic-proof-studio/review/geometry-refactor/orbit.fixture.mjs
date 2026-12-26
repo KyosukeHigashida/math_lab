@@ -5,7 +5,7 @@ export async function orbitFixture(page, url, {delay=0,capture=()=>{}}={}) {
     const board = {task:'free', classical:false, next:1, goal:atom,
       context:[{id:'given0',type:atom}], blocks:{}, edges:{goal:'h/given0'}, pins:{}, scraps:[]};
     const places = {'h/given0':{x:300,y:230},goal:{x:430,y:330}};
-    localStorage.setItem('math-lab:proof-studio:editor:v1',
+    localStorage.setItem('quivarium:proof-studio:editor:v1',
       JSON.stringify({version:2,active:'free/0',workspaces:{'free/0':{version:2,board,places}}}));
   });
   await page.goto(url);

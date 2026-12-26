@@ -3,7 +3,7 @@
 - ID: `affine-weyl-b2-g2`
 - status: concept（独立作品としての制作は停止。本企画の内容は既存作品の刷新に統合）
 - 担当: 未割当
-- 依頼元: 「math_lab：新作企画の登録と第1期制作」§15 アフィンワイル群の発展
+- 依頼元: 「quivarium：新作企画の登録と第1期制作」§15 アフィンワイル群の発展
 - 所属シリーズ: 鏡映とCoxeter群
 - 関連作品・企画: A₂の鏡映敷き詰め、`coxeter-orders-and-galleries`、`symmetry-seed`
 

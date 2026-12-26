@@ -44,7 +44,17 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   let range = null;
   let pinching = null;
   const fingers = new Map();
-  const storageKey='math-lab:proof-studio:editor:v1';
+  const storageKey='quivarium:proof-studio:editor:v1';
+  // Keep existing drafts readable after the rename, even if storage is full.
+  function readSaved(key) {
+    const current=localStorage.getItem(key);
+    if(current!==null) return current;
+    const prior=localStorage.getItem(key.replace(/^quivarium:/,'math-lab:'));
+    if(prior!==null) {
+      try { localStorage.setItem(key,prior); } catch { /* Read-only storage. */ }
+    }
+    return prior;
+  }
   let workspaces={};
   let expression = '';
   let formulaOpen = false;
@@ -125,10 +135,10 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const marquee=find('.sd-range');
   const stencil=find('.sd-place-preview');
 
-  const viewKey='math-lab:proof-studio:view';
+  const viewKey='quivarium:proof-studio:view';
   let puzzle=true, orbit=false, art;
   try {
-    const saved=JSON.parse(localStorage.getItem(viewKey));
+    const saved=JSON.parse(readSaved(viewKey));
     puzzle=saved?.view!=='logic';
     orbit=saved?.art==='orbit';
   } catch { /* Storage can be blocked in private browsing. */ }
@@ -1576,7 +1586,7 @@ export async function mount(root, { math = window.SiteMath } = {}) {
   const resize = new ResizeObserver(() => { if (!drag?.active) render(); });
   let saved;
   try {
-    const text=localStorage.getItem(storageKey);
+    const text=readSaved(storageKey);
     if(text) {
       const storage=JSON.parse(text);
       if(storage.version===2 && storage.workspaces && Object.hasOwn(storage.workspaces,storage.active)) {

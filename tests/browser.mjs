@@ -19,16 +19,16 @@ const args = process.argv.slice(2);
 const scoped = args.length > 0;
 if (scoped && args[0] !== "--works") throw new Error("Expected --works followed by work slugs.");
 const selected = scoped ? workSlugs(args.slice(1)) : [];
-const dist = scoped ? process.env.MATH_LAB_SCOPED_DIST : "dist";
+const dist = scoped ? process.env.QUIVARIUM_SCOPED_DIST : "dist";
 if (!dist) throw new Error("Run scoped browser checks through npm run check:work.");
 
-const temp = await mkdtemp(join(tmpdir(), "math-lab-browser-"));
+const temp = await mkdtemp(join(tmpdir(), "quivarium-browser-"));
 const screenshots = process.env.SCREENSHOTS;
 const engines = process.env.BROWSER === "firefox" ? [firefox] : [chromium];
 const launcher = spawn("python3", ["-u", "-m", "http.server", "0", "--bind", "127.0.0.1", "--directory", temp]);
 let context = "browser setup";
 try {
-  await symlink(resolve(dist), join(temp, "math_lab"), "dir");
+  await symlink(resolve(dist), join(temp, "quivarium"), "dir");
   if (screenshots) await mkdir(screenshots, { recursive: true });
   const port = await new Promise((ready, fail) => {
     launcher.stdout.on("data", (chunk) => {
@@ -39,7 +39,7 @@ try {
     launcher.on("exit", (code) => fail(Error(`HTTP server exited: ${code}`)));
   });
   launcher.stderr.resume();
-  const base = `http://127.0.0.1:${port}/math_lab/`;
+  const base = `http://127.0.0.1:${port}/quivarium/`;
   const ids = scoped ? selected : (await readdir(join(dist, "works"), { withFileTypes: true }))
     .filter((entry) => entry.isDirectory()).map((entry) => entry.name);
   const memberships = new Map(await Promise.all(ids.map(async id => {

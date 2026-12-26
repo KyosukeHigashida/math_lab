@@ -1,6 +1,6 @@
 # スライドパズルの二つの世界　制作記録
 
-[PR #62の制作仕様](https://github.com/KyosukeHigashida/math_lab/blob/0f18db830130b0d3332e9e943c0ede13ac7125c5/production/ideas/sliding-puzzle-invariant/SPEC.md) に基づく全面改修。制作開始時の実装は `f6698c03493c29f5d7df3fe80c13f59933c27f15`。既存の作品ID・公開URL・関連作品を維持した。著者の鑑賞・評価は未記録。
+[PR #62の制作仕様](https://github.com/KyosukeHigashida/quivarium/blob/0f18db830130b0d3332e9e943c0ede13ac7125c5/production/ideas/sliding-puzzle-invariant/SPEC.md) に基づく全面改修。制作開始時の実装は `f6698c03493c29f5d7df3fe80c13f59933c27f15`。既存の作品ID・公開URL・関連作品を維持した。著者の鑑賞・評価は未記録。
 
 ## 鑑賞の経路
 

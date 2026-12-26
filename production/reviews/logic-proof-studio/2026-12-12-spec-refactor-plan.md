@@ -53,7 +53,7 @@
 
 ## 移管結果
 
-移管基点は #173 を統合した main `7df3c5242f611e52950e4add78be87d4bc7cb0d6`。S・D・T・M の本文は上の基準と同じ。旧入口の本文は[基点に固定した SPEC](https://github.com/KyosukeHigashida/math_lab/blob/7df3c5242f611e52950e4add78be87d4bc7cb0d6/production/ideas/logic-proof-studio/SPEC.md)から取得できる。D・T・Mおよび各版のレビューは元のパスに保持した。D・T・Mの冒頭の履歴表示を除く行番号・引用は[基点の企画ディレクトリ](https://github.com/KyosukeHigashida/math_lab/tree/7df3c5242f611e52950e4add78be87d4bc7cb0d6/production/ideas/logic-proof-studio)で解決できる。現在の版は引き続き work.json が指す [SPEC](../../ideas/logic-proof-studio/SPEC.md) から解決する。
+移管基点は #173 を統合した main `7df3c5242f611e52950e4add78be87d4bc7cb0d6`。S・D・T・M の本文は上の基準と同じ。旧入口の本文は[基点に固定した SPEC](https://github.com/KyosukeHigashida/quivarium/blob/7df3c5242f611e52950e4add78be87d4bc7cb0d6/production/ideas/logic-proof-studio/SPEC.md)から取得できる。D・T・Mおよび各版のレビューは元のパスに保持した。D・T・Mの冒頭の履歴表示を除く行番号・引用は[基点の企画ディレクトリ](https://github.com/KyosukeHigashida/quivarium/tree/7df3c5242f611e52950e4add78be87d4bc7cb0d6/production/ideas/logic-proof-studio)で解決できる。現在の版は引き続き work.json が指す [SPEC](../../ideas/logic-proof-studio/SPEC.md) から解決する。
 
 ### 双方向照合
 
