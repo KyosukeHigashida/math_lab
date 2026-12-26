@@ -2,7 +2,7 @@
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
 const {tau,smooth,clamp,roll,shape,measure,phases}=Paper,cs=Math.cos,sn=Math.sin,abs=Math.abs;
 const cv=$('canvas'),ctx=cv.getContext('2d',{willReadFrequently:true}),buffer=document.createElement('canvas'),bc=buffer.getContext('2d',{willReadFrequently:true});
-let pickRadius,pickU,pin,space,chart,slide=0,bearing=.12,inkCurve,hingeTip;
+let tipPhase=0,pickRadius,pickU,pin,space,chart,slide=0,bearing=.12,inkCurve,hingeTip;
 let W,H,S,D,ox,oy,buf,Z,rgba,grain,clipW,clipH,originX,originY;
 let ch=0,m=2,p=0,deg=75,r=.42,yaw=.48,elev=.86,playing=true,drag=null,requested=false,last=0,finished=false,active=true;
 let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -168,17 +168,24 @@ function compass(get,lo,end){
  const map=(radius,angle)=>get(radius,lo+((angle-lo)%T+T)%T);
  space={lo,T,u0};
  pin=map(slide,u0);
- inkCurve=fraction=>{const [v,angle]=chart.at(fraction);return map(v,u0+angle)};
+ inkCurve=fraction=>{const [v,angle]=chart.at((fraction+tipPhase)%1);return map(v,u0+angle)};
  const sweep=smooth(p,.01,.74);
  pen=inkCurve(sweep);
  fountain(inkCurve,sweep,S/D<190?.82:1);
  if(p>.77&&p<1)reel(smooth(p,.77,1));else thread.setAttribute('d','');
- // At rest the radius follows a generator, or a circular cylinder arc.
- if(sweep===1||slide===0){
-  let radius=[];
-  for(let i=0;i<=35;i++)radius.push(map(slide+r*i/35,slide===0?u0+chart.at(sweep)[1]:u0));
-  line(radius,'#65412188',2);line(radius,'#f4c675',1.1)
+ // Show the thread on the developed sheet, including paths through the apex.
+ const [endR,delta]=chart.at((sweep+tipPhase)%1);
+ const radius=[];
+ if(abs(delta)>Math.PI){
+  radius.push(pin,center,pen)
+ }else{
+  const X=endR*cs(delta),Y=endR*sn(delta);
+  for(let i=0;i<=40;i++){
+   const x=slide+(X-slide)*i/40,y=Y*i/40;
+   radius.push(map(Math.hypot(x,y),u0+Math.atan2(y,x)))
+  }
  }
+ line(radius,'#543b2477',2.3);line(radius,'#f9ce80',1.1);
  if(slide>.03&&m)dot(center,3.1,'#964024','#fff4d6',1.15);
  dot(pin,7.3,'#823119','#fff2c9',1.45);dot(pin,4.8,'#de6649','#893a25',1.1);dot([pin[0]-1.25*D,pin[1]-1.6*D],1.55,'#ffe1bc');
  dot(pen,5.5,'#ebbb67','#704619',1.45);dot(pen,3.4,'#153456','#ffe6a7',1.2)
@@ -187,7 +194,7 @@ function onPaper(x,y,kind){
  let z=paperPoint(x,y);
  if(!space||!z)return;
  if(kind==='pin'){
-  let [v,u]=z;
+  tipPhase=0;let [v,u]=z;
   slide=Math.min(.86,v);
   if(slide<.045)slide=0;
   else bearing=((u-space.lo)/space.T+1)%1;
@@ -196,7 +203,13 @@ function onPaper(x,y,kind){
   let delta=abs(z[1]-space.u0);
   delta=Math.min(delta,space.T-delta,Math.PI);
   r=clamp(Math.sqrt(Math.max(0,z[0]**2+slide**2-2*slide*z[0]*cs(delta))),.09,1-slide);
-  if(slide===0)bearing=((z[1]-space.lo)/space.T+1)%1
+  let angle=z[1]-space.u0;
+  angle-=space.T*Math.round(angle/space.T);
+  const arc=Paper.disk(m,d,r,slide);
+  const direction=Math.atan2(z[0]*sn(angle),z[0]*cs(angle)-slide);
+  let dist=abs(angle)>Math.PI?Math.sign(angle)*(Math.PI*r+(abs(angle)-Math.PI)*Math.max(0,r-slide)):direction*r;
+  if(slide===0){bearing=((z[1]-space.lo)/space.T+1)%1;tipPhase=0}
+  else tipPhase=(1+dist/arc.length)%1
  }
  p=1;controls();invalidate()
 }
@@ -273,7 +286,21 @@ function render(){
     line([get(1,lo),get(1-clamp(q),lo)],'#a72c17',2);
     if(q>1)line([center,get(q-1,hi)],'#a72c17',2);
   }
-  if(!cut&&stageP<.52)line([center,get(1,hi)],'#bd482a',1.6);
+  if(add){
+   const attached=project(...patchFn(redStart+d).map((x,i)=>x+off[i]));
+   const tip=project(...off);
+   if(stageP<.31){
+    line([center,get(1,lo)],'#a1381d',1.65);
+    line([tip,attached],'#ffda94',1.65)
+   }else if(stageP<.97){
+    ctx.globalAlpha=1-smooth(stageP,.88,.97);
+    line([tip,hingeTip],'#6e3e16',2.7);
+    line([tip,hingeTip],'#ffda94',1.45);
+    dot(hingeTip,5.6,'#ffce76','#743a20',1.5);
+    if(stageP>.45)dot(get(1,hi),4.5,'#fff6df','#9f4226',1.5)
+    ctx.globalAlpha=a
+   }
+  }
   for(let u of (add&&stageP>.30&&stageP<.97?[lo]:[lo,hi])){let pt=get(.985,u);dot(pt,4.3,'#b04a2e','#fff4d9',1.5)}
   ctx.restore();
  }
@@ -298,7 +325,7 @@ function update(){
  ch===1?p<.14?flat?'机の上に、広げてみよう。':'縫い目をほどいて、広げてみよう。':p<.93?'一枚の円に戻るだろうか。':
  ['そのまま、平らに戻った。','抜き取った分だけ、隙間が残る。','継ぎ足した分だけ、紙が重なる。'][m]:
  p<.78?'紙に沿って、同じ距離を一周。':!m?'丸めても、一周の長さは同じ。':slide>=r?'頂点を囲まないと、平面と同じ。':cut?'頂点を囲むと、一周が短くなる。':'頂点を囲むと、一周が長くなる。';
- change($('#caption'),msg);change($('#hint'),ch===2?'朱の針で中心を、紺の点で半径を変える':ch===1?'下にドラッグして広げる　·　左右で回転':m===2?'朱色の縁を下に押す　·　左右で回転':m?'上下で変形　·　左右で回転　·　朱色は抜き差し':'上下にドラッグして丸める　·　左右で回転');
+ change($('#caption'),msg);change($('#hint'),ch===2?'朱の針で中心を、紺の点で半径を変える':ch===1?'下にドラッグして広げる　·　左右で回転':m===2?(p<.26?'朱色の紙を左へ　·　左右に回して観察':p>.8?'上に引いてほどく　·　左右で回転':'金の点を下に押す　·　左右で回転'):m?'上下で変形　·　左右で回転　·　朱色は抜き差し':'上下にドラッグして丸める　·　左右で回転');
  let title=ch===2?'半径 '+r.toFixed(2):m===0?'角度の合計 360°':(cut?'− ':'＋ ')+deg+'°';
  let sub=ch===2?'針の移動 '+slide.toFixed(2):m===0?'一枚の円盤':(cut?'切り取り':'継ぎ足し')+'後　'+(360+(cut?-deg:deg))+'°';
  const info=$('#info');if(info.dataset.label!==title+sub){info.dataset.label=title+sub;info.innerHTML=title+'<small>'+sub+'</small>'}
@@ -350,19 +377,19 @@ function run(fromStart=true){
 }
 function pause(){playing=false;last=0}
 function seek(v){pause();p=clamp(v);invalidate()}
-function select(i,j){ch=i;m=j;drag=null;run()}
+function select(i,j){tipPhase=0;ch=i;m=j;drag=null;run()}
 nav.forEach((b,i)=>b.onclick=()=>select(i,m));
 modes.forEach((b,j)=>b.onclick=()=>select(ch,j));
 play.onclick=()=>{if(playing)seek(p);else{if(p>=.999)p=0;run(false)}};
 progress.oninput=()=>seek(progress.value/1000);
 function amount(dir){
- if(ch===2){r=clamp(r+dir*.05,.09,1-slide);seek(1)}
+ if(ch===2){tipPhase=0;r=clamp(r+dir*.05,.09,1-slide);seek(1)}
  else{deg=clamp(deg+dir*15,15,105);if(p<.05&&!playing)seek(1)}
  controls();invalidate()
 }
 $('#less').onclick=()=>amount(-1);$('#more').onclick=()=>amount(1);
-$('#recenter').onclick=()=>{slide=0;bearing=.12;seek(1);controls()};
-$('#reset').onclick=()=>{slide=0;bearing=.12;deg=75;r=.42;manual=false;yaw=.48;elev=.86;select(0,2)};
+$('#recenter').onclick=()=>{slide=0;tipPhase=0;bearing=.12;seek(1);controls()};
+$('#reset').onclick=()=>{slide=0;tipPhase=0;bearing=.12;deg=75;r=.42;manual=false;yaw=.48;elev=.86;select(0,2)};
 let resume=false;
 $('#read').onclick=()=>{resume=playing;seek(p);dialog.showModal()};
 $('dialog button').onclick=()=>dialog.close();
@@ -380,7 +407,7 @@ cv.onpointermove=e=>{
  const [x,y]=position(e),dx=x-drag.x,dy=y-drag.y;
  if(!drag.kind&&Math.hypot(dx,dy)>D*3)drag.kind=abs(dx)>abs(dy)||ch===2?'rotate':'fold';
  if(drag.kind==='press'){
-  let k=drag.p<.26?(-dx+.48*dy):dy-.12*dx;
+  let k=drag.p<.26?(-dx+.86*dy):dy-.12*dx;
   p=clamp(drag.p+k/(drag.scale*.96));
  }
  if(drag.kind==='rotate'){manual=true;yaw=drag.yaw+dx/drag.scale*1.65;elev=clamp(drag.elev-dy/drag.scale*.57,.19,1.53)}
@@ -390,7 +417,7 @@ cv.onpointermove=e=>{
   let along=(dx*cs(az)+dy*sn(az)*sn(el))/(cs(az)**2+(sn(az)*sn(el))**2);
   p=clamp(drag.p+((m===1?1:-1)*along*.8-dy*.24*(m===2?1:0))/drag.scale);
  }
- if(drag.kind==='fold')p=clamp(drag.p+(ch===1||m===2?dy:-dy)/(drag.scale*1.1));
+ if(drag.kind==='fold')p=clamp(drag.p+((ch===1||m===2)?dy:-dy)/(drag.scale*1.1));
  if(drag.kind==='measure'||drag.kind==='pin')onPaper(x,y,drag.kind);
  invalidate()
 };
@@ -406,7 +433,7 @@ cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=release;
 cv.onkeydown=e=>{
  if(ch===2&&['w','s','a','d'].includes(e.key)){
   e.preventDefault();
-  if(e.key==='w'||e.key==='s')slide=clamp(slide+(e.key==='w'?.04:-.04),0,.86);
+  tipPhase=0;if(e.key==='w'||e.key==='s')slide=clamp(slide+(e.key==='w'?.04:-.04),0,.86);
   else bearing=(bearing+(e.key==='a'?-.025:.025)+1)%1;
   r=Math.min(r,1-slide);seek(1);controls();return
  }

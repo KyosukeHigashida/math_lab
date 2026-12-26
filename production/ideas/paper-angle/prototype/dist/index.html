@@ -150,7 +150,7 @@ dialog small{font-size:14px}
 <section id="panel">
 <p id="caption" aria-live="polite"></p><p id="hint"></p>
 <div class="track"><button id="play"></button><span id="start"></span><input id="progress" type="range" min="0" max="1000" value="0" aria-label="進み具合"><span id="end"></span></div>
-<div id="compare" hidden><div class="row"><span></span><span>一周の糸</span><span>円周</span><span>面積</span></div></div>
+<div id="compare" hidden><div class="row"><span></span><span>一周の長さ</span><span>円周</span><span>面積</span></div></div>
 <div class="under">
 <div id="modes" role="group" aria-label="紙の加工">
 <button><svg viewBox="0 0 36 36"><path d="M3 14Q17 22 33 14L29 24Q17 32 7 24Z M3 14Q18 4 33 14M11 17L13 27M25 17L23 27"/></svg>曲げる</button>
@@ -163,17 +163,17 @@ dialog small{font-size:14px}
 <svg aria-hidden="true" style="width:100%;height:100%;position:fixed;inset:0;pointer-events:none;color:#efbf61;stroke-width:3"><path id="thread"/></svg>
 <dialog id="reading">
 <button class="close" aria-label="閉じる">×</button>
-<h2>帽子を一枚の紙に戻せる？</h2>
-<p class="lead">同じ丸い紙で、筒と、とんがり帽子を作ってみましょう。机に広げたとき、元の丸い紙に戻るのはどちらでしょう。</p>
+<h2>帽子を広げると？</h2>
+<p class="lead">丸い紙が二枚。片方はくるっと丸めて筒に、もう片方はとんがり帽子にします。机の上で元の丸に戻るのはどちらでしょう。</p>
 <p>筒は、手を離して広げれば元どおり。帽子を作るには、ケーキを一切れ取るように紙を抜き、切り口を貼り合わせます。ほどいて広げると、一切れぶんの隙間が残ります。</p>
 <p>では、一切れ足したら？　片側を貼ったところで、紙が重なります。もう一方の縁もぴったり合わせようとすると、余った紙が上下に逃げて波を打ちます。</p>
-<details><summary>紙の上に住んでいたら、どう見分ける？</summary>
+<details><summary>紙の上のアリにもわかる？</summary>
 <p>紙の上を歩く小さなアリを想像してください。遠くから全体の形を眺めることはできません。でも、糸を張って円を描き、一周の長さを測ることはできます。</p>
 <p>「円を測る」で、朱色の針を紙の真ん中に置きます。帽子では、抜いた一切れのぶんだけ一周が短くなります。継ぎ足した紙では、そのぶん長くなります。</p>
 <p>今度は針を横にずらし、頂点が入らないくらい小さな円にしてみてください。帽子の斜面なのに、一周は机で測ったときと同じです。紺の点で円を広げて、いつから差が出るか見てみましょう。</p>
 <p>外から眺めなくても、面に沿って測った長さからわかる曲がり方を、数学では「内在的な曲率」と呼びます。</p></details>
-<details><summary>角度から円周と面積を求める</summary>
-<p>紙の中心のまわりの角度をすべて足して θ とします。角度はラジアンで表し、一周は 2π です。頂点に集まる曲率は、足りない角度 2π − θ（角欠損）。一切れ抜くと正、足すと負になります。頂点以外では、縫い目をまたいでも小さな範囲を平らに広げられます。</p>
+<details><summary>角度と円周の関係を式で見る</summary>
+<p>紙の頂点のまわりの角度をすべて足して θ とします。角度はラジアンで表し、一周は 2π です。頂点に集まる曲率は、足りない角度 2π − θ（角欠損）。一切れ抜くと正、足すと負になります。頂点以外では、縫い目をまたいでも小さな範囲を平らに広げられます。</p>
 <p>針が頂点にあるとき、半径 r の円周は θr、面積は θr²/2。開いた扇形の弧の長さと面積をそのまま数えればよいからです。たとえば 60° 抜いた帽子なら、どちらも平面の 5/6 です。</p>
 <p>針と頂点の距離を s とします。この作品の角度の範囲では r ≤ s のとき、円周は 2πr、面積は πr²。r &gt; s になると、継ぎ足した角度を δ として、円周に δ(r − s)、面積に δ(r − s)²/2 が加わります。余った方向へは、まず頂点まで s だけ進むからです。</p>
 <p>切り取った場合は、展開した紙の両端で円の一部が重なるので、重複を除きます。h = θ/2 と置くと、r &gt; s の円周は 2r {h + arcsin((s/r) sin h)} です。</p>
@@ -183,11 +183,11 @@ dialog small{font-size:14px}
 <div class="choose"><button>切り取る</button><button>継ぎ足す</button></div>
 <p>中心から縁までの距離も、縁を一周する長さも同じです。内側に小さな円を描くと、どうでしょう。</p>
 <div class="pair"><figure><canvas width="600" height="510"></canvas><figcaption></figcaption><strong></strong></figure><figure><canvas width="600" height="510"></canvas><figcaption></figcaption><strong></strong></figure></div>
-<small>同じ半径の平面の円周を 100% とした長さ</small>
+<small>平面の円周を 100% とした長さ</small>
 <div class="track"><span>半径</span><input aria-label="比べる円の半径" id="distance" min="5" max="100" value="100" type="range"><output></output></div>
 <p id="verdict"></p>
 <details><summary>何をそろえて比べたの？</summary>
-<p>どちらの面も、中心から面に沿って距離 1 のところが縁です。左の紙に合わせて、右の面の縁も同じ長さになるように丸みを調整しました。二つは別の面です。紙を伸ばさずに片方からもう片方を作ることはできません。</p>
+<p>どちらの面も、中心から面に沿って距離 1 のところが縁です。左の紙に合わせて、右の面の縁も同じ長さになるように丸みを調整しました。図はどちらを左右に動かしても一緒に回ります。二つは別の面です。紙を伸ばさずに片方からもう片方を作ることはできません。</p>
 <p>左では、どんなに小さな円も頂点を囲むため、平面との円周の比は一定です。右の滑らかな面では、半径を小さくするほど比が 1 に近づきます。小さな円を拡大すると、平面の円に近づくのです。</p>
 <p id="surfaceNote"></p></details></dialog>
 <noscript>この作品には JavaScript が必要です。</noscript>

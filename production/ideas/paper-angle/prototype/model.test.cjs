@@ -22,3 +22,42 @@ for(let deg=15;deg<=105;deg+=15)for(let m of [0,1,2]){
  }
 }
 console.log('OK, max arc error',worst);
+const Smooth=require('./dist/smooth.js');
+let maxEdge=0,maxArea=0,maxOuter=0;
+for(let deg=15;deg<=105;deg+=15){
+ const d=P.tau*deg/360;
+ for(let n=0;n<=100;n++){
+  const p=n/100,pos=P.phases(0,2,p),f=P.shape(2,d,pos.fold),hinge=P.insert(f,d,p);
+  if(p<=.43)assert.equal(pos.fold,0);
+  if(p>=.31){
+   assert.equal(pos.out,0);
+   maxEdge=Math.max(maxEdge,gap(f(0),hinge.patch(P.tau+d)));
+  }
+  if(p>=.97)assert(gap(f(P.tau),hinge.patch(P.tau))<1e-8);
+ }
+ for(let m of [1,2]){
+  const model=Smooth.model(m===1?-1:1,d);
+  maxOuter=Math.max(maxOuter,Math.abs(model.length(1)-model.target));
+  assert(Math.abs(model.length(.05)/.05-P.tau)<.03);
+  for(let [s,r] of [[0,1],[.2,.3],[.4,.4],[.41,.4],[.399,.4],[.12,.88],[.65,.25]]){
+   const {length,area,at,T}=P.disk(m,d,r,s);
+   if(s>=r)assert(Math.abs(length-P.tau*r)<1e-10);
+   const N=4096;
+   let total=0;
+   for(let i=0;i<N;i++){
+    const [q,b]=at(i/N);
+    const a=Math.min(Math.PI,Math.abs(b),T-Math.abs(b));
+    assert(Math.abs(Math.hypot(q*Math.cos(a)-s,q*Math.sin(a))-r)<1e-8);
+    let t=Math.min(Math.PI,(i+.5)*T/(2*N)),x=r*r-s*s*Math.sin(t)**2;
+    if(x>0){
+     const outer=Math.max(0,s*Math.cos(t)+Math.sqrt(x));
+     const inner=Math.max(0,s*Math.cos(t)-Math.sqrt(x));
+     total+=(outer**2-inner**2)*T/(2*N)
+    }
+   }
+   maxArea=Math.max(maxArea,Math.abs(total-area));
+  }
+ }
+}
+assert(maxEdge<1e-10&&maxArea<.0001&&maxOuter<.00005);
+console.log({maxEdge,maxArea,maxOuter});

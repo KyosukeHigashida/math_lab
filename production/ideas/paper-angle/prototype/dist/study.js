@@ -84,7 +84,7 @@
  }
  function reproject(){draw=views.map((v,i)=>build(v,canvases[i],i));refresh()}
  function choose(i){
-  cancelAnimationFrame(auto);mode=i+1;spin=mode===1?.6:1.02;
+  cancelAnimationFrame(auto);mode=i+1;spin=mode===1?.6:1.54;
   const key=mode+'-'+deg,D=deg*tau/360;
   if(!models.has(key)){
    const smoothModel=Surfaces.model(mode===1?-1:1,D,size);

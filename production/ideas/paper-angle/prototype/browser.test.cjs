@@ -9,7 +9,7 @@ const assert=require('node:assert/strict');
    const errors=[];page.on('pageerror',e=>errors.push(e));
    await page.goto(process.argv[2]);
    const next=()=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
-   const cv=page.locator('canvas'),output=page.locator('output');
+   const cv=page.locator('main canvas'),output=page.locator('#amount output');
    for(let i=0;i<3;i++)for(let j=0;j<3;j++){
     await page.locator('nav button').nth(i).tap();await page.locator('#modes button').nth(j).tap();await next();
     let panel=page.locator('#panel'),y=(await panel.boundingBox()).y;
@@ -23,6 +23,20 @@ const assert=require('node:assert/strict');
     await page.mouse.move(x+b.width*.25,cy,{steps:12});await page.mouse.up();
     if(i===2)assert.equal(await page.locator('.row.hot').count(),1);
    }
+   await cv.press('w');await next();
+   assert(await page.locator('#recenter').isEnabled());
+   await page.locator('#recenter').tap();await next();
+   assert(await page.locator('#recenter').isDisabled());
+   await page.locator('#smoothOpen').tap();await next();
+   for(const choice of await page.locator('.choose button').all()){
+    await choice.tap();
+    const radius=page.locator('#distance'),values=page.locator('#study strong');
+    await radius.press('End');await next();
+    assert.equal(await values.first().innerText(),await values.last().innerText());
+    await radius.press('Home');await next();
+    assert.notEqual(await values.first().innerText(),await values.last().innerText())
+   }
+   await page.locator('#study .close').tap();await next();
    const before=await output.innerText();await page.locator('#less').tap();assert.notEqual(before,await output.innerText());
    await page.locator('#reset').tap();await next();assert.equal(await output.innerText(),'75°');
    assert.deepEqual(errors,[]);await page.close()
