@@ -14,7 +14,7 @@ const overlap=.3;    // how far a road is painted past a side it crosses
 
 export async function mount(root){
  root.innerHTML=`<div class="pleat">
- <figure class="p-out"><figcaption>外から見ると<small>つかむと回る。光る二つの縁は、円盤では同じ一本の線。</small></figcaption>
+ <figure class="p-out"><figcaption>外から見ると<small>つかむと回る</small></figcaption>
   <div class="p-shell"><canvas tabindex="0" role="img" aria-label="ひだの面と、その上を走る車の跡。ドラッグか矢印キーで回す"></canvas>
    <button type="button" data-reset aria-label="跡を消して初めに戻す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5A7 7 0 1 1 5 13M5.5 4.5v5h5"/></svg></button></div></figure>
  <figure class="p-in"><figcaption>走る本人から見ると</figcaption>
@@ -23,7 +23,7 @@ export async function mount(root){
   <canvas role="img" aria-label="同じ五十四角形を敷き詰めた円盤。中央の車の道が、辺を越えて一本に続く"></canvas></figure>
  <div class="p-dash" data-work-surface="運転席の計器盤。針と目盛りを読むための盤面"></div></div>`;
  const $=q=>root.querySelector(q);
- const canvas=$('.p-shell canvas'),view=$('.p-in canvas'),chart=$('.p-disc canvas'),dash=dashboard($('.p-dash'),{turned:wheel,pressed:depth=>{gas=depth}});
+ const canvas=$('.p-shell canvas'),view=$('.p-in canvas'),chart=$('.p-disc canvas'),dash=dashboard($('.p-dash'),{turned:wheel,pressed:depth=>{gas=depth},chosen:key=>{$('.pleat').dataset.topic=topic=key;dirty=true}});
  const sample=surface(),sculpture=outside(canvas,sample),ride=inside(view),map=disc(chart);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  // A leg is a stretch of road inside the 54-gon with one curvature. The car is at
@@ -32,7 +32,7 @@ export async function mount(root){
  // where the steering changed, in the coordinates of the 54-gon the car is in now.
  let trace,stretch,heading;
  let legs,leg,s,aim,total,turns,trip,gas,speed,plan,trail,glow;
- let yaw,pitch,last=0,raf,drag,dirty=true,ghost=0,sharp=1,slow=0;
+ let topic,crossed,yaw,pitch,last=0,raf,drag,dirty=true,ghost=0,sharp=1,slow=0,drew=false;
 
  // The strip near a side it does not cross still shows up beyond the glued side.
  function echoes(way,from,to,known){
@@ -98,11 +98,12 @@ export async function mount(root){
   const ahead=[{way:plan.now,from:done,to:plan.end+overlap,age:-1,phase:leg.begun+plan.s},
    {way:plan.next,from:-overlap,to:plan.far+overlap,age:-1,phase:leg.begun+plan.s+plan.end}];
   const endless=[{way:plan.now,from:done,to:12,age:-1,phase:leg.begun+plan.s}];
-  const approach=clamp(1-(plan.end-done)/.7,0,1);
+  // While the screen speaks of the rims, the next pair stays lit.
+  const approach=topic==='rims'?1:clamp(1-(plan.end-done)/.7,0,1);
   const f={here:leg.way.at(s),ghost,side:approach>0?plan.side:glow.side,crossing:approach>0?plan.side:partner[glow.side],heading,glow:max(approach,glow.power),
    car:car(),trail,ratio:canvas.width/canvas.clientWidth,strokes:[...kept,...ahead],view:[...kept,...endless],unfolded:[...unfolded(),...endless]};
   sculpture.draw(f);ride.draw(f);map.draw(f);
-  dash.show({speeds:edges(leg.k,look.roadHalf).map(e=>speed*e*metres*3.6),trip:trip.map(v=>v*metres),bent:leg.k!==0});
+  dash.show({speeds:edges(leg.k,look.roadHalf).map(e=>speed*e*metres*3.6),trip:trip.map(v=>v*metres),bent:leg.k!==0,toRim:(plan.end-done)*metres,crossed});
   dirty=false;
  }
  function inSight({way,from},[x,y,z]){
@@ -125,7 +126,7 @@ export async function mount(root){
    edges(leg.k,look.roadHalf).forEach((e,i)=>{turns[i]+=go*e/look.wheel;trip[i]+=go*e});
    if(s>=leg.out-1e-9){
     const end=leg.way.at(s),{side}=nearestSide(end.q);
-    leg.crossed=true;glow={side,power:1};
+    leg.crossed=true;crossed++;glow={side,power:1};
     trace=trace.filter(x=>inSight(x,end.q)).map(x=>({...x,way:route(carry(side,x.way.at(0)),x.way.k)}));
     begin(carry(side,end),leg.k,partner[side]);
    }
@@ -141,18 +142,19 @@ export async function mount(root){
   aim=k||0;plan=null;dirty=true;
  }
  function reset(){
-  ({yaw,pitch}=first);legs=[];trace=[];stretch=0;heading=PI/2;total=0;turns=[0,0];trip=[0,0];aim=0;ghost=0;
+  ({yaw,pitch}=first);legs=[];trace=[];crossed=0;stretch=0;heading=PI/2;total=0;turns=[0,0];trip=[0,0];aim=0;ghost=0;
   const {distance:d,heading:a}=first;
   begin({q:[-sinh(d)*sin(a),sinh(d)*cos(a),cosh(d)],T:[cos(a),sin(a),0],L:[-cosh(d)*sin(a),cosh(d)*cos(a),sinh(d)]},0);
   // Open mid-drive, with a few tracks already down.
-  drive(first.driven);trip=[0,0];turns=[0,0];glow={side:0,power:0};
+  drive(first.driven);trip=[0,0];crossed=0;turns=[0,0];glow={side:0,power:0};
   gas=reduced?0:cruise;speed=gas*top;dash.set(gas);dirty=true;
  }
  function tick(now){
-  // On a device that cannot keep up, draw fewer pixels rather than fewer frames.
-  if(dirty&&last){
-   slow=now-last>45?slow+1:max(0,slow-1);
-   if(slow>24&&sharp>.5){sharp*=.75;slow=0;resize()}
+  // On a device that cannot keep up, draw fewer pixels rather than fewer frames;
+  // the slower it is, the sooner.
+  if(drew&&last){
+   slow=now-last>45?slow+min(5,(now-last)/45):max(0,slow-1);
+   if(slow>24&&sharp*min(2,devicePixelRatio||1)>(now-last>100?.5:.8)){sharp*=.75;slow=0;resize()}
   }
   const dt=min(100,now-(last||now))/1000;last=now;
   const goal=aim?.75:0;
@@ -162,7 +164,7 @@ export async function mount(root){
   if(speed!==wanted){speed=abs(wanted-speed)<.015?wanted:speed+(wanted-speed)*(1-Math.exp(-dt*4));dirty=true}
   if(glow.power){glow.power=max(0,glow.power-dt*1.1);dirty=true}
   if(speed)drive(speed*dt);
-  if(dirty)draw();
+  drew=dirty;if(dirty)draw();
   raf=requestAnimationFrame(tick);
  }
  function resize(){
@@ -196,7 +198,8 @@ export async function mount(root){
  };
  // Text marked elsewhere on the page is let go as soon as the work is touched.
  $('.pleat').addEventListener('pointerdown',()=>getSelection()?.removeAllRanges());
- reset();
+ chart.onclick=()=>dash.choose('tile');
+ reset();dash.choose('trip');
  const observer=new ResizeObserver(resize);observer.observe(canvas);observer.observe(view);observer.observe(chart);
  resize();raf=requestAnimationFrame(tick);root.dataset.ready='true';
  return {destroy(){observer.disconnect();cancelAnimationFrame(raf);sculpture.destroy();ride.destroy();map.destroy();root.replaceChildren()}};

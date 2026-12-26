@@ -19,7 +19,7 @@
 .pleat .p-shell button svg{width:24px;height:24px;display:block;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .pleat .p-out{grid-area:out}.pleat .p-in{grid-area:in}.pleat .p-disc{grid-area:disc;margin-top:10px}
 .pleat .p-disc canvas{aspect-ratio:1;touch-action:auto}
-.pleat .p-in>canvas{aspect-ratio:1.5;cursor:ew-resize}
+.pleat .p-in>canvas{aspect-ratio:1;cursor:ew-resize}
 /* The dashboard. The dial's hood rises above the board. */
 .pleat .p-dash{
  --left:#74dfce;--right:#ff8a62;grid-area:dash;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,.46fr);align-items:center;gap:14px;
@@ -42,12 +42,12 @@
 .pleat .d-gap{fill:#dfe7e0;opacity:.2}.pleat .d-pin{fill:#ece6d6}
 .pleat .d-dial text{fill:#dfe7e0;font-size:15px;text-anchor:middle}.pleat .d-dial .d-unit{font-size:11px;opacity:.75}
 .pleat .d-dial p{margin:0;font-size:12.5px;line-height:19px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
-.pleat .d-dial .d-what{margin-top:3px}
-.pleat .d-dial .d-trip{display:flex;justify-content:center;gap:9px;margin:2px 0}
+.pleat .d-dial .d-trip{display:flex;justify-content:center;gap:9px;margin:4px auto 2px;width:max-content;padding:4px 6px;border-radius:6px}
+.pleat :is(.d-dial svg,.d-trip,.p-disc canvas){cursor:pointer}
 .pleat .d-trip>span{display:flex;gap:4px}
 .pleat .d-trip .d-left{color:var(--left)}.pleat .d-trip .d-right{color:var(--right)}
 .pleat .d-drums{display:flex;gap:1px;padding:1px;border-radius:3px;background:#0b242b}
-.pleat .d-drums i{display:block;width:11px;height:18px;overflow:hidden;background:#ece6d6;color:var(--deep);font:600 13px/18px Georgia,serif;text-align:center}
+.pleat .d-drums i{display:block;width:11.5px;height:18px;overflow:hidden;background:#ece6d6;color:var(--deep);font:600 13px/18px Georgia,serif;text-align:center}
 .pleat .d-drums b{display:block;font-weight:600}
 .pleat .d-gas{text-align:center;font-size:12px;line-height:1.5}
 .pleat .d-gas svg{max-width:78px;margin:auto;border-radius:12px;touch-action:none;cursor:grab}
@@ -55,6 +55,23 @@
 .pleat .d-slot{fill:#0b242b}.pleat .d-depth{fill:none;stroke:#ffcf6b;stroke-width:5;stroke-linecap:round}
 .pleat .d-arm{fill:#5d777a}.pleat .d-plate{fill:#ccd3cb}.pleat .d-ribs{stroke:#526b6e;stroke-width:4;stroke-linecap:round}
 .pleat .d-gas svg:hover .d-plate{fill:#f3efe2}
+/* The screen. What it speaks of is lit in the same gold. */
+.pleat .d-guide{grid-column:1/-1;margin:2px -10px 2px;padding:4px 14px 9px;border-radius:10px;background:#0b242b;line-height:1.65}
+.pleat .d-guide>div{display:grid;grid-template-columns:repeat(5,1fr);border-bottom:1px solid #dfe7e02e}
+.pleat .d-guide button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;font-size:13px;color:#a9bcb9;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.pleat .d-guide button svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.pleat .d-guide button:hover{color:#fff}
+.pleat .d-guide button[aria-pressed=true]{color:#ffcf6b;border-color:#ffcf6b}
+.pleat .d-what{margin:7px 0 0;min-height:3.3em;font-size:13.5px}
+.pleat .d-now{display:flex;gap:.8em;margin:3px 0 0;font-size:15px;line-height:1.6;font-variant-numeric:tabular-nums}
+.pleat .d-now span:first-child{color:#ffcf6b}.pleat .d-now b{font-weight:500}
+.pleat .d-now .d-left{color:var(--left)}.pleat .d-now .d-right{color:var(--right)}
+.pleat .d-face,.pleat .d-trip,.pleat .p-in>canvas,.pleat .p-disc canvas{transition:stroke .2s,box-shadow .2s}
+.pleat[data-topic=needle] .d-face{stroke:#ffcf6b}
+.pleat[data-topic=trip] .d-trip{box-shadow:0 0 0 2px #ffcf6b}
+.pleat[data-topic=dashes] .p-in>canvas{box-shadow:0 0 0 3px #f0b432}
+.pleat .p-disc canvas{border-radius:50%}
+.pleat[data-topic=tile] .p-disc canvas{box-shadow:0 0 0 4px #f0b432}
 @media(max-width:740px){
  .pleat{grid-template:"out out" "in disc" "dash dash"/minmax(0,1fr) minmax(0,1fr);column-gap:14px}
  .pleat :is(.p-in,.p-disc){margin-top:12px}
@@ -64,4 +81,7 @@
  .pleat figcaption small{display:block;margin:0}
  .pleat .p-dash{margin-top:34px;padding:6px 10px;gap:8px;grid-template-columns:minmax(0,.95fr) minmax(0,1.2fr) minmax(0,.42fr);border-radius:28px 28px 12px 12px}
  .pleat .d-dial p{font-size:12px}.pleat .d-dial .d-trip{gap:6px}.pleat .d-trip>span{gap:3px}.pleat .d-drums i{width:9.5px;font-size:12px}
+ .pleat .d-guide{margin:4px -3px;padding:2px 10px 8px}
+ .pleat .d-guide button{flex-direction:column;gap:1px;padding:5px 0 4px;font-size:12px;line-height:1.4}
+ .pleat .d-what{min-height:4.95em;font-size:13px}
 }

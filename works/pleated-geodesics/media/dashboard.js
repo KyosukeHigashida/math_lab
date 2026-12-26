@@ -1,6 +1,8 @@
 // The driver's seat: a steering wheel, a speedometer with a needle for each of the
 // two wheels, a trip meter for each below it, and an accelerator. Let go of the
 // steering wheel and it comes back to straight; the accelerator stays where the foot left it.
+// The screen under them explains one part of the work at a time, with its present value;
+// the part it speaks of is lit in gold, and touching a part brings up its explanation.
 const {PI,abs,min,max,sin,cos,atan2,exp,floor}=Math;
 const clamp=(x,a=0,b=1)=>max(a,min(b,x));
 const lock=120;             // degrees the steering wheel turns either way
@@ -14,7 +16,27 @@ const needle=(a,w)=>`M${[spot(a-90,w),spot(a,72),spot(a+90,w),spot(a+180,14)].ma
 const drum=`<i><b>${[0,1,2,3,4,5,6,7,8,9,0].join('<br>')}</b></i>`;
 const meter=(name,side)=>`<span class="${side}">${name}<span class="d-drums">${drum.repeat(4)}</span></span>`;
 
-export function dashboard(root,{turned,pressed}){
+const L='<b class="d-left">左</b>',R='<b class="d-right">右</b>';
+// name, icon, explanation, and what is so right now
+const topics={
+ needle:['針','M4 17a8 8 0 0 1 16 0M12 17 9 8M12 17l4-7',
+  '左右の車輪の速さ。曲がると外側の車輪が速くなり、針が二本に開く。まっすぐなら、金色の一本に重なる。',
+  ({speeds:[l,r],bent})=>!l?'止まっている':bent?`${L} ${l.toFixed(0)} km/h、${R} ${r.toFixed(0)} km/h`:`左右とも ${l.toFixed(0)} km/h`],
+ trip:['数字','M3 7h18v10H3zM9 7v10M15 7v10',
+  '左右の車輪が走った距離。まっすぐなら同じだけ増え、曲がると外側が長くなる。曲がり始めと、まっすぐに戻ったときに、0 から数え直す。',
+  ({trip:[l,r],bent})=>bent?`${r>l?R:L}の車輪が ${abs(r-l).toFixed(1)} m 長い`:`左右とも ${floor(l)} m`],
+ dashes:['破線','M12 20v-3M12 14v-3M12 8V5',
+  'ここからまっすぐ進んだ場合の道。ハンドルを切ると現れ、曲がった道がどれだけそれていくかがわかる。',
+  ({trip:[l,r],bent})=>bent?`${r>l?'左':'右'}へそれている`:'まっすぐなので、破線はない'],
+ rims:['光る縁','M5 5q5 7 0 14M19 5q-5 7 0 14',
+  '光る二つの縁は同じ場所。車が片方に着くと、もう片方から出てくる。円盤では、車が越える一本の線になる。',
+  ({toRim})=>`次の縁まで ${toRim.toFixed(0)} m`],
+ tile:['円盤','M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M8 7l8 1 1 7-6 3-5-5z',
+  '色の濃い区画が、外に見えているひだ一枚。縁を越えると隣の区画が濃くなり、道はそのまま続く。',
+  ({crossed})=>`これまでに越えた縁は ${crossed} 本`],
+};
+
+export function dashboard(root,{turned,pressed,chosen}){
  root.innerHTML=`
  <svg class="d-wheel" role="slider" tabindex="0" aria-label="ハンドル" aria-valuemin="-100" aria-valuemax="100" viewBox="0 0 200 200">
   <g class="d-ticks">${list(9,i=>`<path d="M100 2v7" transform="rotate(${i*30-120} 100 100)"/>`)}</g><path class="d-turn"/>
@@ -25,14 +47,16 @@ export function dashboard(root,{turned,pressed}){
   <circle class="d-face" cx="100" cy="100" r="96"/><g class="d-ticks">${list(9,i=>`<path d="M100 11v${i%2?6:11}" transform="rotate(${face(i*10)} 100 100)"/>`)}</g>
   ${[0,20,40,60,80].map(v=>{const [x,y]=spot(face(v),61);return `<text x="${f(x)}" y="${f(y+5)}">${v}</text>`}).join('')}<text class="d-unit" x="100" y="119">km/h</text>
   <path class="d-gap"/><path class="d-needle d-left"/><path class="d-needle d-right"/><path class="d-needle d-both"/><circle class="d-pin" cx="100" cy="100" r="7"/></svg>
-  <p class="d-what"></p><p class="d-trip">${meter('左','d-left')}${meter('右','d-right')}m</p><p class="d-says"></p></div>
+  <p class="d-trip">${meter('左','d-left')}${meter('右','d-right')}m</p></div>
  <div class="d-gas"><svg role="slider" tabindex="0" aria-orientation="vertical" aria-label="アクセル" aria-valuemin="0" aria-valuemax="100" viewBox="0 0 84 160">
-  <rect class="d-slot" x="6" y="2" width="72" height="156" rx="13"/><path class="d-depth"/><path class="d-arm"/><rect class="d-plate" x="16" width="54" rx="8"/><path class="d-ribs"/></svg><span>アクセル</span></div>`;
+  <rect class="d-slot" x="6" y="2" width="72" height="156" rx="13"/><path class="d-depth"/><path class="d-arm"/><rect class="d-plate" x="16" width="54" rx="8"/><path class="d-ribs"/></svg><span>アクセル</span></div>
+ <div class="d-guide" data-work-surface="説明を映す画面。計器盤の一部" role="group" aria-label="説明"><div>${Object.entries(topics).map(([key,[name,icon]])=>`<button type="button" data-topic="${key}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icon}"/></svg>${name}</button>`).join('')}</div>
+  <p class="d-what"></p><p class="d-now"><span>いま</span><span></span></p></div>`;
  const $=q=>root.querySelector(q);
  const wheel=$('.d-wheel'),rim=$('.d-rim'),turn=$('.d-turn'),pedal=$('.d-gas svg');
- const [left,right]=['.d-needle.d-left','.d-needle.d-right'].map($),both=$('.d-both'),gap=$('.d-gap'),what=$('.d-what'),says=$('.d-says');
+ const [left,right]=['.d-needle.d-left','.d-needle.d-right'].map($),both=$('.d-both'),gap=$('.d-gap'),what=$('.d-what'),now=$('.d-now span:last-child');
  const drums=[...root.querySelectorAll('.d-drums')].map(d=>[...d.querySelectorAll('b')].reverse());
- let x=0,shown=null,grab=null,held=false,key=0,push=0,gas=0,foot=null;
+ let x=0,shown=null,grab=null,held=false,key=0,push=0,gas=0,foot=null,topic,state,said;
  function place(){
   if(x===shown)return;
   shown=x;const a=x*lock;
@@ -41,6 +65,16 @@ export function dashboard(root,{turned,pressed}){
   wheel.setAttribute('aria-valuetext',x?`${x<0?'左':'右'}へ ${Math.round(abs(a))} 度`:'まっすぐ');
   turned(x);
  }
+ function report(){
+  const words=state?topics[topic][3](state):'';if(words!==said)now.innerHTML=said=words;
+ }
+ function choose(key){
+  if(key===topic)return;
+  topic=key;what.textContent=topics[key][2];report();chosen(key);
+  for(const b of root.querySelectorAll('[data-topic]'))b.setAttribute('aria-pressed',String(b.dataset.topic===key));
+ }
+ for(const b of root.querySelectorAll('[data-topic]'))b.onclick=()=>choose(b.dataset.topic);
+ $('.d-dial svg').onclick=()=>choose('needle');$('.d-trip').onclick=()=>choose('trip');
  function step(value){
   gas=value<.03?0:clamp(value);pressed(gas);
   const y=120-deep*gas,h=58-14*gas;
@@ -83,7 +117,7 @@ export function dashboard(root,{turned,pressed}){
  root.onfocusout=()=>{key=push=0};
  root.oncontextmenu=e=>e.preventDefault();
  return {
-  set:step,
+  set:step,choose,
   hold(value){held=true;x=abs(value)<.04?0:value;place()},
   release(){held=false},
   tick(dt){
@@ -93,7 +127,9 @@ export function dashboard(root,{turned,pressed}){
    place();
   },
   // speeds in km/h; trip in metres, since the car last left or rejoined the straight.
-  show({speeds:[l,r],trip,bent}){
+  show(next){
+   state=next;report();
+   const {speeds:[l,r],trip,bent}=state;
    const a=face(l),b=face(r),same=!bent||!l;
    left.setAttribute('d',same?'':needle(a,4));right.setAttribute('d',same?'':needle(b,4));both.setAttribute('d',same?needle(a,4.6):'');
    const arc=same?'':sweep(56,a,b);gap.setAttribute('d',arc&&arc+'L100 100Z');
@@ -105,10 +141,6 @@ export function dashboard(root,{turned,pressed}){
      const digit=rest%10;rest=floor(rest/10);roll=digit+carry;carry=digit===9?carry:0;
     }
    });
-   const more=abs(trip[1]-trip[0]);
-   write(what,bent?'曲がって走った距離':'まっすぐ走った距離');
-   write(says,bent?`${trip[1]>trip[0]?'右':'左'}の車輪が ${more.toFixed(1)} m 長い`:'左右の車輪とも同じ');
   },
  };
 }
-function write(el,text){if(el.textContent!==text)el.textContent=text}
