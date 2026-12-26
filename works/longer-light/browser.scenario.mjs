@@ -19,6 +19,12 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
   await read('白が先着');
   assert.equal(await work.getAttribute('data-prediction'), 'right');
 
+  // Every control stays inside the plate, at its longest labels.
+  assert(await work.evaluate(root => {
+    const stage = root.firstElementChild.shadowRoot, edge = root.getBoundingClientRect().right;
+    return [...stage.querySelectorAll('.tools button')].every(button => button.getBoundingClientRect().right <= edge);
+  }), 'a control leaves the plate');
+
   // Moving the goal changes both paths.
   await el('art').scrollIntoViewIfNeeded();
   const art = await el('art').boundingBox();

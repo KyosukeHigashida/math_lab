@@ -85,3 +85,9 @@ svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-wi
 @container (max-width:680px){#noteText{min-height:9.4em}}
 #noteInk.corner{left:8px;transform:none;width:min(60cqw,360px);height:92px}
 #noteText .jade{color:#72ffd7}
+
+/* Narrow plates give the scene's own buttons a full row in every scene. */
+@container (max-width:369px){
+ .tools{flex-wrap:wrap;justify-content:flex-end;gap:6px 8px}
+ #actions{flex:0 0 100%}
+}

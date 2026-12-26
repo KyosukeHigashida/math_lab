@@ -63,9 +63,9 @@ const markup = `<section id="chapters" aria-label="遠回りの光の三つの�
 
 export async function mount(root) {
 const life=lifetime(),{requestAnimationFrame}=life;
-const {stage}=await openStage(root,'黒い層と琥珀色の層に光を走らせる盤',markup);
+const {stage}=await openStage(root,'黒い側とオレンジの側に光を走らせる盤',markup);
 const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
-let px=1,py=1,posX=0,posY=0,lastFrame=0,lastPaint=0,waveDirty=false;
+let onScreen=true,px=1,py=1,posX=0,posY=0,lastFrame=0,lastPaint=0,waveDirty=false;
 const $=s=>stage.querySelector(s),art=$('#art'),PI=Math.PI,T=2*PI,{sin,cos,abs,min,max,sqrt,floor,round,exp,hypot,atan2}=Math,
 cl=(x,l=0,h=1)=>max(l,min(x,h)),mix=(x,y,t)=>x+(y-x)*t,mod=(x,n)=>(x%n+n)%n,smooth=t=>cl(t)**2*(3-2*cl(t)),seq=(n,f)=>Array.from({length:n},(_,i)=>f(i)),
 dist=(a,b)=>hypot(a[0]-b[0],a[1]-b[1]),along=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t)),
@@ -308,10 +308,13 @@ const notes={
 };
 function showNote(k){
  const list=notes[chapter];
- // The first scene's notes describe its opening arrangement.
- if(chapter===0&&note===null){a=b=null;center=[.5,.513];angle=-Math.atan(.135);n=1.6;test=null}
+ const opening=note===null;
+ // The notes of the first and last scenes describe the opening arrangement.
+ if(opening&&chapter!==1){a=b=null;center=[.5,.513];angle=-Math.atan(.135);n=1.6;test=null}
  note=k;tween=null;autoSet(false);travel=0;clock=0;
- $('#notes').hidden=false;$('.bar').hidden=autoButton.hidden=true;$('#noteInk').hidden=chapter===0?k!==2&&k!==3:chapter===1||(k!==1&&k!==2);$('#noteInk').className=chapter===0?'corner':'';$('#optical').hidden=chapter<2;
+ $('#notes').hidden=false;$('.bar').hidden=autoButton.hidden=true;$('#noteInk').hidden=chapter===0?k!==2&&k!==3:chapter===1||(k!==1&&k!==2);$('#noteInk').className=chapter===0?'corner':'';
+ $('#noteInk').ariaLabel=chapter===2?'波長を変えたときの波の重なり':k===2?'二つの道にかかる時間の比較':'境目を通る場所と、かかる時間のグラフ';
+ $('#optical').hidden=chapter<2;
  $('#noteCount').textContent=(k+1)+' / '+list.length;$('#noteTitle').textContent=list[k][0];$('#noteText').innerHTML=list[k][1];
  $('#notePrev').disabled=k===0;$('#noteNext').textContent=k===list.length-1?'閉じる':'次へ';
  if(chapter===1){const z=duo(frame());spread=cl(max(.6,z.tie*1.12),z.low,z.high)}
@@ -320,7 +323,8 @@ function showNote(k){
    if(k===5&&reduced.matches)wave=1;
    $('#probeArea').hidden=!probeAuto
  }
- run(!reduced.matches);paint()
+ run(!reduced.matches);paint();
+ if(opening)$('#noteNext').focus({preventScroll:true})
 }
 function closeNote(){
  if(note===null)return;
@@ -896,12 +900,12 @@ buttons:()=>chapter===1?[
  ...['近く','同着','遠く'].map((name,i)=>{const k=[0,2,1][i];return [name,()=>choose(k),!tween&&distanceNow()===k]}),
  ['解説',()=>showNote(0)]
  ]:chapter===2?[
- ['屈折率 '+n.toFixed(1),()=>{n=({1:1.3,1.3:1.6,1.6:2,2:1})[n]}],
+ ['速さの差 '+(n===1?'なし':n.toFixed(1)+'倍'),()=>{n=({1:1.3,1.3:1.6,1.6:2,2:1})[n]}],
  [raw?'干渉':'全経路',()=>{raw=!raw;autoSet(false)},raw],
  ['解説',()=>showNote(0)]
  ]:!bet?[
  ['青が先',()=>{bet='blue';travel=0;run(true)}],['白が先',()=>{bet='white';travel=0;run(true)}],['解説',()=>showNote(0)]
- ]:[['屈折率 '+n.toFixed(1),()=>{n=({1:1.3,1.3:1.6,1.6:2,2:1})[n];travel=0;run(true)}],['もう一度',()=>{travel=0;run(true)}],['解説',()=>showNote(0)]],
+ ]:[['速さの差 '+(n===1?'なし':n.toFixed(1)+'倍'),()=>{n=({1:1.3,1.3:1.6,1.6:2,2:1})[n];travel=0;run(true)}],['もう一度',()=>{travel=0;run(true)}],['解説',()=>showNote(0)]],
 grips(p){
  // In the second scene both balls move sideways only; the first scene's notes play by themselves.
  if(chapter===1||(chapter===0&&note!==null))return false;
@@ -990,7 +994,7 @@ function requestPaint(){if(scene.current()===2)waveDirty=true;else paint()}
 function frames(t){
  if(waveDirty&&paused)paint();
  const delta=cl((t-lastFrame)/1000,0,.06);lastFrame=t;
- if(!paused&&!document.hidden){
+ if(!paused&&onScreen&&!document.hidden){
   dt+=delta;
   if(waveDirty||t-lastPaint>=1000/60-.7){lastPaint=t;time+=dt;paint()}
  }
@@ -1040,6 +1044,9 @@ life.onEnd(()=>scene?.release());
 open();
 const observer=new ResizeObserver(fit);
 observer.observe(art);life.onEnd(()=>observer.disconnect());
+// Rest while the reader is further down the page.
+const sight=new IntersectionObserver(entries=>{onScreen=entries[entries.length-1].isIntersecting});
+sight.observe(art);life.onEnd(()=>sight.disconnect());
 requestAnimationFrame(frames);
 root.dataset.ready='true';
 return {destroy(){life.end();root.replaceChildren();delete root.dataset.ready}};
