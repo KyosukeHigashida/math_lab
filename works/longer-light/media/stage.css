@@ -9,7 +9,7 @@ button{border:none;cursor:pointer;color:inherit;font:inherit;font-size:14px;padd
 button:focus-visible,canvas:focus-visible,input:focus-visible{outline:2px solid var(--a);outline-offset:2px}
 svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 #space{position:relative;height:clamp(300px,52cqw,620px);overflow:hidden}
-#art{display:block;position:absolute;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#art{display:block;position:absolute;width:100%;height:100%;touch-action:pan-y pinch-zoom;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #art:active{cursor:grabbing}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:16px 28px;padding:8px var(--pad) 0}
 .hint{font-size:15px;letter-spacing:.03em;line-height:1.7;opacity:.9;min-height:3.4em;max-width:36em;display:flex;align-items:center}
@@ -37,7 +37,7 @@ svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-wi
 .rail{flex:1;position:relative;min-width:40px;display:flex;height:40px;align-items:center}
 .rail:before{position:absolute;content:"";height:2px;left:6px;right:6px;background:linear-gradient(to right,#faba5f var(--pct),#635243 var(--pct))}
 #ticks{position:absolute;inset:0 7px;pointer-events:none}#ticks i{position:absolute;height:10px;top:15px;width:1px;background:#e8be80}
-#tune{width:100%;height:100%;appearance:none;-webkit-appearance:none;background:transparent;z-index:1;margin:0;cursor:ew-resize;touch-action:none}
+#tune{width:100%;height:100%;appearance:none;-webkit-appearance:none;background:transparent;z-index:1;margin:0;cursor:ew-resize;touch-action:pan-y}
 #tune::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff0cd;box-shadow:0 0 6px #ffca68,0 0 15px #ffa433ab}
 #tune::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#fff0cd;box-shadow:0 0 10px #ffca68;border:0}
 #probeArea{gap:12px;font-size:14px;line-height:1.55}
@@ -83,3 +83,5 @@ svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-wi
 #noteNext{color:var(--bg);background:var(--ink)}
 .notenav button:disabled{opacity:.35;cursor:default}
 @container (max-width:680px){#noteText{min-height:9.4em}}
+#noteInk.corner{left:8px;transform:none;width:min(60cqw,360px);height:92px}
+#noteText .jade{color:#72ffd7}

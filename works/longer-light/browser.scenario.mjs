@@ -29,6 +29,14 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
   await page.waitForFunction(t => document.querySelector('[data-example] > div').shadowRoot
     .getElementById('read').textContent !== t, before);
 
+  await press('解説');
+  for (const title of ['いちばん短い道は、直線', 'オレンジの側では、遅くなる', '遅い側を、短く抜ける', '曲がりすぎると、損', '谷の底で、光は折れる']) {
+    assert.equal(await el('noteTitle').textContent(), title);
+    await page.waitForTimeout(120);
+    await el('noteNext').click();
+  }
+  assert.equal(await el('notes').isVisible(), false);
+  assert.match(await el('hint').textContent(), /先に着くと思うほう/);
   await work.locator('#chapters button').nth(1).click();
   // Near: straight wins. Far: the detour wins. Between them, a tie.
   for (const [name, result, reason] of [

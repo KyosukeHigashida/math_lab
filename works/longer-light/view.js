@@ -147,7 +147,7 @@ function paths(f){
  if(same)fastest=ray(straight.points,straight.indices,...whiteStyle);
  const chosen=test==null?null:via(lo+span*test,'#78f4ed',2.4,9,jade);
  const candidates=seq(12,i=>via(lo+span*(i+.85)/12.7,'#ffda8c86',1.25,3.4));
- return {fastest,straight,chosen,candidates,same,edge,crossing}
+ return {fastest,straight,chosen,candidates,same,edge,crossing,via}
 }
 function surface(f){
  const {W,H,C,t,v,px,ends,span,lo,hi,P}=f;
@@ -287,6 +287,12 @@ function restartDuo(){travel=0;finished=false;setHint(hints[1])}
 function choose(k){autoSet(false);tween=null;spread=example(k);restartDuo();run(true)}
 // Each note holds the picture at the moment it describes.
 const notes={
+ 0:[
+  ['いちばん短い道は、直線','左上の光を、右下のゴールへ届けます。いちばん短い道は、まっすぐな線です。<b class="ice">青い光</b>は、この近道を進みます。'],
+  ['オレンジの側では、遅くなる','<b class="ice">点</b>は、同じ時間ごとの光の位置です。オレンジの側に入ると、間隔が狭くなります。ここでは光の速さが、黒い側の6割ほどに落ちるからです。'],
+  ['遅い側を、短く抜ける','<b class="milk">白い光</b>は、速い黒い側を長めに進み、遅いオレンジの側を短く抜けます。道のりは長くても、かかる時間は短くなり、青い光より先に着きます。'],
+  ['曲がりすぎると、損','では、曲がるほど得でしょうか。境目を通る場所を<b class="jade">緑の道</b>で動かすと、かかる時間は谷の形に変わります。<b class="milk">白い道</b>は、その谷の底です。'],
+  ['谷の底で、光は折れる','谷の底では、通る場所を少しずらしても、黒い側で増える時間とオレンジの側で減る時間がつり合います。このつり合いで折れる角度が決まります。これが「屈折」です。']],
  1:[
   ['光は、円く広がる','光は出発点から、あらゆる向きへ同じ速さで進みます。同じ時間で着いた所をつなぐと、<b class="ice">水色の円</b>になります。この先頭の線を「波面」と呼びます。'],
   ['速い側で、先へ伸びる','境目を越えた光は、速さが2倍になります。すると<b class="milk">白い波面</b>は大きくふくらみ、境目の上では、水色の円よりも先を走ります。'],
@@ -301,12 +307,15 @@ const notes={
   ['だから、一本に見える','波長が短いほど、わずかなずれでも消し合います。残るのは、いちばん早い道のまわりだけ。光が早い道を選んだように見えるのは、このためです。']]
 };
 function showNote(k){
- const list=notes[chapter];note=k;tween=null;autoSet(false);travel=0;clock=0;
- $('#notes').hidden=false;$('.bar').hidden=autoButton.hidden=true;$('#noteInk').hidden=chapter===1||(k!==1&&k!==2);$('#optical').hidden=chapter===1;
+ const list=notes[chapter];
+ // The first scene's notes describe its opening arrangement.
+ if(chapter===0&&note===null){a=b=null;center=[.5,.513];angle=-Math.atan(.135);n=1.6;test=null}
+ note=k;tween=null;autoSet(false);travel=0;clock=0;
+ $('#notes').hidden=false;$('.bar').hidden=autoButton.hidden=true;$('#noteInk').hidden=chapter===0?k!==2&&k!==3:chapter===1||(k!==1&&k!==2);$('#noteInk').className=chapter===0?'corner':'';$('#optical').hidden=chapter<2;
  $('#noteCount').textContent=(k+1)+' / '+list.length;$('#noteTitle').textContent=list[k][0];$('#noteText').innerHTML=list[k][1];
  $('#notePrev').disabled=k===0;$('#noteNext').textContent=k===list.length-1?'閉じる':'次へ';
  if(chapter===1){const z=duo(frame());spread=cl(max(.6,z.tie*1.12),z.low,z.high)}
- else{
+ else if(chapter===2){
    raw=k===0;wave=[.08,.3,.04,.5,.5,.3][k];probe=null;probeAuto=k===3||k===4;sweep=(k===2||k===5)&&!reduced.matches;
    if(k===5&&reduced.matches)wave=1;
    $('#probeArea').hidden=!probeAuto
@@ -316,8 +325,9 @@ function showNote(k){
 function closeNote(){
  if(note===null)return;
  note=null;probe=null;probeAuto=false;raw=false;sweep=false;$('#probeArea').hidden=true;
- $('#notes').hidden=true;$('.bar').hidden=autoButton.hidden=false;$('#optical').hidden=false;
- if(chapter===1)restartDuo()
+ $('#notes').hidden=true;$('.bar').hidden=false;autoButton.hidden=chapter===0;$('#optical').hidden=false;$('#noteInk').hidden=true;
+ if(chapter===1)restartDuo();
+ if(chapter===0){bet=null;travel=0;delete root.dataset.prediction;setHint(hints[0]);run(false)}
 }
 function endNote(){closeNote();controls();paint();$('#actions').lastElementChild?.focus({preventScroll:true})}
 $('#noteClose').onclick=endNote;
@@ -472,6 +482,77 @@ function duoMove(p){
  const r=cl(2*abs(p[0]-f.O[0]-f.W/2)/f.W,z.low,z.high);
  spread=abs(r-z.tie)*f.W<10*f.px?z.tie:r;
  restartDuo()
+}
+function noteScreen(){
+ const screen=$('#noteInk'),wide=screen.clientWidth,high=screen.clientHeight;
+ if(!wide)return null;
+ const ratio=min(2,window.devicePixelRatio||1),w=round(wide*ratio),h=round(high*ratio);
+ if(screen.width!==w||screen.height!==h){screen.width=w;screen.height=h}
+ const ctx=screen.getContext('2d');ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,wide,high);
+ const text=(s,x,y,col,align='left')=>{ctx.font='500 13px "Helvetica Neue","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';ctx.textAlign=align;ctx.fillStyle=col;ctx.fillText(s,x,y)};
+ return {ctx,wide,high,text}
+}
+// The notes of the first scene: the race taken apart, one idea at a time.
+function drawRace(f){
+ const {A,B,O,W,H,px,t,v,lo,span}=f,{fastest,straight,via}=paths(f);
+ speed=305*cl(hypot(f.W,f.H)/1380,.85,1.55)*.62;
+ const close=note<2?straight.end:max(straight.end,fastest.end);
+ if(reduced.matches)travel=close;
+ else if(!drag){travel+=speed*dt;if(travel>close+speed*1.6)travel=0}
+ surface(f);
+ label('速い側',O[0]+W*.6,O[1]+H*.1,13*px,'#fff3d6');label('遅い側',O[0]+W*.045,O[1]+H-122*px,13*px,'#fff3d6');
+ const now=min(travel,close),w=max(2,1.8*px),beat=straight.end/15;
+ const race=(r,prints)=>{
+   const col=r===straight?ice[1]:milk;
+   c.save();c.globalAlpha=.34;stroke(r.points,col,max(1,px));c.globalAlpha=1;
+   if(now>0)stroke(r.part(0,min(now,r.end)),col,w);
+   if(prints)for(let u=beat;u<=min(now,r.end)+1e-6;u+=beat)dot(r.at(u),3.4*px,col,'#2b1404',px*.8);
+   c.restore();pulse(r);arrival(r,B)
+ };
+ if(note<3){race(straight,note>0);if(note===2)race(fastest,true)}
+ if(note===2){
+   const s=noteScreen();
+   if(s){
+     const {ctx,wide,text}=s,x0=78,k=(wide-x0-48)/straight.end;
+     text('かかる時間',12,20,'#d8cdbc');
+     [[straight,'まっすぐ',ice[1]],[fastest,'遠回り',milk]].forEach(([r,name,tint],i)=>{
+       const y=44+i*26,mid=r.marks[1];text(name,12,y+4,tint);
+       for(const [from,to,col] of [[0,mid,'#ffe9b8'],[mid,r.end,'#ef8a2c']]){
+         ctx.fillStyle=col;ctx.globalAlpha=.28;ctx.fillRect(x0+from*k,y-3,(to-from)*k,6);ctx.globalAlpha=1;
+         if(now>from)ctx.fillRect(x0+from*k,y-3,(min(now,to)-from)*k,6)
+       }
+       if(r===fastest&&now>=r.end)text('先着',x0+r.end*k+7,y+4,tint)
+     })
+   }
+ }
+ if(note===3){
+   const best=(f.s(fastest.points[1])-lo)/span,left=.06,right=.94,u=reduced.matches?.3:.5-.44*cos(time*.75),r=via(lo+span*u,'#78f4ed',2.4,9,jade);
+   c.save();c.globalAlpha=.75;stroke(fastest.points,milk,max(1,1.2*px));c.restore();
+   stroke(r.points,jade[1],w);ember(r.points[1],9*px,jade);ember(fastest.points[1],6*px,white);
+   const s=noteScreen();
+   if(s){
+     const {ctx,wide,high,text}=s,value=x=>via(lo+span*x).end,top=max(value(left),value(right)),low=fastest.end;
+     const X=x=>14+(wide-28)*(x-left)/(right-left),Y=z=>high-13-(high-46)*(z-low)/(top-low);
+     text('かかる時間',12,20,'#d8cdbc');
+     ctx.beginPath();for(let i=0;i<=60;i++){const x=mix(left,right,i/60);ctx.lineTo(X(x),Y(value(x)))}
+     ctx.strokeStyle='#ffc76d';ctx.lineWidth=2;ctx.stroke();
+     for(const [x,z,col,size] of [[best,low,'#fffef2',4.5],[u,r.end,'#72ffd7',5.5]]){ctx.beginPath();ctx.arc(X(x),Y(z),size,0,T);ctx.fillStyle=col;ctx.fill()}
+   }
+ }
+ if(note===4){
+   const P=fastest.points[1],far=min(W,H)*.2,up=addV(P,v,-far*1.25),down=addV(P,v,far*1.25);
+   race(fastest,false);
+   c.save();c.setLineDash([5*px,5*px]);c.globalAlpha=.75;line(up,down,'#fffbef',px);c.setLineDash([]);
+   for(const [end,axis,col] of [[A,up,'#ffe9b8'],[B,down,'#ffc76d']]){
+     const from=atan2(axis[1]-P[1],axis[0]-P[0]),to=atan2(end[1]-P[1],end[0]-P[0]);
+     let turn=mod(to-from+PI,T)-PI;
+     c.globalAlpha=.42;c.beginPath();c.moveTo(...P);c.arc(...P,far*.62,from,from+turn,turn<0);c.closePath();c.fillStyle=col;c.fill();
+     c.globalAlpha=1;const m=from+turn/2,q=addV(P,[cos(m),sin(m)],far*.62+17*px);
+     label(end===A?'大きい角':'小さい角',q[0],q[1],13*px,'#fffbef',end===A?'right':'left')
+   }
+   c.restore()
+ }
+ ember(A,14,white);ember(B,11,white)
 }
 // A boundary integral, evaluated without the minimum-time solver.
 // Equal-amplitude samples. The observation window is Hann tapered.
@@ -663,13 +744,9 @@ function inkField(f,g){
 // The wave itself, at a fixed scale of length. Paths differ by the same amount
 // at every wavelength; only the size of a wave next to that amount changes.
 function drawLesson(){
- const screen=$('#noteInk'),wide=screen.clientWidth,high=screen.clientHeight;
- if(!wide)return;
- const ratio=min(2,window.devicePixelRatio||1),w=round(wide*ratio),h=round(high*ratio);
- if(screen.width!==w||screen.height!==h){screen.width=w;screen.height=h}
- const ctx=screen.getContext('2d');ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,wide,high);
+ const s=noteScreen();if(!s)return;
+ const {ctx,wide,high,text}=s;
  const gap=min(44,wide*.12),length=gap*9*Math.pow(.6/9,wave),count=9,x0=14,x1=wide-14;
- const text=(s,x,y,col,align='left')=>{ctx.font='500 13px "Helvetica Neue","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';ctx.textAlign=align;ctx.fillStyle=col;ctx.fillText(s,x,y)};
  const curve=(y,size,delays,col,width,alpha)=>{
    ctx.beginPath();ctx.strokeStyle=col;ctx.lineWidth=width;ctx.globalAlpha=alpha;
    for(let x=x0;x<=x1;x+=1.5){let z=0;for(const d of delays)z+=cos(T*(x-x0-gap-d)/length);ctx.lineTo(x,y-size*z/delays.length)}
@@ -766,6 +843,7 @@ return {stage,release,current:()=>chapter,bounds(){let f=frame();return [f.O,[f.
  const f=frame(),{A,B}=f;
  if(chapter===1)return drawDuo(f);
  if(chapter===2)return drawWaves(f);
+ if(note!==null)return drawRace(f);
  const {fastest,straight,chosen,candidates,same,edge,crossing}=paths(f);
  speed=305*cl(hypot(f.W,f.H)/1380,.85,1.55);
  const cycle=max(straight.end,fastest.end,chosen?.end??0,...candidates.map(r=>r.end))+speed*.30;
@@ -822,9 +900,16 @@ buttons:()=>chapter===1?[
  [raw?'干渉':'全経路',()=>{raw=!raw;autoSet(false)},raw],
  ['解説',()=>showNote(0)]
  ]:!bet?[
- ['青が先',()=>{bet='blue';travel=0;run(true)}],['白が先',()=>{bet='white';travel=0;run(true)}]
- ]:[['屈折率 '+n.toFixed(1),()=>{n=({1:1.3,1.3:1.6,1.6:2,2:1})[n];travel=0;run(true)}],['もう一度',()=>{travel=0;run(true)}]],
+ ['青が先',()=>{bet='blue';travel=0;run(true)}],['白が先',()=>{bet='white';travel=0;run(true)}],['解説',()=>showNote(0)]
+ ]:[['屈折率 '+n.toFixed(1),()=>{n=({1:1.3,1.3:1.6,1.6:2,2:1})[n];travel=0;run(true)}],['もう一度',()=>{travel=0;run(true)}],['解説',()=>showNote(0)]],
+grips(p){
+ // In the second scene both balls move sideways only; the first scene's notes play by themselves.
+ if(chapter===1||(chapter===0&&note!==null))return false;
+ const f=frame(),{px,A,B,ends}=f;
+ return min(dist(p,A),dist(p,B))<31*px||min(dist(p,ends[0]),dist(p,ends[1]))<30*px||(chapter===0&&abs(f.h(p))<13*px)
+},
 down(p){
+ if(chapter===0&&note!==null)return;
  const f=frame(),{px,span,s,lo,h,A,B,mid,ends}=f;
  if(chapter===1){
    drag={f,p};autoSet(false);tween=null;run(true);duoMove(p);return
@@ -916,11 +1001,36 @@ function open(chapter=0){
  scene=build();scene.stage(chapter);controls();fit()
 }
 function point(e){const b=art.getBoundingClientRect();return [(e.clientX-b.left-posX)/scale,(e.clientY-b.top-posY)/scale]}
-art.onpointerdown=e=>{if(active!=null)return;cursor=null;active=e.pointerId;art.setPointerCapture(active);scene.down?.(point(e));controls();paint()};
-// iOS Safari can still select nearby page text on a long press over the canvas.
-art.addEventListener('touchstart',e=>e.preventDefault(),{passive:false,signal:life.signal});
-art.onpointermove=e=>{if(active===e.pointerId){scene.move?.(point(e));requestPaint()}};
-art.onpointerup=art.onpointercancel=e=>{if(active===e.pointerId){if(e.type==='pointercancel'&&scene.cancel)scene.cancel();else scene.up?.(point(e));active=null;controls();paint()}};
+// A finger that lands on a ball or a handle moves it. Anywhere else a vertical
+// swipe scrolls the page; a tap or a sideways drag still reaches the picture.
+let waiting=null;
+function press(p){scene.down?.(p);controls();paint()}
+art.onpointerdown=e=>{
+ if(active!=null)return;
+ cursor=null;active=e.pointerId;const p=point(e);
+ if(e.pointerType==='touch'&&!scene.grips(p)){waiting={p,x:e.clientX,y:e.clientY};return}
+ art.setPointerCapture(active);press(p)
+};
+art.addEventListener('touchstart',e=>{if(e.touches.length===1&&scene.grips(point(e.touches[0])))e.preventDefault()},{passive:false,signal:life.signal});
+// iOS Safari can select nearby page text on a long press over the canvas.
+document.addEventListener('selectstart',e=>{if(active!=null)e.preventDefault()},{signal:life.signal});
+art.onpointermove=e=>{
+ if(active!==e.pointerId)return;
+ if(waiting){
+   const dx=abs(e.clientX-waiting.x),dy=abs(e.clientY-waiting.y);
+   if(max(dx,dy)<8)return;
+   if(dy>=dx){waiting=null;active=null;return}
+   art.setPointerCapture(active);press(waiting.p);waiting=null
+ }
+ scene.move?.(point(e));requestPaint()
+};
+art.onpointerup=art.onpointercancel=e=>{
+ if(active!==e.pointerId)return;
+ const cancelled=e.type==='pointercancel',held=waiting;waiting=null;
+ if(held){if(cancelled){active=null;return}press(held.p)}
+ if(cancelled&&scene.cancel)scene.cancel();else scene.up?.(point(e));
+ active=null;controls();paint()
+};
 art.onkeydown=e=>{if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(e.key))return;e.preventDefault();cursor??=[500,300];let step=e.shiftKey?5:24;if(e.key==='Enter'){if(active==='key'){scene.up?.(cursor);active=null}else{active='key';scene.down?.(cursor)}}else{let [low,high]=scene.bounds?.()??[[0,0],[1000,600]];cursor=[cl(cursor[0]+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),low[0],high[0]),cl(cursor[1]+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0),low[1],high[1])];if(active==='key')scene.move?.(cursor)}controls();paint()};
 art.onblur=()=>{if(active==='key'){scene.up?.(cursor);active=null}cursor=null;paint()};
 $('#play').onclick=()=>{if(paused)scene.resume?.();run(paused);controls();paint()};
