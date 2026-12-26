@@ -1,17 +1,18 @@
-// The driver's seat: a steering wheel, the car's two wheels seen from above with the
-// tracks they leave, and an accelerator. Let go of the steering wheel and it comes
-// back to straight; the accelerator stays where the foot left it.
-const {PI,abs,min,max,sin,cos,atan2,exp,tanh}=Math;
+// The driver's seat: a steering wheel, a speedometer with a needle for each of the
+// two wheels, a trip meter for each below it, and an accelerator. Let go of the
+// steering wheel and it comes back to straight; the accelerator stays where the foot left it.
+const {PI,abs,min,max,sin,cos,atan2,exp,floor}=Math;
 const clamp=(x,a=0,b=1)=>max(a,min(b,x));
 const lock=120;             // degrees the steering wheel turns either way
 const deep=84;              // travel of the pedal in its drawing
 const f=x=>x.toFixed(2);
 const spot=(a,r)=>[100+r*sin(a*PI/180),100-r*cos(a*PI/180)];
-const scale=40,lens=100;    // drawn length of one unit of road, and of one unit of difference between the wheels
-const front=46,tail=25;     // where the leading wheel stands; from its centre to its back
-const lanes=[66,134];
+const face=v=>-100+200*clamp(v/80);  // kilometres per hour to degrees
 const list=(n,g)=>Array.from({length:n},(_,i)=>g(i)).join('');
 const sweep=(r,a,b)=>abs(a-b)<.4?'':`M${spot(a,r).map(f)}A${r} ${r} 0 ${abs(b-a)>180?1:0} ${b>a?1:0} ${spot(b,r).map(f)}`;
+const needle=(a,w)=>`M${[spot(a-90,w),spot(a,72),spot(a+90,w),spot(a+180,14)].map(p=>p.map(f)).join('L')}Z`;
+const drum=`<i><b>${[0,1,2,3,4,5,6,7,8,9,0].join('<br>')}</b></i>`;
+const meter=(name,side)=>`<span class="${side}">${name}<span class="d-drums">${drum.repeat(4)}</span></span>`;
 
 export function dashboard(root,{turned,pressed}){
  root.innerHTML=`
@@ -20,19 +21,18 @@ export function dashboard(root,{turned,pressed}){
   <g class="d-rim"><circle cx="100" cy="100" r="96" fill="transparent"/><path class="d-spokes" d="M80 97 34 90q-3 10 0 21l46-1ZM120 97l46-7q3 10 0 21l-46-1ZM91 118l-7 46q16 4 32 0l-7-46Z"/>
    <circle class="d-ring" cx="100" cy="100" r="75"/><circle class="d-shine" cx="100" cy="100" r="80"/><path class="d-top" d="M94 16h12v18H94z"/>
    <circle class="d-hub" cx="100" cy="100" r="25"/><path class="d-axle" d="M90 92v16M110 92v16M90 100h20"/></g></svg>
- <div class="d-dial"><svg role="img" viewBox="0 0 200 150">
-  <defs><clipPath id="d-window"><circle cx="100" cy="100" r="92"/></clipPath></defs>
-  <circle class="d-face" cx="100" cy="100" r="96"/>
-  <g clip-path="url(#d-window)"><path class="d-level"/>${list(2,i=>`<g><path class="d-track"/><path class="d-print"/><path class="d-extra"/><g class="d-tyre"><rect x="${lanes[i]-14}" y="-25" width="28" height="50" rx="8"/><path d="M${lanes[i]} 23V-23"/></g></g>`)}</g>
-  <text x="34" y="138">左</text><text x="166" y="138">右</text></svg><p></p></div>
+ <div class="d-dial"><svg role="img" aria-label="左右の車輪の速さを示す二本の針" viewBox="0 0 200 122">
+  <circle class="d-face" cx="100" cy="100" r="96"/><g class="d-ticks">${list(9,i=>`<path d="M100 11v${i%2?6:11}" transform="rotate(${face(i*10)} 100 100)"/>`)}</g>
+  ${[0,20,40,60,80].map(v=>{const [x,y]=spot(face(v),61);return `<text x="${f(x)}" y="${f(y+5)}">${v}</text>`}).join('')}<text class="d-unit" x="100" y="119">km/h</text>
+  <path class="d-gap"/><path class="d-needle d-left"/><path class="d-needle d-right"/><path class="d-needle d-both"/><circle class="d-pin" cx="100" cy="100" r="7"/></svg>
+  <p class="d-what"></p><p class="d-trip">${meter('左','d-left')}${meter('右','d-right')}m</p><p class="d-says"></p></div>
  <div class="d-gas"><svg role="slider" tabindex="0" aria-orientation="vertical" aria-label="アクセル" aria-valuemin="0" aria-valuemax="100" viewBox="0 0 84 160">
   <rect class="d-slot" x="6" y="2" width="72" height="156" rx="13"/><path class="d-depth"/><path class="d-arm"/><rect class="d-plate" x="16" width="54" rx="8"/><path class="d-ribs"/></svg><span>アクセル</span></div>`;
  const $=q=>root.querySelector(q);
  const wheel=$('.d-wheel'),rim=$('.d-rim'),turn=$('.d-turn'),pedal=$('.d-gas svg');
- const dial=$('.d-dial svg'),verdict=$('.d-dial p'),level=$('.d-level');
- const sides=[...root.querySelectorAll('.d-dial g>g:has(>.d-track)')].map(g=>['.d-track','.d-print','.d-extra','.d-tyre','.d-tyre path'].map(q=>g.querySelector(q)));
+ const [left,right]=['.d-needle.d-left','.d-needle.d-right'].map($),both=$('.d-both'),gap=$('.d-gap'),what=$('.d-what'),says=$('.d-says');
+ const drums=[...root.querySelectorAll('.d-drums')].map(d=>[...d.querySelectorAll('b')].reverse());
  let x=0,shown=null,grab=null,held=false,key=0,push=0,gas=0,foot=null;
- let ahead=0,lead=0,rolled=[0,0],drawn='',said;
  function place(){
   if(x===shown)return;
   shown=x;const a=x*lock;
@@ -49,23 +49,6 @@ export function dashboard(root,{turned,pressed}){
   $('.d-ribs').setAttribute('d',list(3,i=>`M27 ${f(y+h*.27*(i-1))}h32`));
   $('.d-depth').setAttribute('d',gas?`M11 146V${f(146-130*gas)}`:'');
   pedal.setAttribute('aria-valuenow',Math.round(gas*100));pedal.setAttribute('aria-valuetext',gas?`深さ ${Math.round(gas*100)} パーセント`:'止まる');
- }
- // The wheel that has run farther stands ahead; the extra length of its track is gold.
- function race(dt){
-  lead+=(ahead-lead)*(1-exp(-dt*9));if(abs(ahead-lead)<.002)lead=ahead;
-  const now=[lead,...rolled].join();if(now===drawn)return;
-  drawn=now;
-  // A long turn is squeezed so that both wheels stay in the window.
-  const gap=66*tanh(abs(lead)*lens/66),heads=[lead<0?front:front+gap,lead>0?front:front+gap];
-  if(lead===0)heads[0]=heads[1]=front;
-  sides.forEach(([track,print,extra,tyre,lugs],i)=>{
-   const x=lanes[i],y=heads[i],d=`M${x} ${f(y)}V160`;
-   track.setAttribute('d',d);print.setAttribute('d',d);print.setAttribute('stroke-dashoffset',f(-rolled[i]*scale%16));
-   extra.setAttribute('d',y<heads[1-i]-.5?`M${x} ${f(y+tail)}V${f(heads[1-i]+tail)}`:'');
-   tyre.setAttribute('transform',`translate(0 ${f(y)})`);lugs.setAttribute('stroke-dashoffset',f(-rolled[i]*scale%12));
-  });
-  level.setAttribute('d',`M${lanes[0]} ${f(heads[0])}L${lanes[1]} ${f(heads[1])}`);
-  level.classList.toggle('d-even',gap<.5);
  }
  // Turning the wheel by hand. What is turned beyond the stop is not stored up.
  const bearing=e=>{const b=wheel.getBoundingClientRect();return atan2(e.clientX-b.left-b.width/2,b.top+b.height/2-e.clientY)*180/PI};
@@ -107,13 +90,25 @@ export function dashboard(root,{turned,pressed}){
    if(push)step(gas+push*dt*.8);
    if(key&&!grab)x=clamp(x+key*dt*1.6,-1,1);
    else if(!grab&&!held&&x){x*=exp(-dt*7);if(abs(x)<.02)x=0}
-   place();race(dt);
+   place();
   },
-  // trip: how far each wheel has run since the car left or rejoined the straight.
-  show({trip:[l,r],run}){
-   ahead=abs(r-l)<1e-6?0:r-l;rolled=run;
-   const words=ahead?`${ahead>0?'右':'左'}の車輪が長く走った`:'左右とも同じ長さ';
-   if(words!==said){said=words;verdict.textContent=words;dial.setAttribute('aria-label',words)}
+  // speeds in km/h; trip in metres, since the car last left or rejoined the straight.
+  show({speeds:[l,r],trip,bent}){
+   const a=face(l),b=face(r),same=!bent||!l;
+   left.setAttribute('d',same?'':needle(a,4));right.setAttribute('d',same?'':needle(b,4));both.setAttribute('d',same?needle(a,4.6):'');
+   const arc=same?'':sweep(56,a,b);gap.setAttribute('d',arc&&arc+'L100 100Z');
+   drums.forEach((cells,i)=>{
+    // A drum turns with the one below it only while that one passes from 9 to 0.
+    let rest=floor(trip[i]/10),roll=trip[i]%10,carry=max(0,roll-9);
+    for(const cell of cells){
+     cell.style.transform=`translateY(${f(-roll*100/11)}%)`;
+     const digit=rest%10;rest=floor(rest/10);roll=digit+carry;carry=digit===9?carry:0;
+    }
+   });
+   const more=abs(trip[1]-trip[0]);
+   write(what,bent?'曲がって走った距離':'まっすぐ走った距離');
+   write(says,bent?`${trip[1]>trip[0]?'右':'左'}の車輪が ${more.toFixed(1)} m 長い`:'左右の車輪とも同じ');
   },
  };
 }
+function write(el,text){if(el.textContent!==text)el.textContent=text}

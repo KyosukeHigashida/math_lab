@@ -6,6 +6,7 @@ const {PI,min,max,abs,round,hypot,atan2,cos,sin,cosh,sinh,acosh}=Math;
 const clamp=(x,a,b)=>max(a,min(b,x));
 const first={yaw:-.20,pitch:.93,distance:1.05,heading:.31,driven:15};
 const top=1.8,cruise=.4;  // top speed in length units per second; how far the pedal is down at the start
+const metres=10;          // the dashboard reads one length unit as ten metres
 const tightest=.85;       // geodesic curvature at full lock
 const shortest=.14;  // the road keeps one curvature at least this long
 const horizon=8;     // farther from the car than this, the disc shows nothing of a track
@@ -101,7 +102,7 @@ export async function mount(root){
   const f={here:leg.way.at(s),ghost,side:approach>0?plan.side:glow.side,crossing:approach>0?plan.side:partner[glow.side],heading,glow:max(approach,glow.power),
    car:car(),trail,ratio:canvas.width/canvas.clientWidth,strokes:[...kept,...ahead],view:[...kept,...endless],unfolded:[...unfolded(),...endless]};
   sculpture.draw(f);ride.draw(f);map.draw(f);
-  dash.show({trip,run:turns.map(a=>a*look.wheel)});
+  dash.show({speeds:edges(leg.k,look.roadHalf).map(e=>speed*e*metres*3.6),trip:trip.map(v=>v*metres),bent:leg.k!==0});
   dirty=false;
  }
  function inSight({way,from},[x,y,z]){

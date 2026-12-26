@@ -22,7 +22,7 @@
 .pleat .p-in>canvas{aspect-ratio:1.5;cursor:ew-resize}
 /* The dashboard. The dial's hood rises above the board. */
 .pleat .p-dash{
- grid-area:dash;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,.46fr);align-items:center;gap:14px;
+ --left:#74dfce;--right:#ff8a62;grid-area:dash;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,.46fr);align-items:center;gap:14px;
  margin-top:18px;padding:8px 20px 8px;border-radius:34px 34px 14px 14px;background:var(--deep);color:#dfe7e0
 }
 .pleat .p-dash svg{display:block;width:100%}
@@ -36,14 +36,19 @@
 .pleat .d-spokes{fill:#cfc9b8}.pleat .d-top{fill:var(--road)}
 .pleat .d-hub{fill:#0b242b;stroke:#ece6d6;stroke-width:4}.pleat .d-axle{fill:none;stroke:#ece6d6;stroke-width:4.5;stroke-linecap:round}
 .pleat .d-dial{width:100%;max-width:190px;margin:-24px auto 0}
-.pleat .d-dial svg{border-radius:50% 50% 0 0/66% 66% 0 0}
+.pleat .d-dial svg{border-radius:50% 50% 0 0/82% 82% 0 0}
 .pleat .d-face{fill:#0b242b;stroke:#2b545e;stroke-width:5}
-.pleat .d-track,.pleat .d-print,.pleat .d-extra{fill:none;stroke-width:18}
-.pleat .d-track{stroke:var(--road);opacity:.5}.pleat .d-print{stroke:var(--road);stroke-dasharray:10 6}.pleat .d-extra{stroke:#ffcf6b}
-.pleat .d-tyre rect{fill:#071a1f;stroke:#ece6d6;stroke-width:3}.pleat .d-tyre path{stroke:#ece6d6;stroke-width:18;stroke-dasharray:4 8}
-.pleat .d-level{fill:none;stroke:#8fa5a4;stroke-width:5}.pleat .d-level.d-even{stroke:#ece6d6}
-.pleat .d-dial text{fill:#dfe7e0;font-size:16px;text-anchor:middle}
-.pleat .d-dial p{margin:5px 0 0;font-size:13px;line-height:20px;text-align:center;white-space:nowrap}
+.pleat .d-needle.d-left{fill:var(--left)}.pleat .d-needle.d-right{fill:var(--right)}.pleat .d-both{fill:#ffcf6b}
+.pleat .d-gap{fill:#dfe7e0;opacity:.2}.pleat .d-pin{fill:#ece6d6}
+.pleat .d-dial text{fill:#dfe7e0;font-size:15px;text-anchor:middle}.pleat .d-dial .d-unit{font-size:11px;opacity:.75}
+.pleat .d-dial p{margin:0;font-size:12.5px;line-height:19px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pleat .d-dial .d-what{margin-top:3px}
+.pleat .d-dial .d-trip{display:flex;justify-content:center;gap:9px;margin:2px 0}
+.pleat .d-trip>span{display:flex;gap:4px}
+.pleat .d-trip .d-left{color:var(--left)}.pleat .d-trip .d-right{color:var(--right)}
+.pleat .d-drums{display:flex;gap:1px;padding:1px;border-radius:3px;background:#0b242b}
+.pleat .d-drums i{display:block;width:11px;height:18px;overflow:hidden;background:#ece6d6;color:var(--deep);font:600 13px/18px Georgia,serif;text-align:center}
+.pleat .d-drums b{display:block;font-weight:600}
 .pleat .d-gas{text-align:center;font-size:12px;line-height:1.5}
 .pleat .d-gas svg{max-width:78px;margin:auto;border-radius:12px;touch-action:none;cursor:grab}
 .pleat .d-gas svg:active{cursor:grabbing}
@@ -57,6 +62,6 @@
  .pleat .p-in>canvas{aspect-ratio:1}
  .pleat .p-shell{aspect-ratio:1.25}
  .pleat figcaption small{display:block;margin:0}
- .pleat .p-dash{margin-top:34px;padding:6px 10px;gap:8px;border-radius:28px 28px 12px 12px}
- .pleat .d-dial p{font-size:12px}
+ .pleat .p-dash{margin-top:34px;padding:6px 10px;gap:8px;grid-template-columns:minmax(0,.95fr) minmax(0,1.2fr) minmax(0,.42fr);border-radius:28px 28px 12px 12px}
+ .pleat .d-dial p{font-size:12px}.pleat .d-dial .d-trip{gap:6px}.pleat .d-trip>span{gap:3px}.pleat .d-drums i{width:9.5px;font-size:12px}
 }
