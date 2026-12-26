@@ -89,3 +89,6 @@
  .pleat .d-guide button{flex-direction:column;gap:1px;padding:5px 0 4px;font-size:12px;line-height:1.4}
  .pleat .d-what{min-height:4.95em;font-size:13px}
 }
+.p-still{margin:0;text-align:center}
+.p-still img{width:min(100%,640px);height:auto;clip-path:polygon(0 0,100% 0,100% 100%,25% 100%,25% 85%,0 85%)}
+.p-still figcaption{max-width:32em;margin:.5rem auto 0;text-align:start}

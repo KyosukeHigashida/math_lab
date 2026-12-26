@@ -12,6 +12,13 @@ const shortest=.14;  // the road keeps one curvature at least this long
 const horizon=8;     // farther from the car than this, the disc shows nothing of a track
 const overlap=.3;    // how far a road is painted past a side it crosses
 
+// Without WebGL 2 nothing can be driven; one moment of the drive is shown instead.
+function photograph(root){
+ root.innerHTML=`<figure class="p-still"><img src="${new URL('./preview.png',import.meta.url)}" width="640" height="400" alt="ひだの寄った立体の上を、朱色の道が山と谷を越えて走り、小さな車が縁に着いたところ">
+ <figcaption>お使いの環境では、立体を動かして見せることができません。これは、車が走っている途中の一場面です。</figcaption></figure>`;
+ root.dataset.ready='true';
+ return {destroy(){root.replaceChildren()}};
+}
 export async function mount(root){
  root.innerHTML=`<div class="pleat">
  <figure class="p-out"><figcaption>外から見ると<small>つかむと回る</small></figcaption>
@@ -24,7 +31,9 @@ export async function mount(root){
  <div class="p-dash" data-work-surface="運転席の計器盤。針と目盛りを読むための盤面"></div></div>`;
  const $=q=>root.querySelector(q);
  const canvas=$('.p-shell canvas'),view=$('.p-in canvas'),chart=$('.p-disc canvas'),dash=dashboard($('.p-dash'),{turned:wheel,pressed:depth=>{gas=depth},chosen:key=>{topic=key;$('.pleat').toggleAttribute('data-topic',!!key);if(key)$('.pleat').dataset.topic=key;dirty=true}});
- const sample=surface(),sculpture=outside(canvas,sample),ride=inside(view),map=disc(chart);
+ const sample=surface();
+ let sculpture,ride,map;
+ try{sculpture=outside(canvas,sample);ride=inside(view);map=disc(chart)}catch(error){console.warn(error);return photograph(root)}
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  // A leg is a stretch of road inside the 54-gon with one curvature. The car is at
  // arc length s of the last leg; aim is the curvature the steering wheel asks for.
