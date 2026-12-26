@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>かたちの地図 — タイヒミュラー空間</title>
+<meta name="claude:search" content="タイヒミュラー空間を歩く数学の作品。円盤の地図の上で光る丸を動かすと、その場所に対応するドーナツ(トーラス)のかたちと、巻きついた二本の糸が変わる。糸をはずすとモジュライ空間の見方になる。色ガラスのような双曲平面の模様。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="./style.css"></head><body>
+<header><h1>かたちの地図</h1><p>この円は、世界じゅうの「ドーナツのかたち」を並べた地図です。<br>ひとつの場所に、ひとつのかたち。端まで行っても、終わりはありません。</p></header>
+<main>
+<section id="work" aria-label="かたちの地図">
+  <div class="shape">
+    <canvas id="ring" tabindex="0" role="img" aria-label="いまの場所のドーナツ。左右の矢印キーで回せます"></canvas>
+    <figure><canvas id="flat" aria-hidden="true"></canvas><figcaption>糸で切りひらくと</figcaption></figure>
+  </div>
+  <div class="chart">
+    <canvas id="map" aria-hidden="true"></canvas><canvas id="pen" aria-hidden="true"></canvas>
+    <button id="me" type="button" aria-label="いまの場所。矢印キーで動かせます"><i></i></button>
+  </div>
+  <p id="say" role="status"></p>
+  <div class="acts">
+    <button id="white" type="button"><i class="w"></i>白い糸で切って、ひとひねり</button>
+    <button id="black" type="button"><i class="b"></i>黒い糸で切って、ひとひねり</button>
+    <button id="off" type="button" aria-pressed="false">糸をはずす</button>
+    <button id="reset" type="button">はじめに戻す</button>
+  </div>
+  <p class="sorry">この作品は WebGL 2 を使います。お使いのブラウザでは表示できませんでした。</p>
+</section>
+
+<details id="more"><summary>くわしく</summary>
+  <dl>
+    <dt>地図の色</dt><dd>かたちの目じるしです。朱は正方形、青は正三角形ふたつ分のひし形、黄はほそ長いかたちを丸めたドーナツ。同じ色で明るさだけがちがう隣どうしは、鏡に映したかたちです。</dd>
+    <dt>白い細い線</dt><dd>長方形を丸めたドーナツが並ぶ道です。線の上では、ドーナツは波うたず、まんまるになります。</dd>
+    <dt>白い糸と黒い糸</dt><dd>はじめは、ドーナツを輪の向きと筒の向きに一周ずつしています。どこまで行っても、二本はちょうど一回だけ交わります。</dd>
+    <dt>ひとひねり</dt><dd>糸に沿ってドーナツを切り、切り口をぐるりと一回転ずらして貼りなおします。かたちは元に戻るのに、もう一本の糸は一周よけいに巻きつきます。</dd>
+    <dt>途中で裏返る</dt><dd>ドーナツの「輪」と「筒」の役目を入れかえています。糸のかかり方は変わりません。次のかたちを、本物の立体として見せるための持ちかえです。</dd>
+    <dt>糸をはずす</dt><dd>巻き方を忘れて、かたちだけで見分けます。すると、いくつもの場所が同じものになります。灯りがその仲間です。</dd>
+  </dl>
+</details>
+
+<article>
+  <h2>なぜ、同じかたちが何度も出てくるのか</h2>
+  <p>紙を丸めて筒にし、両端をつなぐとドーナツになります。正方形の紙でも、ひし形の紙でも、ほそ長い紙でも作れます。どれもドーナツですが、かたちは少しずつちがいます。この地図は、そのちがいを一枚に並べたものです。</p>
+  <p>ドーナツに糸を巻いておくと、見た目が同じでも区別できることがあります。切って、一回転ひねって、貼りなおす。かたちは寸分たがわず元どおりですが、糸だけが「ひねった」ことを覚えています。地図は、かたちと糸の両方を見て場所を決めます。だから同じかたちが、糸の巻き方の数だけ、くり返し現れます。</p>
+  <p>この糸つきの地図を、数学では<strong>タイヒミュラー空間</strong>と呼びます。糸をはずし、同じかたちの場所をすべて一つに重ねたものが<strong>モジュライ空間</strong>です。糸があるおかげで、地図は折り目も行き止まりもない、なめらかな一枚になります。</p>
+
+  <details><summary>数学的な背景</summary>
+    <h3>ひとつの複素数が、ひとつのかたち</h3>
+    <p>大きさを無視すると、平行四辺形は、一辺を 1 に、もう一辺を上半平面の複素数 <math><mi>τ</mi></math> に合わせて表せます。向かい合う辺を貼るとトーラス <math><mi>ℂ</mi><mo>/</mo><mo>(</mo><mi>ℤ</mi><mo>+</mo><mi>τ</mi><mi>ℤ</mi><mo>)</mo></math> になります。白い糸が 1、黒い糸が <math><mi>τ</mi></math> の向きです。二本の糸を決めたトーラス全体、つまりトーラスのタイヒミュラー空間は、上半平面そのものです。</p>
+    <math display="block"><mi mathvariant="script">T</mi><mo>(</mo><msup><mi>T</mi><mn>2</mn></msup><mo>)</mo><mo>=</mo><mi>ℍ</mi><mo>=</mo><mo>{</mo><mi>τ</mi><mo>∈</mo><mi>ℂ</mi><mo>∣</mo><mi mathvariant="normal">Im</mi><mspace width=".2em"/><mi>τ</mi><mo>&gt;</mo><mn>0</mn><mo>}</mo></math>
+    <p>画面の円は、これをポアンカレ円盤に写したものです。二つのかたちの間の距離を「どれだけ引き伸ばせば重なるか」で測ると(タイヒミュラー距離)、この空間は双曲平面になります。双曲距離は、最小のゆがみ <math><mi>K</mi></math> の対数 <math><mi>log</mi><mi>K</mi></math> です(タイヒミュラー距離をその半分とする流儀もあります)。端に近いほど小さく見えますが、中では同じ大きさです。</p>
+    <h3>ひねりと、写像類群</h3>
+    <p>「ひとひねり」はデーン・ツイストと呼ばれ、二つのボタンは次の動きです。</p>
+    <math display="block"><mi>τ</mi><mo>↦</mo><mi>τ</mi><mo>+</mo><mn>1</mn><mo>,</mo><mspace width="2em"/><mi>τ</mi><mo>↦</mo><mfrac><mi>τ</mi><mrow><mi>τ</mi><mo>+</mo><mn>1</mn></mrow></mfrac></math>
+    <p>この二つから、行列式 1 の整数行列の群 <math><msub><mi>SL</mi><mn>2</mn></msub><mo>(</mo><mi>ℤ</mi><mo>)</mo></math> がすべて作れます。これがトーラスの写像類群で、地図の色模様を模様に重ねる動きの全体です。糸をはずすことは、この群で割ることにあたります。</p>
+    <math display="block"><mi mathvariant="script">M</mi><mo>=</mo><msub><mi>SL</mi><mn>2</mn></msub><mo>(</mo><mi>ℤ</mi><mo>)</mo><mo>\</mo><mi>ℍ</mi></math>
+    <h3>画面のドーナツは、本物のかたち</h3>
+    <p>ふつうの丸いドーナツは、長方形を丸めたものにしかなりません。そこで U. ピンカールの方法(1985年)を使っています。球面に閉じた曲線を描き、その上に並ぶホップ・ファイバーの円をすべて集めます。曲線が囲む面積を <math><mi>A</mi></math>、長さを <math><mi>L</mi></math> とすると、できるトーラスのかたちは次のとおりです。</p>
+    <math display="block"><mi>τ</mi><mo>=</mo><mfrac><mrow><mi>A</mi><mo>+</mo><mi>i</mi><mi>L</mi></mrow><mrow><mn>4</mn><mi>π</mi></mrow></mfrac></math>
+    <p>三次元の空間へは角度を保って写すので、止まっているときのドーナツは、その場所の <math><mi>τ</mi></math> と角度まで正しく対応します(一枚の実例で、選び方はほかにもあります)。途中で裏返るように見えるのは、実例を取りかえる短いつなぎの動きで、そのあいだだけは正確なかたちではありません。</p>
+    <h3>穴が増えると</h3>
+    <p>穴が <math><mi>g</mi></math> 個(2個以上)の曲面では、タイヒミュラー空間は <math><mn>6</mn><mi>g</mi><mo>−</mo><mn>6</mn></math> 次元に広がります。曲面をズボン形に切り分け、切り口の長さとひねりを一つずつ数えた数です。穴二つでも六次元あり、一枚の地図には描ききれません。それでも空間は端のない一続きの広がりで、ひねりがその中を動かすことは、この地図と同じです。</p>
+  </details>
+</article>
+</main>
+<script type="module" src="./view.js"></script>
+</body></html>
