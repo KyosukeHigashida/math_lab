@@ -20,3 +20,10 @@ for(let t=0;t<20000;t++){
  s.step();assert.equal(s.source,wet);assert.equal(s.pressure,pressure);assert.equal(s.q,flow[t]);assert.equal(!!s.drop,!!flow[t-86]);
 }
 console.log('251 pulse widths, clear and 20000 delayed-state comparisons passed');
+for(let n=154;n<=156;n++){
+ const s=make(),edges=[];s.press();
+ for(let t=0;t<1800;t++){
+  if(t===n)s.lift();const was=s.q;s.step();if(was!==s.q)edges.push(t)
+ }
+ assert.deepEqual(edges.slice(0,7),n===154?[83,220,235,371,388,522,543]:n===155?[83,221,234,372,385,523,536]:[83,222,233,373,382,524,529]);
+}

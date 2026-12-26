@@ -62,4 +62,6 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 ## 水の記憶・指を離す瞬間（2026-12-26）
 
-[自己保持 v1.2](production/ideas/water-memory/prototype/release/) は押下時間を直接変える独立試作。比較 v1.1 と原版は維持。上記サーバーの `/water-memory/prototype/release/` で起動。単体検証は `node production/ideas/water-memory/prototype/release/model.test.cjs`。圧力と伝播を10ms刻みで理想化し、1.54・1.55・1.56秒の分岐を再生できる。
+[自己保持 v1.2.1](production/ideas/water-memory/prototype/release/) は押下時間を直接変える独立試作。比較 v1.1 と原版は維持。上記サーバーの `/water-memory/prototype/release/` で起動。単体検証は `node production/ideas/water-memory/prototype/release/model.test.cjs`。圧力と伝播を10ms刻みで理想化し、1.54・1.55・1.56秒の分岐を再生できる。
+
+ブラウザ検証は release/ の index.html・model.js・view.js を一時サーバーのルートへコピーし、`node production/ideas/water-memory/prototype/release/test.cjs <一時ルート>` を実行。`/check.html?375x812xtest` などで合成入力、取消、周期・定常状態、描画間隔、位置ずれを確認。検証ページは配布対象外。

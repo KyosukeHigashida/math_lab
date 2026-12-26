@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id), gold='#ffca74',blue='#91e3dc',white='#f
 const attr=(el,key,v)=>{if(el.getAttribute(key)!==String(v))el.setAttribute(key,v)};
 const write=(el,v)=>{if(el.textContent!==v)el.textContent=v};
 let s=circuit(),owner=null,automatic=0,paused=false,frame=0,at=performance.now(),remainder=0;
-const history=new Uint8Array(600),foam=new Uint8Array(13);
+const waterHistory=new Uint8Array(600),foam=new Uint8Array(13);
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const paths=[
  ['main','M83 219H148',15],['run','M212 219H300',15],
@@ -31,9 +31,22 @@ const channels=paths.slice(1).map(([key,d,w])=>{
 $('drops').innerHTML=Array.from(foam,(_,i)=>'<rect x="296" y="'+(288+i*2.7)+'" width="8" height="2.8" fill="'+blue+'"/>').join('');
 const canvas=$('plot'),ctx=canvas.getContext('2d');
 canvas.width=1200;canvas.height=92;
+let lastInput=0,caption='',pending='',since=0,periodic=false;
 function tick(){
+ s.step();
  if(automatic&&s.age>=automatic)s.lift();
- s.step();history[s.t%600]=s.q;foam.copyWithin(1,0,12);foam[0]=s.drop;
+ // Confirm three whole repeating windows, independent of the chosen trigger.
+ if(!s.held&&s.t>=600&&s.t>=lastInput+453&&s.t%10===0){
+  periodic=true;
+  let total=0;
+  for(let i=0;i<453;i++){
+   const v=waterHistory[(s.t+599-i)%600];
+   if(i>=151&&v!==waterHistory[(s.t+750-i)%600]){periodic=false;break}
+   total+=v;
+  }
+  periodic=periodic&&total===414;
+ }
+ waterHistory[s.t%600]=s.q;foam.copyWithin(1,0,12);foam[0]=s.drop;
 }
 function drawLine({el,key,len,n,markers,transforms}){
  const p=s[key],value=i=>p.a[(p.i+n-1-i)%n];
@@ -44,7 +57,7 @@ function drawLine({el,key,len,n,markers,transforms}){
   dash.push((n-start)*len/n);if(on)dash.push(len);
   attr(el,'stroke-dasharray',dash.join(' '));
  }else attr(el,'stroke-dasharray','none');
- if(key==='pilot')attr(el,'stroke',value(0)===3?white:value(0)===2?gold:blue);
+ if(key==='pilot')attr(el,'stroke',value(n-1)===3?white:value(n-1)===2?gold:blue);
  markers.forEach((el,i)=>{
   const k=(i+(reduced.matches?.5:((s.t*markers.length/n)%1)))/markers.length;
   const wet=value(Math.floor(k*n));
@@ -60,23 +73,32 @@ function draw(){
  for(const ch of channels)drawLine(ch);
  attr($('main'),'opacity',s.cut?0:1);attr($('lever'),'transform','rotate('+(s.cut?90:0)+' 56 219)');
  attr($('plunger'),'transform','translate(0 '+dy+')');
- attr($('bore'),'opacity',+s.q);attr($('jet'),'opacity',+!!s.source);attr($('jet'),'stroke',c);
+ attr($('bore'),'opacity',+s.q);attr($('jet'),'opacity',+!!s.source);attr($('jet'),'stroke',c);attr($('jet'),'stroke-width',8);
  attr($('chamber'),'height',p?26+dy:0);attr($('chamber'),'fill',s.source?c:'#668d85');
  attr($('push'),'opacity',+!!s.source);attr($('push'),'transform','translate(0 '+dy+')');
  let zig='M0 '+(28+dy);for(let j=1;j<=8;j++)zig+='L'+(j===8?0:j%2?9:-9)+' '+(28+dy+(41-dy)*j/8);
  attr($('spring'),'d',zig);
  for(let i=0;i<13;i++)attr($('drops').children[i],'opacity',foam[i]);
- write($('why'),s.source?['','起動水が押す','戻り水が押す','両方の水が押す'][s.source]:p?'ばねが戻る':s.cut?'給水を遮断中':'弁は閉じている');
- write($('signal'),s.cut?'消去中':s.held?'起動中':s.latched?'自己保持':s.still?(s.t?'停止':'起動待ち'):'水路を伝播中');
+ const next=s.still?'弁は閉じている':s.cut?'給水を遮断中':s.held?'起動水を送る':s.latched?'戻り水が押す':periodic?'切れ目が一周する':s.prime.count?'起動水が残る':'戻り水の通り道';
+ if(next!==pending){pending=next;since=s.t}
+ if(!caption||paused||s.still||s.held||s.cut||s.latched||periodic||s.t-since>=25)caption=next;
+ write($('why'),caption);
+ write($('signal'),s.cut?'消去中':s.held?'起動中':s.latched?'自己保持':periodic?'周期 1.51 秒':s.still?(s.t?'停止':'起動待ち'):'水の移動中');
  write($('duration'),'起動　'+(s.age/100).toFixed(2)+' 秒');
  ctx.clearRect(0,0,1200,92);
  ctx.fillStyle='#54746c';for(let i=0;i<6;i++)ctx.fillRect(i*200,10,2,72);
  ctx.fillStyle=blue;
- for(let i=0;i<600;i++)if(history[(s.t+1+i)%600])ctx.fillRect(i*2,27,2,38);
+ let left=-1;
+ for(let i=0;i<=600;i++){
+  const on=i<600&&waterHistory[(s.t+1+i)%600];
+  if(on&&left<0)left=i;
+  if(!on&&left>=0){ctx.fillRect(left*2,27,(i-left)*2,38);left=-1}
+ }
  ctx.fillStyle=gold;ctx.fillRect(1196,8,4,76);
 }
 function advance(now){
  if(paused||document.hidden)return;
+ if(s.still&&!frame&&!waterHistory.some(Boolean)&&!foam.some(Boolean)){at=now;remainder=0;return}
  remainder+=Math.max(0,now-at);at=now;
  const steps=Math.floor(remainder/10);remainder-=10*steps;
  for(let i=0;i<steps;i++){
@@ -87,7 +109,7 @@ function advance(now){
 }
 function animate(){
  frame=0;advance(performance.now());draw();
- if(s.still&&!history.some(Boolean)&&!foam.some(Boolean))return;
+ if(s.still&&!waterHistory.some(Boolean)&&!foam.some(Boolean))return;
  schedule();
 }
 function schedule(){if(!paused&&!frame&&!document.hidden)frame=requestAnimationFrame(animate)}
@@ -96,15 +118,17 @@ function wake(){
 }
 function change(n){
  for(const b of document.querySelectorAll('[data-n]'))attr(b,'aria-pressed',+b.dataset.n===n);
- automatic=n;
+ automatic=n;lastInput=s.t;periodic=false;caption='';pending='';
 }
 function start(id){
  if(owner!==null||s.cut)return;
- advance(performance.now());owner=id;change(0);s.press();wake();
+ advance(performance.now());owner=id;
+ if(automatic&&s.held)s.lift();
+ change(0);s.press();wake();
 }
 function lift(id){
  if(owner===null||id!==owner)return;
- advance(performance.now());owner=null;s.lift();draw();schedule();
+ advance(performance.now());owner=null;lastInput=s.t;s.lift();draw();schedule();
 }
 function clearFlow(){
  advance(performance.now());owner=null;change(0);s.clear();wake();
@@ -123,7 +147,7 @@ startKey.onblur=()=>lift('key');
 $('reset').onclick=clearFlow;
 $('reset').onkeydown=e=>{if(action(e)){e.preventDefault();if(!e.repeat)clearFlow()}};
 for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>{
- owner=null;s=circuit();history.fill(0);foam.fill(0);remainder=0;change(+b.dataset.n);s.press();wake();
+ owner=null;s=circuit();waterHistory.fill(0);foam.fill(0);remainder=0;change(+b.dataset.n);s.press();wake();
 };
 $('pause').onclick=()=>{
  if(paused){wake();return}
@@ -134,4 +158,4 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){lift(owner);cancelAnimationFrame(frame);frame=0}
  else{at=performance.now();schedule()}
 });
-change(0);draw();
+change(0);draw();$('recovery').hidden=true;

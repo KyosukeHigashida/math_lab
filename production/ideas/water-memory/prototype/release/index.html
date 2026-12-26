@@ -45,7 +45,7 @@ main{grid-template-columns:46% 1fr;width:96%;padding-top:2px;gap:0 2%}
 </style>
 <body><main>
 <header><div><small>QUIVARIUM</small><h1>水の記憶</h1></div><button id="pause">一時停止</button></header>
-<p class="lead">銅色の「起動」を押し、金色の水が上を回ったら指を離してみてください。</p>
+<p class="lead">銅色の「起動」を押し続け、金色の水が中央の弁に戻ったら指を離してください。</p>
 <svg id="rig" class="idle" viewBox="0 0 360 350" role="group" aria-label="自己保持回路">
 <defs>
 <linearGradient id="bronze" x2="0" y2="1"><stop stop-color="#eba775"/><stop offset="1" stop-color="#bd6b47"/></linearGradient>
@@ -94,16 +94,16 @@ main{grid-template-columns:46% 1fr;width:96%;padding-top:2px;gap:0 2%}
 <label>弁を通る水　過去6秒間・右端が現在</label>
 </section>
 <section id="study">
-<label>空の状態から、押す長さを変えて再生</label>
+<label>初めから再生　｜　起動を押す長さ</label>
 <div class="presets"><button data-n="154">1.54 秒</button><button data-n="155">1.55 秒</button><button data-n="156">1.56 秒</button></div>
 </section>
 <details><summary>0.01秒の差がどこに残る？</summary>
-<p>「1.55 秒」を選び、右の管を上る金色の流れに注目してください。水の切れ目が同じ幅のまま周回し、ばねが弁を少しずつ押し戻します。弁が閉じるたびに、記録にも短い空白ができます。</p>
-<p>1.54秒では空白が一周ごとに広がり、やがて流れが止まります。1.56秒では空白が縮んで消えます。どちらも指を離してからしばらくは流れるので、最後まで見ないと区別できません。左下の「消去」で主給水を止めると、戻り水も尽きます。</p>
+<p>「1.55 秒」を選び、右の管を上る金色の流れに注目してください。水の切れ目が同じ幅のまま周回し、ばねが一瞬だけ弁を押し戻します。弁が閉じるたびに、記録にも短い空白ができます。</p>
+<p>1.54秒では空白が一周ごとに広がり、やがて流れが止まります。1.56秒では空白が縮んで消えます。どちらも指を離してからしばらくは流れるので、1.54秒のときは約19秒間、記録の空白を追ってみてください。左下の「消去」で主給水を止めると、戻り水も尽きます。</p>
 <details><summary>周期が残る条件</summary>
 <p>この遅延模型は0.01秒を1刻みとします。給水は60刻みで弁に届き、弁を通る水は145刻み後に弁を押します。片方でも届けば圧力を1増やし、どちらもなければ1減らします。圧力は0から30までで、24以上かつ主給水中に弁が水を通します。</p>
 <p>最初の開通は83刻み目（最初を0とします）。その水は228刻み目に戻ります。起動が155刻みなら起動水は214刻み目まで届き、次の13刻みが空きます。</p>
 <p>圧力30から水が13刻み途切れると、最初の6刻みは開いたままです。続く7刻みと、水が戻ってから開く直前までの6刻みを合わせ、出力もちょうど13刻み途切れます。したがって切れ目は145＋6＝151刻みごとに再現します。</p>
 <p>同じ条件で7〜30刻みの切れ目が一つあり、前後に十分な給水があるとき、長さを g とすれば出力の切れ目は 2g − 13 刻み。13からのずれは倍になります。これは時間を離散化した理想模型の値です。実物の流量や圧力損失を計算した値ではありません。</p></details></details>
-<noscript>回路を動かすにはJavaScriptを有効にしてください。</noscript>
+<p id="recovery">回路が動かないときは<a style="color:#ffca74" href="">再読み込み</a>してください。</p><noscript>回路を動かすにはJavaScriptを有効にしてください。</noscript>
 </main><script src="model.js"></script><script src="view.js"></script></body></html>
