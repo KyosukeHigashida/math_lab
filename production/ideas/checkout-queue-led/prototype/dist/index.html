@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>レジの列｜比較試作</title>
+<style>
+:root{color-scheme:dark;background:#111b1c;color:#e9e2c9;font:14px system-ui,sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center}main{width:min(100%,1560px);padding:24px}header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 18px}h1{font-size:17px;font-weight:550;margin:0;letter-spacing:.10em}small{color:#a7ada0;font-variant-numeric:tabular-nums;letter-spacing:.07em}svg{display:block;width:100%;height:auto;aspect-ratio:16/1;background:#192728}nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:17px;flex-wrap:wrap}button{background:none;color:inherit;border:1px solid #52625b;padding:9px 12px;border-radius:2px;font:inherit;min-height:44px;cursor:pointer}button[aria-pressed=true]{background:#e9e2c9;color:#172322;border-color:#e9e2c9}button:focus-visible{outline:2px solid #f2a65f;outline-offset:3px}progress{appearance:none;height:2px;width:100%;display:block;border:0;background:#344440;accent-color:#e4ad75}progress::-webkit-progress-bar{background:#344440}progress::-webkit-progress-value{background:#e4ad75}progress::-moz-progress-bar{background:#e4ad75}.sets{display:flex;gap:6px}p{color:#adb6ac;margin-bottom:0;font-size:12px}.screen main{width:100%;padding:0}.screen header,.screen nav,.screen progress,.screen p{display:none}@media(max-width:540px){main{padding:12px}nav{justify-content:flex-start}header{margin-bottom:12px}.sets{gap:4px}button{padding:7px 10px}}
+</style>
+<main><header><h1>レジの列</h1><small id="clock">00.0 / 15.0 秒</small></header>
+<svg id="art" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 100" role="img" aria-label="レジに向かう買い物客の列">
+<defs><pattern id="floor" width="94" height="100" patternUnits="userSpaceOnUse" x="208"><path d="M0 70V86" stroke="#3e514c" stroke-width="1.5"/></pattern></defs>
+<rect width="1600" height="100" fill="#192728"/><path d="M0 12H1600M0 90H1600" stroke="#49635a" stroke-width="2"/><rect y="70" width="1600" height="16" fill="#263a36"/><rect width="1600" height="100" fill="url(#floor)"/><path d="M0 85H1600" stroke="#748579" stroke-width="1.5"/>
+<g id="scene"><g opacity=".86" fill="#a9b596"><path d="M26 22h56v3H26zm70 0h17v3H96zm24 0h9v3h-9z"/><path d="M1437 22h56v3h-56zm70 0h17v3h-17zm24 0h9v3h-9z"/></g>
+<g id="people"></g>
+<g aria-hidden="true"><path d="M1335 60h130v12h-130z" fill="#bb7751"/><path d="M1335 56h130v5h-130z" fill="#e7b586"/><path d="M1430 72h10v13h-10z" fill="#93654a"/><path d="M1395 45h27v10h-27z" fill="#e0c39c"/><path d="M1401 48h15v3h-15z" fill="#263a36"/><circle cx="1449" cy="39" r="7" fill="#dfc5a0"/><path d="M1440 56v-4q9-8 18 0v4z" fill="#91a98e"/><rect id="lamp" x="1469" y="32" width="7" height="24" rx="2" fill="#8b8c67"/><path d="M1465 56h15v5h-15z" fill="#e7b586"/></g>
+</g></svg><progress max="15" value="0" id="bar" aria-label="再生位置"></progress>
+<nav aria-label="比較と再生"><div class="sets"><button id="a" aria-pressed="true">A</button><button id="b" aria-pressed="false">B</button></div><div class="sets"><button id="play">一時停止</button><button id="restart">最初から</button><button id="mid">途中から</button></div></nav>
+<p>無音 · 15秒 · 16:1　　横向きだと見やすくなります。</p></main>
+<script>
+const N=12,TICKS=13,LENGTH=15,LEAD=1.4,STEP=.86,GLIDE=.66,ANCHOR=8;
+const trace=[Array.from({length:N},(_,i)=>i)];
+for(let k=0;k<TICKS;k++){const old=trace[k],occupied=new Set(old);trace.push(old.map(x=>occupied.has(x+1)?x:x+1));}
+const svgNS='http://www.w3.org/2000/svg',people=document.querySelector('#people'), scene=document.querySelector('#scene'), lamp=document.querySelector('#lamp');
+const params=new URLSearchParams(location.search),screenOnly=params.get('screen')==='1';
+if(screenOnly) document.body.classList.add('screen');
+const parts=trace[0].map((_,i)=>{const g=document.createElementNS(svgNS,'g');g.innerHTML='<ellipse cx="0" cy="83" rx="14" ry="2.8" fill="#102021" opacity=".58"/><circle cx="1" cy="43" r="7.5" fill="#e3c9a3"/><path d="M-8 53q8-6 16 0l2 15h-20z" fill="#e1d8b9"/><path d="M6 53l6 9h7" stroke="#e3c9a3" stroke-width="3" fill="none" stroke-linecap="round"/><path class="leg" fill="none" stroke="#b7c1a6" stroke-width="3" stroke-linecap="round"/><path class="basket" fill="#d59d6c" stroke="#d59d6c" stroke-width="1.5" stroke-linejoin="round"/>';people.append(g);return {g,leg:g.querySelector('.leg'),basket:g.querySelector('.basket')};});
+let mode=params.get('cut')?.toUpperCase()==='B'?'B':'A';
+let current=0,last=null,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,request=0;
+const bar=document.querySelector('#bar'),clock=document.querySelector('#clock'),play=document.querySelector('#play');
+function sample(t) {
+ const f=Math.max(0,(t-LEAD)/STEP), k=Math.min(TICKS,Math.floor(f));
+ const q=Math.max(0,Math.min(1,(f-k)*STEP/GLIDE)),e=q*q*(3-2*q);
+ return trace[k].map((x,i)=>{const move=(trace[Math.min(TICKS,k+1)][i]-x);return [x+move*e,move*Math.sin(Math.PI*q)];});
+}
+function draw(t,cut=mode){
+ const data=sample(t); lamp.setAttribute('fill',t<LEAD?'#c07d58':'#a8bd91');
+ const opacity=Math.min(1,.7+t/.7,Math.max(0,(LENGTH-t)/.7)); scene.setAttribute('opacity',String(opacity));
+ for(let i=0;i<parts.length;i++){
+  const [x,d]=data[i],{g,leg,basket}=parts[i];g.setAttribute('transform','translate('+(255+x*94).toFixed(3)+' 0)');
+  if(x>=15)g.setAttribute('visibility','hidden');else g.removeAttribute('visibility');
+  leg.setAttribute('d','M-4 67L'+(-6-d*4).toFixed(2)+' 81M4 67L'+(6+d*4).toFixed(2)+' 81');
+  basket.setAttribute('d',cut==='B'&&i===ANCHOR?'M14 62 Q20 56 26 62 L22 73 L18 73 Z':'M14 62H26L24 72H16Z');
+ }
+ if(!screenOnly){bar.value=t;clock.textContent=t.toFixed(1).padStart(4,'0')+' / 15.0 秒';}
+}
+function frame(now){request=0;if(!playing||document.hidden)return;if(last!==null)current=(current+Math.min(.10,(now-last)/1000))%LENGTH;last=now;draw(current);request=requestAnimationFrame(frame);}
+function sync(){play.textContent=playing?'一時停止':'再生';last=null;if(request)cancelAnimationFrame(request);request=0;if(playing&&!document.hidden)request=requestAnimationFrame(frame);}
+function pick(c){mode=c;document.querySelector('#a').setAttribute('aria-pressed',String(c==='A'));document.querySelector('#b').setAttribute('aria-pressed',String(c==='B'));draw(current);}
+document.querySelector('#a').onclick=()=>pick('A');document.querySelector('#b').onclick=()=>pick('B');play.onclick=()=>{playing=!playing;sync();};document.querySelector('#restart').onclick=()=>{current=0;draw(current);};document.querySelector('#mid').onclick=()=>{current=4.25;draw(current);};document.addEventListener('visibilitychange',sync);
+window.queuePreview={trace,sample,frameAt:(t,c=mode)=>{playing=false;sync();current=t;draw(t,c);}};
+if(params.has('still'))playing=false;
+pick(mode);sync();
+</script></html>
