@@ -76,4 +76,4 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 ## 偶然のかたち（2026-12-26）
 
-[釘とコイン v1](production/ideas/galton-silk/prototype/dist/index.html)。上記のサーバーで `/galton-silk/prototype/dist/` を開く。予想描画・10段の実験・経路の数え上げ・標準化・正規分布の直接操作。初回動作版。
+[釘とコイン v1.1](production/ideas/galton-silk/prototype/dist/index.html)。上記のサーバーで `/galton-silk/prototype/dist/` を開く。予想描画・10段の実験・経路の数え上げ・標準化・正規分布の直接操作。タップと予想描画を分離し、集計後の経路表示と狭幅配置を修正。試験手順は同梱 README.md、単体試験は prototype で node model.test.cjs。

@@ -64,3 +64,32 @@ body{padding:0 3vw}header{height:48px}.brand{font-size:16px;gap:8px}.brand svg{w
 main{grid-template-columns:50% 46%;column-gap:4%;padding:5px 0;grid-template-rows:auto auto}canvas{height:max(308px,83svh)}
 #eyebrow,footer,h1 br{display:none}h1{font-size:21px;margin:0 0 6px}#lead{min-height:0}p,#guide{line-height:1.6;font-size:14px}#panel,.actions{margin-top:6px}
 }
+@media(max-width:840px) and (orientation:portrait), (max-width:680px){
+ main{margin:0;flex:1;justify-content:center}
+ #intro{min-height:92px}
+ #panel{min-height:174px}
+ canvas{height:clamp(268px,min(calc(100svh - 462px),111vw),640px)}
+ #stage{margin:0 auto}
+ #lead{font-size:14px}
+ #guide{line-height:2.3}
+ #panel section:first-child{padding-top:12px}
+ footer{font-size:10px}
+}
+@media(max-width:405px) and (orientation:portrait){
+ #intro{min-height:106px}
+ canvas{height:clamp(258px,min(calc(100svh - 463px),111vw),460px)}
+}
+@media(max-height:730px) and (orientation:portrait){
+ header{height:90px}
+ main{padding:8px 0 4px}
+ #intro{min-height:99px}
+ footer{display:none}
+}
+@media(max-width:840px) and (orientation:portrait), (max-width:680px){
+ #panel{min-height:182px}
+ #intro{min-height:110px}
+ canvas{height:clamp(264px,min(calc(100svh - 470px),110vw),640px)}
+ #lead{line-height:1.58}
+ #panel section:first-child{padding-top:5px}
+}
+@media(max-height:730px) and (orientation:portrait){#intro{min-height:100px}}
