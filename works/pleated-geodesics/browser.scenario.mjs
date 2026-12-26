@@ -20,11 +20,14 @@ export default async function({work,page,assert}){
   const t=-parseFloat(b.style.transform.slice(11))*11/100;return sum+(i?Math.floor(t+.02):t)*10**i},0)));
  const boxes=()=>work.locator('.p-shell,.p-in>canvas,.p-disc>canvas,.p-dash,.d-wheel,.d-dial,.d-gas').evaluateAll(a=>a.map(e=>{const r=e.getBoundingClientRect();return [r.x,r.width,r.height]}).flat());
  const depth=async()=>Number(await pedal.getAttribute('aria-valuenow'));
+ // The log shows how far a run came if it exceeds the time allowed.
+ const start=Date.now(),stage=name=>console.log(`pleated-geodesics: ${name} at ${Date.now()-start} ms`);
  const before=await boxes();
  // Lift the foot: the car comes to rest. What needs no motion is checked while it stands.
  await pedal.focus();await page.keyboard.down('ArrowDown');
  await page.waitForFunction(e=>e.getAttribute('aria-valuenow')==='0',await pedal.elementHandle());await page.keyboard.up('ArrowDown');
  for(let i=0,was='';i<30;i++){const now=await chart();if(now===was)break;was=now;await page.waitForTimeout(250)}
+ stage('standing still');
  // The explanations stay folded away until they are asked for.
  const more=work.locator('.d-more');
  assert.equal(await work.locator('.d-guide').isVisible(),false);assert.equal(await work.locator('[data-topic]').first().isVisible(),false);
@@ -35,6 +38,7 @@ export default async function({work,page,assert}){
  await work.locator('.d-trip').click();assert.equal(await work.locator('.d-guide [aria-pressed=true]').textContent(),'数字');
  await more.evaluate(e=>e.click());assert.equal(await work.locator('.d-guide').isVisible(),false);
  const after=await boxes();before.forEach((v,i)=>assert.ok(Math.abs(v-after[i])<1));
+ stage('explanations checked');
  // Handling the work marks no text and lets go of any marked before; the commentary can still be copied.
  const marked=()=>page.evaluate(()=>getSelection().toString().trim());
  const words=page.locator('.work-interpretation p').first();
@@ -44,6 +48,7 @@ export default async function({work,page,assert}){
  }
  await work.locator('.p-in figcaption').hover();await page.mouse.down();await work.locator('.d-dial').hover();await page.mouse.up();
  assert.equal(await marked(),'','なぞると文字が選択された');
+ stage('selection checked');
  // Turning the sculpture leaves the other two views alone.
  // On a slow machine the work may lower its resolution in between, which redraws all three: then look again.
  const fine=()=>work.locator('canvas').evaluateAll(a=>a.map(c=>c.width).join());
@@ -56,6 +61,7 @@ export default async function({work,page,assert}){
  assert.ok(now[0]!==still[0],'立体が回らない');
  assert.ok(now[1]===still[1],'本人の景色が視点の回転で変わった');assert.ok(now[2]===still[2],'円盤が視点の回転で変わった');
  if(await more.getAttribute('aria-expanded')!=='true')await more.evaluate(e=>e.click());
+ stage('sculpture turned');
  // A tap on the pedal starts the car, and it keeps going with the finger away.
  await pedal.scrollIntoViewIfNeeded();
  const p=await pedal.boundingBox();
@@ -70,16 +76,19 @@ export default async function({work,page,assert}){
  assert.ok(Number(await wheel.getAttribute('aria-valuenow'))<-50);
  let [left,right]=await trip();assert.ok(right>left+.3,`左 ${left} 右 ${right}`);assert.deepEqual(await needles(),[true,true,false]);
  assert.match(await says(),/^右の車輪が \d+\.\d m 長い$/);
+ stage('steered');
  // Let go: the wheel returns to straight, the needles meet and the two distances agree.
  await page.mouse.up();
  await page.waitForFunction(e=>e.getAttribute('aria-valuenow')==='0',await wheel.elementHandle());await page.waitForTimeout(500);
  assert.ok(await depth()>40,'手を離すとアクセルが戻った');
  [left,right]=await trip();assert.ok(left>1&&Math.abs(left-right)<.02,`左 ${left} 右 ${right}`);
  assert.deepEqual(await needles(),[false,false,true]);assert.match(await says(),/^左右とも \d+ m$/);
+ stage('straight again');
  // Starting over clears the distances; the pedal goes down again for the last check.
  await work.locator('[data-reset]').evaluate(e=>e.click());assert.ok((await trip())[0]<left);
  await pedal.scrollIntoViewIfNeeded();
  const g=await pedal.boundingBox();await page.mouse.click(g.x+g.width/2,g.y+g.height*.3);await page.waitForTimeout(300);assert.ok(await depth()>40);
+ stage('reset');
  // The car waits while the work is out of sight, and drives on when it is back.
  const away=await page.evaluate(()=>{const d=document.createElement('div');d.style.height='3000px';d.id='far';document.body.append(d);scrollTo(0,document.documentElement.scrollHeight);return scrollY});
  assert.ok(away>1000);await page.waitForTimeout(300);

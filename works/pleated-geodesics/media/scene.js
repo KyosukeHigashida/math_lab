@@ -357,6 +357,7 @@ export function outside(canvas,sample){
    gl.depthFunc(gl.LESS);gl.depthMask(true);
    car(plain.at,f.car,clip,face,false);
   },
+  finish(){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))},
   destroy(){gl.getExtension('WEBGL_lose_context')?.loseContext()},
  };
 }
@@ -387,6 +388,7 @@ export function inside(canvas){
    const w0=look.roadHalf,R=look.wheel;
    car(plain.at,{hubs:[[0,w0,R],[0,-w0,R]],F:[1,0,0],Lft:[0,1,0],U:[0,0,1],turns:f.car.turns,size:1},place,face,false);
   },
+  finish(){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))},
   destroy(){gl.getExtension('WEBGL_lose_context')?.loseContext()},
  };
 }
@@ -409,6 +411,7 @@ export function disc(canvas){
    const w=look.roadHalf,R=look.wheel;
    car(plain.at,{hubs:[[0,w,R],[0,-w,R]],F:[1,0,0],Lft:[0,1,0],U:[0,0,1],turns:f.car.turns,size:1},place,face,false);
   },
+  finish(){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))},
   destroy(){gl.getExtension('WEBGL_lose_context')?.loseContext()},
  };
 }

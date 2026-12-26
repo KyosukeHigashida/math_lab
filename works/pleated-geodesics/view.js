@@ -210,7 +210,12 @@ export async function mount(root){
  chart.onclick=()=>dash.choose('tile');
  reset();
  const observer=new ResizeObserver(resize);observer.observe(canvas);observer.observe(view);observer.observe(chart);
- resize();root.dataset.ready='true';
+ resize();
+ // Time one picture now that the shaders are ready, and start on fewer pixels if it is slow.
+ const began=performance.now();draw();for(const x of [sculpture,ride,map])x.finish();
+ const cost=performance.now()-began,ratio=min(2,devicePixelRatio||1);
+ if(cost>50){sharp=clamp(Math.sqrt(40/cost),min(1,.5/ratio),1);resize()}
+ root.dataset.ready='true';
  // While the reader is down in the commentary the car waits, and drives on from there.
  const watcher=new IntersectionObserver(seen=>{
   cancelAnimationFrame(raf);last=0;if(seen.at(-1).isIntersecting)raf=requestAnimationFrame(tick);
