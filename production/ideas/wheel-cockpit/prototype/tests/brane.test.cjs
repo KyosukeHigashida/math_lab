@@ -8,7 +8,7 @@ async function math(p){
  const r=await p.evaluate(()=>{
   const {sheets,makeArch,makeThroat,pitNear,trackPoint,s,W}=Q,gap=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i])),out={jet:0,seam:0,places:[]};Q.stop();
   // 微分は差分と、枠は向きと合う。
-  for(const [o,us] of [[sheets[0],[-2.3,.4]],[sheets[1],[-1,.2]],[makeThroat(4,1),[.3,1.2,2]],[makeArch(1,1,1,.6,2.6),[.5,1.5,3,4.9]],[pitNear(1,3.9),[.6,5]]])for(const u of us)for(const v of [2,.7,-2.5]){
+  for(const [o,us] of [[sheets[0],[-2.3,.4]],[sheets[1],[-1,.2]],[makeThroat(4,1),[.3,1.2,2]],[makeArch(1,1,1,.6,2.6),[.5,1.5,3,4.9]],[pitNear(1,3.9),[.6,5,11,15.3]]])for(const u of us)for(const v of [2,.7,-2.5]){
    const e=1e-4,c=o.chart(u,v),d=(a,b,k)=>a[k].map((t,i)=>(t-b[k][i])/2/e),A=o.chart(u+e,v),B=o.chart(u-e,v),C=o.chart(u,v+e),D=o.chart(u,v-e);
    out.jet=Math.max(out.jet,gap(d(A,B,0),c[1]),gap(d(C,D,0),c[2]),gap(d(A,B,1),c[3]),gap(d(C,D,1),c[4]))
   }
@@ -20,7 +20,9 @@ async function math(p){
    out.places.push(seen.join('>'));return last};
   let f=run(sheets[0],[0,0,.012],()=>makeThroat(3,0),8);out.up=f.N[2];out.z=f.p[2];
   f=run(sheets[0],[-1.5,-.6,Math.PI],()=>makeArch(0,-3,-.6,Math.PI,2.7),9);out.arch=[f.p[0],f.N[2]];
-  f=run(sheets[0],[1.03,1.2,Math.PI/2],null,30);out.depth=f.p[2];
+  // 深い穴は、となりの膜へ抜ける。喉の真ん中で座標をつなぎ替えても、向きと轍は途切れない。
+  f=run(sheets[0],[1.03,1.2,Math.PI/2],null,23);out.pit=[f.p[2],f.N[2]];const back=s.cars[0];back.q=[back.q[0],back.q[1],back.q[2]+Math.PI];
+  out.back=[];let was=null;out.trail=0;out.turn=0;for(let i=0;i<30*120;i++){Q.wildAdvance(1/120);const k=back.site.kind+(back.site.b??''),n=back.now;if(out.back.at(-1)!==k)out.back.push(k);if(was)out.turn=Math.max(out.turn,gap(n.N,was.N),gap(n.T,was.T));was=n;for(let j=1;j<back.tail.length;j++)out.trail=Math.max(out.trail,gap(back.tail[j].p,back.tail[j-1].p),gap(back.tail[j].tires[0],back.tail[j-1].tires[0]));out.trail=Math.max(out.trail,gap(n.p,n.tires[0]))}
   // 使い回す筒の形は、置いた先の面と一致する。
   out.mesh=0;for(const b of [0,1]){const o=makeArch(b,2,-1,.7,2.7),m=makeArch(0,0,0,0,2.7);for(const u of [.5,2,4])for(const v of [1,4]){const [x,y,z]=m.chart(u,v,false),c=Math.cos(.7),d=Math.sin(.7),q=[2+c*x-d*y,-1+d*x+c*y,z];out.mesh=Math.max(out.mesh,gap(o.chart(u,v,false),b?[q[0],-q[1],Q.GAP-q[2]]:q))}}
   // 走っている車のそばや中では、口は閉じない。
@@ -29,8 +31,8 @@ async function math(p){
  });
  assert.ok(r.jet<2e-2,'微分 '+r.jet);assert.ok(r.seam<.04,'つなぎ目 '+r.seam);
  assert.ok(r.mesh<1e-9);
- assert.deepEqual(r.places.slice(0,3),['sheet0>throat>sheet1','sheet0>arch0>sheet0','sheet0>pit']);
- assert.ok(r.up<-.99&&Math.abs(r.z-2.6)<.7,'となりの膜では逆さ');assert.ok(r.arch[0]<-5.7&&r.arch[1]>.9,'取っ手の先に出る');assert.ok(r.depth<-9,'穴に底がない '+r.depth);
+ assert.deepEqual(r.places.slice(0,3),['sheet0>throat>sheet1','sheet0>arch0>sheet0','sheet0>pit>sheet1']);
+ assert.ok(r.up<-.99&&Math.abs(r.z-2.6)<.7,'となりの膜では逆さ');assert.ok(r.arch[0]<-5.7&&r.arch[1]>.9,'取っ手の先に出る');assert.ok(Math.abs(r.pit[0]-2.6)<.7&&r.pit[1]<-.9,'穴の先はとなりの膜 '+r.pit);assert.deepEqual(r.back,['sheet1','pit','sheet0'],'来た道を戻れる');assert.ok(r.trail<.2,'轍が途切れない '+r.trail);assert.ok(r.turn<.1,'向きが跳ばない '+r.turn);
  assert.deepEqual(r.kept,['throat','open'])
 }
 async function cost(p){
@@ -65,6 +67,10 @@ async function suite(browser,[name,width,height,touch]){
  const before=await p.evaluate(()=>Q.s.dist);await p.locator('#mirrorBar').click();await p.waitForTimeout(600);await shot('outside');
  assert.equal(await p.evaluate(()=>document.querySelector('main').dataset.seat),'out');assert.ok(await p.evaluate(()=>Q.s.dist)>=before);
  await p.evaluate(()=>Q.stop());await pull('#land');assert.ok(Math.abs(await p.evaluate(()=>Q.s.orbit))>.1);await p.mouse.up();
+ // 外へ出て席へ戻る。動きの途中で測り直しても、ミラーは元の大きさのまま。
+ await p.locator('#seatBtn').click();for(let i=0;i<4;i++){await p.waitForTimeout(80);await p.evaluate(()=>window.dispatchEvent(new Event('resize')))}await p.waitForTimeout(900);
+ const fit=await p.evaluate(()=>{const a=cab.getBoundingClientRect(),b=land.getBoundingClientRect(),k=bulk.height/a.height,g=Q.gl().mirror();return {off:Math.max(Math.abs(g[0]-(b.left-a.left)*k),Math.abs(g[1]-(a.bottom-b.bottom)*k),Math.abs(g[2]-b.width*k),Math.abs(g[3]-b.height*k)),ratio:land.width/land.height/(b.width/b.height)}});assert.ok(fit.off<3&&Math.abs(fit.ratio-1)<.03,'ミラーが重ならない '+JSON.stringify(fit));await shot('returned');
+ await p.locator('#mirrorBar').click();await p.waitForTimeout(500);
  await p.locator('#terrains button').nth(1).click();await p.waitForTimeout(300);assert.ok(await p.locator('#bulk').isHidden());assert.ok(await p.locator('#wild').isHidden());assert.ok(await p.locator('#cosmo').isHidden());assert.ok((await at()).wide<=0);
  await p.locator('#seatBtn').click();await p.waitForTimeout(500);assert.ok(await p.locator('#cab').isVisible());assert.equal(await p.locator('#dial text').first().textContent(),'20');
  // どの地面でも、窓には道が描かれ、前方の点線は車の足元から始まる。

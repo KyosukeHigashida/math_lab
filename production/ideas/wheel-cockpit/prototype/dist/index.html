@@ -2471,6 +2471,9 @@ function evolve(q,id,l,r,dt){
  return q.map((x,j)=>x+(a[j]+2*b[j]+2*c[j]+d[j])*dt/6)
 }
 function trackPoint(q,id,d){
+ const f=trackLocal(q,id,d);if(id.hop)f.tires=f.tires.map(t=>sideOf(t,f.p));return f
+}
+function trackLocal(q,id,d){
  if(id===6)return onFold(q,d);
  const {p,X,Y,N}=rideBasis(q,id);
  const T=V(mul(X,cos(q[2])),Y,sin(q[2])),lateral=cross(N,T);
@@ -2968,14 +2971,30 @@ function makeArch(b,x,y,h,D){
   centre:u=>mul(V(chart(u,0,false),chart(u,PI,false)),.5),
   locate(p,end){const q=place(b,p),d=V(q,end?B:A,-1),t=f.find(hypot(d[0],d[1]));return [end?S-t:t,-atan2(dot(d,k),dot(d,e)*(end?-1:1))]}}
 }
-// 底のないブラックホール。喉の太さが一定に近づく極限の穴を、有限の所から筒にした模型。
-const pitFlare=flare(1,.3);
+// 深いブラックホール。長い喉の先は、となりの膜の天井に開く。
+// 膜と膜のあいだの外を通るので、喉の真ん中で座標を HOP だけずらし、出口の側へつなぎ替える。喉は真ん中で太さが一定なので、継ぎ目は見えない。
+const pitFlare=flare(1,.3),DEEP=16,HOP=GAP+2*pitFlare.at(DEEP/2)[1];
 function makePit(x,y){
- const f=pitFlare;
- return {id:'pit'+x+'/'+y,kind:'pit',f,x,y,S:Infinity,mouths:[{b:0,x,y,R:f.R}],
-  chart(u,v,deriv=true){const [r,z,rd,zd,rdd,zdd]=f.at(u),q=onRing(v,[x,y,-z],X3,Y3,r,[0,0,-zd],rd,[0,0,-zdd],rdd);return deriv?q:q[0]},
-  locate(p){const d=[p[0]-x,p[1]-y];return [f.find(hypot(...d)),-atan2(d[1],d[0])]}}
+ const f=pitFlare,S=DEEP;
+ return {id:'pit'+x+'/'+y,kind:'pit',f,x,y,S,hop:HOP,mouths:[{b:0,x,y,R:f.R},{b:1,x,y:-y,R:f.R}],
+  chart(u,v,deriv=true){
+   const far=u>S/2,[r,z,rd,zd,rdd,zdd]=f.at(far?S-u:u),g=far?-1:1;
+   const q=onRing(v,[x,y,far?GAP+z:-z],X3,Y3,r,[0,0,-zd],rd*g,[0,0,-zdd*g],rdd);return deriv?q:q[0]
+  },
+  locate(p,end){const d=[p[0]-x,p[1]-y],t=f.find(hypot(...d));return [end?S-t:t,-atan2(d[1],d[0])]}}
 }
+// 喉の真ん中をはさんだ点を、基準の点と同じ側の座標にそろえる。
+const lift=(p,z)=>V(p,[0,0,z]),sideOf=(p,ref)=>{const d=p[2]-ref[2];return abs(d)>HOP/2?lift(p,d>0?-HOP:HOP):p};
+const alongside=(f,ref)=>{const p=sideOf(f.p,ref);return p===f.p?f:{...f,p,tires:f.tires.map(t=>sideOf(t,p))}};
+function carry(car,before){
+ const z=car.now.p[2]-before[2];if(abs(z)<HOP/2)return;
+ const by=z>0?HOP:-HOP;
+ car.tail=car.tail.map(f=>({...f,p:lift(f.p,by),tires:f.tires.map(t=>lift(t,by))}));
+ for(const q of car.sparks)q.p=lift(q.p,by);
+ if(W.cam)W.cam.p=lift(W.cam.p,by)
+}
+// 喉の真ん中では、どちらの膜も見えない。
+const veil=()=>{const {site,q}=s.cars[0];return site.kind==='pit'?smooth(clamp((abs(q[0]-DEEP/2)-.4)/3)):1};
 const pits=new Map();
 function pitNear(x,y){
  const a=x-wrap(x-PIT[0],WX),b=y-wrap(y-PIT[1],WY),key=round(a*10)+','+round(b*10);
@@ -2991,7 +3010,7 @@ function settle(car,site,q,p,T){
 function crossOver(car){
  const site=car.site,[u,v]=car.q;
  if(site.kind==='sheet'){
-  const b=site.b,list=b?W.sites:[pitNear(u,v),...W.sites];
+  const b=site.b,list=[pitNear(u,b?-v:v),...W.sites];
   for(const o of list){
    if(o.kind!=='pit'&&o.state!=='open')continue;
    for(const [i,m] of o.mouths.entries()){
@@ -3005,7 +3024,7 @@ function crossOver(car){
  }
  return false
 }
-const clearOf=(b,x,y,R,skip)=>membranes[b].every(o=>hypot(wrap(x-o[0],WX),wrap(y-o[1],WY))>o[2]+R)&&(b||hypot(wrap(x-PIT[0],WX),wrap(y-PIT[1],WY))>1+R)&&W.sites.every(o=>o===skip||o.mouths.every(m=>m.b!==b||hypot(x-m.x,y-m.y)>m.R+R));
+const clearOf=(b,x,y,R,skip)=>membranes[b].every(o=>hypot(wrap(x-o[0],WX),wrap(y-o[1],WY))>o[2]+R)&&hypot(wrap(x-PIT[0],WX),wrap(y-(b?-PIT[1]:PIT[1]),WY))>1+R&&W.sites.every(o=>o===skip||o.mouths.every(m=>m.b!==b||hypot(x-m.x,y-m.y)>m.R+R));
 const fits=o=>o.mouths.every(m=>clearOf(m.b,m.x,m.y,m.R));
 function open(o,from=1,life=16+randomStar()*14){
  Object.assign(o,{state:'fly',t:0,g:0,lam:0,pinch:0,snap:0,from,life,phase:randomStar()*TAU});
@@ -3091,7 +3110,7 @@ function wildAdvance(dt){
    const n=max(1,Math.ceil(dt/.01));
    for(let i=0;i<n;i++){car.q=evolve(car.q,car.site,l*k,r*k,dt/n);crossOver(car)}
    s.l+=l*k*dt/100;s.r+=r*k*dt/100;s.dist=(s.l+s.r)/2;
-   car.now=trackPoint(car.q,car.site,s.dist);car.now.site=car.site;
+   const before=car.now.p;car.now=trackPoint(car.q,car.site,s.dist);car.now.site=car.site;carry(car,before);
    if(s.dist-car.tail[car.tail.length-1].d>.035)car.tail.push(car.now);
    while(car.tail.length>1&&car.tail[0].d<s.dist-13)car.tail.shift()
   }
@@ -3108,7 +3127,7 @@ function wildCamera(dt){
  // 大きく裏返るときも、必ず進行方向のまわりを回る。
  let U=V(m.U,V(f.N,m.U,-1),ease(eye?9:far?.9:1.7+V0*1.9));if(norm(U)<.05)U=f.side;m.U=unit(U);
  let F=V(m.F,V(f.T,m.F,-1),ease(eye?12:far?.7:1.5+V0*2.1));F=V(F,m.U,-dot(F,m.U));if(norm(F)<.05)F=cross(m.U,f.side);m.F=unit(F);
- const inTube=site.S&&isFinite(site.S)?sin(PI*clamp(car.q[0]/site.S)):0,fall=site.kind==='pit'?smooth(clamp(car.q[0]/2.4)):0;
+ const pit=site.kind==='pit',beyond=pit&&car.q[0]>DEEP/2,inTube=site.S&&!pit?sin(PI*clamp(car.q[0]/site.S)):0,fall=pit?smooth(clamp(min(car.q[0],DEEP-car.q[0])/2.4)):0;
  // 筒を上るときは横へ回り込み、二枚の膜を画面に入れる。穴の中では寄って、画角を広げる。
  const goal=eye?{D:0,lift:0,yaw:0,f:300-V0*22,ahead:1}:far?{D:5.6,lift:.13,yaw:.95,f:470,ahead:0}:
   {D:mix(2.3+V0*.42+inTube*1.5,1.05,fall),lift:mix(.36-.08*inTube,.2,fall),yaw:.72*inTube,f:mix(440-V0*62,270,fall),ahead:mix(.42,.3,fall)};
@@ -3122,8 +3141,8 @@ function wildCamera(dt){
   const aim=V(V(f.p,m.F,m.ahead),m.U,.14+far*.3);
   pos=V(V(aim,dir,-m.D*cos(lift)),m.U,m.D*sin(lift));
   // 間の空間から出ない。穴の中だけは膜の下までついていく。
-  if(site.kind!=='pit')pos[2]=clamp(pos[2],.13,GAP-.13);
-  else pos[2]=min(pos[2],GAP-.13);
+  if(!beyond)pos[2]=min(pos[2],GAP-.13);
+  if(!pit||beyond)pos[2]=max(pos[2],.13);
   look=V(aim,pos,-1)
  }
  m.p=fresh||eye?pos:V(m.p,V(pos,m.p,-1),ease(13));
@@ -3174,34 +3193,34 @@ function setupGL(){
   for(int i=0;i<uCount;i++)if(uHole[i].z>0.)rip*=smoothstep(0.,.7,length(q-uHole[i].xy)-uHole[i].z);
   if(uCar.z>.5)rip*=smoothstep(.1,1.,length(q-uCar.xy));
   float z=-deep+rip;vec3 p=uB>.5?vec3(q.x,-q.y,H-z):vec3(q,z);dist=length(p-uP);gl_Position=see(p);}`,
- tone+`in vec2 q;in float dist,deep,rip;uniform float uB;uniform vec4 uHole[14];uniform highp int uCount;uniform vec2 uPit;in vec3 warm;out vec4 o;
+ tone+`in vec2 q;in float dist,deep,rip;uniform float uB;uniform vec4 uHole[14];uniform highp int uCount;uniform vec2 uPit;uniform float uVeil;in vec3 warm;out vec4 o;
  vec2 wrap(vec2 d){return d-vec2(${WX}.,${WY}.)*floor(d/vec2(${WX}.,${WY}.)+.5);}
  float hash(vec2 p){p=fract(p*vec2(127.31,311.71));p+=dot(p,p+34.23);return fract(p.x*p.y);}
  float stars(vec2 p,float n){p*=n;vec2 i=floor(p),f=fract(p)-.5;float h=hash(i);if(h<.62)return 0.;vec2 k=vec2(hash(i+7.3),hash(i+19.1))-.5;float r=.035+.09*pow(hash(i+3.7),4.);float d=length(f-k*.7),w=max(fwidth(p.x)+fwidth(p.y),1e-4);return smoothstep(r+w*.6,r-w*.3,d)*min(1.,r/w*1.6);}
  void main(){vec2 s=q;float rim=0.;
   for(int i=0;i<uCount;i++){vec4 h=uHole[i];if(h.z<=0.)continue;vec2 d=q-h.xy;float r=length(d);if(r<h.z)discard;rim+=exp(-(r-h.z)*7.)*h.w;s-=d*(h.z*h.z*1.5)/max(r*r,.01)*exp(-max(0.,r-h.z)*.8);}
-  vec2 e=wrap(q-uPit);float hot=0.;if(uB<.5){float r=length(e);if(r<1.)discard;hot=exp(-(r-1.)*3.2);s-=e*1.9/(r*r)*exp(-max(0.,r-1.)*.6);}
-  float fog=exp(-dist*.135)*smoothstep(0.,.35,dist);vec3 t=uB>.5?VIO:TEAL;
+  vec2 e=wrap(q-uPit);float r1=length(e);if(r1<1.)discard;float hot=exp(-(r1-1.)*3.2);s-=e*1.9/(r1*r1)*exp(-max(0.,r1-1.)*.6);
+  float fog=uVeil*exp(-dist*.135)*smoothstep(0.,.35,dist);vec3 t=uB>.5?VIO:TEAL;
   float a=max(line(q.x*2.5,.55)*.55,line(q.y*2.5,.55)*.55);a=max(a,max(line(q.x*.5,.95),line(q.y*.5,.95))*.95);a=max(a,line(deep*14.,.6)*step(.02,deep)*.7);
   vec3 c=t*a*(.75+.8*smoothstep(0.,.05,abs(rip)));
   c+=warm;
   float st=stars(s,2.3)+.6*stars(s+4.7,4.9);c+=mix(vec3(1.),t,.35)*st*1.15;
-  c+=GOLD*rim*.55+vec3(1.,.42,.16)*hot*.8+GOLD*min(1.,abs(rip)*9.)*a*1.3;
+  c+=GOLD*rim*.55+mix(vec3(1.,.42,.16),vec3(.62,.50,1.),uB)*hot*.8+GOLD*min(1.,abs(rip)*9.)*a*1.3;
   float body=.40+.25*smoothstep(0.,.3,deep);o=vec4(c*fog,body*fog);}`);
  const tube=make(`in vec3 aC,aE,aN;in vec2 aS;uniform vec4 uForm;uniform float uLam,uFrom,uLen,uPinch,uSnap;uniform vec3 uShift;uniform vec2 uYaw;uniform float uB;out vec3 n,wp;out vec2 sv;out float dist,cutA;
  void main(){float r=length(aE),x=aS.x/uLen,thin=.10*(1.+.16*sin(3.*aS.y+uT*9.+uForm.x)+.10*sin(2.*aS.y-uT*13.));
   float k=mix(min(thin,r),r,uForm.y);float mid=(x-.5)*uLen;k*=1.-uPinch*exp(-mid*mid*1.6)*(uPinch>.99?1.:.985);
   vec3 p=aC+aE/max(r,1e-5)*k;mat2 m=mat2(uYaw.x,uYaw.y,-uYaw.y,uYaw.x);p.xy=m*p.xy;p+=uShift;n=vec3(m*aN.xy,aN.z);if(uB>.5){p=vec3(p.x,-p.y,H-p.z);n.yz=-n.yz;}wp=p;sv=aS;float y=uFrom>.5?1.-x:x;cutA=uLam-y;if(uSnap>0.)cutA=min(cutA,abs(x-.5)-.5*uSnap);dist=length(p-uP);gl_Position=see(p);}`,
- tone+`in vec3 n,wp;in vec2 sv;in float dist,cutA;uniform vec4 uForm;uniform float uKind,uLen,uLam,uSnap,uB;out vec4 o;
+ tone+`in vec3 n,wp;in vec2 sv;in float dist,cutA;uniform vec4 uForm;uniform float uKind,uLen,uLam,uSnap,uB,uVeil;out vec4 o;
  void main(){if(cutA<0.)discard;vec3 e=normalize(uP-wp);float f=1.-abs(dot(normalize(n),e)),x=sv.x/uLen,fog=exp(-dist*.11);
   vec3 a=uB>.5?VIO:TEAL,b=uKind<.5?VIO:a,t=mix(a,b,smoothstep(.12,.88,x));
   float along=sv.x+uForm.z,l=max(line(along*5.,.6)*.7,line(sv.y*12./(2.*PI),.6)*.55);l=max(l,line(along,1.)*1.);
   float edge=pow(f,2.4);
-  if(uKind>1.5){float d=along;t=mix(vec3(1.,.50,.20),vec3(.62,.16,.22),smoothstep(.2,2.6,d));t=mix(t,vec3(.30,.34,.62),smoothstep(3.,9.,d));
-   float hot=exp(-abs(d-.9)*3.);vec3 c=t*(l*.9+edge*.35)+vec3(1.,.72,.42)*hot*(.35+.25*sin(sv.y*3.-uT*4.+d*9.));float w=exp(-dist*.16);o=vec4(c*w,min(1.,w*1.8));return;}
+  if(uKind>1.5){float far=step(uLen*.5,sv.x),d=min(sv.x,uLen-sv.x);t=mix(mix(vec3(1.,.50,.20),vec3(.72,.58,.98),far),mix(vec3(.62,.16,.22),vec3(.34,.24,.66),far),smoothstep(.2,2.6,d));t=mix(t,vec3(.30,.34,.62),smoothstep(3.,9.,d));
+   float hot=exp(-abs(d-.9)*3.);vec3 c=t*(l*.9+edge*.35)+mix(vec3(1.,.72,.42),vec3(.80,.74,1.),far)*hot*(.35+.25*sin(sv.y*3.-uT*4.+d*9.));float w=exp(-dist*.16);o=vec4(c*w,min(1.,w*1.8));return;}
   float head=exp(-cutA*uLen*7.)*(1.-uForm.y)*step(uLam,1.2);
   vec3 c=t*(l*.85+edge*1.15+.05)+GOLD*(head*1.6+(1.-uForm.y)*.16)+GOLD*exp(-max(0.,cutA)*uLen*5.)*step(.001,uSnap);
-  c+=GOLD*.34*uForm.y*exp(-min(sv.x,uLen-sv.x)*6.);float body=mix(.18,.52,uForm.y);o=vec4(c*fog,body*fog)*smoothstep(.12,.9,dist);}`);
+  c+=GOLD*.34*uForm.y*exp(-min(sv.x,uLen-sv.x)*6.);float body=mix(.18,.52,uForm.y);o=vec4(c*fog,body*fog)*smoothstep(.12,.9,dist)*uVeil;}`);
  const ribbon=make('in vec3 a;in vec4 b;in float c;out vec4 k;out float x;void main(){k=b;x=c;gl_Position=see(a);}',
  'in vec4 k;in float x;out vec4 o;void main(){float s=k.a>=2.?exp(-x*x*5.):smoothstep(1.,.75,abs(x));float a=k.a>=2.?k.a-2.:k.a;o=vec4(k.rgb*s*a,k.a>=2.?0.:s*a);}');
  const card=make('in vec2 a;uniform vec3 uO;uniform float uSize;out vec2 t;void main(){t=a*.5+.5;vec4 c=see(uO);c.xy+=a*uSize*uLens;gl_Position=c;}',
@@ -3221,15 +3240,16 @@ function setupGL(){
  // 小さなミラーには、目の粗い面で足りる。
  const wideplate=platter(132,120),smallplate=platter(64,64);
  const NU=88,NV=40,tubeIdx=lattice(NU,NV),tubeParts=[['aC',3],['aE',3],['aN',3],['aS',2]];
- const tubeMesh=(chart,centre,u0,u1)=>{
-  const d=[];for(let i=0;i<=NU;i++){const u=mix(u0,u1,i/NU),c=centre(u);for(let j=0;j<=NV;j++){const v=j*TAU/NV,[p,a,b]=chart(u,v),n=unit(cross(a,b));d.push(...c,...V(p,c,-1),...n,u,v)}}
+ const tubeMesh=(chart,centre,u0,u1,pitch=t=>t)=>{
+  const d=[];for(let i=0;i<=NU;i++){const u=mix(u0,u1,pitch(i/NU)),c=centre(u);for(let j=0;j<=NV;j++){const v=j*TAU/NV,[p,a,b]=chart(u,v),n=unit(cross(a,b));d.push(...c,...V(p,c,-1),...n,u,v)}}
   return indexed(array(new Float32Array(d),tube,tubeParts),tubeIdx)
  };
  // 筒の形は数種類しかない。最初に作り、動かして使い回すので、生まれる瞬間にも止まらない。
  const model=makeThroat(0,0),throatMesh=tubeMesh(model.chart,model.centre,0,model.S);
  const archMeshes=new Map(SPANS.map(D=>{const o=makeArch(0,0,0,0,D);return [D,tubeMesh(o.chart,o.centre,0,o.S)]}));
- const pit0=makePit(0,0),pitDepth=u=>-pitFlare.at(u)[1],pitMesh=tubeMesh(pit0.chart,u=>[0,0,pitDepth(u)],0,pitFlare.L+8);
- const shaft=tubeMesh((u,v)=>pit0.chart(u+pitFlare.L,v),u=>[0,0,pitDepth(u+pitFlare.L)],0,24);
+ // 入口側の座標で、出口まで一本につないだ喉。両端の口の丸みに、輪を多く割り当てる。
+ const pit0=makePit(0,0),down=p=>lift(p,-HOP),pitChart=(u,v)=>{const q=pit0.chart(u,v);if(u>DEEP/2)q[0]=down(q[0]);return q};
+ const pitMesh=tubeMesh(pitChart,u=>{const z=-pitFlare.at(min(u,DEEP-u))[1];return [0,0,u>DEEP/2?GAP-HOP-z:z]},0,DEEP,t=>t<.4?t*.3125:t>.6?1-(1-t)*.3125:mix(.125,.875,(t-.4)*5));
  const strip=array(null,ribbon,[['a',3],['b',4],['c',1]]);
  const texture=paintIt=>{const c=document.createElement('canvas');c.width=c.height=640;paintIt(c.getContext('2d'));const t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,c);g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR_MIPMAP_LINEAR);for(const w of [g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,w,g.CLAMP_TO_EDGE);return t};
  const skin=[0,1,2,3,4].map(k=>texture(c=>orb(c,320,320,69.5,k,1,null))),white=texture(c=>whiteHole(c,69.5));
@@ -3251,7 +3271,7 @@ function setupGL(){
  };
  const flush=()=>{if(!vn)return;use(ribbon);g.bindVertexArray(strip.vao);g.bindBuffer(g.ARRAY_BUFFER,strip.buf);g.bufferData(g.ARRAY_BUFFER,vb.subarray(0,vn),g.STREAM_DRAW);g.drawArrays(g.TRIANGLE_STRIP,0,vn/8)};
  const drawTube=(mesh,set,both=true)=>{
-  const a=use(tube);g.uniform4f(a.uForm,...set.form);g.uniform1f(a.uLam,set.lam);g.uniform1f(a.uFrom,set.from);g.uniform1f(a.uLen,set.len);g.uniform1f(a.uPinch,set.pinch);g.uniform1f(a.uSnap,set.snap);g.uniform1f(a.uKind,set.kind);g.uniform1f(a.uB,set.b);g.uniform3fv(a.uShift,set.shift);g.uniform2f(a.uYaw,cos(set.yaw||0),sin(set.yaw||0));
+  const a=use(tube);g.uniform4f(a.uForm,...set.form);g.uniform1f(a.uLam,set.lam);g.uniform1f(a.uFrom,set.from);g.uniform1f(a.uLen,set.len);g.uniform1f(a.uPinch,set.pinch);g.uniform1f(a.uSnap,set.snap);g.uniform1f(a.uKind,set.kind);g.uniform1f(a.uVeil,set.veil??1);g.uniform1f(a.uB,set.b);g.uniform3fv(a.uShift,set.shift);g.uniform2f(a.uYaw,cos(set.yaw||0),sin(set.yaw||0));
   g.bindVertexArray(mesh.vao);g.enable(g.CULL_FACE);
   for(const face of [g.BACK,g.FRONT]){g.cullFace(face);g.drawElements(g.TRIANGLES,mesh.n,g.UNSIGNED_SHORT,0)}
   g.disable(g.CULL_FACE)
@@ -3369,7 +3389,7 @@ function setupGL(){
    seat.wide=444*cab.clientWidth/cab.clientHeight
   },
   // ミラーの場所を、奥の画面の画素で返す。
-  mirror(){if(this.box)return this.box;const a=cab.getBoundingClientRect(),b=land.getBoundingClientRect(),k=bulk.height/a.height;return this.box=[round((b.left-a.left)*k),round((a.bottom-b.bottom)*k),round(b.width*k),round(b.height*k)]},
+  mirror(){if(this.box)return this.box;const k=bulk.height/cab.offsetHeight,x=land.offsetLeft-cab.offsetLeft,y=land.offsetTop-cab.offsetTop;return this.box=[round(x*k),round((cab.offsetHeight-y-land.offsetHeight)*k),round(land.offsetWidth*k),round(land.offsetHeight*k)]},
   // box を渡すと、画面の一部(ミラー)だけに描く。
   render(box,front){
    const c=W.view,car=s.cars[0],[bx,by,bw,bh]=box||[0,0,bulk.width,bulk.height];g.viewport(bx,by,bw,bh);if(box){g.enable(g.SCISSOR_TEST);g.scissor(bx,by,bw,bh)}else g.disable(g.SCISSOR_TEST);
@@ -3379,8 +3399,9 @@ function setupGL(){
    // 底のない穴。膜の下に筒が続く。
    const base={form:[0,1,0,0],lam:9,from:0,pinch:0,snap:0,kind:2,b:0};
    const near=pitNear(car.now.p[0],car.now.p[1]);
-   for(const [i,j] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]])drawTube(pitMesh,{...base,len:pitFlare.L+8,shift:[near.x+i*WX,near.y+j*WY,0]});
-   if(car.site.kind==='pit'){const k=max(0,Math.floor(car.q[0]-pitFlare.L-4));if(k||car.q[0]>4)drawTube(shaft,{...base,form:[0,1,pitFlare.L+k,0],len:24,shift:[near.x,near.y,-k]})}
+   const seenThrough=veil();
+   // 口は床と天井に一つずつ。どちらから見ても同じ喉につながっている。
+   for(const [i,j] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]])for(const z of [0,HOP])drawTube(pitMesh,{...base,len:DEEP,shift:[near.x+i*WX,near.y+j*WY,z]});
    g.depthMask(false);
    const plate=box?smallplate:wideplate,a=use(sheet);g.bindVertexArray(plate.vao);
    for(const b of [0,1]){
@@ -3389,7 +3410,7 @@ function setupGL(){
     for(const o of W.sites)for(const m of o.mouths)if(m.b===b&&holes.length<56){const k=o.g*(1-o.snap);holes.push(m.x,m.y,k?mix(.1,m.R,k):0,1)}
     g.uniform1i(a.uCount,holes.length/4);while(holes.length<56)holes.push(0,0,0,0);
     for(let i=0;i<6;i++){const v=W.waves[i];if(v&&v.b===b){waves.push(v.x,v.y,v.t,0);sizes.push(v.size)}else{waves.push(0,0,-1,0);sizes.push(0)}}
-    g.uniform2f(a.uC,q[0],q[1]);g.uniform1f(a.uB,b);g.uniform4fv(a.uWell,wells);g.uniform3fv(a.uTint,tint);g.uniform4fv(a.uHole,holes);g.uniform4fv(a.uWave,waves);g.uniform1fv(a.uSize,sizes);g.uniform2fv(a.uPit,PIT);g.uniform3f(a.uCar,car.q[0],car.q[1],+(car.site===sheets[b]));
+    g.uniform2f(a.uC,q[0],q[1]);g.uniform1f(a.uB,b);g.uniform4fv(a.uWell,wells);g.uniform3fv(a.uTint,tint);g.uniform4fv(a.uHole,holes);g.uniform4fv(a.uWave,waves);g.uniform1fv(a.uSize,sizes);g.uniform2f(a.uPit,PIT[0],b?-PIT[1]:PIT[1]);g.uniform1f(a.uVeil,seenThrough);g.uniform3f(a.uCar,car.q[0],car.q[1],+(car.site===sheets[b]));
     g.drawElements(g.TRIANGLES,plate.n,g.UNSIGNED_SHORT,0)
    }
    g.depthMask(true);
@@ -3403,8 +3424,8 @@ function setupGL(){
    // これから通る道。
    if(front)for(let j=0;j<2;j++)band(front.ahead.map(q=>V(q.tires[j],q.N,.012)),i=>max(.008,.003*norm(V(front.ahead[i].p,c.p,-1))),i=>front.ahead[i].side,i=>[...(j?[1,.58,.42]:[.46,.96,.87]),.8*(((front.ahead[i].d/.11)%1+1)%1<.5?1:.1)*(1-i/front.ahead.length)]);
    flush();
-   const tubes=W.sites.filter(o=>o.mesh).sort((x,y)=>norm(V(y.centre(y.S/2),c.p,-1))-norm(V(x.centre(x.S/2),c.p,-1)));
-   for(const o of tubes)drawTube(o.mesh,{form:[o.phase,o.g*(1-.6*o.snap),0,0],lam:o.state==='fly'?o.lam:9,from:o.from,len:o.S,pinch:o.pinch,snap:o.snap,kind:o.kind==='arch'?1:0,b:o.b||0,yaw:o.h,shift:[o.mouths[0].x,o.mouths[0].y,0]});
+   const tubes=W.sites.filter(o=>o.mesh&&seenThrough>0).sort((x,y)=>norm(V(y.centre(y.S/2),c.p,-1))-norm(V(x.centre(x.S/2),c.p,-1)));
+   for(const o of tubes)drawTube(o.mesh,{form:[o.phase,o.g*(1-.6*o.snap),0,0],lam:o.state==='fly'?o.lam:9,from:o.from,len:o.S,pinch:o.pinch,snap:o.snap,kind:o.kind==='arch'?1:0,veil:seenThrough,b:o.b||0,yaw:o.h,shift:[o.mouths[0].x,o.mouths[0].y,0]});
    flush();
    g.depthMask(false);
    const cards=[];
@@ -3413,14 +3434,14 @@ function setupGL(){
     for(const [i,j] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){const p=place(b,[x+i*WX,y+j*WY,m[5]]),d=V(p,c.p,-1),z=dot(d,c.Z);if(z>.05&&norm(d)<19)cards.push({p,z,r:m[4],k:m[6],white:!b&&m[6]===0})}
    }
    cards.sort((x,y)=>y.z-x.z);const e=use(card);g.bindVertexArray(cardQuad.vao);g.uniform1i(e.uTex,0);g.uniform1i(e.uTex2,1);
-   for(const q of cards){g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,white);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,skin[q.k]);g.uniform3fv(e.uO,q.p);g.uniform1f(e.uSize,q.r*320/69.5);g.uniform1f(e.uMix,q.white?W.flip:0);g.uniform1f(e.uA,exp(-q.z*.10)*smooth(clamp((q.z-.1)/.5)));g.drawArrays(g.TRIANGLE_STRIP,0,4)}
+   for(const q of cards){g.activeTexture(g.TEXTURE1);g.bindTexture(g.TEXTURE_2D,white);g.activeTexture(g.TEXTURE0);g.bindTexture(g.TEXTURE_2D,skin[q.k]);g.uniform3fv(e.uO,q.p);g.uniform1f(e.uSize,q.r*320/69.5);g.uniform1f(e.uMix,q.white?W.flip:0);g.uniform1f(e.uA,seenThrough*exp(-q.z*.10)*smooth(clamp((q.z-.1)/.5)));g.drawArrays(g.TRIANGLE_STRIP,0,4)}
    // 閉じた弦。輪が振動しながら、間の空間を飛ぶ。速いほど流れる塵も伸びる。
    vn=0;
    for(const l of W.loops){
     const n=40,A=unit(cross(l.spin,Math.abs(l.spin[2])<.9?Z3:X3)),B=cross(l.spin,A),pts=[],fade=sin(PI*clamp(l.age/l.life))**.5;
     for(let i=0;i<=n;i++){const t=i*TAU/n,r=l.r*(1+.2*sin(2*t+W.clock*6+l.phase)+.12*sin(3*t-W.clock*9));pts.push(V(V(V(l.p,A,r*cos(t)),B,r*sin(t)),l.spin,.25*l.r*sin(4*t+W.clock*8)))}
     const dist=norm(V(l.p,c.p,-1)),sides=pts.map((p,i)=>unit(cross(V(pts[(i+1)%n],pts[(i+n-1)%n],-1),V(p,c.p,-1))));
-    band(pts,()=>max(.02,.006*dist),i=>sides[i],()=>[1,.80,.5,2+.95*fade*exp(-dist*.07)])
+    band(pts,()=>max(.02,.006*dist),i=>sides[i],()=>[1,.80,.5,2+.95*seenThrough*fade*exp(-dist*.07)])
    }
    if(W.flow){
     const v=mul(car.now.T,W.flow*.05);
@@ -3453,7 +3474,7 @@ function wildDraw(){
   const m=membranes[0][4],p=[f.p[0]+wrap(m[0]-f.p[0],WX),f.p[1]+wrap(m[1]-f.p[1],WY),m[5]],[a,b,d]=seen(p);
   if(d>.2&&d<14)words(a,b-W.view.f*.3/d-6,'ホワイトホール（仮説）','#eafcff','center',13)
  }
- const at=site.kind==='sheet'?(site.b?'となりの膜':'こちらの膜'):site.kind==='pit'?'底のない穴　深さ '+round(100*pitFlare.at(car.q[0])[1])+' m':site.kind==='arch'?'同じ膜をつなぐワームホール':'となりの膜へのワームホール';
+ const at=site.kind==='sheet'?(site.b?'となりの膜':'こちらの膜'):site.kind==='pit'?car.q[0]<DEEP/2?'深い穴　深さ '+round(100*car.q[0])+' m':'出口まで '+round(100*(DEEP-car.q[0]))+' m':site.kind==='arch'?'同じ膜をつなぐワームホール':'となりの膜へのワームホール';
  W.at=at;words(12-overscan,26,at,'#e4f6ef','left',16);
  land.dataset.place=site.kind+(site.b??'');land.dataset.sites=W.sites.map(o=>o.kind+':'+o.state).join();land.dataset.quality=gl.quality
 }
@@ -3535,7 +3556,7 @@ function aboard(){
   const mid={site:car.site,q:car.q.slice()};for(let i=0;i<8;i++){const n=run(mid.q,wild?mid.site:id,0,.1);if(id===6&&hypot(n[0],n[1])>.97*discLimit)break;mid.q=n;if(wild)crossOver(mid)}
   const aim=rel(id===6?discPoint(mid.q[0],mid.q[1]):chart(wild?mid.site:id,mid.q[0],mid.q[1],false));
   const base={f:{...f,p:[0,0,0]},aim,ahead,key:'5/'+terrainKey,wide:seat.wide};
-  if(wild)return {...base,wild:true,at:f.p};
+  if(wild)return {...base,ahead:base.ahead.map(q=>alongside(q,f.p)),wild:true,at:f.p};
   const P=PERIOD[id],q=P?car.q.slice(0,2).map((x,i)=>P[i]?wrap(x,P[i]):x):car.q.slice(0,2),ring=id<3;
   const grid=id===6?[1,1]:ring?[TAU/14,id===0?TAU/14:.34]:[.32,.28],shift=[0,1].map(i=>(car.q[i]-q[i])%grid[i]);
   const row=car=>Object.assign(near(car.tail.concat([car.now]),f.p).map(put),{team:0});
@@ -3625,15 +3646,16 @@ function cosmoNotes(on){
  const a=(u,t)=>'<a href="'+u+'">'+t+'</a>';
  el.innerHTML=more(['となりに、もう一枚の宇宙があるとしたら','私たちの宇宙は、大きな空間に浮かぶ一枚の膜かもしれない。そう考える物理学者がいる。頭の上の膜は、もう一つの宇宙。まだ誰も見たことはなく、ここでは二つをつなぐ道を想像して、車で走れるようにした。'],'<h3 class="where">どこまでが、いまの学説か</h3><div class="shelf">'+
  '<section><h3>観測されている</h3><p><b>ブラックホールと重力レンズ</b>　重い天体のまわりで光が曲がる。この画面でも、穴や口のまわりで星の像が弧に引き伸ばされる。曲がり方は簡単な式による見立て。</p><p><b>重力波</b>　時空の伸び縮みが波になって伝わる。ワームホールが開くときと切れるときに、膜の上を広がる波として描いた。実際の揺れは途方もなく小さく、ここでは大きく誇張している。</p></section>'+
- '<section><h3>理論にはあるが、見つかっていない</h3><p><b>膜宇宙</b>　物質は膜の上に閉じ込められ、重力は膜の外にも伝わるという模型。弦理論では、端のある弦は膜に付き、輪になった閉じた弦は膜から離れて動ける。'+a('https://link.springer.com/article/10.12942/lrr-2010-5','膜宇宙の総説')+'</p><p><b>通り抜けられるワームホール</b>　膜宇宙の一種である模型の中に、人が通れる解がありうるという論文がある。'+a('https://arxiv.org/abs/2008.06618v2','論文')+'　また、膜と反対の性質をもつ膜とを、弦の電荷を帯びたワームホールが結ぶ解も調べられている。'+a('https://arxiv.org/pdf/1012.1494','論文')+'</p><p><b>底のないブラックホール</b>　電荷が限界まで大きい極限の穴では、地平面までの距離が限りなく長くなる。この作品の穴はそれを手本に、途中から太さの変わらない筒にした。地平面には着かないので、どれだけ深く入っても引き返せる。ふつうの穴の地平面を越えた場合とは違う。</p><p><b>ホワイトホール</b>　一般相対論の解としては現れるが、星がつぶれてできる穴には伴わない。作る仕組みが知られておらず、できても不安定とされ、確かな観測もない。量子重力の研究には、小さなブラックホールが最後にホワイトホールへ移るという仮説がある。そのため、ふだんは消してあり、「仮説を灯す」と小さな穴が裏返る。'+a('https://en.wikipedia.org/wiki/White_hole','概説')+'</p></section>'+
- '<section><h3>この作品の想像</h3><p>閉じた弦が膜を渡った跡が太くなり、車の通れるワームホールになるところ。弦が二枚の膜の間を渡ると、その跡は筒の形を描く。そこから着想した。</p><p>生まれては消える間隔、膜の間の近さ、切れるときに弦の輪が二つ飛び出すことも想像。車にかかる重力は扱わず、空間の形だけを走っている。</p></section></div>'+
+ '<section><h3>理論にはあるが、見つかっていない</h3><p><b>膜宇宙</b>　物質は膜の上に閉じ込められ、重力は膜の外にも伝わるという模型。弦理論では、端のある弦は膜に付き、輪になった閉じた弦は膜から離れて動ける。'+a('https://link.springer.com/article/10.12942/lrr-2010-5','膜宇宙の総説')+'</p><p><b>通り抜けられるワームホール</b>　膜宇宙の一種である模型の中に、人が通れる解がありうるという論文がある。'+a('https://arxiv.org/abs/2008.06618v2','論文')+'　また、膜と反対の性質をもつ膜とを、弦の電荷を帯びたワームホールが結ぶ解も調べられている。'+a('https://arxiv.org/pdf/1012.1494','論文')+'</p><p><b>底の見えない穴</b>　電荷が限界まで大きいブラックホールでは、地平面までの喉が限りなく長くなる。限界に近い二つの穴の喉をつなぎ、通り抜けられる長いワームホールにする理論上の解がある。'+a('https://arxiv.org/abs/1807.04726v2','論文')+'　ワームホールは、外から見るかぎりブラックホールとほとんど見分けがつかないかもしれない、という研究もある。'+a('https://ar5iv.arxiv.org/html/0704.2667','論文')+'　どちらも、実物は見つかっていない。</p><p><b>ホワイトホール</b>　一般相対論の解としては現れるが、星がつぶれてできる穴には伴わない。作る仕組みが知られておらず、できても不安定とされ、確かな観測もない。量子重力の研究には、小さなブラックホールが最後にホワイトホールへ移るという仮説がある。そのため、ふだんは消してあり、「仮説を灯す」と小さな穴が裏返る。'+a('https://en.wikipedia.org/wiki/White_hole','概説')+'</p></section>'+
+ '<section><h3>この作品の想像</h3><p><b>ブラックホールの底が、となりの膜へ抜けること。</b>ここはフィクション。長い喉どうしをつなぐ理論の解を手本に、行き先を別の膜にした。車で通れる太さや、深さ 1600 m という長さも、この作品で決めた。ふつうのブラックホールは、地平面を越えると引き返せず、別の宇宙へ出られるという証拠もない。</p><p>閉じた弦が膜を渡った跡が太くなり、車の通れるワームホールになるところ。弦が二枚の膜の間を渡ると、その跡は筒の形を描く。そこから着想した。</p><p>生まれては消える間隔、膜の間の近さ、切れるときに弦の輪が二つ飛び出すことも想像。車にかかる重力は扱わず、空間の形だけを走っている。</p></section></div>'+
  '<details><summary>まっすぐは、筒の中でもまっすぐか</summary><div><p>膜も、口も、筒も、ひと続きの曲面として計算している。車が口の縁を越えるときは、同じ点と同じ向きを引き継ぐ。左右の輪が同じ速さなら、どこでも測地線をたどる。</p><p>口の中心をねらえば反対側へ抜ける。少しずれると、筒を回り込みながら抜けるか、口の縁で曲がって元の膜へ戻る。軸のまわりに回転対称な所では、r cos θ が道に沿って変わらない。ここで r は軸からの半径、θ は進む向きと輪の方向がなす角。r cos θ が喉の半径より小さい道だけが、向こうへ抜ける。</p><p>向こうの膜に出ると、車は逆さになる。左右は入れ替わらない。カメラも車の足元を下として、一緒に裏返る。</p></div></details>')
 }
 // Center the original projection within a wider window, extending both sides.
 let overscan=0,fieldWidth=600,px=1.5,layoutDirty=true,trackWeight=1;
 function reframe(){
  const scene=ch===4?art:land;
- const {width:ww,height:hh}=scene.getBoundingClientRect();
+ // 動きの途中の変形に左右されない、置かれた大きさで測る。
+ const css=getComputedStyle(scene),ww=parseFloat(css.width),hh=parseFloat(css.height);
  if(!ww||!hh)return;
  trackWeight=clamp(420/hh,1,seated?2.3:1.16);fieldWidth=444*ww/hh;overscan=(fieldWidth-600)*.5;
  if(seated)seat.wide=444*cab.clientWidth/cab.clientHeight;
