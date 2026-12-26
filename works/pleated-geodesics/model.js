@@ -35,9 +35,36 @@ export function patch(waves=8,n=100){
  }
  return rows;
 }
-export const radius=3.02;
+// The world is a closed surface of genus 5: a regular 54-gon of the hyperbolic
+// plane with angles 2π/3, its sides glued in pairs so that three corners meet at
+// each point. Every partner lies at least 13 sides (87°) away along the rim.
+export const folds=8,sides=54;
+export const partner=[27,38,19,44,23,40,25,42,21,36,47,28,53,32,49,34,51,30,45,2,37,8,41,4,43,6,39,0,11,46,17,50,13,52,15,48,9,20,1,26,5,22,7,24,3,18,29,10,35,14,31,16,33,12];
+export const inner=acosh(cos(PI/3)/sin(PI/sides)),corner=acosh(1/Math.tan(PI/sides)/Math.sqrt(3));
+const step=2*PI/sides;
+export const rim=t=>Math.atanh(Math.tanh(inner)/cos(t-step*Math.round(t/step)));
+// The side nearest to q, and the signed distance to its line (positive outside).
+export function nearestSide(q){
+ const side=(Math.round(Math.atan2(q[1],q[0])/step)+sides)%sides,e=step*side;
+ return {side,out:Math.asinh((q[0]*cos(e)+q[1]*sin(e))*cosh(inner)-q[2]*sinh(inner))};
+}
+// Carry a point or tangent vector out through a side and in through its partner.
+export function through(side,v){
+ const e=step*side,o=step*partner[side],c=cosh(2*inner),h=sinh(2*inner);
+ const x=v[0]*cos(e)+v[1]*sin(e),y=v[1]*cos(e)-v[0]*sin(e),X=h*v[2]-c*x;
+ return [X*cos(o)+y*sin(o),X*sin(o)-y*cos(o),c*v[2]-h*x];
+}
+export const carry=(side,{q,T,L})=>({q:through(side,q),T:through(side,T),L:through(side,L)});
+// Remove the rounding error that repeated steps would otherwise accumulate.
+export function tidy({q,T,L}){
+ const p=mul(q,1/Math.sqrt(lor(q,q)));
+ let t=add(T,p,-lor(T,p));t=mul(t,1/Math.sqrt(-lor(t,t)));
+ let l=add(add(L,p,-lor(L,p)),t,lor(L,t));l=mul(l,1/Math.sqrt(-lor(l,l)));
+ return {q:p,T:t,L:l};
+}
+// Sample position and normal of the pleated plane at polar coordinates (r,t).
 export function surface(){
- const net=patch(),bins=new Map(),sector=PI/8;
+ const net=patch(folds),bins=new Map(),sector=PI/folds;
  function triangle(a,b,c){
   const dx=b.x-a.x,dy=b.y-a.y,ex=c.x-a.x,ey=c.y-a.y,D=dx*ey-dy*ex;
   if(D<=0)return;
@@ -69,20 +96,25 @@ export function surface(){
  };
 }
 
-// Unit-speed solution of P'=T, T'=P+kB, B'=-kT in the hyperboloid.
-export function road(d,k,angle=0){
- const O=turn([0,sinh(d),cosh(d)],angle),E=turn([1,0,0],angle),B=turn([0,cosh(d),sinh(d)],angle);
- const A=add(O,B,k),m=Math.sqrt(1-k*k);
+// Unit-speed road of constant geodesic curvature k, |k|<1, through a frame:
+// P'=T, T'=P+kL, L'=-kT in the hyperboloid.
+export function route(F,k){
+ const m=Math.sqrt(1-k*k);
+ const W=mul(add(F.q,F.L,k),1/m),V=add(F.L,F.q,k);
  function at(s){
-  const a=sinh(m*s)/m,b=(cosh(m*s)-1)/(m*m);
-  const q=add(add(O,E,a),A,b),T=add(mul(E,cosh(m*s)),A,a),L=add(B,add(mul(E,a),A,b),-k);
-  return {q,T,L,r:acosh(Math.max(1,q[2])),t:Math.atan2(q[1],q[0])};
+  const c=cosh(m*s),h=sinh(m*s);
+  const q=add(mul(add(mul(W,c),F.T,h),1/m),V,-k/(m*m));
+  const T=add(mul(W,h),F.T,c),L=add(V,q,-k);
+  return {q,T,L};
  }
- const end=acosh(1+(cosh(radius)-O[2])*m*m/A[2])/m;
- return {at,end};
+ return {at,k,V,W,T:F.T};
 }
-export function logMap({q,T,L},p){
- const r=acosh(Math.max(1,lor(q,p))),a=r<1e-7?1:r/sinh(r);
- return [-lor(T,p)*a,-lor(L,p)*a];
+// Arc length at which the road leaves the 54-gon.
+export function exit(way){
+ let a=0,b=.02;
+ while(nearestSide(way.at(b).q).out<0&&b<40){a=b;b+=.1}
+ for(let i=0;i<30;i++){const c=(a+b)/2;if(nearestSide(way.at(c).q).out<0)a=c;else b=c}
+ return b;
 }
-export function polar(r,t){return [sinh(r)*cos(t),sinh(r)*sin(t),cosh(r)]}
+// Lengths of the two edges of a ribbon of half-width w, per unit of road.
+export function edges(k,w){return [cosh(w)-k*sinh(w),cosh(w)+k*sinh(w)]}
