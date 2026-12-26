@@ -210,7 +210,7 @@ function arrival(r,B){
  c.save();c.globalAlpha=1-smooth(age/.25);
  glow(B,32+age*115,r.palette[2]+'78');ember(B,13+age*19,r.palette);c.restore()
 }
-let duration=1,chapter=0,spread=.3,wave=.08,auto=true,raw=false,probe=null,clock=0,roundNo=1,tween=null,fieldCache=null,bet=null,finished=false;
+let duration=1,chapter=0,spread=.3,wave=.08,auto=true,raw=false,probe=null,clock=0,roundNo=1,tween=null,fieldCache=null,bet=null,finished=false,why=false;
 const rail=$('#tune'),autoButton=$('#autoSweep');
 const hints=[
  '白と青が同時に出発します。先に着くと思うほうを選んでください。',
@@ -227,7 +227,7 @@ function slider(q,description){
 }
 function stage(k){
  chapter=k;drag=null;lastControl='';nextSweep=0;if(k!==2)release();travel=0;clock=0;tween=null;probe=null;raw=false;roundNo=1;
- if(k===1)spread=example(0);
+ why=false;if(k===1)spread=example(0);
  if(k===2)wave=.08;
  autoSet(true);if(k===0)bet=null;run(k!==0&&!reduced.matches);
  $('#chapters').querySelectorAll('button').forEach((b,i)=>{
@@ -244,7 +244,7 @@ function stage(k){
    else if(chapter===2)wave=rail.valueAsNumber/1000;
    else{const z=duo(frame());spread=mix(z.low,z.high,rail.valueAsNumber/1000);
      if(seeking&&abs(z.tie-spread)<.011)spread=z.tie;
-     restartDuo();controls()}
+     why=false;restartDuo();controls()}
    requestPaint()
  };
  let seeking=false;
@@ -255,7 +255,7 @@ function stage(k){
    if(auto){
      run(true);
      if(chapter===2){clock=0;wave=.08;raw=false;controls()}
-     else{roundNo=0;spread=example(0);restartDuo();controls()}
+     else{roundNo=0;why=false;spread=example(0);restartDuo();controls()}
    }
    paint()
  };
@@ -270,23 +270,65 @@ function duo(f){
  const D=cl(spread,low,high)*W;
  const A=[cx-D/2,y+h],B=[cx+D/2,y+h];
  const direct=ray([A,B],[slow],'#99e3ff',2.6,12,ice);
- // Drawn a little inside the fast side so that it does not read as a wire.
- // The clock uses the limiting path along the seam itself.
- const run=D-2*x,e=min(11*px,run*.16),g=2.2*e,up=slow*hypot(x,h);
- const detour=ray([A,[A[0]+x,y],[A[0]+x+g,y-e],[B[0]-x-g,y-e],[B[0]-x,y],B],[slow,1,1,1,slow],milk,3.3,13,white);
- detour.marks.splice(0,6,0,up,up+g,up+run-g,up+run,2*up+run);
- return {A,B,y,h,D,low,high,tie,direct,detour:{...detour,end:2*up+run},up,run}
+ const run=D-2*x,up=slow*hypot(x,h);
+ const detour=ray([A,[A[0]+x,y],[B[0]-x,y],B],[slow,1,slow],milk,3.3,13,white);
+ return {A,B,x,y,h,D,low,high,tie,direct,detour,up,run}
 }
 function example(k){
  const z=duo(frame());
  return cl([mix(z.low,z.tie,.35),z.high,z.tie][k],z.low,z.high)
 }
-function restartDuo(){travel=0;finished=false;setHint(hints[1])}
-function choose(k){autoSet(false);tween=null;spread=example(k);restartDuo();run(true)}
+const whyHint='戻ろうとしているのではありません。境目を走る光は、走りながら絶えず下へこぼれます。ゴールに届くのは、その中の一本です。';
+function restartDuo(){travel=0;finished=false;setHint(why?whyHint:hints[1])}
+function choose(k){why=false;autoSet(false);tween=null;spread=example(k);restartDuo();run(true)}
+function explain(){why=!why;autoSet(false);tween=null;if(why)spread=example(1);restartDuo();run(true)}
 const distanceNow=()=>{const z=duo(frame()),d=z.D/z.tie/frame().W;return abs(d-1)<1e-6?2:d<1?0:1};
 function label(txt,x,y,size,col,align='left'){
  c.font='500 '+size+'px "Helvetica Neue","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif';
  c.textAlign=align;c.textBaseline='middle';c.fillStyle=col;c.fillText(txt,x,y)
+}
+// Wavefronts reached after optical time t. The front above runs ahead along the
+// seam and keeps shedding a slanted front into the slow side.
+function crest(z,t,alpha,w){
+ if(t<=0||alpha<=0)return;
+ const {A,x,y,h,up}=z,critical=Math.asin(1/slow);
+ c.lineWidth=w;c.save();c.beginPath();c.rect(A[0]-5e3,y,1e4,5e3);c.clip();
+ c.globalAlpha=alpha*.8;c.strokeStyle=ice[1];c.beginPath();c.arc(...A,t/slow,0,T);c.stroke();c.restore();
+ c.save();c.globalAlpha=alpha;c.strokeStyle='#fff0c9';c.beginPath();
+ let begun=false;
+ for(let i=-40;i<=40;i++){
+   const angle=critical*sin(i/40*PI/2),left=t-slow*h/cos(angle);
+   if(left<0)continue;
+   const s=cl(slow*sin(angle),-1,1),q=[A[0]+h*Math.tan(angle)+left*s,y-left*sqrt(max(0,1-s*s))];
+   begun?c.lineTo(...q):c.moveTo(...q);begun=true
+ }
+ c.stroke();
+ const left=t-up;
+ if(left>0)for(const side of [-1,1]){
+   const lead=[A[0]+side*(x+left),y],foot=[A[0]+side*(x+left/slow/slow),y+left/slow*cos(critical)];
+   const fade=c.createLinearGradient(...lead,...foot);
+   fade.addColorStop(0,'#fff0c9');fade.addColorStop(.75,'#fff0c9b0');fade.addColorStop(1,'#fff0c900');
+   line(lead,foot,fade,w)
+ }
+ c.restore()
+}
+// Light leaves the seam everywhere at one angle; a single ray meets the goal.
+// Light that enters the fast side more steeply never comes back.
+function spill(z,t,px){
+ const {A,x,y,h,up,run}=z,critical=Math.asin(1/slow);
+ c.save();c.lineWidth=max(1.2,1.1*px);
+ for(const part of [.3,.55,.78]){
+   const angle=critical*part,used=slow*h/cos(angle),q=[A[0]+h*Math.tan(angle),y],s=slow*sin(angle);
+   c.globalAlpha=.42;line(A,along(A,q,cl(t/used)),milk,c.lineWidth);
+   if(t>used)line(q,[q[0]+(t-used)*s,y-(t-used)*sqrt(1-s*s)],milk,c.lineWidth)
+ }
+ for(let i=0;i<=11;i++){
+   const start=run*(i+.5)/11,left=t-up-start;
+   if(left<=0)continue;
+   const q=[A[0]+x+start,y],d=left/slow;
+   c.globalAlpha=.5;line(q,[q[0]+d/slow,y+d*cos(critical)],milk,c.lineWidth)
+ }
+ c.restore()
 }
 function drawDuo(f){
  const {W,H,O,px}=f;
@@ -294,16 +336,16 @@ function drawDuo(f){
    tween.t+=dt;spread=mix(tween.from,tween.to,smooth(tween.t/.95));
    if(tween.t>=.95){spread=tween.to;tween=null;restartDuo();controls()}
  }
- const {A,B,h,y,D,low,high,tie,direct,detour,up,run:fastRun}=duo(f);
+ const z=duo(f),{A,B,h,y,D,low,high,tie,direct,detour,up,run:fastRun}=z;
  const ticks=$('#ticks'),layout=[tie,low,high].join(',');
  if(ticks.dataset.d!==layout||ticks.childElementCount===0){
    ticks.dataset.d=layout;ticks.replaceChildren();
    const mark=document.createElement('i');mark.style.left=100*(tie-low)/(high-low)+'%';ticks.append(mark)
  }
  slider((D/W-low)/(high-low),'同着になる距離の '+(D/W/tie).toFixed(2)+' 倍');
- // One clock and one time scale for every distance.
+ // One clock and one time scale for every distance; the explanation runs slower.
  const longest=slow*high*W;
- speed=longest/3.3;
+ speed=longest/(why?6.5:3.3);
  const last=max(direct.end,detour.end),first=min(direct.end,detour.end);
  const cycle=last+speed*3.1,old=travel;
  if(!tween&&!drag)advance(first,last,cycle);
@@ -313,46 +355,48 @@ function drawDuo(f){
  const delta=detour.end-direct.end,even=abs(delta)<1e-5;
  if(travel>=last&&!finished){
    finished=true;
-   setHint(even?'ここが分かれ目。上り下りで損した時間と、速い側で得した時間が、ちょうど同じです。'
+   if(!why)setHint(even?'ここが分かれ目。上り下りで損した時間と、速い側で得した時間が、ちょうど同じです。'
      :delta>0?'近いと、上り下りの手間を取り返せません。まっすぐ進むほうが先に着きます。'
      :'遠いと、速い側を長く走れます。上り下りの手間を取り返して、寄り道が先に着きます。')
  }
  surface({...f,C:[O[0],y],t:[1,0],v:[0,1],ends:[],span:W,P:x=>[O[0]+x,y]});
- const left=O[0]+W*.045,floorY=O[1]+H*.7;
- label('速い側',left,y-34*px,14*px,'#fff3d6');
- label('遅い側（速さは半分）',left,y+h+30*px,14*px,'#fff3d6');
- // Footprints: one bead per equal interval of time, on the map and on the bars.
- const beat=longest/18,shown=tween||drag?0:travel;
- const prints=(r,place,col,size)=>{
-   for(let u=beat;u<=min(shown,r.end)+1e-6;u+=beat)dot(place(u),size,col,'#2b1404',px*.8)
- };
- c.save();c.globalAlpha=.55;c.setLineDash([7,6]);stroke(direct.points,direct.col,max(2,1.3*px));
- c.setLineDash([]);stroke(detour.points,detour.col,max(2,1.3*px));c.restore();
- for(const [r,col] of [[direct,ice[1]],[detour,'#fff6dc']]){
-   prints(r,r.at,col,3.3*px);
-   if(!tween&&!drag){pulse(r);arrival(r,B)}
+ const left=O[0]+W*.045,floorY=O[1]+H*.74,idle=tween||drag;
+ // Ripples, one per equal interval of time, hold still once both have arrived.
+ const t=idle?0:min(travel,last),beat=longest/18,rest=travel>last?mix(1,.45,smooth((travel-last)/(speed*.5))):1;
+ c.save();c.beginPath();c.rect(O[0]-W,O[1]-H,3*W,floorY-O[1]+H);c.clip();
+ for(let k=6;k>=0;k--)crest(z,t-k*beat,rest*(k?.3*(1-k/7):.9),max(1,px*(k?1:1.7)));
+ if(why&&!idle)spill(z,t,px);
+ c.restore();
+ const w=max(2,1.7*px);
+ for(const [r,col] of [[direct,ice[1]],[detour,milk]]){
+   c.save();c.globalAlpha=why&&r===direct?.16:.34;stroke(r.points,col,max(1,px));
+   if(t>0){c.globalAlpha=why&&r===direct?.35:1;stroke(r.part(0,min(t,r.end)),col,w)}
+   c.restore();
+   if(!idle){pulse(r);arrival(r,B)}
  }
- ember(A,14,white);ember(B,drag?17:12,white);
+ ember(A,12,white);ember(B,drag?16:11,white);
+ label('速い側',left,O[1]+H*.07,13*px,'#fff3d6');
+ label('遅い側（速さは半分）',left,floorY-20*px,13*px,'#fff3d6');
  // The same two trips, straightened: length is time.
  c.fillStyle='#100c09';c.fillRect(O[0]-W,floorY,3*W,H);
- const x0=O[0]+W*.2,scaleT=W*.755/longest,thick=11*px,rowY=k=>floorY+H*.3*(k?.76:.44);
- label('かかる時間　点は一定時間ごと',left,floorY+H*.3*.15,12.5*px,'#d8cdbc');
- label('■ 遅い側',O[0]+W*.955-70*px,floorY+H*.3*.15,12.5*px,'#ef8a2c','right');
- label('■ 速い側',O[0]+W*.955,floorY+H*.3*.15,12.5*px,'#ffe9b8','right');
+ const x0=O[0]+W*.045+66*px,scaleT=(O[0]+W*.955-34*px-x0)/longest,rowY=k=>floorY+H*.26*(k?.74:.36);
  for(const [r,k,name,tint,parts] of [
    [direct,0,'まっすぐ',ice[1],[[0,direct.end,0]]],
-   [detour,1,'寄り道','#fff6dc',[[0,up,0],[up,up+fastRun,1],[up+fastRun,detour.end,0]]]]){
-   const yy=rowY(k),now=tween||drag?0:min(travel,r.end);
+   [detour,1,'寄り道',milk,[[0,up,0],[up,up+fastRun,1],[up+fastRun,detour.end,0]]]]){
+   const yy=rowY(k),now=min(t,r.end);
    label(name,left,yy,13*px,tint);
+   c.save();c.lineCap='butt';
    for(const [from,to,fast] of parts){
-     const col=fast?'#ffe9b8':'#ef8a2c';
-     c.globalAlpha=.27;c.fillStyle=col;c.fillRect(x0+from*scaleT,yy-thick/2,(to-from)*scaleT,thick);
-     c.globalAlpha=1;if(now>from)c.fillRect(x0+from*scaleT,yy-thick/2,(min(now,to)-from)*scaleT,thick)
+     const col=fast?'#ffe9b8':'#e07a20',at=u=>[x0+u*scaleT,yy];
+     c.globalAlpha=.28;line(at(from),at(to),col,4*px);
+     c.globalAlpha=1;if(now>from)line(at(from),at(min(now,to)),col,4*px)
    }
-   prints(r,u=>[x0+u*scaleT,yy],'#2b1404',2.1*px);
-   if(now>=r.end&&r.end<=first+1e-5)label(even?'同着':'先着',x0+r.end*scaleT+9*px,yy,13*px,tint)
+   c.restore();
+   if(t>0)dot([x0+now*scaleT,yy],4.2*px,tint);
+   if(t>0&&now>=r.end&&r.end<=first+1e-5)label(even?'同着':'先着',x0+r.end*scaleT+9*px,yy,12.5*px,tint)
  }
- if(tween||drag)say('ゴールまでの距離を変えています');
+ if(idle)say('ゴールまでの距離を変えています');
+ else if(why)say(travel<detour.end?'ゆっくり再生':'一本がゴールに到着');
  else if(travel<first)say('同時に出発');
  else if(even)say('同時に到着');
  else say(delta>0?'まっすぐが先着':'寄り道が先着')
@@ -621,7 +665,8 @@ return {stage,release,current:()=>chapter,bounds(){let f=frame();return [f.O,[f.
  say(msg)},
 resume(){bet??='seen'},
 buttons:()=>chapter===1?[
- ...['近く','同着','遠く'].map((name,i)=>{const k=[0,2,1][i];return [name,()=>choose(k),!tween&&distanceNow()===k]})
+ ...['近く','同着','遠く'].map((name,i)=>{const k=[0,2,1][i];return [name,()=>choose(k),!why&&!tween&&distanceNow()===k]}),
+ ['なぜ戻る？',explain,why]
  ]:chapter===2?[
  ['屈折率 '+n.toFixed(1),()=>{n=({1:1.3,1.3:1.6,1.6:2,2:1})[n]}],
  [raw?'干渉':'全経路',()=>{raw=!raw;autoSet(false)},raw],
@@ -632,7 +677,7 @@ buttons:()=>chapter===1?[
 down(p){
  const f=frame(),{px,span,s,lo,h,A,B,mid,ends}=f;
  if(chapter===1){
-   drag={f,p};autoSet(false);tween=null;run(true);duoMove(p);return
+   drag={f,p};why=false;autoSet(false);tween=null;run(true);duoMove(p);return
  }
  const da=dist(p,A),db=dist(p,B),edgeDist=min(dist(p,ends[0]),dist(p,ends[1]));
  const u=(s(p)-lo)/span,band=21*px;

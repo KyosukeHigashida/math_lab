@@ -41,7 +41,13 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
     await page.waitForFunction(source => new RegExp(source).test(document.querySelector('[data-example] > div')
       .shadowRoot.getElementById('hint').textContent), reason.source);
   }
+  // Why it comes back: the seam sheds light everywhere, and one ray meets the goal.
+  await press('なぜ戻る？');
+  assert.match(await el('hint').textContent(), /絶えず下へこぼれます/);
+  await read('一本がゴールに到着');
+  assert.match(await el('hint').textContent(), /絶えず下へこぼれます/);
   await el('tune').fill('0');
+  assert.doesNotMatch(await el('hint').textContent(), /こぼれます/);
   await read('まっすぐが先着');
   await work.locator('#chapters button').nth(2).click();
   await read('長い波');
