@@ -68,3 +68,17 @@ svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-wi
  .tools{justify-content:space-between}
  #actions{gap:5px}#actions button{padding:0 10px;font-size:13px}
 }
+/* The notes replace the controls while open; their text can be copied. */
+#notes{max-width:780px;margin:0 auto;padding:12px var(--pad) 4px}
+.notehead{display:flex;align-items:center;gap:12px}
+#noteCount{font-size:13px;color:#c2b9ad;font-variant-numeric:tabular-nums;white-space:nowrap}
+#noteTitle{flex:1;margin:0;font:500 19px/1.4 var(--ser);color:#ffe1a7}
+#noteClose{font-size:22px;width:44px;height:44px;color:#eedab9}
+#noteText{margin:2px 0 12px;font-size:15px;line-height:1.85;min-height:5.6em}
+#notes h3,#noteText,#noteText *{user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}
+#noteText b{font-weight:600}#noteText .ice{color:#9ce8ff}#noteText .amber{color:#ffc76d}#noteText .milk{color:#fff;text-decoration:underline;text-decoration-color:#fff6;text-underline-offset:4px}
+.notenav{display:flex;justify-content:space-between;gap:10px}
+.notenav button{min-width:104px;height:44px;border:1px solid var(--hair);border-radius:24px;padding:0 18px}
+#noteNext{color:var(--bg);background:var(--ink)}
+.notenav button:disabled{opacity:.35;cursor:default}
+@container (max-width:680px){#noteText{min-height:9.4em}}

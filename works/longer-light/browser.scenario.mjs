@@ -41,14 +41,21 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
     await page.waitForFunction(source => new RegExp(source).test(document.querySelector('[data-example] > div')
       .shadowRoot.getElementById('hint').textContent), reason.source);
   }
-  // Why it comes back: the seam sheds light everywhere, and one ray meets the goal.
-  await press('なぜ戻る？');
-  assert.match(await el('hint').textContent(), /絶えず下へこぼれます/);
-  await read('一本がゴールに到着');
-  assert.match(await el('hint').textContent(), /絶えず下へこぼれます/);
   await el('tune').fill('0');
-  assert.doesNotMatch(await el('hint').textContent(), /こぼれます/);
   await read('まっすぐが先着');
+  // The notes step through the picture, then hand the controls back.
+  const walk = async titles => {
+    await press('解説');
+    for (const [i, title] of titles.entries()) {
+      assert.equal(await el('noteTitle').textContent(), title);
+      assert.equal(await el('actions').isVisible(), false);
+      await page.waitForTimeout(150);
+      await press(i === titles.length - 1 ? '閉じる' : '次へ');
+    }
+    assert.equal(await el('notes').isVisible(), false);
+    assert.equal(await el('actions').isVisible(), true);
+  };
+  await walk(['光は、円く広がる', '速い側で、先へ伸びる', '斜めの直線は、円の集まり', 'ゴールに届く、一本']);
   await work.locator('#chapters button').nth(2).click();
   await read('長い波');
   await el('tune').fill('1000');
@@ -56,6 +63,15 @@ export default async function ({ page, work, assert, settle, checkBackground }) 
   await press('全経路');
   await read('全経路');
   await press('干渉');
+  await press('解説');
+  await press('次へ');
+  await page.waitForFunction(() => document.querySelector('[data-example] > div').shadowRoot
+    .getElementById('probeText').textContent.includes('強め合う'));
+  await press('次へ');
+  await page.waitForFunction(() => document.querySelector('[data-example] > div').shadowRoot
+    .getElementById('probeText').textContent.includes('打ち消し合う'));
+  await el('noteClose').click();
+  assert.equal(await el('notes').isVisible(), false);
   await work.locator('#chapters button').first().click();
   assert.match(await el('hint').textContent(), /先に着くと思うほう/);
   // Double-clicking and dragging over labels selects nothing; the page's prose stays selectable.
