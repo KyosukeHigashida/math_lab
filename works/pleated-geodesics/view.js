@@ -41,7 +41,7 @@ export async function mount(root){
  // where the steering changed, in the coordinates of the 54-gon the car is in now.
  let trace,stretch,heading;
  let legs,leg,s,aim,total,turns,trip,gas,speed,plan,trail,glow;
- let topic,crossed,yaw,pitch,last=0,raf,drag,dirty=true,ghost=0,sharp=1,slow=0,drew=false;
+ let topic,crossed,yaw,pitch,last=0,raf,drag,dirty=true,ghost=0,sharp=1,slow=0,drew=false,light=false;
 
  // The strip near a side it does not cross still shows up beyond the glued side.
  function echoes(way,from,to,known){
@@ -159,11 +159,12 @@ export async function mount(root){
   gas=reduced?0:cruise;speed=gas*top;dash.set(gas);dirty=true;
  }
  function tick(now){
-  // On a device that cannot keep up, draw fewer pixels rather than fewer frames;
+  // On a device that cannot keep up, draw a rougher picture rather than fewer frames;
   // the slower it is, the sooner.
   if(drew&&last){
    slow=now-last>45?slow+min(5,(now-last)/45):max(0,slow-1);
-   if(slow>24&&sharp*min(2,devicePixelRatio||1)>(now-last>100?.5:.8)){sharp*=.75;slow=0;resize()}
+   if(slow>24&&!light){lighten();slow=0}
+   else if(slow>24&&sharp*min(2,devicePixelRatio||1)>(now-last>100?.5:.8)){sharp*=.75;slow=0;resize()}
   }
   const dt=min(100,now-(last||now))/1000;last=now;
   const goal=aim?.75:0;
@@ -176,6 +177,7 @@ export async function mount(root){
   drew=dirty;if(dirty)draw();
   raf=requestAnimationFrame(tick);
  }
+ function lighten(){light=true;sculpture.roughen();dirty=true}
  function resize(){
   const ratio=min(2,devicePixelRatio||1)*sharp;
   for(const el of [canvas,view,chart]){
@@ -211,10 +213,14 @@ export async function mount(root){
  reset();
  const observer=new ResizeObserver(resize);observer.observe(canvas);observer.observe(view);observer.observe(chart);
  resize();
- // Time one picture now that the shaders are ready, and start on fewer pixels if it is slow.
- const began=performance.now();draw();for(const x of [sculpture,ride,map])x.finish();
- const cost=performance.now()-began,ratio=min(2,devicePixelRatio||1);
- if(cost>50){sharp=clamp(Math.sqrt(40/cost),min(1,.5/ratio),1);resize()}
+ // Time a picture now that the shaders are ready. If it is slow, first take a rougher
+ // mesh, which hardly shows, and only then fewer pixels.
+ const cost=()=>{const began=performance.now();draw();for(const x of [sculpture,ride,map])x.finish();return performance.now()-began};
+ cost();
+ if(cost()>40){
+  lighten();cost();
+  const still=cost();if(still>40){sharp=clamp(Math.sqrt(40/still),min(1,.5/min(2,devicePixelRatio||1)),1);resize()}
+ }
  root.dataset.ready='true';
  // While the reader is down in the commentary the car waits, and drives on from there.
  const watcher=new IntersectionObserver(seen=>{

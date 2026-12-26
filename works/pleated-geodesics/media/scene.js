@@ -305,12 +305,16 @@ function vehicle(gl){
 const mat=(...c)=>new Float32Array(c.flat());
 
 export function outside(canvas,sample){
- const gl=context(canvas),cols=702,rows=80,data=[],index=[];
+ const gl=context(canvas),cols=702,rows=80,data=[],index=[],rough=[];
  for(let i=0;i<=rows;i++)for(let j=0;j<cols;j++){
   const t=(j+.5)*2*PI/cols,r=i/rows*rim(t),{p,N}=sample(r,t),a=i*cols+j,b=i*cols+(j+1)%cols;
   data.push(...p,...N,sinh(r)*cos(t),sinh(r)*sin(t),cosh(r),openness(r,t,corner,0),openness(r,t,corner,1));
   if(i)index.push(a-cols,a,b,a-cols,b,b-cols);
+  if(i&&i%4===0&&j%3===0){const c=i*cols+(j+3)%cols,up=4*cols;rough.push(a-up,a,c,a-up,c,c-up)}
  }
+ // The rough mesh joins every third point of every fourth ring and follows the fine one in the index.
+ const fine=index.length;for(const i of rough)index.push(i);
+ let coarse=false;
  const cloth=program(gl,clothVertex,clothFragment),plain=program(gl,plainVertex,plainFragment);
  const mesh=buffer(gl,[3,3,3,2],data,index),car=vehicle(gl);
  const dots=buffer(gl,[3,3],[0,0,0,0,0,0]);
@@ -334,12 +338,13 @@ export function outside(canvas,sample){
    return [(x*sx/w+1)/2*canvas.clientWidth,(1-y*sy/w)/2*canvas.clientHeight,z];
   },
   aim,
+  roughen(){coarse=true},
   draw(f){
    gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.useProgram(cloth.p);roadUniforms(gl,cloth,f,f.strokes);
    gl.uniformMatrix3fv(cloth.at.turn,false,mat(rotate([1,0,0]),rotate([0,1,0]),rotate([0,0,1])));
    gl.uniform3f(cloth.at.lens,sx,sy,D);
-   gl.bindVertexArray(mesh.vao);gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_INT,0);
+   gl.bindVertexArray(mesh.vao);gl.drawElements(gl.TRIANGLES,coarse?rough.length:fine,gl.UNSIGNED_INT,coarse?4*fine:0);
    gl.useProgram(plain.p);
    const face=(...v)=>mat(...v.map(rotate));
    gl.depthFunc(gl.GREATER);gl.depthMask(false);
