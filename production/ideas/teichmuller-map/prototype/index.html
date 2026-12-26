@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="./style.css"></head><body>
-<header><h1>かたちの地図</h1><p>この円は、世界じゅうの「ドーナツのかたち」を並べた地図です。<br>ひとつの場所に、ひとつのかたち。端まで行っても、終わりはありません。</p></header>
+<header><h1>かたちの地図</h1><p>円の中の一点一点が、それぞれ「ひとつのドーナツ」を表しています。<br>光る丸を動かすと、その点が表すドーナツが、となりに現れます。</p></header>
 <main>
 <section id="work" aria-label="かたちの地図">
   <div class="shape">
@@ -24,6 +24,7 @@
   </div>
   <p class="sorry">この作品は WebGL 2 を使います。お使いのブラウザでは表示できませんでした。</p>
 </section>
+<p class="lead"><a href="#guide">はじめての方へ：図を触りながら、順番に読む</a></p>
 
 <details id="more"><summary>くわしく</summary>
   <dl>
@@ -36,30 +37,89 @@
   </dl>
 </details>
 
-<article>
-  <h2>なぜ、同じかたちが何度も出てくるのか</h2>
-  <p>紙を丸めて筒にし、両端をつなぐとドーナツになります。正方形の紙でも、ひし形の紙でも、ほそ長い紙でも作れます。どれもドーナツですが、かたちは少しずつちがいます。この地図は、そのちがいを一枚に並べたものです。</p>
-  <p>ドーナツに糸を巻いておくと、見た目が同じでも区別できることがあります。切って、一回転ひねって、貼りなおす。かたちは寸分たがわず元どおりですが、糸だけが「ひねった」ことを覚えています。地図は、かたちと糸の両方を見て場所を決めます。だから同じかたちが、糸の巻き方の数だけ、くり返し現れます。</p>
-  <p>この糸つきの地図を、数学では<strong>タイヒミュラー空間</strong>と呼びます。糸をはずし、同じかたちの場所をすべて一つに重ねたものが<strong>モジュライ空間</strong>です。糸があるおかげで、地図は折り目も行き止まりもない、なめらかな一枚になります。</p>
+<article id="guide">
+  <h2>順番に、わかる</h2>
+  <p>ドーナツには、太いもの、細いもの、ねじれたものがあります。そのすべてを並べた地図があったら、どんな地図でしょうか。上の円が、その地図です。どうして円が地図になるのか、紙一枚から始めます。</p>
 
-  <details><summary>数学的な背景</summary>
-    <h3>ひとつの複素数が、ひとつのかたち</h3>
-    <p>大きさを無視すると、平行四辺形は、一辺を 1 に、もう一辺を上半平面の複素数 <math><mi>τ</mi></math> に合わせて表せます。向かい合う辺を貼るとトーラス <math><mi>ℂ</mi><mo>/</mo><mo>(</mo><mi>ℤ</mi><mo>+</mo><mi>τ</mi><mi>ℤ</mi><mo>)</mo></math> になります。白い糸が 1、黒い糸が <math><mi>τ</mi></math> の向きです。二本の糸を決めたトーラス全体、つまりトーラスのタイヒミュラー空間は、上半平面そのものです。</p>
-    <math display="block"><mi mathvariant="script">T</mi><mo>(</mo><msup><mi>T</mi><mn>2</mn></msup><mo>)</mo><mo>=</mo><mi>ℍ</mi><mo>=</mo><mo>{</mo><mi>τ</mi><mo>∈</mo><mi>ℂ</mi><mo>∣</mo><mi mathvariant="normal">Im</mi><mspace width=".2em"/><mi>τ</mi><mo>&gt;</mo><mn>0</mn><mo>}</mo></math>
-    <p>画面の円は、これをポアンカレ円盤に写したものです。二つのかたちの間の距離を「どれだけ引き伸ばせば重なるか」で測ると(タイヒミュラー距離)、この空間は双曲平面になります。双曲距離は、最小のゆがみ <math><mi>K</mi></math> の対数 <math><mi>log</mi><mi>K</mi></math> です(タイヒミュラー距離をその半分とする流儀もあります)。端に近いほど小さく見えますが、中では同じ大きさです。</p>
-    <h3>ひねりと、写像類群</h3>
-    <p>「ひとひねり」はデーン・ツイストと呼ばれ、二つのボタンは次の動きです。</p>
-    <math display="block"><mi>τ</mi><mo>↦</mo><mi>τ</mi><mo>+</mo><mn>1</mn><mo>,</mo><mspace width="2em"/><mi>τ</mi><mo>↦</mo><mfrac><mi>τ</mi><mrow><mi>τ</mi><mo>+</mo><mn>1</mn></mrow></mfrac></math>
-    <p>この二つから、行列式 1 の整数行列の群 <math><msub><mi>SL</mi><mn>2</mn></msub><mo>(</mo><mi>ℤ</mi><mo>)</mo></math> がすべて作れます。これがトーラスの写像類群で、地図の色模様を模様に重ねる動きの全体です。糸をはずすことは、この群で割ることにあたります。</p>
-    <math display="block"><mi mathvariant="script">M</mi><mo>=</mo><msub><mi>SL</mi><mn>2</mn></msub><mo>(</mo><mi>ℤ</mi><mo>)</mo><mo>\</mo><mi>ℍ</mi></math>
+  <section class="fig">
+    <h3>一　ドーナツは、一枚の紙からできる</h3>
+    <p>つまみを右へ動かしてください。黒い辺どうしをつなぐと筒になり、白い辺どうしをつなぐとドーナツになります。<strong>つなぎ目の跡が、白い糸と黒い糸です。</strong></p>
+    <div class="solo"><div class="plate"><canvas id="roll" role="img" aria-label="紙を丸めてドーナツにする図"></canvas></div>
+    <label><span>紙</span><input id="rolling" type="range" min="0" max="100" value="0" aria-label="紙を丸める"><span>ドーナツ</span></label></div>
+    <p class="note">本物の紙では、しわが寄ります。ここでは自由に伸びる紙だと思ってください。大事なのは伸ばす前の紙のかたちで、これを「ドーナツのかたち」と呼びます。大きさは気にしません。</p>
+  </section>
+
+  <section class="fig">
+    <h3>二　紙の角の位置が、そのまま地図の住所になる</h3>
+    <p>紙は正方形でなくてもかまいません。平行四辺形でも丸められます。白い辺を下に置いて長さを 1 にそろえると、あとは<strong>黒い辺の先がどこにあるか</strong>だけで、紙のかたちが決まります。黒い丸を動かしてください。</p>
+    <div class="pair"><div class="plate"><canvas id="corner" aria-hidden="true"></canvas></div>
+    <div class="side"><canvas id="corner-disc" aria-hidden="true"></canvas><p>同じ点を、上の作品の円で見たところ<br>黒い角の位置　<b id="corner-num"></b></p></div></div>
+    <p>角は、下の線より上のどこにでも置けます。置き場所の全体が、すべてのかたちの地図です。上へも左右へも果てしなく続くので、全体が見えるように円の中へ縮めました。下の線と果てしない遠くが、円のふちになります。</p>
+  </section>
+
+  <section class="fig">
+    <h3>三　紙がちがっても、同じドーナツになることがある</h3>
+    <p>同じ紙をすきまなく敷きつめて、角にだけ点を打ちます。ドーナツの上では、この点はすべて同じ一点です。だから<strong>点々の並びが同じなら、どの平行四辺形で切り取っても、丸めればかたちの同じドーナツ</strong>になります。白と黒の丸を、赤い輪の出る点へ動かしてください。</p>
+    <div class="pair"><div class="plate"><canvas id="dots" aria-hidden="true"></canvas></div>
+    <div class="side"><canvas id="dots-disc" aria-hidden="true"></canvas><p>同じドーナツが持つ住所<br>見つけた数　<b id="dots-num"></b><br><button id="dots-reset" type="button">はじめに戻す</button></p></div></div>
+    <p>点々は少しも動いていないのに、地図の住所は増えていきます。ちがうのは、どの向きに白い糸と黒い糸をかけたかだけです。上の作品の「ひとひねり」は、黒い丸か白い丸を隣の点へ移すこと。色の同じ場所が何度も現れるのも、このためです。</p>
+  </section>
+
+  <section>
+    <h3>四　糸つきの地図と、糸なしの地図</h3>
+    <p>かたちと糸のかけ方の両方で場所を決めた地図が、<strong>タイヒミュラー空間</strong>です。上の円ぜんたいが、それにあたります。</p>
+    <p>糸をはずすと、同じかたちの場所は区別できません。それらをすべて一点に重ねたものが<strong>モジュライ空間</strong>です。上の作品で「糸をはずす」を押すと、重なるはずの場所に灯りがともります。</p>
+    <p>重ねた地図には、とがった点ができます。正方形やひし形のように、回しても自分に重なる特別なかたちの場所です。糸をかけておけば回したことが見分けられるので、糸つきの地図には、とがった点も折り目もありません。わざわざ糸をかけるのは、このなめらかな地図を手に入れるためです。</p>
+  </section>
+
+  <h2 id="curves">代数幾何の目で見る</h2>
+  <p>ここからは本格的な話です。上の作品は、楕円曲線のモジュライの普遍被覆を描いています。</p>
+  <math display="block"><mi>ℍ</mi><mo>=</mo><mo>{</mo><mo>(</mo><mi>E</mi><mo>;</mo><mi>α</mi><mo>,</mo><mi>β</mi><mo>)</mo><mo>}</mo><mo>/</mo><mo>≅</mo></math>
+  <math display="block"><mi>ℍ</mi><mspace width=".4em"/><mo>⟶</mo><mspace width=".4em"/><msub><mi mathvariant="script">M</mi><mrow><mn>1</mn><mo>,</mo><mn>1</mn></mrow></msub><mo>=</mo><mo>[</mo><msub><mi>SL</mi><mn>2</mn></msub><mo>(</mo><mi>ℤ</mi><mo>)</mo><mo>\</mo><mi>ℍ</mi><mo>]</mo></math>
+  <p>ドーナツは複素楕円曲線 <math><mi>E</mi></math>、白い糸と黒い糸は <math><msub><mi>H</mi><mn>1</mn></msub><mo>(</mo><mi>E</mi><mo>,</mo><mi>ℤ</mi><mo>)</mo></math> の向きつき基底 <math><mi>α</mi><mo>,</mo><mi>β</mi></math>（交点数 1）です。地図の座標は周期の比です。</p>
+  <math display="block"><mi>τ</mi><mo>=</mo><mfrac><mrow><msub><mo>∫</mo><mi>β</mi></msub><mi>ω</mi></mrow><mrow><msub><mo>∫</mo><mi>α</mi></msub><mi>ω</mi></mrow></mfrac><mo>∈</mo><mi>ℍ</mi></math>
+
+  <section class="fig">
+    <h3>方程式の三つの点で、同じことを見る</h3>
+    <math display="block"><msup><mi>y</mi><mn>2</mn></msup><mo>=</mo><mn>4</mn><mo>(</mo><mi>x</mi><mo>−</mo><msub><mi>e</mi><mn>1</mn></msub><mo>)</mo><mo>(</mo><mi>x</mi><mo>−</mo><msub><mi>e</mi><mn>2</mn></msub><mo>)</mo><mo>(</mo><mi>x</mi><mo>−</mo><msub><mi>e</mi><mn>3</mn></msub><mo>)</mo></math>
+    <p>図は <math><mi>x</mi></math> 平面です。黒い三点が分岐点 <math><msub><mi>e</mi><mi>i</mi></msub></math>（四つめは無限遠）。白と黒の線は二本の糸の影で、糸は影の上を一往復して一周します。点をつまんで動かすか、ひとひねりしてください。</p>
+    <div class="pair"><div class="plate"><canvas id="roots" aria-hidden="true"></canvas></div>
+    <div class="side"><canvas id="roots-disc" aria-hidden="true"></canvas><p><i id="roots-ink"></i>j = <b id="roots-j"></b><br>τ = <b id="roots-tau"></b></p></div></div>
+    <p id="roots-say" role="status">方程式を決めるのは三点の配置だけです。糸の影は、三点が動いてきた道を覚えています。</p>
+    <div class="acts"><button id="roots-white" type="button"><i class="w"></i>白い糸でひとひねり</button><button id="roots-black" type="button"><i class="b"></i>黒い糸でひとひねり</button><button id="roots-reset" type="button">はじめに戻す</button></div>
+    <p>ひとひねりは、糸の影の両端にある二点を半回転で入れかえます。点の集合は元どおりなので、方程式も <math><mi>j</mi></math> も変わりません。変わるのは基底だけです。一点をつまんで別の一点のまわりを一周させると、ふたひねりになります。二点が衝突したところで曲線は結節点を持つので、これは退化のまわりのモノドロミー（ピカール・レフシェッツの公式）です。白い糸 <math><mi>α</mi></math> でひねると、次のようになります。</p>
+    <math display="block"><mi>β</mi><mo>↦</mo><mi>β</mi><mo>+</mo><mi>α</mi><mo>,</mo><mspace width="1em"/><mi>τ</mi><mo>↦</mo><mi>τ</mi><mo>+</mo><mn>1</mn></math>
+  </section>
+
+  <h3>作品との対応</h3>
+  <dl class="words">
+    <dt>地図の一点</dt><dd>三つ組 <math><mo>(</mo><mi>E</mi><mo>;</mo><mi>α</mi><mo>,</mo><mi>β</mi><mo>)</mo></math> の同型類。円は上半平面 <math><mi>ℍ</mi></math> をポアンカレ円盤に写したもの。</dd>
+    <dt>色</dt><dd><math><mi>j</mi><mo>(</mo><mi>E</mi><mo>)</mo></math> だけで決まる目じるし。<math><msub><mi>SL</mi><mn>2</mn></msub><mo>(</mo><mi>ℤ</mi><mo>)</mo></math> の作用で変わらない。</dd>
+    <dt>朱と青の中心</dt><dd><math><mi>j</mi><mo>=</mo><mn>1728</mn></math> と <math><mi>j</mi><mo>=</mo><mn>0</mn></math>。自己同型群が位数 4 と 6 に増える点。</dd>
+    <dt>黄の束の先</dt><dd>カスプ。<math><mi>j</mi><mo>→</mo><mi>∞</mi></math>、結節点を持つ曲線への退化。</dd>
+    <dt>白い細い線</dt><dd><math><mi>j</mi></math> が実数で 1728 以上のところ。格子が長方形になる。</dd>
+    <dt>ひとひねり</dt><dd>デーン・ツイスト。二つのボタンが <math><msub><mi>SL</mi><mn>2</mn></msub><mo>(</mo><mi>ℤ</mi><mo>)</mo></math> を生成する。</dd>
+    <dt>糸をはずす</dt><dd><math><msub><mi mathvariant="script">M</mi><mrow><mn>1</mn><mo>,</mo><mn>1</mn></mrow></msub></math> への射影。灯りは一つのファイバー（粗モジュライでは <math><mi>j</mi></math> の一点の逆像）。</dd>
+  </dl>
+
+  <details><summary>さらに数学的な背景</summary>
+    <h3>レベル構造との関係</h3>
+    <p>基底を <math><mi>N</mi></math> を法として覚えるだけなら、<math><mi>N</mi></math> ねじれ点の基底、つまりレベル <math><mi>N</mi></math> 構造になります。<math><mi>N</mi><mo>≥</mo><mn>3</mn></math> なら非自明な自己同型が消え、代数曲線 <math><mi>Y</mi><mo>(</mo><mi>N</mi><mo>)</mo></math> が細モジュライになります。タイヒミュラー空間は、整数係数のまま全部を覚えたものです。無限次の被覆なので代数幾何の中だけでは作れず、複素解析的な空間になります。その代わり可縮で、上に普遍族があります。</p>
+    <math display="block"><mo>(</mo><mi>ℍ</mi><mo>×</mo><mi>ℂ</mi><mo>)</mo><mo>/</mo><msup><mi>ℤ</mi><mn>2</mn></msup><mo>⟶</mo><mi>ℍ</mi></math>
+    <math display="block"><mo>(</mo><mi>m</mi><mo>,</mo><mi>n</mi><mo>)</mo><mo>·</mo><mo>(</mo><mi>τ</mi><mo>,</mo><mi>z</mi><mo>)</mo><mo>=</mo><mo>(</mo><mi>τ</mi><mo>,</mo><mi>z</mi><mo>+</mo><mi>m</mi><mo>+</mo><mi>n</mi><mi>τ</mi><mo>)</mo></math>
+    <p>モジュライスタックの基本群は <math><msubsup><mi>π</mi><mn>1</mn><mi mathvariant="normal">orb</mi></msubsup><mo>(</mo><msub><mi mathvariant="script">M</mi><mrow><mn>1</mn><mo>,</mo><mn>1</mn></mrow></msub><mo>)</mo><mo>=</mo><msub><mi>SL</mi><mn>2</mn></msub><mo>(</mo><mi>ℤ</mi><mo>)</mo></math> で、これがトーラスの写像類群です。<math><mo>−</mo><mn>1</mn></math> は <math><mi>ℍ</mi></math> の点を動かさず、すべての楕円曲線が持つ自己同型 <math><mo>[</mo><mo>−</mo><mn>1</mn><mo>]</mo></math> に対応します。</p>
+    <h3>二つのかたちの近さ</h3>
+    <p>二つのかたちの間の距離を「どれだけ引き伸ばせば重なるか」で測るのが、タイヒミュラー距離です。引き伸ばしの最小のゆがみを <math><mi>K</mi></math> とすると、この地図の双曲距離（曲率 −1）は <math><mi>log</mi><mi>K</mi></math> に等しくなります。距離をその半分と定める流儀もあります。ふちに近いほど小さく見えますが、中では同じ大きさです。</p>
     <h3>画面のドーナツは、本物のかたち</h3>
     <p>ふつうの丸いドーナツは、長方形を丸めたものにしかなりません。そこで U. ピンカールの方法(1985年)を使っています。球面に閉じた曲線を描き、その上に並ぶホップ・ファイバーの円をすべて集めます。曲線が囲む面積を <math><mi>A</mi></math>、長さを <math><mi>L</mi></math> とすると、できるトーラスのかたちは次のとおりです。</p>
     <math display="block"><mi>τ</mi><mo>=</mo><mfrac><mrow><mi>A</mi><mo>+</mo><mi>i</mi><mi>L</mi></mrow><mrow><mn>4</mn><mi>π</mi></mrow></mfrac></math>
     <p>三次元の空間へは角度を保って写すので、止まっているときのドーナツは、その場所の <math><mi>τ</mi></math> と角度まで正しく対応します(一枚の実例で、選び方はほかにもあります)。途中で裏返るように見えるのは、実例を取りかえる短いつなぎの動きで、そのあいだだけは正確なかたちではありません。</p>
     <h3>穴が増えると</h3>
-    <p>穴が <math><mi>g</mi></math> 個(2個以上)の曲面では、タイヒミュラー空間は <math><mn>6</mn><mi>g</mi><mo>−</mo><mn>6</mn></math> 次元に広がります。曲面をズボン形に切り分け、切り口の長さとひねりを一つずつ数えた数です。穴二つでも六次元あり、一枚の地図には描ききれません。それでも空間は端のない一続きの広がりで、ひねりがその中を動かすことは、この地図と同じです。</p>
+    <p>種数 <math><mi>g</mi><mo>≥</mo><mn>2</mn></math> でも、糸つきの曲線の空間 <math><msub><mi mathvariant="script">T</mi><mi>g</mi></msub></math> を写像類群で割ると <math><msub><mi mathvariant="script">M</mi><mi>g</mi></msub></math> になります。複素 <math><mn>3</mn><mi>g</mi><mo>−</mo><mn>3</mn></math> 次元、実 <math><mn>6</mn><mi>g</mi><mo>−</mo><mn>6</mn></math> 次元の可縮な空間です。ただし、糸は基本群の生成元の組（共役を除く）で覚えます。<math><msub><mi>H</mi><mn>1</mn></msub></math> の基底では足りず、ホモロジーに見えないひねり（トレリ群）があるからです。トーラスでは基本群と <math><msub><mi>H</mi><mn>1</mn></msub></math> が一致するので、二本の糸の向きだけで済みました。</p>
+    <p>穴二つでも実六次元あり、一枚の地図には描ききれません。それでも空間は端のない一続きの広がりで、ひねりがその中を動かすことは、この地図と同じです。</p>
   </details>
 </article>
 </main>
+<script type="module" src="./guide.js"></script>
 <script type="module" src="./view.js"></script>
 </body></html>
