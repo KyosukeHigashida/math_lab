@@ -72,7 +72,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory production/ideas
 
 ## 円の余りと不足（2026-12-26）
 
-[三つの実験 v5](production/ideas/paper-angle/prototype/dist/index.html) 。片側を固定した扇形の押し込み、展開、移動できるコンパス、球面・鞍形と針を連動させた円周の比較。上記のサーバーで `/paper-angle/prototype/dist/` を開く。単体試験は `node production/ideas/paper-angle/prototype/model.test.cjs`。
+[三つの実験 v6](production/ideas/paper-angle/prototype/dist/index.html) 。片側を固定した扇形の押し込み、展開、移動できるコンパス、球面・鞍形と針を連動させた円周の比較。上記のサーバーで `/paper-angle/prototype/dist/` を開く。単体試験は `node production/ideas/paper-angle/prototype/model.test.cjs`。
 
 ## 偶然のかたち（2026-12-26）
 

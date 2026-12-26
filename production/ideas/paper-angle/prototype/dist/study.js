@@ -4,7 +4,7 @@
  const models=new Map(),canvases=all('#study canvas');
  const size=192;
  let mode,model,views=[],spin=.65,hold,resumeMain,auto=0;
- let offset=0,angle=0,sharp,draw=[],pending=0;
+ let offset=0,angle=0,wanted=26,sharp,draw=[],pending=0;
  function geometry(point){
   const points=[];
   for(let i=0;i<size;i++){
@@ -50,7 +50,8 @@
     let R=q*a[3]+t*b[3]+j*c[3],A=q*a[4]+t*b[4]+j*c[4],L=q*a[5]+t*b[5]+j*c[5];
     radii[h]=R;
     turns[h]=R>0?(q*a[3]*a[4]+t*b[3]*b[4]+j*c[3]*c[4])/R:0;
-    if(abs(R*8-Math.round(R*8))<.028||abs(A*24-Math.round(A*24))*R<.012)L*=.76;
+    const grid=Math.min(abs(R*8-Math.round(R*8))/.044,abs(A*24-Math.round(A*24))*R/.022);
+    L*=1-.28*clamp(1-grid);
     let wedge=index===0&&mode===2&&A>tau/model.target;
     pixels[4*h]=L*(wedge?238:255);pixels[4*h+1]=L*(wedge?105:246);pixels[4*h+2]=L*(wedge?70:219);pixels[4*h+3]=255
    }
@@ -119,10 +120,14 @@
  }
  const labels=all('#study strong'),verdict=all('#verdict span'),shift=$('#shift');
  function refresh(){
+  const limit=Math.floor(100*(1-offset)+1e-7);
+  slider.value=Math.min(wanted,limit);
   const rr=Number(slider.value)/100;
   slider.style.setProperty('--t',(slider.value-5)*100/(slider.max-5||1)+'%');
   change($('#study output'),rr.toFixed(2));
   change($('#offset'),'中央からの距離　'+offset.toFixed(2));
+  slider.setAttribute('aria-valuetext','半径 '+rr.toFixed(2));
+  change($('#study .track span'),wanted>limit?'縁で制限':'半径');
   change(shift,offset>0?'中央に戻す':'頂点を外す');
   const outside=offset>=rr,cut=mode===1,word=cut?'短い':'長い';
   const circles=[sharp.circle(angle,offset,rr),Surfaces.circle(model,angle,offset,rr)];
@@ -131,8 +136,8 @@
    const percent=circle.length*100/(tau*rr);
    change(labels[i],!i&&outside?'100%':percent.toFixed(abs(percent-100)<.01?3:2)+'%')
   });
-  change(verdict[0],outside?'左は頂点を囲まないので、平面と同じ。':rr===1?'縁の長さは左右で同じです。':'左は頂点を囲むので、平面より'+word+'。');
-  change(verdict[1],rr===1?'半径を小さくして、針を動かしてみよう。':cut?'球面では、どこに針を置いても同じだけ短い。':'鞍形では、どこでも長く、場所によって差が変わる。')
+  change(verdict[0],outside?'左は頂点を囲まず、平面と同じ。':rr===1?'縁の長さは左右で同じです。':'左は頂点を囲み、平面より'+word+'。');
+  change(verdict[1],rr===1?'円を小さくして針を動かそう。':cut?'球面はどこでも同じだけ短い。':'鞍形はどこでも長く、差は場所で変わる。')
  }
  function reproject(){draw=views.map((v,i)=>build(v,canvases[i],i));refresh()}
  function stop(){
@@ -157,9 +162,9 @@
   reproject()
  }
  function place(s,a){
-  offset=s<.035?0:Math.min(.94,s);
+  offset=s<.035?0:Math.min(.94,Math.round(s*1000)/1000);
+  if(abs(offset-wanted/100)<.005)offset=wanted/100;
   if(offset)angle=a;
-  slider.max=Math.floor(100*(1-offset)+1e-7);
   refresh()
  }
  function travel(target,delay=0){
@@ -177,14 +182,13 @@
  shift.onclick=()=>travel(offset?0:.52);
  choices.forEach((e,i)=>e.onclick=()=>choose(i));
  slider.onpointerdown=stop;
- slider.oninput=()=>{stop();refresh()};
+ slider.oninput=()=>{stop();wanted=Math.min(+slider.value,Math.floor((1-offset)*100+1e-7));refresh()};
  $('#smoothOpen').onclick=()=>{
   resumeMain=playing;seek(p);modal.showModal();modal.scrollTop=0;
   offset=slide;spin=.56;
-  slider.max=Math.floor(100*(1-offset)+1e-7);
-  slider.value=offset?Math.round(100*r):26;
+  wanted=offset?Math.round(100*r):26;
   angle=-spin;choose(m===2?1:0);
-  if(offset){angle=sharp.bearing(bearing);refresh()}
+  if(offset){angle=m?sharp.bearing(bearing):bearing*tau;refresh()}
   else if(!reduced)travel(.52,1150)
  };
  canvases.forEach((canvas,i)=>{
@@ -219,6 +223,7 @@
    place(Math.hypot(x,y),Math.atan2(y,x)-spin)
   }
  });
+ new ResizeObserver(()=>{if(modal.open&&draw.length)refresh()}).observe(canvases[0]);
  $('#study .close').onclick=()=>modal.close();
  modal.onclose=()=>{stop();hold=null;if(resumeMain)run(false)};
 })();

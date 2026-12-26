@@ -39,6 +39,24 @@ for(let deg=15;deg<=105;deg+=15){
   const model=Smooth.model(m===1?-1:1,d);
   maxOuter=Math.max(maxOuter,Math.abs(model.length(1)-model.target));
   assert(Math.abs(model.length(.05)/.05-P.tau)<.03);
+  for(const a of [0,.6,Math.PI/4,2.1,-1.3])for(const [s,r] of [[0,1],[.2,.26],[.26,.26],[.52,.26],[.94,.05]]){
+   const {pin,points,length}=Smooth.circle(model,a,s,r),k=model.k;
+   assert.equal(points.length,model.n);
+   assert((length-P.tau*r)*(m===1?-1:1)>0);
+   if(!s)assert(Math.abs(length-model.target)<.00002);
+   if(m===1){
+    assert(Math.abs(length-model.length(r))<1e-12);
+    for(let p of points)assert(Math.abs(gap(pin,p)-2*Math.sin(k*r/2)/k)<1e-10)
+   }else{
+    for(let [x,y,z] of [pin,...points])assert(Math.abs(z-k*(x*x-y*y)/2)<1e-10);
+    const fine=Smooth.circle({...model,n:384},a,s,r);
+    assert(Math.abs(length-fine.length)<.00002);
+    if(r===.05){
+     const K=-k*k/(1+k*k*(pin[0]**2+pin[1]**2))**2;
+     assert(Math.abs((length/(P.tau*r)-1)/(-K*r*r/6)-1)<.015)
+    }
+   }
+  }
   for(let [s,r] of [[0,1],[.2,.3],[.4,.4],[.41,.4],[.399,.4],[.12,.88],[.65,.25]]){
    const {length,area,at,T}=P.disk(m,d,r,s);
    if(s>=r)assert(Math.abs(length-P.tau*r)<1e-10);

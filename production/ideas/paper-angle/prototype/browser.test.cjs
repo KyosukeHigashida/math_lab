@@ -31,10 +31,31 @@ const assert=require('node:assert/strict');
    for(const choice of await page.locator('.choose button').all()){
     await choice.tap();
     const radius=page.locator('#distance'),values=page.locator('#study strong');
+    const surfaces=page.locator('#study canvas'),left=surfaces.first(),right=surfaces.last();
+    await right.press('Home');await next();
     await radius.press('End');await next();
     assert.equal(await values.first().innerText(),await values.last().innerText());
     await radius.press('Home');await next();
-    assert.notEqual(await values.first().innerText(),await values.last().innerText())
+    assert.notEqual(await values.first().innerText(),await values.last().innerText());
+    const sign=(await choice.innerText()).includes('切')?-1:1;
+    const ratio=async()=>parseFloat(await values.last().innerText());
+    const atOrigin=await ratio();
+    for(const panel of [right,left]){
+     await panel.scrollIntoViewIfNeeded();
+     const box=await panel.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+     await page.mouse.move(x,y);await page.mouse.down();
+     await page.mouse.move(x+box.width*.2,y,{steps:8});await page.mouse.up();await next();
+     assert.equal(await values.first().innerText(),'100%');
+     assert(((await ratio())-100)*sign>0);
+     if(sign<0)assert.equal(await ratio(),atOrigin);
+     await panel.press('Home');await next();
+     assert.notEqual(await values.first().innerText(),'100%');
+     assert.equal(await ratio(),atOrigin);
+    }
+    await page.locator('#shift').tap();await next();
+    assert.equal(await values.first().innerText(),'100%');
+    await page.locator('#shift').tap();await next();
+    assert.notEqual(await values.first().innerText(),'100%')
    }
    await page.locator('#study .close').tap();await next();
    const before=await output.innerText();await page.locator('#less').tap();assert.notEqual(before,await output.innerText());
