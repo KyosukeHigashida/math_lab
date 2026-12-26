@@ -1,8 +1,14 @@
 import { SCENES, Family, dual } from "./model.js";
 import { stage } from "./gl.js";
+import { flat } from "./flat.js";
 const $ = s => document.querySelector(s), COL = [["赤", "#ff4b3e"], ["黄色", "#ffc928"], ["緑", "#22d3a0"], ["青", "#4aa3ff"]], rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), COLORS = COL.map(c => rgb(c[1]));
-const canvas = $("#surface"), pad = $("#pad"), arrows = $("#arrows"), donut = $("#donut"), G = stage(canvas), calm = matchMedia("(prefers-reduced-motion: reduce)");
-if (!G) $("#nogl").hidden = false;
+const surf = $("#surf"), pad = $("#pad"), arrows = $("#arrows"), donut = $("#donut"), calm = matchMedia("(prefers-reduced-motion: reduce)");
+// 曲面を描く係。WebGL で描けなければ canvas ごと取りかえて、もう一度だけ試し、それでもだめなら平面の描き方にする
+let canvas = $("#surface"), G = null, tries = 0, lostAt = 0;
+const swap = () => { const c = canvas.cloneNode(false); canvas.replaceWith(c); canvas = c; };
+function start() { lostAt = 0; if (tries) swap(); try { G = tries < 2 ? stage(canvas) : null; } catch (e) { console.warn(e); G = null; } if (!G) { if (tries++ || canvas.width) swap(); tries = 9; G = flat(canvas); } canvas.dataset.by = tries < 9 ? "webgl" : "flat"; }
+function solid() { G.size(); if (G.draw(F, COLORS, view, clock, atBase() && moved && !same(M) ? F.homeArcs : null)) { lostAt = 0; return; }
+  lostAt ||= performance.now(); dirty = true; if (performance.now() - lostAt > 900) { tries++; start(); } }
 let F, scene, queue = [], view = { yaw: -.42, pitch: .5 }, held = null, trail = [], M = null, moved = false, dirty = true, clock = 0, dir = 1, last = 0, laps = 0, still = 0, lapMark = null, word = [];
 const name = i => ["赤い", "黄色い", "緑の", "青い"][i], made = {}, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), base = () => F.s.base, atBase = () => dist(F.t, base()) < 1e-9;
 const same = (A, sign = 1) => A.every((r, i) => r.every((v, j) => v === (i === j ? sign : 0)));
@@ -39,18 +45,17 @@ function step(to, len) {
   const m = dist(t, F.t); F.moveTo(t); return m;
 }
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (document.hidden || !F) return;
+  requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now; if (!F) return;
   let left = dt * (held ? 5 : calm.matches ? 2.6 : .95), go = false; const was = atBase();
   if (queue.length) { while (left > 1e-6 && queue.length) { const d = dist(queue[0], F.t); if (d < 1e-9) { queue.shift(); continue; } if (d <= left) { F.moveTo(queue[0]); left -= d; queue.shift(); } else { F.moveTo([F.t[0] + (queue[0][0] - F.t[0]) * left / d, F.t[1] + (queue[0][1] - F.t[1]) * left / d]); left = 0; } moved = go = true; } }
   else if (held && dist(held, F.t) > 1e-4) { let n = 6; while (n-- && left > 1e-4) { const m = step(held, Math.min(left, .06)); if (m < 1e-5) break; left -= m; } moved = go = true; }
   if (go) { const l = trail.at(-1); if (!l || dist(l, F.t) > .02) trail.push([...F.t]); if (trail.length > 900) trail.shift(); dirty = true; still = 0; }
   else if (still < 100) { still++; F.settle(12); dirty = true; }
   if (go && !was && atBase() && !queue.length) arrive();
-  const run = !calm.matches && seen; if (run) { clock += dt * .22; dirty = true; }
+  const r = canvas.getBoundingClientRect(); if (!calm.matches && r.bottom > -50 && r.top < Math.max(innerHeight, 1) + 50) { clock += dt * .22; if (tries < 9 || (clock * 60 | 0) % 4 === 0) dirty = true; }
   if (dirty) { dirty = false; paint(); }
 }
-let seen = true; new IntersectionObserver(e => { seen = e[0].isIntersecting; dirty = true; }).observe(canvas);
-function paint() { if (seen) { G?.size(); G?.draw(F, COLORS, view, clock, atBase() && moved && !same(M) ? F.homeArcs : null); disk(); periods(); } if ($("#more").open) ring(); }
+function paint() { disk(); periods(); solid(); if ($("#more").open) ring(); }
 
 const fit = (c, max = 2) => { const r = c.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, max), w = Math.round(r.width * k), h = Math.round(r.height * k); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const x = c.getContext("2d"); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, r.width, r.height); return [x, r.width, r.height]; };
 const toPad = (p, w) => [w / 2 + p[0] / F.s.radius * w * .47, w / 2 - p[1] / F.s.radius * w * .47];
@@ -92,10 +97,10 @@ const drop = e => { if (e.pointerId !== press?.id) return; const { p, drag } = p
   if (e.type === "pointercancel") return; const hit = F.s.holes.map((h, i) => [dist(h, p), i]).sort((a, b) => a[0] - b[0])[0]; if (hit[0] < .36) go(hit[1]); else if (!queue.length && dist(p, base()) < .3 && !atBase()) queue = [[...base()]]; };
 pad.addEventListener("pointerup", drop); pad.addEventListener("pointercancel", drop);
 pad.addEventListener("keydown", e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return; e.preventDefault(); queue = []; step([F.t[0] + d[0] * .08, F.t[1] + d[1] * .08], .08); if (dist(F.t, base()) < .05) { F.moveTo(base()); arrive(); } moved = true; trail.push([...F.t]); still = 0; dirty = true; });
-let spin = null; canvas.addEventListener("pointerdown", e => { spin = [e.clientX, e.clientY, view.yaw, view.pitch, e.pointerId]; canvas.setPointerCapture(e.pointerId); });
-canvas.addEventListener("pointermove", e => { if (spin?.[4] !== e.pointerId) return; view.yaw = spin[2] - (e.clientX - spin[0]) * .009; if (e.pointerType !== "touch") view.pitch = Math.max(-.1, Math.min(1.45, spin[3] + (e.clientY - spin[1]) * .007)); dirty = true; });
-for (const t of ["pointerup", "pointercancel"]) canvas.addEventListener(t, () => spin = null);
-canvas.addEventListener("keydown", e => { const d = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] }[e.key]; if (!d) return; e.preventDefault(); view.yaw += d[0]; view.pitch = Math.max(-.1, Math.min(1.45, view.pitch + d[1])); dirty = true; });
+let spin = null; surf.addEventListener("pointerdown", e => { spin = [e.clientX, e.clientY, view.yaw, view.pitch, e.pointerId]; surf.setPointerCapture(e.pointerId); });
+surf.addEventListener("pointermove", e => { if (spin?.[4] !== e.pointerId) return; view.yaw = spin[2] - (e.clientX - spin[0]) * .009; if (e.pointerType !== "touch") view.pitch = Math.max(-.1, Math.min(1.45, spin[3] + (e.clientY - spin[1]) * .007)); dirty = true; });
+for (const t of ["pointerup", "pointercancel"]) surf.addEventListener(t, () => spin = null);
+surf.addEventListener("keydown", e => { const d = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, .1], ArrowDown: [0, -.1] }[e.key]; if (!d) return; e.preventDefault(); view.yaw += d[0]; view.pitch = Math.max(-.1, Math.min(1.45, view.pitch + d[1])); dirty = true; });
 $("#tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) open(+b.dataset.i); });
 $("#holes").addEventListener("click", e => { const b = e.target.closest("button"); if (b) go(b.dataset.loop === "all" ? "all" : +b.dataset.loop); });
 $("#turn").addEventListener("click", e => { dir = -dir; e.currentTarget.setAttribute("aria-pressed", dir < 0); });
@@ -103,5 +108,5 @@ $("#reset").addEventListener("click", () => { F.reset(); clear(); say("はじめ
 $("#top").addEventListener("click", () => { const up = $("#top").getAttribute("aria-pressed") !== "true"; $("#top").setAttribute("aria-pressed", up); view = up ? { yaw: 0, pitch: 1.45 } : { yaw: -.42, pitch: .5 }; dirty = true; });
 $("#more").addEventListener("toggle", () => dirty = true); new ResizeObserver(() => dirty = true).observe($("#play")); addEventListener("resize", () => dirty = true); document.fonts?.ready.then(() => dirty = true);
 $("#tabs").innerHTML = SCENES.map((s, i) => `<button type="button" data-i="${i}" aria-pressed="false">${s.name}</button>`).join("");
-open(0); requestAnimationFrame(frame);
+start(); open(0); paint(); requestAnimationFrame(frame);
 if (location.hash === "#test") window.QV = { set t(p) { held = p; }, get F() { return F; }, get M() { return M; }, go, step, view, get busy() { return queue.length; } };

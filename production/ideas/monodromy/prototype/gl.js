@@ -1,4 +1,5 @@
 // 曲面 y² = p(x) と輪を描く。四次元の中の曲面を (x の実部, x の虚部, y の一方向への影) で三次元に落とす。
+import { matrix, heightOf, FLOOR, TURN as turn } from "./camera.js";
 const COMMON = `#version 300 es
 precision highp float; precision highp int;
 uniform mat4 M; uniform vec2 B[5]; uniform int N; uniform float K, RAD, CX, REACH[5]; uniform vec2 TURN;
@@ -14,7 +15,7 @@ layout(location=0) in vec2 a; layout(location=1) in vec2 mid; uniform int PATCH;
 out vec2 vx,vy; out vec3 vn,vp;
 void main(){ vec2 x,y;
  if(PATCH<0){ x=a*RAD+vec2(CX,0); vec2 r=root(P(mid*RAD+vec2(CX,0))); y=root(P(x)); if(dot(y,r)<0.)y=-y; y*=SIGN; }
- else { vec2 b=B[PATCH],w=a*sqrt(REACH[PATCH]*1.07); /* 継ぎ目があかないよう少し重ねる */ x=b+mul(w,w); vec2 q=vec2(1,0),q0=q; for(int j=0;j<N;j++)if(j!=PATCH){q=mul(q,x-B[j]);q0=mul(q0,b-B[j]);} vec2 r=root(q0); q=root(q); if(dot(q,r)<0.)q=-q; y=mul(w,q); }
+ else { vec2 b=B[PATCH],w=a*sqrt(REACH[PATCH]*1.02); /* 継ぎ目があかないよう少し重ねる */ x=b+mul(w,w); vec2 q=vec2(1,0),q0=q; for(int j=0;j<N;j++)if(j!=PATCH){q=mul(q,x-B[j]);q0=mul(q0,b-B[j]);} vec2 r=root(q0); q=root(q); if(dot(q,r)<0.)q=-q; y=mul(w,q); }
  // 法線。y=0 で傾きが無限大になるので |y| を掛けておく
  float s=dot(y,y),g=1./sqrt(1.+s/(K*K)),ly=max(sqrt(s),1e-5); vec2 D=mul(dP(x)*.5,cj(y)/ly); vec2 e=mul(TURN,y);
  vec2 D2=vec2(-D.y,D.x); float gp=-.5*g*g*g/(K*K);
@@ -24,7 +25,7 @@ const SURF_F = COMMON + `
 in vec2 vx,vy; in vec3 vn,vp; uniform int PATCH, BACK; uniform vec3 EYE; out vec4 o;
 void main(){ if(PATCH<0)for(int i=0;i<N;i++)if(distance(vx,B[i])<REACH[i])discard;
  vec3 n=normalize(vn),v=normalize(EYE-vp); if(dot(n,v)<0.)n=-n;
- float a=atan(vy.y,vy.x),f=pow(1.-abs(dot(n,v)),2.4),r=length(vx-vec2(CX,0))/RAD;
+ float a=atan(vy.y,vy.x),f=pow(clamp(1.-abs(dot(n,v)),0.,1.),2.4),r=length(vx-vec2(CX,0))/RAD;
  vec3 pearl=mix(vec3(.90,.84,.88),.62+.38*cos(a+vec3(.3,2.3,4.3)),.46);
  vec3 L=normalize(vec3(-.4,.5,1.)),H=normalize(L+v); float d=.42+.58*abs(dot(n,L)),sp=pow(max(dot(n,H),0.),46.);
  float w=sin(6.*a),lw=6.*length(fwidth(vy))/max(length(vy),1e-4); float line=lw<1.2?1.-smoothstep(0.,1.3,abs(w)/max(lw,1e-4)):0.; line*=smoothstep(0.,.25,length(vy));
@@ -52,20 +53,16 @@ export function stage(canvas) {
     for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) { const a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1); if (i % 2) { tri(a, b, c); tri(a, c, d); } else { tri(a, b, d); tri(b, c, d); } } return new Float32Array(out); };
   const setup = () => { S = prog(SURF_V, SURF_F); C = prog(CORD_V, CORD_F); D = prog(DOT_V, DOT_F); sheet = vao(polar(56, 150), [2, 2]); disc = vao(polar(12, 56), [2, 2]); cord = vao(null, [3, 3, 2]); dots = vao(null, [3]); };
   setup(); let lost = false;
-  canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; }); canvas.addEventListener("webglcontextrestored", () => { setup(); lost = false; });
-  let w = 0, h = 0, dpr = 1; const FLOOR = -.86;
-  const matrix = (yaw, pitch) => { const asp = w / h, f = 1 / Math.tan(.5 * .62), dist = Math.max(3.85, 4.0 / Math.min(asp, 1.25)) * (1 + .3 * Math.max(0, Math.sin(pitch) - .5) / .5), cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const eye = [dist * cp * sy, -dist * cp * cy, dist * sp], r = [cy, sy, 0], u = [-sp * sy, sp * cy, cp], b = [cp * sy, -cp * cy, sp], up = -.2 * Math.cos(pitch), n = 1, z = 9, A = (z + n) / (n - z), Q = 2 * z * n / (n - z);
-    const V = [r, u, b].map((q, i) => [...q, -(q[0] * eye[0] + q[1] * eye[1] + q[2] * (eye[2]))]); V[1][3] -= up;
-    const R = [V[0].map(q => q * f / asp), V[1].map(q => q * f), V[2].map(q => q * A), V[2].map(q => -q)]; R[2][3] += Q; const m = []; for (let c = 0; c < 4; c++) for (let q = 0; q < 4; q++) m.push(R[q][c]); return { m: new Float32Array(m), eye }; };
+  canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); lost = true; }); canvas.addEventListener("webglcontextrestored", () => { setup(); lost = false; checked = false; });
+  let w = 0, h = 0, dpr = 1, checked = false; // 最初の一枚で、ほんとうに何か描けたかを確かめる
   return {
     size() { const r = canvas.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2); const W = Math.round(r.width * dpr), H = Math.round(r.height * dpr); if (W !== w || H !== h) { canvas.width = w = W; canvas.height = h = H; } },
     // f: Family, cords: [{arc, color, alpha, ghost}], view: {yaw, pitch}, time
     draw(f, colors, view, time, ghosts) {
-      if (lost || !w || !h) return; const s = f.s, n = f.n, roots = f.roots, turn = [Math.SQRT1_2, Math.SQRT1_2], reach = roots.map((_, i) => Math.min(.42 * f.gap(i), .55)); while (reach.length < 5) reach.push(0);
-      const { m, eye } = matrix(view.yaw, view.pitch), flat = new Float32Array(10); roots.forEach((r, i) => flat.set(r, 2 * i));
+      if (lost || gl.isContextLost()) return false; if (!w || !h) return true; const s = f.s, n = f.n, roots = f.roots, reach = roots.map((_, i) => Math.min(.42 * f.gap(i), .55)); while (reach.length < 5) reach.push(0);
+      const { m, eye } = matrix(view.yaw, view.pitch, w / h), flat = new Float32Array(10); roots.forEach((r, i) => flat.set(r, 2 * i));
       const use = q => { gl.useProgram(q.p); gl.uniformMatrix4fv(q.u("M"), false, m); gl.uniform2fv(q.u("B"), flat); gl.uniform1i(q.u("N"), n); gl.uniform1f(q.u("K"), s.k); gl.uniform1f(q.u("RAD"), s.R); gl.uniform1f(q.u("CX"), s.center); gl.uniform1fv(q.u("REACH"), reach); gl.uniform2fv(q.u("TURN"), turn); };
-      const z = (x, y, a, b) => .62 * (turn[0] * a - turn[1] * b) / Math.sqrt(1 + (a * a + b * b) / (s.k * s.k)) / s.k;
+      const z = (x, y, a, b) => heightOf(s, a, b);
       gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.depthMask(true); gl.colorMask(true, true, true, true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       // 線を帯の頂点にする
       const buf = [], runs = []; const strip = (pts, meta) => { const q = pts.length, first = buf.length / 8; let len = 0; for (let i = 0; i < q; i++) { const a = pts[i ? i - 1 : meta.loop ? q - 2 : 0], b = pts[i < q - 1 ? i + 1 : meta.loop ? 1 : q - 1]; let d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; const l = Math.hypot(...d) + 1e-9; d = d.map(v => v / l); if (i) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]); for (const e of [-1, 1]) buf.push(...pts[i], ...d, e, len); } const reps = Math.max(1, Math.round(len / 1.6)); for (let i = first; i < buf.length / 8; i++) buf[i * 8 + 7] *= reps / (len + 1e-9); runs.push({ first, count: 2 * q, ...meta }); };
@@ -78,11 +75,12 @@ export function stage(canvas) {
       const points = (list, size, col, raise) => { use(D); gl.bindVertexArray(dots.v); gl.bindBuffer(gl.ARRAY_BUFFER, dots.b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(list.flat()), gl.DYNAMIC_DRAW); gl.uniform1f(D.u("SIZE"), size * dpr); gl.uniform4f(D.u("COL"), ...col); gl.uniform1f(D.u("LIFT"), raise); gl.drawArrays(gl.POINTS, 0, list.length); };
       const surface = back => { use(S); gl.uniform3f(S.u("EYE"), ...eye); gl.uniform1i(S.u("BACK"), back); gl.uniform1i(S.u("PATCH"), -1); gl.bindVertexArray(sheet.v); for (const e of [1, -1]) { gl.uniform1f(S.u("SIGN"), e); gl.drawArrays(gl.TRIANGLES, 0, sheet.n); } gl.bindVertexArray(disc.v); for (let i = 0; i < n; i++) { gl.uniform1i(S.u("PATCH"), i); gl.drawArrays(gl.TRIANGLES, 0, disc.n); } };
       const place = zz => roots.map(r => [(r[0] - s.center) / s.R, r[1] / s.R, zz]);
+      if (!checked) { gl.disable(gl.DEPTH_TEST); surface(1); const W = Math.min(w, 200), H = Math.min(h, 200), px = new Uint8Array(W * H * 4); gl.readPixels((w - W) >> 1, (h - H) >> 1, W, H, gl.RGBA, gl.UNSIGNED_BYTE, px); let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i] > 8) n++; if (n < W * H * .1) return false; checked = true; gl.clear(gl.COLOR_BUFFER_BIT); }
       gl.disable(gl.DEPTH_TEST); cords(r => r.floor, 2.2, .75, 1, 0); points(place(FLOOR), 9, [1, .93, .96, .9], 0);
       surface(1); cords(r => !r.floor && !r.ghost, 3.6, .5, 0, 0); // 奥の面と、面の向こうの輪
-      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.colorMask(false, false, false, false); surface(0); gl.colorMask(true, true, true, true); gl.depthMask(false); surface(0);
+      gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(0, 1); surface(0); gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); gl.depthMask(false); surface(0);
       cords(r => r.ghost, 1.5, .85, 1, .006); gl.depthMask(true); cords(r => !r.floor && !r.ghost, 4.6, 1, 0, .008); points(place(0), 11, [1, .97, .98, 1], .012); gl.depthMask(false);
-      gl.depthMask(true);
+      gl.depthMask(true); return true;
     },
   };
 }
