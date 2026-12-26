@@ -164,7 +164,7 @@ export async function mount(root){
   if(drew&&last){
    slow=now-last>45?slow+min(5,(now-last)/45):max(0,slow-1);
    if(slow>24&&!light){lighten();slow=0}
-   else if(slow>24&&sharp*min(2,devicePixelRatio||1)>(now-last>100?.5:.8)){sharp*=.75;slow=0;resize()}
+   else if(slow>24&&sharp*min(2,devicePixelRatio||1)>(now-last>100?.35:.8)){sharp*=.75;slow=0;resize()}
   }
   const dt=min(100,now-(last||now))/1000;last=now;
   const goal=aim?.75:0;
@@ -219,7 +219,7 @@ export async function mount(root){
  cost();
  if(cost()>40){
   lighten();cost();
-  const still=cost();if(still>40){sharp=clamp(Math.sqrt(40/still),min(1,.5/min(2,devicePixelRatio||1)),1);resize()}
+  const still=cost();if(still>40){sharp=clamp(Math.sqrt(40/still),min(1,.35/min(2,devicePixelRatio||1)),1);resize()}
  }
  root.dataset.ready='true';
  // While the reader is down in the commentary the car waits, and drives on from there.
