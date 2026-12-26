@@ -19,10 +19,10 @@ const args = process.argv.slice(2);
 const scoped = !atelier && args.length > 0;
 if (scoped && args[0] !== "--works") throw new Error("Expected --works followed by work slugs.");
 const ids = scoped ? workSlugs(args.slice(1)) : [];
-const output = scoped ? process.env.MATH_LAB_SCOPED_DIST : join(workspace, "dist");
+const output = scoped ? process.env.QUIVARIUM_SCOPED_DIST : join(workspace, "dist");
 if (!output) throw new Error("Run a scoped build through npm run check:work.");
 
-const theme = process.env.MATH_LAB_THEME ?? selectedTheme;
+const theme = process.env.QUIVARIUM_THEME ?? selectedTheme;
 if (!themes.has(theme)) throw new Error("Unknown gallery theme: " + theme);
 const referenceTheme = theme === "salon" ? "legacy" : "salon";
 const assetsDir = join(root, "assets");

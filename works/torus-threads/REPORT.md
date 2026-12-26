@@ -32,7 +32,7 @@
 
 - `npm test`: 全9件成功（既存3件、新作の数学テスト6件）。スキップなし。
 - `npm run build`: 全6作品を生成。
-- `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser`: 全6作品、1360px／390px、ギャラリー、分類、サブパス `/math_lab/`、独立したリクエスト、SiteMathエラーなしを確認。
+- `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser`: 全6作品、1360px／390px、ギャラリー、分類、サブパス `/quivarium/`、独立したリクエスト、SiteMathエラーなしを確認。
 - 新作専用Playwright検証: Chromium、1360px／390px／320px。各作品の操作・リセット・境界・キーボードまたは選択操作・ページ横はみ出し・数式エラーなしを検証。別rootで再マウントして破棄できることも確認。
 - PCと390pxの実ブラウザスクリーンショットを目視確認。`preview.png` は実際の図のキャプチャで、描き直した宣伝画像ではない。
 - Firefox／Safari、実機タッチ、スクリーンリーダー読み上げは未検証。Firefoxの実行資産は前段の環境セットアップでダウンロード先が許可されず未導入。今回は既存Chromiumで検証した。

@@ -1,4 +1,4 @@
-name: Validate math_lab and prepare Pages
+name: Validate quivarium and prepare Pages
 
 on:
   push:
@@ -19,7 +19,7 @@ permissions:
 # Serialize production runs so an older run cannot replace a newer publication.
 # PRs, nightly tests, and validation-only runs use their own groups.
 concurrency:
-  group: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)) && 'math-lab-pages' || format('math-lab-validation-{0}', github.run_id) }}
+  group: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish)) && 'quivarium-pages' || format('quivarium-validation-{0}', github.run_id) }}
   cancel-in-progress: false
 
 jobs:

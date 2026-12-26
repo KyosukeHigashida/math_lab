@@ -3,7 +3,7 @@
 - ID: `cyclic-sieving-binary-words`
 - status: concept
 - 担当: 未割当
-- 依頼元: 「math_lab：新作企画の登録と第1期制作」§15 巡回篩現象
+- 依頼元: 「quivarium：新作企画の登録と第1期制作」§15 巡回篩現象
 - 所属シリーズ: 組合せ・対称性
 - 関連作品・企画: `symmetry-seed`、`elementary-number-theory`
 

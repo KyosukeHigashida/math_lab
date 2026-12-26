@@ -2,7 +2,7 @@
 
 - ID `hanoi-state-space`
 - status `implemented`
-- 担当 Math Lab
+- 担当 Quivarium
 - 対象作品 [ハノイの塔の配置](../../../works/hanoi/)
 - シリーズ 状態空間とパズル
 

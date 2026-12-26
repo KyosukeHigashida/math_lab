@@ -21,7 +21,7 @@ a の色を変え、円である文が真のままか確かめる。全称を選
 
 ## Phase I 改修
 
-基準は `85fc86a`。改修仕様A・B・F・Gは [PR #106](https://github.com/KyosukeHigashida/math_lab/pull/106) の `f6d76e4` から確認した。改修前を実HTTPのChromiumで操作し、色変更で「赤い」だけの参照文が変わることと、配置のドラッグ中は円が動かず離した時点で割当てが変わることを3幅で再現した。
+基準は `85fc86a`。改修仕様A・B・F・Gは [PR #106](https://github.com/KyosukeHigashida/quivarium/pull/106) の `f6d76e4` から確認した。改修前を実HTTPのChromiumで操作し、色変更で「赤い」だけの参照文が変わることと、配置のドラッグ中は円が動かず離した時点で割当てが変わることを3幅で再現した。
 
 - 同じ対照モードの比較 [旧1360](evidence/phase-i/before-1360.png) · [新1360](evidence/phase-i/after-1360.png) · [旧390](evidence/phase-i/before-390.png) · [新390](evidence/phase-i/after-390.png) · [旧320](evidence/phase-i/before-320.png) · [新320](evidence/phase-i/after-320.png)
 - 新版の状態 [初期](evidence/phase-i/initial-1360.png) · [色変更直後](evidence/phase-i/color-390.png) · [部分選択](evidence/phase-i/part-390.png) · [ドラッグ途中](evidence/phase-i/drag-390.png) · [交換後](evidence/phase-i/exchange-390.png) · [範囲が空](evidence/phase-i/empty-390.png) · [追加の反復](evidence/phase-i/repeated-add-390.png)

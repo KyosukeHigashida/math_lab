@@ -1,6 +1,6 @@
 # 仕様体系改善の対応記録
 
-監査資料は [PR #148](https://github.com/KyosukeHigashida/math_lab/pull/148) に保存。改善PRの基点は main の 0c2ca1c。監査基点 8282e0e からの間に Fourier Revision 2 とフレーム試験が入ったため、現行入口に組み込んだ。
+監査資料は [PR #148](https://github.com/KyosukeHigashida/quivarium/pull/148) に保存。改善PRの基点は main の 0c2ca1c。監査基点 8282e0e からの間に Fourier Revision 2 とフレーム試験が入ったため、現行入口に組み込んだ。
 
 ## 監査結果と仕様の移管先
 
@@ -17,7 +17,7 @@
 
 ## 独立エージェントによる制作計画の再試行
 
-[監査時の評価基準](https://github.com/KyosukeHigashida/math_lab/blob/ed507f51f2575f132d2f5a7ec7f5773a946a937d/production/reviews/2026-12-11-knowledge-audit/retrieval.md) と同じ依頼文を履歴なしの新規エージェントに渡した。複素ベクトルと命題論理は変更後文書を作業ツリーから参照した報告。敷き詰めと交通のBは最初の試行が基点のコミット版を読んだため除外し、新規エージェントで変更コミット 7dde0b4 を基準に再実施した。交通流は A・B の二件。全件とも計画のみ。
+[監査時の評価基準](https://github.com/KyosukeHigashida/quivarium/blob/ed507f51f2575f132d2f5a7ec7f5773a946a937d/production/reviews/2026-12-11-knowledge-audit/retrieval.md) と同じ依頼文を履歴なしの新規エージェントに渡した。複素ベクトルと命題論理は変更後文書を作業ツリーから参照した報告。敷き詰めと交通のBは最初の試行が基点のコミット版を読んだため除外し、新規エージェントで変更コミット 7dde0b4 を基準に再実施した。交通流は A・B の二件。全件とも計画のみ。
 
 | 課題 | 得点 前→後 | 評価根拠 |
 | --- | ---: | --- |
@@ -49,4 +49,4 @@
 
 監査と改善の比較用に、[監査原本](2026-12-11-knowledge-audit/README.md)、改善時の基点と採点表、本記録の移管表を保持する。新作の仕様参照は [制作手順](../README.md#新作の仕様参照と既存作品の移行) を原則とし、既存作は対象改修時に移行する。外部知識基盤の接続後に行う分割・軽量化と比較方法は [知識索引](../knowledge/README.md#外部の個人知識基盤との責務) に記録した。
 
-確定前の PR #149 の 99d7602 は [Chromium・Firefox の全体回帰に成功](https://github.com/KyosukeHigashida/math_lab/actions/runs/48699490947)。PRでは公開ジョブは実行対象外だった。確定時に、スタイル属性の変更を伴わない途中フレームのずれと、同一タスク中に操作対象を置き換えて戻す即時編集の負例を追加した。瞬間的な非表示、文章差し替え、および即時更新が許される確定通知も共通試験で照合する。
+確定前の PR #149 の 99d7602 は [Chromium・Firefox の全体回帰に成功](https://github.com/KyosukeHigashida/quivarium/actions/runs/48699490947)。PRでは公開ジョブは実行対象外だった。確定時に、スタイル属性の変更を伴わない途中フレームのずれと、同一タスク中に操作対象を置き換えて戻す即時編集の負例を追加した。瞬間的な非表示、文章差し替え、および即時更新が許される確定通知も共通試験で照合する。

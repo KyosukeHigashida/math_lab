@@ -3,7 +3,7 @@
 - ID: `fibonacci-pisano-period`
 - status: concept
 - 担当: 未割当
-- 依頼元: 「math_lab：新作企画の登録と第1期制作」§8 Pisano周期
+- 依頼元: 「quivarium：新作企画の登録と第1期制作」§8 Pisano周期
 - 所属シリーズ: fibonacci・数論
 - 関連作品・企画: `fibonacci-recurrence`、`elementary-number-theory`
 

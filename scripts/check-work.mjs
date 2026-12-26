@@ -7,7 +7,7 @@ import { workSlugs } from "./work-scope.mjs";
 import { checkWorkSpecification } from "./work-specification.mjs";
 
 const ids = workSlugs(process.argv.slice(2));
-const temp = mkdtempSync(join(tmpdir(), "math-lab-work-"));
+const temp = mkdtempSync(join(tmpdir(), "quivarium-work-"));
 const dist = join(temp, "dist");
 const started = performance.now();
 const timings = [];
@@ -17,7 +17,7 @@ async function run(label, args, overrides = {}) {
   try {
     const child = spawn(process.execPath, args, {
       stdio: "inherit",
-      env: { ...process.env, MATH_LAB_SCOPED_DIST: dist, ...overrides },
+      env: { ...process.env, QUIVARIUM_SCOPED_DIST: dist, ...overrides },
     });
     const [status, signal] = await once(child, "close");
     if (status !== 0) throw new Error(`${label} failed (${signal ?? status})`);

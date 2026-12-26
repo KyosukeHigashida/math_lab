@@ -3,7 +3,7 @@
 - status: implemented（§1–5の全面刷新は実装報告あり。§6の追加改修は未実装）
 - 対象: [作品報告](../../../works/affine-weyl-a2/REPORT.md)
 - 2026-12-09 著者追加要件：ランダム目的地、自動ソルブ、毎回異なる平面成長ムービー、型切替、太い線を廃した造形の全面刷新。本書は旧仕様の A₂ 限定・太い辺・B₂/G₂別作品方針を置き換える。
-- [旧版仕様・実装の記録](https://github.com/KyosukeHigashida/math_lab/blob/main/production/reviews/affine-weyl-a2/2026-12-08-codex-series-depth.md)
+- [旧版仕様・実装の記録](https://github.com/KyosukeHigashida/quivarium/blob/main/production/reviews/affine-weyl-a2/2026-12-08-codex-series-depth.md)
 
 ## 1. 体験の核
 局所的な鏡映から大域的な秩序が生まれる。同じ変換に複数の語が対応し、最短手数は分離壁の数になる。生成順序の自由と結果の必然性を、感覚・行為・認識の三つの喜びとして提示する。

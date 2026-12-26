@@ -3,7 +3,7 @@
 - ID: `bezout-projective-intersections`
 - status: concept
 - 担当: 未割当
-- 依頼元: 「math_lab：新作企画の登録と第1期制作」§15 Bézoutの定理
+- 依頼元: 「quivarium：新作企画の登録と第1期制作」§15 Bézoutの定理
 - 所属シリーズ: 射影幾何・代数曲線
 - 関連作品・企画: `holonomy-memory` の図と不変量の対応
 
