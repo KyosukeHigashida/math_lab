@@ -31,8 +31,8 @@ nav [aria-pressed=true]{color:var(--cream)}
 nav [aria-pressed=true] em{color:var(--brass)}
 nav [aria-pressed=true]:after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--brass)}
 #stage{flex:1;position:relative;margin:0 -2vw;min-height:200px}
-canvas{width:100%;height:100%;position:absolute;will-change:transform;touch-action:none;cursor:grab;outline-offset:-4px!important}
-canvas:active{cursor:grabbing}
+main canvas{width:100%;height:100%;position:absolute;will-change:transform;touch-action:none;cursor:grab;outline-offset:-4px!important}
+main canvas:active{cursor:grabbing}
 #info{position:absolute;left:2vw;top:24px;color:var(--brass);font:16px var(--serif);letter-spacing:.1em;pointer-events:none}
 #info small{display:block;color:var(--quiet);font:13px/2.3 sans-serif;letter-spacing:.04em}
 #caption{font:500 clamp(20px,1.7vw,28px)/1.6 var(--serif);letter-spacing:.09em;text-align:center}
@@ -67,8 +67,8 @@ output{font:23px/1.2 Georgia;color:var(--cream);font-variant-numeric:tabular-num
 dialog{background:#f6f0dd;color:#183a3d;border:0;width:min(570px,94vw);border-radius:16px;padding:32px;max-height:85svh;box-shadow:0 22px 100px #00161688}
 dialog::backdrop{background:#001b20b0}
 dialog h2{font:24px var(--serif);margin:8px 0 20px}
-dialog button{float:right;border:1px solid #183a3d55;border-radius:50%;width:44px;font:26px Georgia}
-dialog button:hover{color:#ae4426}
+dialog button.close{float:right;border:1px solid #183a3d55;border-radius:50%;width:44px;font:26px Georgia}
+dialog button.close:hover{color:#ae4426}
 dialog p{line-height:1.88;margin:15px 0}
 details{border-top:1px solid #123c3933;padding-top:14px}
 summary{font-weight:bold}
@@ -98,6 +98,44 @@ header{grid-column:1/-1;grid-template-columns:auto auto auto;height:56px;justify
 .track,#compare{margin:5px 0}.track span{font-size:12px}.track{gap:8px}
 .row{font-size:12px;height:21px;grid-template-columns:56px 1fr 44px 44px;gap:5px}#amount{flex-direction:row;gap:8px}
 }
+
+#extra{position:absolute;top:17px;right:2vw;display:flex;gap:5px;align-items:center}
+#extra button{font-size:14px;padding:0 9px;color:#e9dab8;letter-spacing:.025em}
+#extra button:disabled{opacity:.42;cursor:default}
+#extra svg{width:20px}
+#extra #smoothOpen{border:1px solid #f2deb740;border-radius:24px;background:#0a303654}
+dialog{padding:26px 30px 28px}
+dialog h2{font-size:23px;margin:8px 0 18px}
+dialog .lead{font-size:19px;font-family:var(--serif);line-height:1.85}
+dialog details{margin-top:18px}
+dialog summary{font-size:17px;line-height:1.65}
+dialog small{font-size:14px}
+#study{width:min(800px,96vw);background:#103a3e;color:var(--cream);max-height:94svh;border:1px solid #ffffff2b;text-align:center}
+#study .close{border-color:var(--rule);color:inherit}
+#study h2{margin:5px 40px 12px;font-size:22px}
+#study .choose{display:flex;justify-content:center;gap:8px}
+#study .choose button{border-bottom:2px solid transparent;color:var(--quiet);border-radius:0;font-size:15px}
+#study .choose [aria-pressed=true]{color:var(--brass);border-color:var(--brass)}
+#study p{margin:10px 0;line-height:1.75;text-align:left;font-size:15px}
+#study .pair{display:flex;gap:8px}
+#study figure{flex:1;min-width:0;margin:0}
+#study canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+#study figcaption{font:17px var(--serif);letter-spacing:.055em}
+#study strong{display:block;font:28px/1.5 Georgia;color:var(--brass)}
+#study .track{margin:6px auto;max-width:470px}
+#study .track input{min-width:60px}
+#study .track output{min-width:50px}
+#study small{color:#c1d7ce;display:block}
+#study details{text-align:left;border-color:var(--rule)}
+#study summary{font-weight:400;color:var(--quiet);font-size:15px}
+#study #verdict{text-align:center;color:var(--cream);font-family:var(--serif);font-size:17px}
+@media(max-width:770px){
+ #extra{right:9px;top:10px}#extra button{font-size:13px;padding:0 7px}
+ #extra #recenter{font-size:0;gap:0;width:41px}
+ #study,dialog{padding:16px}#study h2{font-size:19px}#study figcaption{font-size:15px}
+ #study #verdict{font-size:15px}#study p{font-size:14px}#study strong{font-size:24px}
+}
+@media(orientation:landscape) and (max-height:610px){#extra{right:1px;top:0}#extra button{padding:0 6px;font-size:12px}#extra #recenter{font-size:0;gap:0}#study .pair{width:min(80%,440px);margin:auto}}
 </style>
 <main>
 <header>
@@ -107,7 +145,8 @@ header{grid-column:1/-1;grid-template-columns:auto auto auto;height:56px;justify
 </header>
 <section id="stage">
 <canvas tabindex="0" aria-label="紙を上下にドラッグして変形。左右にドラッグして回転。矢印キーでも操作できます。"></canvas>
-<div id="info"></div></section>
+<div id="info"></div>
+<div id="extra" hidden><button id="recenter" aria-label="針を中央に戻す" title="針を中央に戻す"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/><circle cx="12" cy="12" r="1"/></svg>中央に戻す</button><button id="smoothOpen">尖りと丸みを比べる</button></div></section>
 <section id="panel">
 <p id="caption" aria-live="polite"></p><p id="hint"></p>
 <div class="track"><button id="play"></button><span id="start"></span><input id="progress" type="range" min="0" max="1000" value="0" aria-label="進み具合"><span id="end"></span></div>
@@ -122,17 +161,36 @@ header{grid-column:1/-1;grid-template-columns:auto auto auto;height:56px;justify
 </div></section>
 </main>
 <svg aria-hidden="true" style="width:100%;height:100%;position:fixed;inset:0;pointer-events:none;color:#efbf61;stroke-width:3"><path id="thread"/></svg>
-<dialog><button aria-label="閉じる">×</button><h2>曲げた紙は、平らに戻る？</h2>
-<p>端をくるっと持ち上げた紙。扇形を一枚抜いて、切り口を貼り合わせた紙。どちらも曲がって見えます。二枚を机に広げたら、どんな違いがあるでしょう。</p>
-<p>丸めただけの紙は、そのまま広がります。扇形を抜いた紙は、縫い目をほどくと隙間が残ります。継ぎ足した紙では、今度は朱色の一枚が元の紙に重なります。縫い目を閉じたまま、紙を伸び縮みさせずに、一枚の平面にぴったり広げることはできません。</p>
-<p>紙の上で中心から同じ距離のところを、ぐるっと糸で囲んでみましょう。短くなるのも、長くなるのも、扇形の弧の分だけ。紙の上に住む人も、外から形を見ずにこの違いを測れます。</p>
-<details><summary>曲率は、どこにある？</summary>
-<p>この模型では、曲率は中心の一点に集まります。中心を囲む角度の合計を θ ラジアンとすると、そこに集まる曲率（角欠損）は 2π − θ。切り取ると正、継ぎ足すと負です。中心から離れた小さな部分は、どちらも平らに広げられます。</p>
-<p>紙の上で測った半径を r とすると、円周は θr、面積は θr²/2。切り取る前の円盤の半径を 1 としています。継ぎ足し部分が平らに重なっても、紙の量は二枚分を数えます。</p>
-<p>球面では曲率が一面に広がり、円周と半径の比も半径に応じて変わります。地球儀の一部を地図にすると、どこかで長さが歪むのもこのためです。</p>
-<p>紙の動きは長さを保つ幾何模型です。ガラス板は展開の目安で、力を加えたときのしわや弾性は計算していません。</p></details>
+<dialog id="reading">
+<button class="close" aria-label="閉じる">×</button>
+<h2>帽子を一枚の紙に戻せる？</h2>
+<p class="lead">同じ丸い紙で、筒と、とんがり帽子を作ってみましょう。机に広げたとき、元の丸い紙に戻るのはどちらでしょう。</p>
+<p>筒は、手を離して広げれば元どおり。帽子を作るには、ケーキを一切れ取るように紙を抜き、切り口を貼り合わせます。ほどいて広げると、一切れぶんの隙間が残ります。</p>
+<p>では、一切れ足したら？　片側を貼ったところで、紙が重なります。もう一方の縁もぴったり合わせようとすると、余った紙が上下に逃げて波を打ちます。</p>
+<details><summary>紙の上に住んでいたら、どう見分ける？</summary>
+<p>紙の上を歩く小さなアリを想像してください。遠くから全体の形を眺めることはできません。でも、糸を張って円を描き、一周の長さを測ることはできます。</p>
+<p>「円を測る」で、朱色の針を紙の真ん中に置きます。帽子では、抜いた一切れのぶんだけ一周が短くなります。継ぎ足した紙では、そのぶん長くなります。</p>
+<p>今度は針を横にずらし、頂点が入らないくらい小さな円にしてみてください。帽子の斜面なのに、一周は机で測ったときと同じです。紺の点で円を広げて、いつから差が出るか見てみましょう。</p>
+<p>外から眺めなくても、面に沿って測った長さからわかる曲がり方を、数学では「内在的な曲率」と呼びます。</p></details>
+<details><summary>角度から円周と面積を求める</summary>
+<p>紙の中心のまわりの角度をすべて足して θ とします。角度はラジアンで表し、一周は 2π です。頂点に集まる曲率は、足りない角度 2π − θ（角欠損）。一切れ抜くと正、足すと負になります。頂点以外では、縫い目をまたいでも小さな範囲を平らに広げられます。</p>
+<p>針が頂点にあるとき、半径 r の円周は θr、面積は θr²/2。開いた扇形の弧の長さと面積をそのまま数えればよいからです。たとえば 60° 抜いた帽子なら、どちらも平面の 5/6 です。</p>
+<p>針と頂点の距離を s とします。この作品の角度の範囲では r ≤ s のとき、円周は 2πr、面積は πr²。r &gt; s になると、継ぎ足した角度を δ として、円周に δ(r − s)、面積に δ(r − s)²/2 が加わります。余った方向へは、まず頂点まで s だけ進むからです。</p>
+<p>切り取った場合は、展開した紙の両端で円の一部が重なるので、重複を除きます。h = θ/2 と置くと、r &gt; s の円周は 2r {h + arcsin((s/r) sin h)} です。</p>
+<p><small>元の紙の半径は 1。針を縁に近づけると、円が紙に収まるよう半径を制限します。波の形は、紙の長さを保つように選んだ一例です。押す力や摩擦は計算していません。</small></p></details>
 </dialog>
+<dialog id="study"><button class="close" aria-label="比較を閉じる">×</button><h2>尖りと丸み</h2>
+<div class="choose"><button>切り取る</button><button>継ぎ足す</button></div>
+<p>中心から縁までの距離も、縁を一周する長さも同じです。内側に小さな円を描くと、どうでしょう。</p>
+<div class="pair"><figure><canvas width="600" height="510"></canvas><figcaption></figcaption><strong></strong></figure><figure><canvas width="600" height="510"></canvas><figcaption></figcaption><strong></strong></figure></div>
+<small>同じ半径の平面の円周を 100% とした長さ</small>
+<div class="track"><span>半径</span><input aria-label="比べる円の半径" id="distance" min="5" max="100" value="100" type="range"><output></output></div>
+<p id="verdict"></p>
+<details><summary>何をそろえて比べたの？</summary>
+<p>どちらの面も、中心から面に沿って距離 1 のところが縁です。左の紙に合わせて、右の面の縁も同じ長さになるように丸みを調整しました。二つは別の面です。紙を伸ばさずに片方からもう片方を作ることはできません。</p>
+<p>左では、どんなに小さな円も頂点を囲むため、平面との円周の比は一定です。右の滑らかな面では、半径を小さくするほど比が 1 に近づきます。小さな円を拡大すると、平面の円に近づくのです。</p>
+<p id="surfaceNote"></p></details></dialog>
 <noscript>この作品には JavaScript が必要です。</noscript>
 <script>function failed(){document.getElementById('caption').innerHTML='<a href="" style="color:inherit">紙を読み込めませんでした。再読み込み</a>'}</script>
-<script src="paper.js" onerror="failed()"></script><script src="view.js" onerror="failed()"></script>
-</html>
+<script src="paper.js" onerror="failed()"></script><script src="smooth.js" onerror="failed()"></script><script src="view.js" onerror="failed()"></script>
+<script src="study.js" onerror="failed()"></script></html>

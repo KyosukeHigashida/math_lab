@@ -43,16 +43,50 @@ function shape(mode,d,f){
    return u=>[k*cos((u-Math.PI)/k+Math.PI),k*sin((u-Math.PI)/k+Math.PI),-h]
  }
  let w=wave(d,f);
- return u=>w(u-tau-d/2);
+ return u=>w(u+d/2);
 }
 function phases(ch,m,p){
  if(ch===2)return {fold:1,out:0,ink:1,glass:0};
  if(ch===1)return {fold:1-smooth(p,.13,.93),out:m===1?1:0,ink:1,glass:smooth(p,0,.22)};
  if(m===0)return {fold:smooth(p),out:0,ink:0,glass:0};
  return m===1?{fold:smooth(p,.42,.97),out:smooth(p,.09,.39)+.45*smooth(p,.43,.96),ink:smooth(p,0,.1),glass:0}:
- {fold:smooth(p,.08,.65),out:1-smooth(p,.58,.96),ink:1,glass:0};
+ {fold:smooth(p,.43,.97),out:1-smooth(p,.03,.31),ink:1,glass:0};
+}
+// The last radial edge of the added sector is hinged to u=0. At full
+// insertion the other edge lands on u=2π. Rotation around the hinge is rigid.
+function insert(fn,d,p){
+ const {fold,out}=phases(0,2,p);
+ const axis=fn(0),angle=-1.30*(1-smooth(p,.39,.96)),c=cos(angle),s=sin(angle);
+ const offset=[out*1.09,0,out*.11];
+ function patch(u){
+   const v=fn(u-(tau+d)),dot=axis.reduce((a,b,i)=>a+b*v[i],0);
+   return v.map((x,i)=>c*x+(1-c)*dot*axis[i]+s*(axis[(i+1)%3]*v[(i+2)%3]-axis[(i+2)%3]*v[(i+1)%3]));
+ }
+ return {patch,offset,fold};
+}
+// A disk of radius r centred at distance s from the cone point.
+// In a developed chart the two rays of the cut locus have angles ±T/2.
+// On a surplus cone a sector behind the apex is reached through it.
+function disk(mode,d,r,s=0){
+ const T=tau+[0,-d,d][mode],h=Math.min(Math.PI,T/2);
+ const beyond=r>s;
+ const phi=beyond&&mode===1?h+Math.asin(clamp(s/r*sin(h),-1,1)):Math.PI;
+ const extension=beyond&&mode===2?d*(r-s):0;
+ const length=2*phi*r+extension;
+ const extra=beyond&&mode===1?s*sin(h)*(s*cos(h)+Math.sqrt(Math.max(0,r*r-s*s*sin(h)**2))):0;
+ const area=phi*r*r+extra+extension*(r-s)/2;
+ function at(fraction){
+   const dist=length*fraction;
+   if(extension>0&&dist>phi*r&&dist<phi*r+extension)
+     return [r-s,Math.PI+(dist-phi*r)/(r-s)];
+   const t=dist<=phi*r?dist/r:(dist-length)/r;
+   const x=s+r*cos(t),y=r*sin(t);
+   return [Math.hypot(x,y),Math.atan2(y,x)];
+ }
+ return {length,area,at,T};
+
 }
 function measure(m,d,r){let a=tau+[0,-d,d][m];return [a*r,a*r*r/2]}
-return {shape,roll,measure,phases,tau,smooth,clamp};
+return {shape,roll,measure,phases,tau,smooth,clamp,insert,disk};
 })();
 if(typeof module!=='undefined')module.exports=Paper;

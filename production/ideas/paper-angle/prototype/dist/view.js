@@ -2,8 +2,9 @@
 const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)];
 const {tau,smooth,clamp,roll,shape,measure,phases}=Paper,cs=Math.cos,sn=Math.sin,abs=Math.abs;
 const cv=$('canvas'),ctx=cv.getContext('2d',{willReadFrequently:true}),buffer=document.createElement('canvas'),bc=buffer.getContext('2d',{willReadFrequently:true});
+let pickRadius,pickU,pin,space,chart,slide=0,bearing=.12,inkCurve,hingeTip;
 let W,H,S,D,ox,oy,buf,Z,rgba,grain,clipW,clipH,originX,originY;
-let ch=0,m=1,p=0,deg=75,r=.75,yaw=.48,elev=.86,playing=true,drag=null,requested=false,last=0,finished=false,active=true;
+let ch=0,m=2,p=0,deg=75,r=.42,yaw=.48,elev=.86,playing=true,drag=null,requested=false,last=0,finished=false,active=true;
 let reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let pen,center,rim,patch,project,manual=false,shownAz=.48,shownEl=.86;
 const duration=()=>[m?7400:3500,4600,5700][ch];
@@ -19,6 +20,7 @@ function allocate(){
  if(buffer.width===clipW&&buffer.height===clipH&&buf)return;
  buffer.width=clipW;buffer.height=clipH;
  buf=bc.createImageData(clipW,clipH);rgba=buf.data;Z=new Float32Array(clipW*clipH);
+ pickRadius=new Float32Array(Z.length);pickU=new Float32Array(Z.length);
  grain=new Int8Array(Z.length);
  let seed=1;for(let i=0;i<grain.length;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;grain[i]=seed>>28}
 }
@@ -68,27 +70,20 @@ function tri(A,B,C,red){
    if(abs(edge-inv*.018)<.55)black=.41;
    if(red&&overlap&&((x+y)%(10*D))<1.25*D)black+=.28;
    if(m&&seam<1.1)black=Math.max(black,.46*ink);
-   if(stitch&&m&&!(red&&m===1)&&seam<4.6&&v>.04&&v<.99&&((v*inv)%8<1.5)){
+   if((stitch||ch===0&&m===2&&p>.254&&(red?a>tau+d/2:a<Math.PI))&&m&&!(red&&m===1)&&seam<4.6&&v>.04&&v<.99&&((v*inv)%8<1.5)){
     R=119;G=57;B=33;black=0;
    }
    if(tint>.55&&black>0)black*=-1.14;
    let factor=1-black;
    R=R*factor+patina;G=G*factor+patina;B=B*factor+patina;
-   if(ch===2){
-    if(v<r&&a<=travel){R*=.985;G*=.925;B*=.79}
-    let cord=abs(v-r)*inv;
-    if((a<=travel&&cord<2.3)||abs(a-travel)*v*inv<1.4&&v<=r){
-     if(cord>1.55&&v>r){R=120;G=71;B=21}
-     else{R=cord<.72?255:191;G=cord<.72?216:109;B=cord<.72?108:16}
-    }
-   }
+   if(ch===2){pickRadius[j]=v;pickU[j]=a}
    let i=j*4;rgba[i]=R;rgba[i+1]=G;rgba[i+2]=B;rgba[i+3]=255;
   }
  }
 }
 function normal(x,y,z){
  let n=Math.hypot(x,y,z)||1;x/=n;y/=n;z/=n;
- let nx=x*cs(yaw)-y*sn(yaw),ny=x*sn(yaw)+y*cs(yaw);
+ let nx=x*cs(shownAz)-y*sn(shownAz),ny=x*sn(shownAz)+y*cs(shownAz);
  let light=-.57*nx-.39*ny+.72*z;
  return .59+.405*light+.10*z;
 }
@@ -123,18 +118,87 @@ function glass(z){
  g.addColorStop(0,'#ebfffe38');g.addColorStop(.35,'#d3ffff09');g.addColorStop(.67,'#d3ffff0a');g.addColorStop(1,'#ebfffe39');
  line(pts,'#cef9ee92',1,true,g);line(pts.slice(2).map(([x,y])=>[x,y+3*D]),'#8dc7c998',1.7)
 }
-// A copy of the strand uncoils into its matching comparison row.
 const thread=$('#thread');
-function reel(get,lo,end,t){
+const measureAt=i=>Paper.disk(i,d,r,slide);
+function reel(t){
  const box=cv.getBoundingClientRect(),bar=rows[m].children[1].getBoundingClientRect();
- const l=bar.width*measure(m,d,r)[0]/(tau*465/360);
+ const l=bar.width*chart.length/(tau*465/360);
  let path='';
  for(let i=0;i<=140;i++){
-  let v=i/140,q=get(r,lo+v*(end-lo)),s=smooth(t,.19*v,.81+.19*v);
+  let v=i/140,q=inkCurve(v),s=smooth(t,.19*v,.81+.19*v);
   let x=(1-s)*(box.left+q[0]/D)+s*(bar.left+l*v),y=(1-s)*(box.top+q[1]/D)+s*(bar.top+bar.height/2);
   path+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)
  }
  thread.setAttribute('d',path);
+}
+function pixel(x,y){
+ x=Math.round(x)-originX;y=Math.round(y);
+ if(x<0||x>=clipW||y<0||y>=clipH)return -1;
+ return y*clipW+x
+}
+function paperPoint(x,y){
+ let i=pixel(x,y);
+ if(i>=0&&Z[i]>-50)return [pickRadius[i],pickU[i]];
+ return null
+}
+function fountain(curve,amount,scale=1){
+ if(amount<=0)return;
+ const n=420;
+ let q=curve(0);
+ ctx.save();ctx.lineCap='round';
+ for(let i=1;i<=Math.ceil(amount*n);i++){
+  let t=Math.min(i/n,amount),b=curve(t);
+  const k=pixel(b[0],b[1]);
+  if(k<0||Z[k]<b[2]+Math.max(.015,4/S)){
+   let angle=Math.atan2(b[1]-q[1],b[0]-q[0]);
+   let pressure=.96+.045*sn(19*tau*t)+.018*sn(117*tau*t);
+   let width=(1.38+1.85*abs(sn(angle-.72)))*pressure*scale;
+   line([q,b],'rgba(26,60,92,.15)',width+1.05);
+   line([q,b],i%23<9?'#112f54':'#143a63',width);
+   line([q,b],'rgba(52,99,139,.42)',width*.51)
+  }
+  q=b
+ }
+ ctx.restore()
+}
+function compass(get,lo,end){
+ chart=measureAt(m);
+ const T=chart.T;
+ const u0=lo+T*bearing;
+ const map=(radius,angle)=>get(radius,lo+((angle-lo)%T+T)%T);
+ space={lo,T,u0};
+ pin=map(slide,u0);
+ inkCurve=fraction=>{const [v,angle]=chart.at(fraction);return map(v,u0+angle)};
+ const sweep=smooth(p,.01,.74);
+ pen=inkCurve(sweep);
+ fountain(inkCurve,sweep,S/D<190?.82:1);
+ if(p>.77&&p<1)reel(smooth(p,.77,1));else thread.setAttribute('d','');
+ // At rest the radius follows a generator, or a circular cylinder arc.
+ if(sweep===1||slide===0){
+  let radius=[];
+  for(let i=0;i<=35;i++)radius.push(map(slide+r*i/35,slide===0?u0+chart.at(sweep)[1]:u0));
+  line(radius,'#65412188',2);line(radius,'#f4c675',1.1)
+ }
+ if(slide>.03&&m)dot(center,3.1,'#964024','#fff4d6',1.15);
+ dot(pin,7.3,'#823119','#fff2c9',1.45);dot(pin,4.8,'#de6649','#893a25',1.1);dot([pin[0]-1.25*D,pin[1]-1.6*D],1.55,'#ffe1bc');
+ dot(pen,5.5,'#ebbb67','#704619',1.45);dot(pen,3.4,'#153456','#ffe6a7',1.2)
+}
+function onPaper(x,y,kind){
+ let z=paperPoint(x,y);
+ if(!space||!z)return;
+ if(kind==='pin'){
+  let [v,u]=z;
+  slide=Math.min(.86,v);
+  if(slide<.045)slide=0;
+  else bearing=((u-space.lo)/space.T+1)%1;
+  r=Math.min(r,1-slide)
+ }else{
+  let delta=abs(z[1]-space.u0);
+  delta=Math.min(delta,space.T-delta,Math.PI);
+  r=clamp(Math.sqrt(Math.max(0,z[0]**2+slide**2-2*slide*z[0]*cs(delta))),.09,1-slide);
+  if(slide===0)bearing=((z[1]-space.lo)/space.T+1)%1
+ }
+ p=1;controls();invalidate()
 }
 function render(){
  if(ch!==2)thread.setAttribute('d','');
@@ -146,13 +210,15 @@ function render(){
  let cut=m===1,add=m===2,curl=m===0;
  let orbit=ch===0?smooth(p,.78,1):ch===1?1-smooth(p,0,.64):0;
  let az=shownAz=manual?yaw:.48+(add?.87:0)*orbit;
- let el=shownEl=manual?elev:.86-(add?.43:cut?.32:0)*orbit;
+ let el=shownEl=manual?elev:ch===2?1.13:.86-(add?.43:cut?.32:0)*orbit;
  let h=cut?Math.sqrt(1-(1-d/tau)**2)*f:0;
  let fn=shape(m,d,f),lo=cut?d/2:0,hi=cut?tau-d/2:tau;
  let end=hi+(add?d:0);redStart=cut?-d/2:tau;visibleArc=end-lo;
  let lift=ch===0?out:0;
- let off=[cut?(.67*lift+.23*f):1.12*lift,0,cut?(.06*lift-h):(.09*lift+.0003)];
- let patchFn=cut?u=>[cs(u),sn(u),0]:fn;
+ const hinged=add&&ch===0?Paper.insert(fn,d,stageP):null;
+ let off=hinged?hinged.offset:[cut?(.67*lift+.23*f):0,0,cut?(.06*lift-h):0];
+ let patchFn=cut?u=>[cs(u),sn(u),0]:hinged?hinged.patch:u=>fn(u-(tau+d));
+ if(ch===1&&add)off[2]=.0001;
  const ca=cs(az),sa=sn(az),ce=cs(el),se=sn(el);
  let left=0,right=0,top=0,bottom=0;
  function bounds(x,y,z){
@@ -177,7 +243,7 @@ function render(){
  return [ox+S*(ca*x-sa*y),oy+S*(q*se-z*ce),z*se+q*ce]};
  center=project(0,0,0);
  travel=lo+visibleArc*smooth(p,.02,.78);
- stitch=ch===1?p<.1:ch===2||stageP>.96;
+ stitch=ch===1?p<.1:ch===2||stageP>.969;
  let rad=cut?Math.sqrt(1-h*h):1;
  shadow(ox+.06*S,oy+S*(h*cs(el)+.10),S*(curl?1.05-.17*f:rad*1.2),S*(sn(el)*.9+.1)*rad,.55);
  if(curl)cylinder(f);else surface(fn,lo,hi,false);
@@ -189,6 +255,7 @@ function render(){
    }
 
    surface(patchFn,redStart,redStart+d,true,off);
+   hingeTip=project(...patchFn(redStart).map((x,i)=>x+off[i]));
    patch=project(...patchFn(redStart+d/2).map((x,i)=>x*.64+off[i]));
  }
  bc.putImageData(buf,0,0);ctx.drawImage(buffer,originX,originY);
@@ -198,8 +265,7 @@ function render(){
    ctx.save();ctx.globalAlpha=g*.82;glass((curl?.65:add?.71:0)*f+.035+(1-smooth(p,.12,.95))*.23);ctx.restore()
  }
  if(ch===2){
-  if(p>.78&&p<1)reel(get,lo,end,smooth(p,.78,1));else thread.setAttribute('d','');
-  dot(center,4,'#88581f','#ffeeaa',1.6);dot(pen,6,'#fff1bd','#91561e',2);dot(pen,2.5,'#c06c22');
+  compass(get,lo,end)
  }else if(m&&ch===0&&a>.05){
   ctx.save();ctx.globalAlpha=a;
   if(cut&&stageP<.12){
@@ -208,7 +274,7 @@ function render(){
     if(q>1)line([center,get(q-1,hi)],'#a72c17',2);
   }
   if(!cut&&stageP<.52)line([center,get(1,hi)],'#bd482a',1.6);
-  for(let u of [lo,hi]){let pt=get(.985,u);dot(pt,4.3,'#b04a2e','#fff4d9',1.5)}
+  for(let u of (add&&stageP>.30&&stageP<.97?[lo]:[lo,hi])){let pt=get(.985,u);dot(pt,4.3,'#b04a2e','#fff4d9',1.5)}
   ctx.restore();
  }
  if(ch===1&&p>.91&&m){
@@ -228,13 +294,13 @@ function update(){
  const flat=m===0,cut=m===1,done=p>=.999;
  let msg=ch===0?flat?(done?'丸めても、紙の量はそのまま。':'一枚の紙を、そっと丸める。'):cut?
  p<.33?'朱色の扇形を、一枚抜き取る。':p<.79?'切り口を寄せると、中心が立ち上がる。':'二つの切り口が、ぴたりと合った。':
- p<.47?'切れ目を開くと、紙が波打つ。':p<.79?'朱色の一枚を、切れ目に差し込む。':'一枚多い紙が、波をつくった。':
+ p<.27?'扇形の片側を、切れ目に貼る。':p<.37?'もう片方は、紙の上に余る。':p<.79?'余った一辺を押すと、紙が波打つ。':'一枚多い紙が、波をつくった。':
  ch===1?p<.14?flat?'机の上に、広げてみよう。':'縫い目をほどいて、広げてみよう。':p<.93?'一枚の円に戻るだろうか。':
  ['そのまま、平らに戻った。','抜き取った分だけ、隙間が残る。','継ぎ足した分だけ、紙が重なる。'][m]:
- p<.78?'同じ半径で、一周の長さを比べる。':['丸めても、一周の長さは同じ。','扇形の弧の分だけ、短くなる。','扇形の弧の分だけ、長くなる。'][m];
- change($('#caption'),msg);change($('#hint'),ch===2?'金の点を動かして半径を変える　·　左右で回転':ch===1?'下にドラッグして広げる　·　左右で回転':m?'上下で変形　·　左右で回転　·　朱色は抜き差し':'上下にドラッグして丸める　·　左右で回転');
+ p<.78?'紙に沿って、同じ距離を一周。':!m?'丸めても、一周の長さは同じ。':slide>=r?'頂点を囲まないと、平面と同じ。':cut?'頂点を囲むと、一周が短くなる。':'頂点を囲むと、一周が長くなる。';
+ change($('#caption'),msg);change($('#hint'),ch===2?'朱の針で中心を、紺の点で半径を変える':ch===1?'下にドラッグして広げる　·　左右で回転':m===2?'朱色の縁を下に押す　·　左右で回転':m?'上下で変形　·　左右で回転　·　朱色は抜き差し':'上下にドラッグして丸める　·　左右で回転');
  let title=ch===2?'半径 '+r.toFixed(2):m===0?'角度の合計 360°':(cut?'− ':'＋ ')+deg+'°';
- let sub=ch===2?'元の紙の半径を 1 とする':m===0?'一枚の円盤':(cut?'切り取り':'継ぎ足し')+'後　'+(360+(cut?-deg:deg))+'°';
+ let sub=ch===2?'針の移動 '+slide.toFixed(2):m===0?'一枚の円盤':(cut?'切り取り':'継ぎ足し')+'後　'+(360+(cut?-deg:deg))+'°';
  const info=$('#info');if(info.dataset.label!==title+sub){info.dataset.label=title+sub;info.innerHTML=title+'<small>'+sub+'</small>'}
  let icon=playing?'一時停止':done?'もう一度':'再生';
  if(play.title!==icon){
@@ -245,11 +311,11 @@ function update(){
    const d=deg*tau/360;
    rows.forEach((row,i)=>{
     row.classList.toggle('hot',i===m);
-    let [l,area]=measure(i,d,r),b=row.querySelector('b');
+    let {length:l,area}=measureAt(i),b=row.querySelector('b');
     let t=i===m?smooth(p,.96,1):1;
     b.style.width=(100*l/(tau+105*tau/360)*t)+'%';
-    row.querySelector('i').style.width=i===2?100*d/(tau+d)+'%':'0';
-    row.querySelector('u').style.width=i===1?100*d/(tau-d)+'%':'0';
+    row.querySelector('i').style.width=i===2?100*Math.max(0,l-tau*r)/l+'%':'0';
+    row.querySelector('u').style.width=i===1?100*Math.max(0,tau*r-l)/l+'%':'0';
     change(row.children[2],l.toFixed(2));change(row.children[3],area.toFixed(2));
    })
  }
@@ -257,9 +323,12 @@ function update(){
 function controls(){
  nav.forEach((e,i)=>e.setAttribute('aria-pressed',ch===i));modes.forEach((e,i)=>e.setAttribute('aria-pressed',m===i));
  $('#compare').hidden=ch!==2;
+ $('#extra').hidden=ch!==2;
+ $('#recenter').disabled=slide===0;
+ cv.setAttribute('aria-label',ch===2?'紙をタップして針を移す。W A S D で中心を移動、上下キーで半径を調節':'紙を上下にドラッグして変形。左右にドラッグして回転。矢印キーでも操作できます。');
  const measureMode=ch===2;
  change($('#start'),['円盤','立体','始点'][ch]);change($('#end'),[m?'貼り合わせる':'丸める','平面','一周'][ch]);
- $('#less').disabled=measureMode?r<=.2:deg<=15;$('#more').disabled=measureMode?r>=1:deg>=105;
+ $('#less').disabled=measureMode?r<=.09001:deg<=15;$('#more').disabled=measureMode?r>=.99999-slide:deg>=105;
  change($('#amount span'),measureMode?'半径':m?'扇形':'円盤');
  change($('output'),measureMode?r.toFixed(2):m?deg+'°':'360°');
  for(let b of [$('#less'),$('#more')])b.style.visibility=m||measureMode?'visible':'hidden';
@@ -287,12 +356,13 @@ modes.forEach((b,j)=>b.onclick=()=>select(ch,j));
 play.onclick=()=>{if(playing)seek(p);else{if(p>=.999)p=0;run(false)}};
 progress.oninput=()=>seek(progress.value/1000);
 function amount(dir){
- if(ch===2){r=+clamp(r+dir*.05,.2,1).toFixed(2);seek(1)}
+ if(ch===2){r=clamp(r+dir*.05,.09,1-slide);seek(1)}
  else{deg=clamp(deg+dir*15,15,105);if(p<.05&&!playing)seek(1)}
  controls();invalidate()
 }
 $('#less').onclick=()=>amount(-1);$('#more').onclick=()=>amount(1);
-$('#reset').onclick=()=>{deg=75;r=.75;manual=false;yaw=.48;elev=.86;select(0,1)};
+$('#recenter').onclick=()=>{slide=0;bearing=.12;seek(1);controls()};
+$('#reset').onclick=()=>{slide=0;bearing=.12;deg=75;r=.42;manual=false;yaw=.48;elev=.86;select(0,2)};
 let resume=false;
 $('#read').onclick=()=>{resume=playing;seek(p);dialog.showModal()};
 $('dialog button').onclick=()=>dialog.close();
@@ -302,13 +372,17 @@ function position(e){let b=cv.getBoundingClientRect();return [(e.clientX-b.left)
 cv.onpointerdown=e=>{
  if(drag||e.button>0)return;
  let [x,y]=position(e);let dist=v=>Math.hypot(x-v[0],y-v[1])/D;
- drag={id:e.pointerId,x,y,yaw:shownAz,elev:shownEl,p,was:playing,kind:ch===2&&pen&&dist(pen)<30?'measure':ch===0&&m&&patch&&dist(patch)<Math.max(25,S/D*.33)?'piece':null,scale:S};
+ drag={id:e.pointerId,x,y,yaw:shownAz,elev:shownEl,p,was:playing,kind:ch===2&&pin&&dist(pin)<25&&dist(pin)<=dist(pen)?'pin':ch===2&&pen&&dist(pen)<25?'measure':ch===0&&m===2&&patch&&(dist(patch)<Math.max(30,S/D*.42)||dist(hingeTip)<34)?'press':ch===0&&m===1&&patch&&dist(patch)<Math.max(25,S/D*.33)?'piece':null,scale:S};
  cv.setPointerCapture(e.pointerId);pause();invalidate()
 };
 cv.onpointermove=e=>{
  if(drag?.id!==e.pointerId)return;
  const [x,y]=position(e),dx=x-drag.x,dy=y-drag.y;
  if(!drag.kind&&Math.hypot(dx,dy)>D*3)drag.kind=abs(dx)>abs(dy)||ch===2?'rotate':'fold';
+ if(drag.kind==='press'){
+  let k=drag.p<.26?(-dx+.48*dy):dy-.12*dx;
+  p=clamp(drag.p+k/(drag.scale*.96));
+ }
  if(drag.kind==='rotate'){manual=true;yaw=drag.yaw+dx/drag.scale*1.65;elev=clamp(drag.elev-dy/drag.scale*.57,.19,1.53)}
  if(drag.kind==='piece'&&abs(dy)>1.7*abs(dx))drag.kind='fold';
  if(drag.kind==='piece'){
@@ -316,32 +390,31 @@ cv.onpointermove=e=>{
   let along=(dx*cs(az)+dy*sn(az)*sn(el))/(cs(az)**2+(sn(az)*sn(el))**2);
   p=clamp(drag.p+((m===1?1:-1)*along*.8-dy*.24*(m===2?1:0))/drag.scale);
  }
- if(drag.kind==='fold')p=clamp(drag.p+(ch===1?dy:-dy)/(drag.scale*1.1));
- if(drag.kind==='measure'){
-  let d=tau*deg/360,u=(m===1?d/2:0)+measure(m,d,1)[0]*smooth(p,.02,.78);
-  let a=shape(m,d,1),best=Infinity;
-  for(let k=20;k<=100;k++){
-   let v=k/100,t=project(...(m?a(u).map(w=>v*w):roll(1.56,v,u)));
-   let f=(x-t[0])**2+(y-t[1])**2;if(f<best){best=f;r=v}
-  }
-  controls()
- }
+ if(drag.kind==='fold')p=clamp(drag.p+(ch===1||m===2?dy:-dy)/(drag.scale*1.1));
+ if(drag.kind==='measure'||drag.kind==='pin')onPaper(x,y,drag.kind);
  invalidate()
 };
 function release(e){
  if(drag?.id!==e.pointerId)return;
  let a=drag;drag=null;
- if(e.type==='pointerup'&&(!a.kind||a.kind==='piece'&&p===a.p)&&!a.was)play.click();
+ if(e.type==='pointerup'&&ch===2&&!a.kind&&paperPoint(a.x,a.y)){onPaper(a.x,a.y,'pin');return}
+ if(e.type==='pointerup'&&(!a.kind||['piece','press'].includes(a.kind)&&p===a.p)&&!a.was)play.click();
  else if(a.was&&a.kind==='rotate')run(false);
  invalidate()
 }
 cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=release;
 cv.onkeydown=e=>{
+ if(ch===2&&['w','s','a','d'].includes(e.key)){
+  e.preventDefault();
+  if(e.key==='w'||e.key==='s')slide=clamp(slide+(e.key==='w'?.04:-.04),0,.86);
+  else bearing=(bearing+(e.key==='a'?-.025:.025)+1)%1;
+  r=Math.min(r,1-slide);seek(1);controls();return
+ }
  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))return;e.preventDefault();
  if(e.key===' ')play.click();
  else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){manual=true;elev=shownEl;yaw=shownAz+(e.key==='ArrowRight'?.13:-.13)}
  else if(ch===2)amount(e.key==='ArrowUp'?1:-1);
- else seek(p+(e.key==='ArrowUp'?1:-1)*(ch===1?-.05:.05));invalidate()
+ else seek(p+(e.key==='ArrowUp'?1:-1)*(ch===1||m===2?-.05:.05));invalidate()
 };
 function visible(){active=!document.hidden;last=0;if(active)invalidate()}
 document.addEventListener('visibilitychange',visible);
