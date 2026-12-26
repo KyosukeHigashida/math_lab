@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>どの二人も、一度だけ</title>
+<meta name="claude:search" content="お茶会の席決めから、シュタイナーシステムを遊んで理解する数学のインタラクティブ作品の試作。7人を3人ずつの会に分け、どの二人もちょうど一度だけ会えるように線を塗りつぶすパズルから始まり、三角形を回すだけで完成する仕組み、人数によってできる・できないが分かれる理由、24人を8人ずつにした759組の表まで進む。珊瑚色の地に白い円卓と色とりどりの三角形。ファノ平面、カークマンの問題、組合せデザインの入門。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ff8f74,#4a1710);--ink:light-dark(#2b0d08,#ffe3da);--soft:light-dark(#5e2318,#eab3a4);--deep:light-dark(#ffb39f,#5d2217);--rim:light-dark(#d9573a,#240804);--cloth:#fffdfb;--line:#b9aca7;--out:light-dark(#8c0f0f,#ffb0a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.7 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+/* 触る場所の文字は選択されない。解説文だけはコピーできる */
+main,header{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.copy{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+main,header,#more{max-width:1120px;margin:auto;padding-inline:max(16px,3vw)}
+header{padding-top:16px}
+h1{font-weight:900;font-size:clamp(26px,3.4vw,40px);line-height:1.2;margin:0}
+nav{display:flex;gap:8px;margin-top:10px;scroll-margin-top:8px}
+nav button{flex:1;max-width:220px;min-height:46px;padding:4px 8px;border:2px solid var(--ink);border-radius:12px;background:none;font-weight:700;line-height:1.3;cursor:pointer}
+nav i{font-style:normal;font-weight:900;font-size:19px;margin-right:8px}
+nav button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:8px 44px;padding-block:12px 36px;align-items:start}
+#goal{grid-column:1/-1;margin:0;font-weight:700;font-size:18px;line-height:1.55;max-width:44em}
+#stage{position:relative;width:min(100%,calc(100dvh - 330px),600px);min-width:min(100%,380px);aspect-ratio:1;margin:auto}
+#stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.blend{mix-blend-mode:multiply}
+.who{position:absolute;left:0;top:0;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);padding:0;border-radius:50%;border:max(2px,calc(var(--d)*.06)) solid #2b0d08;background:#fff;color:#2b0d08;font:900 calc(var(--d)*.46)/1 "Zen Maru Gothic",sans-serif;cursor:pointer;touch-action:manipulation;transition:background .2s,opacity .2s}
+.who.sel{background:#2b0d08;color:#fff}
+.who.mate{background:#0a8f6c;color:#fff}
+.who.dim{border-color:#b9aca7;color:#a0928c}
+.who.hint{outline:4px dashed #0a8f6c;outline-offset:3px}
+.who.bad{background:#c81e1e;color:#fff}
+.who:hover{outline:2px solid #2b0d08;outline-offset:2px}
+#stage.still .who{cursor:default}#stage.still .who:hover{outline:0}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+#note{min-height:3.4em;margin:6px auto 4px;max-width:34em;text-align:center;font-weight:700;display:grid;place-items:center;text-wrap:balance;word-break:auto-phrase}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:inherit;color:inherit}
+.row button{min-height:44px;padding:6px 16px;border-radius:22px;border:2px solid var(--ink);background:none;font-weight:700;cursor:pointer}
+.row .main{background:var(--ink);color:var(--bg)}
+.row button:disabled{opacity:.35;cursor:default}
+.row button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#side{display:grid;gap:10px;font-variant-numeric:tabular-nums}
+#side h2{font-size:19px;font-weight:900;margin:0;line-height:1.3}
+#side p{margin:0}
+.big{font-size:34px;font-weight:900;line-height:1.1;margin-right:3px}
+.bar{height:12px;border-radius:6px;background:var(--deep);overflow:hidden}.bar i{display:block;height:100%;background:var(--ink);transition:width .4s}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:44px;padding:4px 12px 4px 8px;border:0;border-radius:10px;background:#fffdfb;color:#2b0d08;font-weight:900;display:flex;align-items:center;gap:8px;cursor:pointer}
+.chips i{width:14px;height:22px;border-radius:4px;background:var(--c)}
+.gauge{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;font-weight:700}
+.gauge span:nth-child(3n+2){height:7px;border-radius:4px;background:var(--c);width:var(--w);border:0}
+.check{background:#fffdfb;color:#2b0d08;border-radius:12px;padding:10px 14px}
+.check b{font-weight:900}.check .v{float:right;font-weight:900;margin-left:10px}.check .no{color:#b01212}.check .yes{color:#08704f}
+#knob{max-width:440px;margin:0 auto}#count{display:flex;align-items:center;gap:10px;font-weight:900}
+#count input{flex:1;height:44px;margin:0;accent-color:var(--ink);background:none;touch-action:pan-y}
+#count button{width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);background:none;font-weight:900;font-size:20px;cursor:pointer}
+#wall{display:block;width:100%;background:var(--cloth);border-radius:10px;cursor:pointer}
+.eq{font-weight:700;line-height:1.7}
+details{border-top:1.5px solid var(--rim)}
+summary{list-style:none;cursor:pointer;font-weight:700;padding:9px 0;min-height:44px;display:flex;align-items:center;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:9px;height:9px;border:solid;border-width:0 2.5px 2.5px 0;transform:translateY(-3px) rotate(45deg);transition:transform .2s}
+details[open]>summary::after{transform:translateY(2px) rotate(225deg)}
+details p{margin:0 0 14px!important}
+#moreband{background:var(--deep)}
+#more{padding-block:34px 48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px 44px}
+#more h2{grid-column:1/-1;margin:0;font-size:26px;font-weight:900}
+#more h3{margin:14px 0 4px;font-size:18px;font-weight:900}
+#more p{margin:0 0 10px;max-width:36em}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}#stage{width:min(100%,54dvh,520px);min-width:min(100%,300px)}nav{gap:6px}nav button{padding:4px 2px;font-size:14px}nav i{display:block;margin:0;line-height:1.1}#goal{font-size:16px}#note{font-size:15px;line-height:1.55;min-height:3.2em}#side{margin-top:10px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><h1>どの二人も、一度だけ</h1>
+<nav aria-label="進み方"><button data-s="1"><i>1</i>組んでみる</button><button data-s="2"><i>2</i>回してみる</button><button data-s="3"><i>3</i>何人なら？</button><button data-s="4"><i>4</i>24人へ</button></nav></header>
+<main><p id="goal" class="copy"></p>
+<section id="play" aria-label="円卓"><div id="knob"></div><div id="stage"><svg viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true"><circle cy=".025" r="1.17" fill="var(--rim)"/><circle r="1.17" fill="var(--cloth)"/><g id="lines"></g><g id="shapes" class="blend"></g><g id="top"></g></svg></div>
+<p id="note" aria-live="polite"></p><div class="row" id="acts"></div></section>
+<section id="side"></section></main>
+<div id="moreband"><section id="more" class="copy"><h2>数学的な背景</h2>
+<div><h3>もれなく、だぶりなく</h3><p>テニスの組み合わせ、味くらべの順番、実験の計画。「どの二つも、同じ回数だけいっしょにしたい」という場面は、あちこちにあります。総当たりなら簡単ですが、3人ずつ、4人ずつと、まとめて会わせようとすると、急に難しくなります。</p><p>この作品のお茶会は、そのいちばん小さな問題です。線を1本も余らせず、二重にもせず、三角形で塗りつぶします。</p></div>
+<div><h3>シュタイナーシステムという名前</h3><p>「どの二人も、ちょうど一度」を広げて、「どの t 人を選んでも、その全員が入る組がちょうど一つある」としたものが、シュタイナーシステム S(t, k, n) です。k は1組の人数、n は全員の人数。7人のお茶会は S(2, 3, 7) です。</p><p>19世紀の数学者ヤコブ・シュタイナーの名がつきましたが、3人組の問題は、それより前にトーマス・カークマンが解いていました。</p></div>
+<div><h3>できる人数、できない人数</h3><p>3人組の場合、一人の相手 n−1 人が2人ずつに分かれ、線の総数 n(n−1)/2 が3で割り切れる必要があります。両方が成り立つのは、n を6で割った余りが1か3のときです。</p><p>この条件は「なければ困る」だけでなく、「あれば必ず作れる」ことをカークマンが1847年に示しました。7人と9人の組み方は、名前のつけかえを除くと一通り。13人で2通り、15人では80通りになります。</p></div>
+<div><h3>7人の形は、小さな平面</h3><p>人を「点」、お茶会を「直線」と読みかえると、7人の表は「2点を通る直線がちょうど1本」という幾何になります。これがファノ平面です。どの2本の直線も、必ず1点で交わります。9人の表は、3で割った余りを座標にした 3×3 の平面です。</p></div>
+<div><h3>24人の、特別な表</h3><p>条件を「どの5人も」まで強めると、例はとても少なくなります。24人を8人ずつにする S(5, 8, 24) は、名前のつけかえを除いてただ一つ。組の数は、5人の選び方42,504通りを、1組に入る56通りで割って、759組です。</p><p>この表を表のまま保つ並べかえは244,823,040通りあり、マシュー群 M₂₄ と呼ばれます。その動きは、作品「二十四の玉」で確かめられます。</p></div>
+</section></div>
+<script src="model.js"></script><script src="view.js"></script>
+</body></html>
