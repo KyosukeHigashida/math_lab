@@ -42,7 +42,7 @@
 ## 検証と制約
 
 - `npm test`：既存3件＋新作3件＝6件成功。全64接続×64配置について解数、不変量、全点の二度反転、伝播結果を検証。
-- `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser`：1360/390px、5作品、サブパス `/math_lab/`、ギャラリー・分類・数式・依存の分離を確認。
+- `CHROMIUM_PATH=/usr/bin/chromium npm run test:browser`：1360/390px、5作品、サブパス `/quivarium/`、ギャラリー・分類・数式・依存の分離を確認。
 - `node works/parity-ring/browser-check.mjs`：1360/390/320pxで新作2作品の操作、キー操作、連打、リセット、数式、横はみ出し、二重マウント、解除を検証。HTTPサーバーを3000番で起動してから実行する。
 - 実Chromiumのヘッドレスブラウザを使い、PCと狭幅のスクリーンショットを目視確認。著者による鑑賞、実機タッチ、スクリーンリーダーでの試用は未実施。
 - 今回のFirefoxはクラウド環境に未導入なので未検証。以前のmainのCI成功と新作の検証を混同しない。
@@ -55,7 +55,7 @@
 ## 再現
 
 ```sh
-cd /workspace/math_lab
+cd /workspace/quivarium
 npm run build
 python3 -m http.server 3000 --bind 0.0.0.0 --directory dist
 ```

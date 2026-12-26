@@ -431,6 +431,33 @@ export default async function ({page,work,assert,perform,width}) {
     const url=page.url();
     const browser=page.context().browser();
     const viewport=page.viewportSize();
+    // Restore a pre-rename draft and prefer subsequent edits under the new name.
+    const migration=await browser.newPage({viewport,reducedMotion:'reduce'});
+    try {
+      const fixture=JSON.parse(readFileSync(new URL('./review/geometry-refactor/contact.fixture.json',import.meta.url)));
+      await migration.addInitScript(({board,positions})=>{
+        const old='math-lab:proof-studio:';
+        localStorage.setItem(old+'editor:v1',JSON.stringify({version:2,active:'free/0',
+          workspaces:{'free/0':{version:2,board,places:positions}}}));
+        localStorage.setItem(old+'view',JSON.stringify({view:'logic',art:'arc'}));
+      },fixture);
+      await migration.goto(url);
+      await migration.locator('[data-port-label="h/n1:0"]').waitFor({state:'attached'});
+      assert.equal(await migration.locator('.sd-board').count(),1);
+      const restored=await migration.evaluate(()=>{
+        const key='quivarium:proof-studio:';
+        const active=JSON.parse(localStorage.getItem(key+'editor:v1')).active;
+        const view=JSON.parse(localStorage.getItem(key+'view')).view;
+        localStorage.setItem(key+'view',JSON.stringify({view:'puzzle',art:'arc'}));
+        return {active,view};
+      });
+      assert.deepEqual(restored,{active:'free/0',view:'logic'});
+      await migration.reload();
+      await migration.locator('[data-port-label="h/n1:0"]').waitFor({state:'attached'});
+      assert.equal(await migration.evaluate(()=>JSON.parse(localStorage.getItem('quivarium:proof-studio:view')).view),'puzzle');
+    } finally {
+      await migration.close();
+    }
     const contact=await browser.newPage({viewport,reducedMotion:'reduce'});
     try {
       await contact.bringToFront();

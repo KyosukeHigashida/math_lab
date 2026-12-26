@@ -42,7 +42,7 @@
 
 公開側は math-memory と [ENTRY](../knowledge/ENTRY.md) で出典・観察・承認・共有可否を照合する。採用された必須条件は公開契約に残し、同じ発言から背景や評価を任意の知識として取り込む場合には発言の範囲を保持する。
 
-1. 許可された個人知識チェックアウトで連携契約（`docs/interface.md`）と運用（`docs/operations.md`）を確認。候補は `pk-capture` と `schemas/capture-example.yaml` を使う。嗜好は `kind: preference`、事例は `case`、発言と推論は `origin` で区別する。個別評価は `scope.level: work`、`scope.selectors` は project `math_lab` と該当slug、`conditions` に対象・版・操作や反例。文書の版と評価対象の版は `sources.source_version` と `observed_version` で分ける。転記された著者評価は引用・要約の別を記す。
+1. 許可された個人知識チェックアウトで連携契約（`docs/interface.md`）と運用（`docs/operations.md`）を確認。候補は `pk-capture` と `schemas/capture-example.yaml` を使う。嗜好は `kind: preference`、事例は `case`、発言と推論は `origin` で区別する。個別評価は `scope.level: work`、`scope.selectors` は project `quivarium` と該当slug、`conditions` に対象・版・操作や反例。文書の版と評価対象の版は `sources.source_version` と `observed_version` で分ける。転記された著者評価は引用・要約の別を記す。
 2. 制作担当は自分の候補を非公開PRに出す。整理担当は `pk-consolidate` で同一主張・条件を既存IDへ結び、競合・後継を記録する。明示の採否とその範囲、承認証拠、確実性、版、履歴を照合してから `records/` へ。索引生成・lint・既存テストを同じ整理PRで行う。個別評価から範囲を広げる場合は該当範囲への著者判断を得る。
 3. `pk-retrieve` で Applicable の project/work/条件を指定し、少数の候補をID・版付きで `get`。自由記述の条件、競合、`omitted` を判定する。Inspirational は参考として扱う。未承認は整理候補として扱う。 `pk-verify` は同じ条件で選択済み項目を照合し、検索漏れは既存の固定正解付き検索試験で別に測る。
 4. 非公開ログに参照ID・版・知識SHA・照会条件・評価を残す。利用不可、検索未実施、取得失敗、候補なしを区別する。制作は公開契約で進める。作品のビルド、起動、CI、公開から個人知識への依存を作らない。

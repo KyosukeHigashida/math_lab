@@ -1,6 +1,6 @@
 # 同一盤面の階層回路 — 実装と検証
 
-仕様は [PR #83](https://github.com/KyosukeHigashida/math_lab/pull/83) を取り込んだ main の `b8d3989`。旧版では1360pxの実ブラウザで、課題5の目標と規則ボタンの上端に92pxの差があり、箱へ入ると親の目標が消えた。旧版の図は [外側](studio-expanded-before-root.png)・[内側](studio-expanded-before-child.png) に記録した。
+仕様は [PR #83](https://github.com/KyosukeHigashida/quivarium/pull/83) を取り込んだ main の `b8d3989`。旧版では1360pxの実ブラウザで、課題5の目標と規則ボタンの上端に92pxの差があり、箱へ入ると親の目標が消えた。旧版の図は [外側](studio-expanded-before-root.png)・[内側](studio-expanded-before-child.png) に記録した。
 
 新しい盤面では、同じ座標系に親と子を配置する。含意合成の検証では、外側の仮定から二つの境界を越えて内側の適用にドラッグし、三重箱と二つの適用を画面切替なしで完成させた。連言交換、入れ子の仮定、選言交換、分配、恒等、含意の適用、自由制作の回帰試験も同じUIで実行。境界の逆流、兄弟間の漏れ、循環、検証上限をモデル試験で区別した。
 

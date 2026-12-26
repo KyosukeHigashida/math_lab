@@ -1,6 +1,6 @@
 # 証明の工房 第五次改修の検証
 
-2026-12-10。比較の基点は仕様 PR #105 を統合した `0823a7c71680c3ba1ec3c2029bf2d310cdd70a34`。実装、確認画像、試験はこの記録を含む PR のコミットに集約した。検証された実装 SHA と公開 SHA は PR 本文および Actions に掲載する。[仕様 PR](https://github.com/KyosukeHigashida/math_lab/pull/105)
+2026-12-10。比較の基点は仕様 PR #105 を統合した `0823a7c71680c3ba1ec3c2029bf2d310cdd70a34`。実装、確認画像、試験はこの記録を含む PR のコミットに集約した。検証された実装 SHA と公開 SHA は PR 本文および Actions に掲載する。[仕様 PR](https://github.com/KyosukeHigashida/quivarium/pull/105)
 
 ## 改修前の操作
 

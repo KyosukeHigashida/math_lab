@@ -1,7 +1,7 @@
 // The outside box's own output is already in the path of the expanding frame.
 export async function contactFixture(page,url,fixture,{capture=()=>{},fit=false,touch,delay=0}={}) {
   await page.addInitScript(({board,positions})=>{
-    localStorage.setItem('math-lab:proof-studio:editor:v1',
+    localStorage.setItem('quivarium:proof-studio:editor:v1',
       JSON.stringify({version:2,active:'free/0',workspaces:{'free/0':{version:2,board,places:positions}}}));
   },fixture);
   await page.goto(url);
