@@ -16,3 +16,5 @@ assert(stuck && done); console.log({ stuck, done });
 // 7人の輪を回す三角形: 5種類の形のうち、うまくいくのは2種類
 { const seen = new Set(); let shapes = 0, good = 0; sub(range(7), 3).forEach(t => { if (seen.has(key(t))) return; shapes++; const c = range(7).map(i => t.map(x => (x + i) % 7)); c.forEach(x => seen.add(key(x))); if (new Set(c.flatMap(x => sides(7, x))).size === 21) good++; }); assert.deepEqual([shapes, good], [5, 2]); }
 console.log('ok');
+// 解説の数: i 人を選んだときに残る組の数と、差集合 {0,1,3}
+{ const C = (n, k) => { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return r; }; assert.deepEqual(range(6).map(i => C(24 - i, 5 - i) / C(8 - i, 5 - i)), [759, 253, 77, 21, 5, 1]); assert.deepEqual([0, 1, 3].flatMap(a => [0, 1, 3].filter(b => b !== a).map(b => (a - b + 7) % 7)).sort(), [1, 2, 3, 4, 5, 6]); }
